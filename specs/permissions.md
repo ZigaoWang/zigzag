@@ -14,6 +14,10 @@
   Test: WebNotificationsTests.askingReturnsAPromise
 - A notification or WebRTC question follows only your own click or key in that page, within five seconds: a page that asks on its own, or right after you used another tab or window, gets no question. A private window still never shows notifications.
   Test: SitePermissionsPolicyTests.aQuestionNeedsRecentInputInItsOwnPage
+- Zigzag turned on in System Settings › Notifications after macOS had it off → the next notification from a site, an extension or an AI app's sign-in shows, without a relaunch.
+  Test: WebNotificationsTests.turnedOnInSystemSettingsTheyShowAgain
+- macOS's own question about Zigzag's notifications put away without an answer → isn't asked again until Zigzag is opened again.
+  Test: WebNotificationsTests.macOSAsksOnceUntilAnswered
 - Camera and microphone → two questions, one answer each; a call that wants both gets them only if both are allowed.
   Test: SiteControlsPermissionTests.aRequestForBothTakesTwoAnswers
 - Screen sharing → Don't Allow, Share Screen… or Share Window…, then macOS's own picker.

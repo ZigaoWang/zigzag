@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import UserNotifications
 import WebKit
 @testable import Zigzag
 
@@ -90,5 +91,48 @@ struct WebNotificationsTests {
             """, contentWorld: .page) as? String
         #expect(asked == "function")
         withExtendedLifetime(loading) {}
+    }
+
+    // MARK: macOS's own answer
+
+    /// What System Settings › Notifications says of Zigzag, and what macOS's own question comes back with.
+    private final class SystemAnswer {
+        var status: UNAuthorizationStatus
+        var allowsWhenAsked = false
+        var asked = 0
+        init(_ status: UNAuthorizationStatus) { self.status = status }
+
+        func lets(_ notifications: WebNotifications) async -> Bool {
+            await notifications.mayNotify(status: { status }, ask: { asked += 1; return allowsWhenAsked })
+        }
+    }
+
+    /// macOS said no once, then Zigzag was turned on in System Settings: the next one shows, with no relaunch (#1057).
+    @Test func turnedOnInSystemSettingsTheyShowAgain() async {
+        let notifications = WebNotifications(), system = SystemAnswer(.denied)
+        let refused = await system.lets(notifications)
+        #expect(!refused)
+        system.status = .authorized
+        let allowed = await system.lets(notifications)
+        #expect(allowed)
+        system.status = .denied
+        let offAgain = await system.lets(notifications)
+        #expect(!offAgain)
+        #expect(system.asked == 0)
+    }
+
+    /// macOS's question put away without an answer isn't asked again for every message, and its answer counts once
+    /// it's given (#1057).
+    @Test func macOSAsksOnceUntilAnswered() async {
+        let notifications = WebNotifications(), system = SystemAnswer(.notDetermined)
+        for _ in 0..<2 {
+            let shows = await system.lets(notifications)
+            #expect(!shows)
+        }
+        #expect(system.asked == 1)
+        system.status = .authorized
+        let allowed = await system.lets(notifications)
+        #expect(allowed)
+        #expect(system.asked == 1)
     }
 }

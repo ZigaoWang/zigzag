@@ -28,7 +28,8 @@ final class WebNotifications: NSObject, WKScriptMessageHandlerWithReply, UNUserN
     private var entries: [String: Entry] = [:]
     /// Sites whose question was put off in a tab (Esc): not asked again there this session.
     private var putOff: Set<String> = []
-    private var authorized: Bool?
+    /// macOS's own question came back without a yes: not asked again this launch.
+    private var askedWithoutYes = false
     private var started = false
 
     /// Adds the page script, plus site answers in Zigzag's own world, so `Notification.permission` is right before
@@ -222,7 +223,6 @@ final class WebNotifications: NSObject, WKScriptMessageHandlerWithReply, UNUserN
 
     /// Asks macOS once, the first time a site you've allowed has something to show.
     private func authorize() async -> Bool {
-        if let authorized { return authorized }
         let center = UNUserNotificationCenter.current()
         if !started {
             started = true
@@ -230,16 +230,20 @@ final class WebNotifications: NSObject, WKScriptMessageHandlerWithReply, UNUserN
             let category = UNNotificationCategory(identifier: Self.category, actions: [], intentIdentifiers: [], options: [.customDismissAction])
             center.setNotificationCategories([category])
         }
-        let settings = await center.notificationSettings()
-        let granted: Bool
-        switch settings.authorizationStatus {
-        case .authorized, .provisional: granted = true
-        case .notDetermined: granted = (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
-        default: granted = false
+        return await mayNotify(status: { await center.notificationSettings().authorizationStatus },
+                               ask: { (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false })
+    }
+
+    /// macOS's answer, read each time: System Settings can change it while Zigzag runs.
+    func mayNotify(status: () async -> UNAuthorizationStatus, ask: () async -> Bool) async -> Bool {
+        switch await status() {
+        case .authorized, .provisional: return true
+        case .notDetermined where !askedWithoutYes:
+            let granted = await ask()
+            askedWithoutYes = !granted
+            return granted
+        default: return false
         }
-        // Turned off in System Settings later: asked again next launch rather than remembered as yes.
-        authorized = granted ? nil : false
-        return granted
     }
 
     /// The page's icon (or the site's own), as the picture beside the text.
