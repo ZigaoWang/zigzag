@@ -468,6 +468,15 @@ struct PasswordMenuTests {
         _ = window
     }
 
+    /// Rows are inset as in every drawn menu, so the highlight's corners run with the panel's.
+    @Test func rowsAreInsetAsInOtherMenus() throws {
+        let menu = AutofillMenu(items: [.generate], origin: try #require(Origin(URL(string: "https://example.com"))))
+        menu.frame = NSRect(x: 0, y: 0, width: 320, height: menu.contentHeight)
+        menu.layoutSubtreeIfNeeded()
+        let inset = Tokens.Metric.panelInset
+        #expect(menu.debugRowFrame(0) == menu.bounds.insetBy(dx: inset, dy: inset))
+    }
+
     /// With the pointer resting on a row, the arrow keys move the highlight on from it, and Return fills the row lit.
     @Test func theKeysTakeTheHighlightFromThePointer() throws {
         let origin = try #require(Origin(URL(string: "https://example.com")))

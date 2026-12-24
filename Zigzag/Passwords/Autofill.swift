@@ -1230,7 +1230,7 @@ final class AutofillMenu: FloatingPanelView {
     /// The pointer chose a row, or left the one chosen.
     var onHoverSelect: (() -> Void)?
 
-    private let pad = Tokens.Space.x1 + 2
+    private let pad = Tokens.Metric.panelInset
     private let rowHeight = Tokens.Space.x10 + Tokens.Space.x1
 
     init(items: [Item], origin: Origin) {
