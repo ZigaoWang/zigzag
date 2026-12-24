@@ -362,7 +362,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             ?? Shortcuts.Combo(key: "q", modifiers: NSEvent.ModifierFlags.command.rawValue)
     }
 
-    /// Whether the event is Quit's shortcut, the one quit the setting asks about.
+    /// Whether the event is Quit's shortcut, the one quit the setting asks about, or another item's `combo`.
     static func isQuitKey(_ event: NSEvent?, combo: Shortcuts.Combo = quitCombo) -> Bool {
         guard let event, event.type == .keyDown, !combo.key.isEmpty, let pressed = Shortcuts.combo(from: event) else { return false }
         let wanted = combo.flags.intersection([.command, .option, .control, .shift])

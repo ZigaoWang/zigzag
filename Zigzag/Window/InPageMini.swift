@@ -257,7 +257,8 @@ final class LinkPreviewHost: MiniDockHosting {
                 guard event.window === self.page.window, window.attachedSheet == nil else { return event }
                 let flags = event.modifierFlags.intersection([.command, .control, .option, .shift])
                 if event.keyCode == 53, flags.isEmpty { self.dismiss(); return nil }
-                if flags == .command, event.charactersIgnoringModifiers == "o" { mini.openInZigzag(); return nil }
+                if let item = Shortcuts.item(for: #selector(MiniWindowController.openDocument(_:))),
+                   AppDelegate.isQuitKey(event, combo: Shortcuts.combo(of: item)) { mini.openInZigzag(); return nil }
             } else if event.window !== window, event.window?.parent !== window, window.attachedSheet == nil {
                 self.dismiss()
             }
