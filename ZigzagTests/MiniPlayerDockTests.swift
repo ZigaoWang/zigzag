@@ -80,6 +80,24 @@ struct MiniPlayerDockTests {
         return MiniPlayer.global(window.convertToScreen(sidebar.convert(sidebar.bounds, to: nil)))
     }
 
+    // MARK: The keyboard
+
+    /// The card with the keyboard goes by itself, its tab closed, while its window is out of sight: the window stays
+    /// there. A window in sight gets the keyboard back (#1033).
+    @Test func aCardGoingNeverBringsBackAWindowOutOfSight() async throws {
+        for inSight in [false, true] {
+            try await withPlayer(docked: false) { session, player, _ in
+                let window = try #require(session.controller.window)
+                if inSight { window.orderFront(nil) } else { window.orderOut(nil) }
+                player.debugHasKeyboardInFront = true
+                session.manager.close(session.tab)
+                try await wait("the card goes") { !player.isShowing }
+                #expect(window.isVisible == inSight)
+                #expect((StayBehind.madeKey === window) == inSight)
+            }
+        }
+    }
+
     // MARK: Arithmetic
 
     @Test func itDocksOnlyInASidebarShownInItsWindow() {

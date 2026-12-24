@@ -752,6 +752,8 @@
 - The same, with the window still on another desktop, minimized or hidden → the video stays in the mini player.
   Test: AutoPictureInPictureTests.aWindowSeenOnAnotherSpaceKeepsTheVideoInTheMiniPlayer
   Test: AutoPictureInPictureTests.aMinimizedOrHiddenWindowKeepsTheVideoInTheMiniPlayer
+- The mini player clicked, then it goes by itself, minimized or closed while its window is on another desktop, minimized or hidden → that window stays there. Its return button still takes you to the window.
+  Test: MiniPlayerDockTests.aCardGoingNeverBringsBackAWindowOutOfSight
 - The same, but you switched to another tab in that window → the video stays in the mini player until you're on its tab again.
   Test: AutoPictureInPictureTests.anotherTabInFrontKeepsTheVideoInTheMiniPlayer
 
