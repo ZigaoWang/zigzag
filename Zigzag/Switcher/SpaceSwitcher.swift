@@ -208,8 +208,7 @@ final class SpaceSwitcher {
 
     /// The menu item's keys as they are now, set in Settings › Shortcuts or as shipped.
     private static var shortcut: Shortcuts.Combo? {
-        Shortcuts.allItems.first { $0.action == #selector(BrowserWindowController.showSpaceSwitcher(_:)) }
-            .map { Shortcuts.Combo(key: $0.keyEquivalent, modifiers: $0.keyEquivalentModifierMask.intersection(.deviceIndependentFlagsMask).rawValue) }
+        Shortcuts.item(for: #selector(BrowserWindowController.showSpaceSwitcher(_:))).map(Shortcuts.combo(of:))
     }
 
     private func begin() {

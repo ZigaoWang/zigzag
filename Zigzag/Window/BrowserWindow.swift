@@ -215,9 +215,10 @@ final class BrowserWindow: NSWindow {
         let pressed = Shortcuts.spellings(of: event)
         guard let menu, !pressed.isEmpty else { return nil }
         func combo(of item: NSMenuItem) -> Shortcuts.Combo? {
-            guard !item.keyEquivalent.isEmpty else { return nil }
-            var key = item.keyEquivalent
-            var flags = item.keyEquivalentModifierMask.intersection([.command, .option, .control, .shift])
+            let combo = Shortcuts.combo(of: item)
+            guard !combo.key.isEmpty else { return nil }
+            var key = combo.key
+            var flags = combo.flags.intersection([.command, .option, .control, .shift])
             // An uppercase letter means ⇧, as a menu reads it.
             if key.count == 1, key.lowercased() != key { key = key.lowercased(); flags.insert(.shift) }
             return Shortcuts.Combo(key: key, modifiers: flags.rawValue)

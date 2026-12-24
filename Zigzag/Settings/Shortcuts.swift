@@ -65,12 +65,17 @@ enum Shortcuts {
         return result
     }
 
+    /// A menu item writes ⌫ as U+0008, and a press of it types U+007F, which is ⌦ to a menu item.
+    private static let menuDelete = "\u{8}", typedDelete = "\u{7F}"
+
+    /// The item's keys, as a press types them.
     static func combo(of item: NSMenuItem) -> Combo {
-        Combo(key: item.keyEquivalent, modifiers: item.keyEquivalentModifierMask.intersection(.deviceIndependentFlagsMask).rawValue)
+        Combo(key: item.keyEquivalent == menuDelete ? typedDelete : item.keyEquivalent,
+              modifiers: item.keyEquivalentModifierMask.intersection(.deviceIndependentFlagsMask).rawValue)
     }
 
     private static func write(_ combo: Combo, to item: NSMenuItem) {
-        item.keyEquivalent = combo.key
+        item.keyEquivalent = combo.key == typedDelete ? menuDelete : combo.key
         item.keyEquivalentModifierMask = combo.flags
     }
 

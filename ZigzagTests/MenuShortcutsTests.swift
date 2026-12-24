@@ -364,6 +364,32 @@ import Testing
         }
     }
 
+    /// ⌘⌫ given to Show Reader is written as the menu bar has ⌫, U+0008, and one saved before is too; Zigzag still
+    /// reads it as ⌘⌫. ⌘⌦ keeps the key it types, which the menu bar takes.
+    @Test func commandDeleteRunsTheItemItsGivenTo() throws {
+        try changingShortcuts {
+            let reader = try item(#selector(BrowserWindowController.toggleReader(_:)))
+            let delete = try press(51, .command, typed: "\u{7F}")
+            let row = ShortcutRow(title: "Show Reader", item: reader)
+            row.debugRecord()
+            row.debugPress(delete)
+            #expect(reader.keyEquivalent == "\u{8}" && reader.keyEquivalentModifierMask == .command)
+            #expect(Shortcuts.caps(reader) == ["⌘", "⌫"])
+            #expect(BrowserWindow.menuItem(for: delete, in: NSApp.mainMenu) === reader)
+            #expect(AppDelegate.isQuitKey(delete, combo: Shortcuts.combo(of: reader)))
+            // Saved in Settings as it was typed: the same after the next launch, and in an installed app's menus.
+            reader.keyEquivalent = "\u{7F}"
+            let menu = MainMenu.build()
+            Shortcuts.applySaved(to: menu)
+            #expect(BrowserWindow.menuItem(for: delete, in: menu)?.keyEquivalent == "\u{8}")
+
+            row.debugRecord()
+            row.debugPress(try press(117, [.command, .function], typed: "\u{F728}"))
+            #expect(reader.keyEquivalent == "\u{F728}")
+            #expect(Shortcuts.caps(reader) == ["⌘", "⌦"])
+        }
+    }
+
     /// Switch Space… on ⇧⌘2: pressed again with its list up, it steps to the next space.
     @Test func theSpaceListStepsOnItsOwnKeysWithShiftAndANumber() async throws {
         try await inWindow([nil]) { controller, _ in

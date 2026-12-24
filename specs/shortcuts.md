@@ -144,6 +144,8 @@
   Test: MenuShortcutsTests.aShortcutSavedAsASignStillWorks
   Test: MenuShortcutsTests.theSpaceListStepsOnItsOwnKeysWithShiftAndANumber
   Test: ExtensionShortcutsTests.keysWithShiftAndANumberAreRefusedHoweverTheyreWritten
+- Give an item ⌘⌫ → it runs, and the menu bar and Settings both show ⌘⌫.
+  Test: MenuShortcutsTests.commandDeleteRunsTheItemItsGivenTo
 - Update to a version that ships an item on keys you gave to something else → that item comes in without them.
   Test: DeveloperToolTests.shippedKeysYouGaveAwayStayYours
 - Press a ⌘ key a page also uses (⌘S, ⌘[) → the page gets it first, and the menu only if the page doesn't take it.
