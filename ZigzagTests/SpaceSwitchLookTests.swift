@@ -660,6 +660,67 @@ struct SpaceSwitchLookTests {
     /// Every view under `view`.
     private func allViews(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(allViews) }
 
+    private func accent(of id: UUID, in look: NSAppearance) -> [CGFloat] { rgba(Brand.Theme.of(Library.shared.space(id)).accent, in: look) }
+
+    /// Between two pinned pages the star stays filled, in the color of the space whose page it's for: the one switched
+    /// to, and in the field a swipe brings in, the one coming.
+    @Test func aPinnedPagesStarTakesItsSpacesColor() throws {
+        let library = Library.shared, before = library.snapshot
+        defer { library.restore(before); HoverHold.release() }
+        let green = library.addSpace(name: "Green", color: .fern).id, red = library.addSpace(name: "Red", color: .red).id
+        let manager = TabManager(spaceID: green)
+        defer { manager.invalidate() }
+        let tabs = try [green, red].map { space in
+            let url = try #require(URL(string: "http://127.0.0.1:9/star/\(space)"))
+            let tab = Tab(url: url, title: "Pinned", spaceID: space)
+            manager.adoptBookmarkTab(tab, bookmarkID: try #require(library.addBookmark(url: url, title: "Pinned", to: space)).id)
+            return tab
+        }
+        tabs.reversed().forEach { manager.select($0) }
+        try #require(manager.currentSpaceID == green)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1100, height: 700))
+        defer { controller.window?.close() }
+        controller.window?.contentView?.layoutSubtreeIfNeeded()
+        let sidebar = controller.sidebar, look = try #require(NSAppearance(named: .aqua))
+        func star(_ field: AddressView) -> [CGFloat] { rgba(field.saveButton.tint, in: look) }
+        try #require(!close(accent(of: green, in: look), accent(of: red, in: look)))
+        #expect(sidebar.address.isSaved && close(star(sidebar.address), accent(of: green, in: look)))
+        if !Tokens.Motion.reduceMotion {
+            _ = sidebar.handleSwipe(try #require(scroll(0, phase: 1)))
+            try pull(sidebar, from: 0, to: 0.5)
+            sidebar.layoutSubtreeIfNeeded()
+            let coming = try #require(sidebar.debugAddressView(of: red))
+            #expect(coming.isSaved && close(star(coming), accent(of: red, in: look)))
+            #expect(close(star(sidebar.address), accent(of: green, in: look)))
+            _ = sidebar.handleSwipe(try #require(scroll(0, phase: 8)))
+        }
+        manager.switchToSpace(red)
+        #expect(sidebar.address.isSaved && close(star(sidebar.address), accent(of: red, in: look)))
+        // Its tab picked from elsewhere (tab search, the tab switcher) goes to the other space too.
+        manager.select(tabs[0])
+        #expect(sidebar.address.isSaved && close(star(sidebar.address), accent(of: green, in: look)))
+    }
+
+    /// The space's color changed: the star, and the translate button at work, follow it.
+    @Test func theAddressFollowsItsSpacesNewColor() throws {
+        let library = Library.shared, before = library.snapshot
+        defer { library.restore(before) }
+        var space = library.addSpace(name: "Red", color: .red)
+        let look = try #require(NSAppearance(named: .aqua))
+        let field = AddressView()
+        field.setSaved(true, canSave: true)
+        field.setTranslation(available: true, translated: false, translating: true)
+        field.space = space.id
+        let red = accent(of: space.id, in: look)
+        #expect(close(rgba(field.saveButton.tint, in: look), red) && close(rgba(field.translateButton.tint, in: look), red))
+        space.hue = 0.55
+        library.setLook(space)
+        Brand.themeChanged.send(())
+        let blue = accent(of: space.id, in: look)
+        try #require(!close(red, blue))
+        #expect(close(rgba(field.saveButton.tint, in: look), blue) && close(rgba(field.translateButton.tint, in: look), blue))
+    }
+
     /// Swiping from a light space to a dark one, each list keeps its own space's light or dark and inks the whole way,
     /// so no title ever goes dark on black, and the window's color runs from one to the other with the fingers.
     @Test func aSwipeDrawsEachSpaceInItsOwnColors() async throws {

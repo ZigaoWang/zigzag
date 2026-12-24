@@ -66,6 +66,10 @@
 - On hover → it shows while the pointer is on the address, or the keyboard's focus on the star. A pinned page's star
   always shows.
   Test: AddressOptionsTests.theStarComesWithThePointerAndStaysForAPinnedPage
+- A pinned page's star → filled, in the color of the space the page is in, as you switch or swipe between spaces and as
+  that space's color changes.
+  Test: SpaceSwitchLookTests.aPinnedPagesStarTakesItsSpacesColor
+  Test: SpaceSwitchLookTests.theAddressFollowsItsSpacesNewColor
 - On hover, out of sight → the site has the star's room, nothing else moves as it comes and goes, Tab and VoiceOver
   still reach it, and a click where it would be is the address's.
   Test: AddressOptionsTests.theHiddenStarKeepsItsPlaceForTheKeyboardAndTakesNoClicks

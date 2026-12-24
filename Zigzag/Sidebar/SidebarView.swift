@@ -52,8 +52,9 @@ final class AddressView: InteractiveView {
 
     func setTranslation(available: Bool, translated: Bool, translating: Bool = false) {
         wantsTranslate = available || translated || translating
+        isTranslating = translating
         translateButton.isSelected = translated
-        translateButton.tint = translating ? Brand.Theme.for(self).accent : Tokens.Color.icon
+        translateButton.tint = translating ? accent : Tokens.Color.icon
         translateButton.toolTip = translating ? String(localized: "Translating Page…", comment: "Tooltip of the address bar's translate button while the page is being translated.")
             : translated ? String(localized: "Translated", comment: "Tooltip of the address bar's translate button on a translated page.")
             : String(localized: "Translate", comment: "Action in the site panel: translates the page.")
@@ -107,7 +108,7 @@ final class AddressView: InteractiveView {
         isSaved = saved
         self.canSave = canSave
         saveButton.symbol = saved ? "star.fill" : "star"
-        saveButton.tint = saved ? Brand.Theme.for(saveButton).accent : Tokens.Color.icon
+        saveButton.tint = saved ? accent : Tokens.Color.icon
         saveButton.isEnabled = canSave
         // Nothing to pin, nothing to offer: the star goes rather than sitting greyed out (#442).
         saveButton.isHidden = !canSave
@@ -115,6 +116,20 @@ final class AddressView: InteractiveView {
             ? String(localized: "Pinned", comment: "Tooltip of the address bar's star button for a page that's pinned: it says the page is pinned.")
             : String(localized: "Pin Page", comment: "Tooltip of the address bar's star button: pins the page you're on, and with ⇧ held, asks where.")
         reflow(animated: true)
+    }
+
+    private var isTranslating = false
+    private var themeToken: SignalToken?
+    /// The space whose page it shows beside the window's own, mid-swipe; nil for the window's.
+    var space: UUID? { didSet { if space != oldValue { followTheme() } } }
+    private var accent: NSColor {
+        (space.flatMap { Library.shared.space($0) }.map { Brand.Theme.of($0) } ?? Brand.Theme.for(self)).accent
+    }
+
+    /// A pinned page's star and the translate button at work take the space's color again.
+    func followTheme() {
+        if isSaved { saveButton.tint = accent }
+        if isTranslating { translateButton.tint = accent }
     }
 
     /// Whether the star is in sight: always, or with Star in the address on On hover, for a pinned page and while the
@@ -521,6 +536,7 @@ final class AddressView: InteractiveView {
                 self.reflow(animated: false)
             }
         }
+        themeToken = Brand.themeChanged.observe { [weak self] in self?.followTheme() }
         // Keyboard focus: the accent ring, as a field's.
         lock.imageScaling = .scaleNone
         lock.contentTintColor = Tokens.Color.textTertiary
@@ -3959,6 +3975,7 @@ final class SidebarView: NSView {
             || swipeAddress.appearance?.name != look?.name {
             swipeAddressShows = (space, tab, tab?.url)
             swipeAddress.appearance = look
+            swipeAddress.space = space
             if swipeAddress.frame != address.frame { swipeAddress.frame = address.frame }
             swipeAddress.atOnce {
                 swipeAddress.show(url: tab?.url, notSecure: tab?.isNotSecure ?? false)
@@ -4537,6 +4554,7 @@ final class SidebarView: NSView {
                 address.atOnce {
                     show(pick(id))
                     dressAddress?(address, id)
+                    address.followTheme()
                 }
             }
             guard let old = oldValue, old != currentSpaceID else { return }
