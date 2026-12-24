@@ -129,7 +129,9 @@ struct SettingsLayoutTests {
         hint.show(TileDrop(kind: .place(region: .left, regions: [.right]), frame: CGRect(x: 0, y: 0, width: 400, height: 600)))
         hint.layoutSubtreeIfNeeded()
         let place = try #require(hint.subviews.first { $0 is FloatingPanelView })
-        expectLevel(try #require(place.subviews.compactMap { $0 as? Label }.first { !$0.isHidden }), with: place, in: hint)
+        // Its labels are inside the card's surface, not straight on it.
+        let says = try #require(place.selfAndDescendants(of: Label.self).first { !$0.isHidden })
+        expectLevel(says, with: place, in: hint)
     }
 
     /// Row explanations are measured at their drawn width, so one that fits one line gets one line's height.

@@ -365,6 +365,9 @@ struct MiniPlayerDockTests {
             #expect(!sidebar.dockShows && card.isDocked && card.window === controller.window)
             #expect(dock.alphaValue == 0 && dock.frame.height <= 1 && !dock.isHidden)
             #expect(dock.hitTest(NSPoint(x: dock.frame.midX, y: dock.frame.midY)) == nil)
+            // The list glides up as the row comes.
+            let end = Date().addingTimeInterval(5)
+            while row.frame.minY - list.frame.maxY != Tokens.Space.x1, Date() < end { RunLoop.main.run(until: Date().addingTimeInterval(0.02)) }
             #expect(row.frame.minY - list.frame.maxY == Tokens.Space.x1)
             // Room again: it shows.
             controller.root.frame = NSRect(x: 0, y: 0, width: 1100, height: 760)
