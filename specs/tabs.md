@@ -696,6 +696,8 @@
   Test: PageSurfaceTests.aLinkInTheSameTabKeepsThePageBefore
 - A page that can't load (can't connect, timed out, a certificate warning, a proxy or Secure DNS failure, a page that stopped twice, a blocked address) → Zigzag's error page lies on the same card and ground, so only what's on the card changes, in Zigzag's type and buttons, light or dark with its window and never darkened by dark pages: the headline, the site, the message and one row of actions (the main one filled, the other and Details as plain words), with no picture and no wordmark. Only a certificate warning has a mark, a small shield beside its headline, over it in a narrow page. Go Back comes first on a blocked address, as on a certificate warning, and Return presses the first action.
   Test: PageSurfaceTests.anErrorPageLiesOnTheSpacesSurface
+- The main button on Zigzag's own pages (Try Again) → a step lighter under the pointer and deeper pressed, as the app's own are.
+  Test: ErrorPageTests.thePagesMainButtonLightensUnderThePointer
 - A link that goes through a tracker's address, as newsletters' and emails' often do → the page it leads to opens; what pages load from that address is still blocked. An address the lists block as a page or a pop-up, like doubleclick.net, still shows the blocked page.
   Test: ContentBlockerTests.aLinkThroughAClickTrackerOpensThePage
   Test: ContentBlockerTests.onlyRulesMeantForPagesStopAPage

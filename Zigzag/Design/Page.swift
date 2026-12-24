@@ -438,7 +438,7 @@ enum PageStyle {
 
     /* A pill button (PillButton): the secondary look, white with a hairline edge and a faint shadow. `.quiet` shows a
        fill only under the pointer; `.prominent` is the primary, filled with the space's accent, one per page. Hover and press are
-       instant; press darkens, never scales. */
+       instant; hover lightens the primary, press darkens, never scales. */
     .button { height: var(--control-height); padding: 0 14px 1px; border-radius: calc(var(--control-height) / 2); background: var(--control); color: var(--text);
               box-shadow: inset 0 0 0 1px var(--control-edge), 0 0.5px 1.5px var(--control-shadow); font-size: var(--control-text);
               font-weight: 400; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
@@ -448,7 +448,7 @@ enum PageStyle {
     .button.quiet:hover, .button.quiet[aria-expanded="true"] { background: var(--hover); }
     .button.quiet:active { background: var(--pressed); }
     .button.prominent { background: var(--accent); color: var(--on-accent); box-shadow: none; }
-    .button.prominent:hover { background: color-mix(in srgb, var(--accent) 88%, black); }
+    .button.prominent:hover { background: color-mix(in srgb, var(--accent) 80%, white); }
     .button.prominent:active { background: color-mix(in srgb, var(--accent) 78%, black); }
     .button:disabled { opacity: var(--disabled); }
 

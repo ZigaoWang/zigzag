@@ -247,6 +247,31 @@ struct ErrorPageTests {
         #expect(checked > 40, "only \(checked) checked")
     }
 
+    /// The filled button on Zigzag's own pages is a step lighter under the pointer and deeper pressed, as the app's is.
+    @MainActor @Test func thePagesMainButtonLightensUnderThePointer() throws {
+        let theme = Brand.Theme(hue: 0.6), css = ErrorPage.style(theme: theme)
+        func mixed(_ state: String, _ accent: NSColor) throws -> Double {
+            let rule = try #require(css.range(of: ".button.prominent:\(state) { background: color-mix(in srgb, var(--accent) "))
+            let parts = css[rule.upperBound...].prefix { $0 != ")" }.components(separatedBy: "%, ")
+            let share = try #require(parts.first.flatMap { Double($0) }), tone: CGFloat = try #require(["white": 1, "black": 0][parts.last ?? ""])
+            return Brand.relativeLuminance(accent.mixed(1 - share / 100, with: NSColor(srgbRed: tone, green: tone, blue: tone, alpha: 1)))
+        }
+        for name in [NSAppearance.Name.aqua, .darkAqua] {
+            let accent = theme.accent.resolved(in: try #require(NSAppearance(named: name))), rest = Brand.relativeLuminance(accent)
+            #expect(try mixed("hover", accent) > rest, "\(name.rawValue)")
+            #expect(try mixed("active", accent) < rest, "\(name.rawValue)")
+        }
+        let button = PillButton(title: "Try Again", style: .prominent)
+        button.appearance = NSAppearance(named: .aqua)
+        button.tint = theme.accent
+        func fill() throws -> Double {
+            Brand.relativeLuminance(try #require(button.layer?.backgroundColor.flatMap { NSColor(cgColor: $0) }?.usingColorSpace(.sRGB)))
+        }
+        let rest = try fill()
+        button.isHovered = true
+        #expect(try fill() > rest)
+    }
+
     @MainActor @Test func anErrorPagesTabWearsAWarning() throws {
         // A certificate warning shows the warning icon, not the last page's.
         let page = try #require(URL(string: "https://expired.badssl.com/"))
