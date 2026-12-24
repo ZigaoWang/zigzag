@@ -450,6 +450,26 @@ struct ReaderInSplitTests {
         #expect(!button.isSelected)
     }
 
+    /// Esc closes Reader with you in its half; in the other half it's that page's, and in a name being typed the name's.
+    @Test func escInTheOtherHalfOrANameLeavesReader() async throws {
+        try await inWindow(split: true) { shown in
+            let (controller, manager) = (shown.controller, shown.manager)
+            let window = try #require(controller.window)
+            let esc = try NSEvent.key(53, [], typed: "\u{1b}", in: window)
+            manager.select(shown.story)
+            window.makeFirstResponder(nil)
+            #expect(controller.readerTakesEsc(esc))
+            manager.select(shown.other)
+            #expect(controller.isShowingReader && !controller.readerTakesEsc(esc))
+            manager.select(shown.story)
+            let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 100, height: 22))
+            controller.root.overlay.addSubview(field)
+            defer { field.removeFromSuperview() }
+            try #require(window.makeFirstResponder(field))
+            #expect(window.firstResponder is NSText && !controller.readerTakesEsc(esc))
+        }
+    }
+
     /// Its page went to another address while you were in the other half: back on it, Reader is gone, not on the old story.
     @Test func readerGoesOnceItsPageMovedOnBehindTheOtherPane() async throws {
         try await inWindow(split: true) { shown in

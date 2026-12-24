@@ -1607,9 +1607,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     private func refreshZoomEsc() {
         if paneZoom.isZoomed, zoomEscMonitor == nil {
             zoomEscMonitor = EventMonitors.add(matching: .keyDown) { [weak self] event in
-                guard let self, self.paneZoom.isZoomed, event.keyCode == 53, event.window === self.window,
-                      event.modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty,
-                      !(self.window?.firstResponder is NSText), !self.escIsForWhatsInFront else { return event }
+                guard let self, self.zoomTakesEsc(event) else { return event }
                 self.unzoomPane()
                 return nil
             }
@@ -1617,6 +1615,13 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             EventMonitors.remove(monitor)
             zoomEscMonitor = nil
         }
+    }
+
+    /// The Esc that puts an enlarged pane back. Its page filling the pane leaves that first, with the next one here.
+    func zoomTakesEsc(_ event: NSEvent) -> Bool {
+        paneZoom.isZoomed && event.keyCode == 53 && event.window === window
+            && event.modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty
+            && !(window?.firstResponder is NSText) && !escIsForWhatsInFront && PageFullScreen.pageInFullScreen(in: self) == nil
     }
 
     /// The developer tools' buttons (#141), in the bar above the page of a development tab shown on its own.
@@ -3245,6 +3250,16 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     /// Esc belongs to Reader only when nothing over the article is using it (#918).
     static func readerTakesEscape(inFront: Bool, markedText: Bool) -> Bool { !inFront && !markedText }
 
+    /// The Esc that closes Reader: with you in its half of a split, not the page beside it, nor in a name being typed in
+    /// the sidebar. What's in front of it, and mid-word in an input method, have it first.
+    func readerTakesEsc(_ event: NSEvent) -> Bool {
+        guard event.keyCode == 53, event.window === window, readerHere != nil, !(window?.firstResponder is NSText),
+              Self.readerTakesEscape(inFront: escIsForWhatsInFront,
+                                     markedText: (window?.firstResponder as? NSTextInputClient)?.hasMarkedText() == true) else { return false }
+        // The page's question over the article takes Esc first.
+        return !(readerTab?.webView.map { PageDialogSheet.isUp(on: $0) } ?? false)
+    }
+
     private func endReaderWait() {
         readerWait?.cancel()
         readerWait = nil
@@ -3338,12 +3353,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         // Opened again quickly: one listener, never two.
         if let old = readerKeyMonitor { EventMonitors.remove(old) }
         readerKeyMonitor = EventMonitors.add(matching: .keyDown) { [weak self] event in
-            // What's in front of it, and mid-word in an input method: Esc belongs to that.
-            guard let self, event.keyCode == 53, event.window === self.window, self.reader != nil,
-                  Self.readerTakesEscape(inFront: self.escIsForWhatsInFront,
-                                         markedText: (self.window?.firstResponder as? NSTextInputClient)?.hasMarkedText() == true) else { return event }
-            // The page's question over the article takes Esc first.
-            if let page = self.readerTab?.webView, PageDialogSheet.isUp(on: page) { return event }
+            guard let self, self.readerTakesEsc(event) else { return event }
             self.closeReader()
             return nil
         }

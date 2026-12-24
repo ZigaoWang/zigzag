@@ -194,6 +194,8 @@
   Test: PaneHeaderTests.fewerButtonsAsItNarrows
 - Zoom on a strip (or ⇧⌘↩) → that pane fills the page; Zoom again puts it back.
   Test: PaneMoveTests.aPaneZoomsAndGoesBack
+- A zoomed pane whose page fills it (a video's full screen), Esc → the page leaves full screen; Esc again puts the pane back.
+  Test: SplitCloseTests.escEndsFullScreenBeforeAnEnlargedPageGoesBack
 - Drag a pane's strip with a finger → it moves or leaves the split as with the mouse, with the same preview naming it.
   Test: SplitDragTests.aFingerDragsAPaneByItsStripAsTheMouseDoes
 - An http page in a pane → its strip's address shows the not-secure mark, as the sidebar's does.
@@ -204,6 +206,8 @@
   Test: ReaderInSplitTests.everyPlaceSaysReaderIsOnInTheOtherPane
 - Reader up over one page of a split, over to the other page and back → Reader stays on, and the article has the keyboard again.
   Test: ReaderInSplitTests.goingBackToItsOwnPaneKeepsReader
+- Reader up over one page, Esc with the other page focused, or in a name being typed in the sidebar → that page or that name has the Esc, and Reader stays.
+  Test: ReaderInSplitTests.escInTheOtherHalfOrANameLeavesReader
 - Reader up over a page whose split is made, swapped, moved or parted → the article goes with its page to the pane it's in now; a page that leaves the screen takes Reader with it.
   Test: ReaderInSplitTests.readerGoesWhereItsPageGoes
   Test: ReaderInSplitTests.readerLeavesWithItsPage

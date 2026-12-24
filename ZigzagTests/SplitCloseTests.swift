@@ -523,6 +523,24 @@ import Testing
         }
     }
 
+    /// Esc puts an enlarged page back, but first ends the full screen of a video in it, and never while a name is typed.
+    @Test func escEndsFullScreenBeforeAnEnlargedPageGoesBack() throws {
+        try inWindow(["A", "B"]) { controller, tabs in
+            let window = try #require(controller.window)
+            controller.tabManager.makeSplit(tabs[0], with: tabs[1])
+            controller.tabManager.select(tabs[1])
+            let esc = try NSEvent.key(53, [], typed: "\u{1b}", in: window)
+            #expect(!controller.zoomTakesEsc(esc))
+            controller.toggleZoom(tabs[1])
+            window.makeFirstResponder(nil)
+            #expect(controller.zoomTakesEsc(esc))
+            tabs[1].isInPageFullScreen = true
+            #expect(!controller.zoomTakesEsc(esc))
+            tabs[1].isInPageFullScreen = false
+            #expect(controller.zoomTakesEsc(esc))
+        }
+    }
+
     /// ⌘Z takes a swap back, and then the resize and the turn before it.
     @Test func undoTakesASwapBackAndWhatCameBeforeIt() throws {
         try inWindow(["A", "B"]) { controller, tabs in
