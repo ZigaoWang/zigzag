@@ -342,6 +342,9 @@ struct ContentBlockerTests {
         try await TestLists.using(allowed: Set([allowed].compactMap { $0 })) {
             let shop = try await Self.tab(at: site.appending(path: "shop"))
             defer { shop.close() }
+            // The shop has a frame from the pop-up's site, with its site filters.
+            let scripts = shop.ensureWebView().configuration.userContentController
+            await PageFilters.prepare(scripts, for: pay, mainFrame: false, wanted: true)
             let page = PopupWindowController.open(configuration: shop.ensureWebView().configuration, features: WKWindowFeatures(),
                                                   parent: nil, opener: shop)
             let popup = try #require(PopupWindowController.all.first { $0.webView === page })
@@ -349,6 +352,7 @@ struct ContentBlockerTests {
             page.load(URLRequest(url: pay))
             try await Self.arrived(pay, in: page)
             #expect(try await TestLists.loadsAds(in: page) == (allowed != nil))
+            #expect(PageFilters.hosts(in: scripts).contains("localhost") == (allowed == nil))
             // The page behind keeps its own.
             #expect(try await TestLists.loadsAds(in: shop.ensureWebView()) == (allowed == "127.0.0.1"))
         }

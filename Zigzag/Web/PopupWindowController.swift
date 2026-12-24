@@ -814,8 +814,10 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
                                  errorPage: mainFrame && ErrorPage.isLoad(navigationAction))
             // No ad blocking where the site has it off, nor where the page that opened this does. For this window's
             // page alone: the lists are the opener's.
-            if mainFrame, goesUnblockedWithOpener || ContentBlocker.isOff(for: navigationAction.request.url) {
+            if mainFrame, let url = navigationAction.request.url, goesUnblockedWithOpener || ContentBlocker.isOff(for: url) {
                 ContentBlocker.leaveOut(of: preferences)
+                // The site filters are the opener's too, and a frame of its page may have this site's.
+                await PageFilters.prepare(webView.configuration.userContentController, for: url, mainFrame: false, wanted: false)
             }
         }
         return (policy, preferences)
