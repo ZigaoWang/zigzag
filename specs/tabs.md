@@ -54,6 +54,9 @@
   Test: LeavePageTests.quittingPastAPageThatDoesntAskLeavesTheQuitKeyToAsk
 - Press the Quit key with the window in the Dock and Ask before quitting on → the window comes back out to ask.
   Test: QuitDownloadsTests.theWindowThatAsksComesOutOfTheDock
+- Press the Quit key with Ask before quitting on and no browser window in sight → a Zigzag Mini, an installed app's window or a pop-up in sight asks, if it has room, before a window comes out of the Dock. With no window at all, Zigzag quits. In an installed app's own window the Quit key still quits only that app.
+  Test: QuitDownloadsTests.theQuitSheetFindsAWindowYouCanSee
+  Test: WebAppWindowTests.appMenuBarQuitsAndHidesTheAppAlone
 - Press the Quit key with another of Zigzag's questions up (Clear history, Restore…) → that one closes unanswered, as with Esc, and “Quit Zigzag?” is asked.
   Test: QuitDownloadsTests.quittingOverAnotherQuestionCancelsItAndAsks
 - Press the Quit key again while “Quit Zigzag?” is up → Zigzag quits.
