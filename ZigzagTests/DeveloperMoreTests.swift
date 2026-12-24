@@ -271,6 +271,20 @@ struct DeveloperMoreTests {
         return []
     }
 
+    /// JavaScript off stops the scripts of the page's frames too, as the site's own choice does (#1057).
+    @Test func javaScriptOffStopsThePagesFramesToo() async throws {
+        try await withDefaultsAsync {
+            let server = try LocalPageServer(Self.respond)
+            defer { server.stop() }
+            let tab = Tab(url: try await server.start(), spaceID: UUID())
+            defer { tab.close() }
+            #expect(try await words(in: tab) == ["scripts", "scripts"])
+            let commits = tab.documentCommits
+            tab.developer.javaScriptOff = true
+            #expect(try await words(in: tab, after: commits) == ["no scripts", "no scripts"])
+        }
+    }
+
     /// Zigzag's error page at a development address: its buttons work and it's drawn as anywhere else (#1057).
     @Test func theErrorPageIsLeftAsItIs() async throws {
         try await withDefaultsAsync {

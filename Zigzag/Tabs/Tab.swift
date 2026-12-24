@@ -3221,7 +3221,8 @@ extension Tab: WKNavigationDelegate {
         // JavaScript per Settings and site choice (`SiteJavaScript`), for the main frame's target; frames follow their
         // page, as WebKit decides per frame. Zigzag's error pages keep their own.
         let isErrorPage = decidesMainFrame && ErrorPage.isLoad(navigationAction)
-        SiteJavaScript.apply(to: preferences, for: decidesMainFrame ? url : webView.url, here: javaScriptHere, errorPage: isErrorPage)
+        let page = decidesMainFrame ? url : webView.url
+        SiteJavaScript.apply(to: preferences, for: page, here: javaScriptHere, errorPage: isErrorPage)
         // A page that came back on its own plays no sound until you use it (#493); a click into another page may.
         if decidesMainFrame {
             if TabSleep.autoplaysWithoutSound(startsQuietly: startsQuietly, userInitiated: userInitiated) {
@@ -3230,9 +3231,9 @@ extension Tab: WKNavigationDelegate {
                 startsQuietly = false
             }
         }
-        // JavaScript turned off with the developer tools is off for a development page: decided for the page being
-        // gone to, so one anywhere else never loads without its scripts.
-        if decidesMainFrame, !isErrorPage, developerInEffect(at: url).javaScriptOff { preferences.allowsContentJavaScript = false }
+        // JavaScript turned off with the developer tools is off for a development page and its frames: decided for the
+        // page being gone to, so one anywhere else never loads without its scripts.
+        if !isErrorPage, developerInEffect(at: page).javaScriptOff { preferences.allowsContentJavaScript = false }
         // The page is asked for as the browser it's to be told it's in (the developer tools' User Agent): a request
         // made as another is made again, so no page off the list is asked for as one you chose for your own site.
         if decidesMainFrame {
