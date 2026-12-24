@@ -89,30 +89,28 @@ nonisolated enum CSVHTML {
         let columns = min(widest, maxColumns)
         // Which columns hold only numbers, blanks aside; nil for one with nothing in it.
         var numbers = [Bool?](repeating: nil, count: columns)
-        for row in body {
-            for (column, field) in row.prefix(columns).enumerated() where !field.isEmpty && numbers[column] != false {
-                numbers[column] = isNumber(field)
+        var cells = ""
+        cells.reserveCapacity(text.utf8.count * 2)
+        for (number, row) in body.enumerated() {
+            cells += "<tr><td class=\"r\">\(number + 1)</td>"
+            for column in 0..<columns {
+                let field = column < row.count ? row[column] : ""
+                let figure = isNumber(field)
+                if !field.isEmpty { numbers[column] = figure && numbers[column] != false }
+                cells += figure ? "<td class=\"n\">" : "<td>"
+                MarkdownHTML.escape(field, into: &cells)
+                cells += "</td>"
             }
+            cells += "</tr>\n"
         }
-        var out = ""
-        out.reserveCapacity(text.utf8.count * 2)
-        out += "<table class=\"grid\">\n<thead><tr><th class=\"r\"></th>"
+        var out = "<table class=\"grid\">\n<thead><tr><th class=\"r\"></th>"
         for column in 0..<columns {
             out += numbers[column] == true ? "<th class=\"n\">" : "<th>"
             if column < header.count { MarkdownHTML.escape(header[column], into: &out) }
             out += "</th>"
         }
         out += "</tr></thead>\n<tbody>\n"
-        for (number, row) in body.enumerated() {
-            out += "<tr><td class=\"r\">\(number + 1)</td>"
-            for column in 0..<columns {
-                let field = column < row.count ? row[column] : ""
-                out += isNumber(field) ? "<td class=\"n\">" : "<td>"
-                MarkdownHTML.escape(field, into: &out)
-                out += "</td>"
-            }
-            out += "</tr>\n"
-        }
+        out += cells
         out += "</tbody>\n</table>\n"
         return Rendered(table: out, rows: max(0, total - 1), shown: body.count, columns: widest, shownColumns: columns)
     }
