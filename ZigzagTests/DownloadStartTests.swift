@@ -606,6 +606,25 @@ struct DownloadStartTests {
         #expect((try? Data(contentsOf: parts.file))?.count == Self.partBody.count)
     }
 
+    /// Quitting right after Pause and Resume keeps the download paused: started again behind the quit, it wouldn't be
+    /// saved, and would be gone after the next launch.
+    @Test func quittingRightAfterPauseAndResumeKeepsItPaused() async throws {
+        let parts = try await Parts()
+        let manager = DownloadManager.shared
+        let item = await parts.download("ranged")
+        defer {
+            manager.items.filter { $0.sourceURL == item.sourceURL }.forEach(manager.remove)
+            parts.end()
+        }
+        try await parts.wait { item.completedBytes == Self.heldBytes }
+        manager.pause(item)
+        manager.resume(item)
+        manager.pauseAllForQuit {}
+        try await parts.wait { item.resumeData != nil }
+        #expect(item.resumeData != nil)
+        #expect(item.state == .paused)
+    }
+
     /// Cancel at once after Pause gives the download up, and a Resume before it: WebKit's late answer brings nothing
     /// back, and Try Again starts a new download rather than going on with a file that's gone.
     @Test func cancelRightAfterPauseGivesItUp() async throws {

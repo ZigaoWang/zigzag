@@ -729,6 +729,8 @@ final class DownloadManager: NSObject {
             self?.save(waiting: true)
             done()
         }
+        // One just paused, with Resume pressed since, stays paused: started again now, it would be left out of what's saved.
+        for item in items { item.resumesOnceStopped = false }
         for item in items where pausesForQuit(item) {
             markPaused(item)
             guard let download = item.download else { continue }
