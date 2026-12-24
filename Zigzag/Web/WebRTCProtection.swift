@@ -361,7 +361,7 @@ final class WebRTCProtection: NSObject, WKScriptMessageHandler {
               controller.promptShows(tab) else { return true }
         noticed.insert(origin)
         Toast.show(String(localized: "This site tried to use WebRTC, which you’ve blocked.", comment: "Notice over a page when WebRTC is off for it (Settings › Privacy › Protect IP address from WebRTC) and the page tried to use it, as a call site like Google Meet does. WebRTC is a name: keep it as it is."),
-                   symbol: "phone.fill",
+                   symbol: "phone",
                    action: (String(localized: "Allow for This Site", comment: "Button on the notice that a site tried to use blocked WebRTC: allows WebRTC for the site and reloads the page."), { [weak tab] in
                        guard let tab, SiteOrigin.of(page(of: tab)) == origin else { return }
                        choose(true, origin: origin, in: tab, profile: tab.profile.id)

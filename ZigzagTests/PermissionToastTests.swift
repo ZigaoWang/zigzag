@@ -16,10 +16,10 @@ struct PermissionToastTests {
     }
 
     @Test func everyLivePermissionHasASymbol() {
-        #expect(PermissionToast.symbol("camera") == "video.fill")
-        #expect(PermissionToast.symbol("microphone") == "mic.fill")
-        #expect(PermissionToast.symbol(PermissionSubject.location) == "location.fill")
-        #expect(PermissionToast.symbol(PermissionSubject.notifications) == "bell.fill")
+        #expect(PermissionToast.symbol("camera") == "video")
+        #expect(PermissionToast.symbol("microphone") == "mic")
+        #expect(PermissionToast.symbol(PermissionSubject.location) == "location")
+        #expect(PermissionToast.symbol(PermissionSubject.notifications) == "bell")
         #expect(PermissionToast.symbol(PermissionSubject.screen) != nil)
         // Nothing to say for the rest.
         #expect(PermissionToast.symbol("popups") == nil)

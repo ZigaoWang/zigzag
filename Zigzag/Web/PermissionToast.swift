@@ -4,13 +4,13 @@ import AppKit
 /// they are thinking about it. One line over the page, in the existing toast; its symbol names the permission, so the
 /// sentence is whole in every language.
 enum PermissionToast {
-    /// The symbol for each permission worth a line; nil for the rest.
+    /// The symbol for each permission worth a line, as its question draws it; nil for the rest.
     static func symbol(_ subject: String) -> String? {
         switch subject {
-        case PermissionSubject.location: "location.fill"
-        case PermissionSubject.notifications: "bell.fill"
-        case "camera", "cameraAndMicrophone": "video.fill"
-        case "microphone": "mic.fill"
+        case PermissionSubject.location: "location"
+        case PermissionSubject.notifications: "bell"
+        case "camera", "cameraAndMicrophone": "video"
+        case "microphone": "mic"
         case PermissionSubject.screen: "rectangle.on.rectangle"
         case PermissionSubject.downloads: "arrow.down.circle"
         default: nil

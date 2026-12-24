@@ -129,7 +129,7 @@ struct SmallSurfaceShots {
         try shoot("web-store-offer") { controller, _, _ in WebStoreOffer.show("abcdefghijklmnopabcdefghijklmnop", in: controller) }
         WebStoreOffer.hide()
         try shoot("permission-toast") { controller, _, _ in
-            Toast.show(PermissionToast.line(remembered: true), symbol: "video.fill", duration: 60, owner: controller.root.overlay, in: controller)
+            Toast.show(PermissionToast.line(remembered: true), symbol: PermissionToast.symbol("camera"), duration: 60, owner: controller.root.overlay, in: controller)
         }
     }
 
