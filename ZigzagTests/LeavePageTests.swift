@@ -10,11 +10,13 @@ import WebKit
 @MainActor @Suite(.serialized) struct LeavePageTests {
     private var space: UUID { Library.shared.spaces[0].id }
 
-    nonisolated private static func page(asks: Bool) -> String {
+    /// `busy`: milliseconds the page takes over its answer.
+    nonisolated private static func page(asks: Bool, busy: Int = 0) -> String {
         """
         <!doctype html><title>draft</title><style>body { margin: 0 } a, div { display: block; height: 100px }</style>
         <a id="next" href="/next">next</a><div id="blank">blank</div>
-        <script>\(asks ? "addEventListener('beforeunload', e => { e.preventDefault(); e.returnValue = ''; });" : "")</script>
+        <script>\(busy > 0 ? "addEventListener('beforeunload', () => { const from = performance.now(); while (performance.now() - from < \(busy)); });" : "")
+        \(asks ? "addEventListener('beforeunload', e => { e.preventDefault(); e.returnValue = ''; });" : "")</script>
         """
     }
 
@@ -22,6 +24,8 @@ import WebKit
         switch path {
         case "/next": return LocalPageServer.Reply.html("<!doctype html><title>next</title>next")
         case "/plain": return LocalPageServer.Reply.html(page(asks: false))
+        case "/slow": return LocalPageServer.Reply.html(page(asks: true, busy: 400))
+        case "/slowplain": return LocalPageServer.Reply.html(page(asks: false, busy: 400))
         case "/form": return LocalPageServer.Reply.html("""
             <!doctype html><title>draft</title><form method="post" action="/sent"><input name="word" value="hello"></form>
             """)
@@ -104,6 +108,58 @@ import WebKit
 
     private func asking(_ controller: BrowserWindowController) -> Bool {
         PageDialogSheet.isShowing(in: controller.window)
+    }
+
+    /// WebKit gives a page 50 ms and then closes it: one that takes longer over its answer still asks, and Leave still
+    /// closes it.
+    @Test func aPageThatTakesLongerStillAsks() async throws {
+        try await inWindow(["/slow"]) { controller, tabs in
+            let tab = tabs[0]
+            try click(tab, y: 150)
+            try await Task.sleep(for: .milliseconds(300))
+            controller.closeTab(nil)
+            #expect(await until { asking(controller) || tab.isClosed })
+            #expect(!tab.isClosed, "closed unasked")
+            PageDialogSheet.debugCancel()
+            try await Task.sleep(for: .milliseconds(700))
+            #expect(!tab.isClosed && !asking(controller), "Stay keeps it")
+            controller.closeTab(nil)
+            #expect(await until { asking(controller) })
+            PageDialogSheet.debugConfirm()
+            #expect(await until { tab.isClosed })
+        }
+    }
+
+    /// One that takes longer and has nothing to ask closes by itself.
+    @Test func aSlowPageWithNothingToLoseCloses() async throws {
+        try await inWindow(["/slowplain"]) { controller, tabs in
+            try click(tabs[0], y: 150)
+            try await Task.sleep(for: .milliseconds(300))
+            controller.closeTab(nil)
+            #expect(await until { tabs[0].isClosed })
+            #expect(!asking(controller))
+        }
+    }
+
+    /// After Stay, WebKit closes a page that's slow to hear it: that close isn't the page's own.
+    @Test func aCloseRightAfterStayIsWebKitsOwn() {
+        let page = WKWebView()
+        var said: [Bool] = []
+        let leaving = LeaveAsk()
+        #expect(!leaving.pageCloses(page), "asked by no one, the page closes itself")
+        leaving.ask { said.append($0) }
+        leaving.pageAsks()
+        leaving.answered(false)
+        #expect(said == [false] && !leaving.isAsking)
+        #expect(leaving.pageCloses(page), "taken for WebKit's own")
+        #expect(said == [false])
+        // Asked again, Leave closes it as WebKit says so, once.
+        leaving.ask { said.append($0) }
+        leaving.pageAsks()
+        leaving.answered(true)
+        #expect(said == [false])
+        #expect(leaving.pageCloses(page))
+        #expect(said == [false, true])
     }
 
     @Test func aLinkAsksAndStayKeepsThePageLeaveFollowsIt() async throws {

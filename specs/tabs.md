@@ -51,6 +51,10 @@
 - A page with changes it may lose (a beforeunload handler, after you've clicked or typed in it) → a link, a reload or ⌘W asks “Leave this page?”; Stay keeps the page and its tab as they were, Leave goes on.
   Test: LeavePageTests.aLinkAsksAndStayKeepsThePageLeaveFollowsIt
   Test: LeavePageTests.commandWAsksAndStayKeepsTheTab
+- A page that takes a while to say whether it may close (busy, or paused in the background) → it still gets to ask, up to two seconds; after Stay it never closes, however busy the Mac.
+  Test: LeavePageTests.aPageThatTakesLongerStillAsks
+  Test: LeavePageTests.aSlowPageWithNothingToLoseCloses
+  Test: LeavePageTests.aCloseRightAfterStayIsWebKitsOwn
 - Back in a tab a link opened, with nothing earlier in it (the button, its shortcut or a swipe), closes that tab → its page asks the same first; Stay keeps the tab where it was, in its split too.
   Test: LeavePageTests.backToTheOpenerAsksAndStayKeepsTheTab
   Test: LeavePageTests.backToTheOpenerFromAPageThatNeverAsksClosesAtOnce

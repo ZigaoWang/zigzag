@@ -538,7 +538,7 @@ final class Tab: NSObject {
 
     private(set) var webView: BrowserWebView?
     /// Waiting on the page's answer to whether it may close (`askToLeave`).
-    private var leaveAnswer: ((Bool) -> Void)?
+    private let leaving = LeaveAsk()
     /// The handler a page's loopback calls come through, so its sockets can be ended when it leaves.
     private weak var localReceivers: LocalReceiverMessages?
     /// Whether this tab made its web view's configuration, so the loopback door's script and handler are its to change.
@@ -1354,7 +1354,7 @@ final class Tab: NSObject {
         }
         PageDialogSheet.cancel(for: webView)
         // Closed or put to sleep another way while asked: whoever asked doesn't close it again.
-        answerLeave(false)
+        leaving.callOff()
         observations.forEach { $0.invalidate() }
         observations = []
         if observingAudio {
@@ -4184,7 +4184,7 @@ extension Tab: WKNavigationDelegate {
 
     private func pageStopped(_ webView: WKWebView, reason: Int?) {
         // Its process ended while asked: the close is called off, and the page loads again as after any crash.
-        answerLeave(false)
+        leaving.callOff()
         // What else it asked goes with it, so a question about loading it again isn't left waiting behind.
         PageDialogs.endFormQuestion(webView, overtaken: true)
         PageDialogSheet.cancel(for: webView)
@@ -4401,7 +4401,7 @@ extension Tab: WKUIDelegate {
 
     func webViewDidClose(_ webView: WKWebView) {
         // The page agreed to close when asked (`askToLeave`): whoever asked closes it.
-        if leaveAnswer != nil { answerLeave(true); return }
+        if leaving.pageCloses(webView) { return }
         host?.tabDidRequestClose(self)
     }
 
@@ -4409,14 +4409,14 @@ extension Tab: WKUIDelegate {
     /// "Leave this page?" first. At once without a page (a sleeping tab) or when the page has no beforeunload handler.
     /// `done(false)`: you chose to stay, or it's already asking, and then its question comes back in front of you.
     func askToLeave(_ done: @escaping (Bool) -> Void) {
-        guard leaveAnswer == nil else {
+        guard !leaving.isAsking else {
             // Only once the question is up: a page still deciding may close without one.
             if let webView, PageDialogSheet.isUp(on: webView) { showQuestion() }
             done(false)
             return
         }
         guard let webView, !webView.tryClose() else { done(true); return }
-        leaveAnswer = done
+        leaving.ask(done)
     }
 
     /// Its tab comes to the front, so what it asks as it closes isn't asked out of sight.
@@ -4437,12 +4437,6 @@ extension Tab: WKUIDelegate {
                 done(othersLeave)
             }
         }
-    }
-
-    private func answerLeave(_ leaves: Bool) {
-        let done = leaveAnswer
-        leaveAnswer = nil
-        done?(leaves)
     }
 
     /// Right-click › Download Image or Download Linked File. WebKit hands these to the browser through this
@@ -4519,15 +4513,16 @@ extension Tab: WKUIDelegate {
                  completionHandler: @escaping (Bool) -> Void) {
         // With no one there it leaves, as WebKit did without asking, and the app is told.
         noteUnanswered(.leave, message)
-        guard leaveAnswer != nil, let browser = host as? BrowserWindowController else {
-            if leaveAnswer != nil { showQuestion() }
+        leaving.pageAsks()
+        guard leaving.isAsking, let browser = host as? BrowserWindowController else {
+            if leaving.isAsking { showQuestion() }
             askWhetherToLeave(webView, completionHandler)
             return
         }
         browser.inPageMini.makeRoom(for: self) { [weak self] cleared in
             guard let self, cleared else {
                 completionHandler(false)
-                self?.answerLeave(false)
+                self?.leaving.answered(false)
                 return
             }
             showQuestion()
@@ -4539,8 +4534,7 @@ extension Tab: WKUIDelegate {
         Task { @MainActor in
             let leaves = await PageDialogs.leave(webView, window: promptWindow)
             completionHandler(leaves)
-            // Staying: WebKit says nothing more, so the close is called off here.
-            if !leaves { answerLeave(false) }
+            leaving.answered(leaves)
         }
     }
 
@@ -4847,6 +4841,76 @@ extension Tab {
 
 extension AsksToLeave { func staysAfterAll() {} }
 extension Tab: AsksToLeave {}
+
+/// A page asked whether it may close (`WKWebView.tryClose`), until it has answered. WebKit gives it 50 ms and then closes
+/// it unasked: one that's only busy or suspended too, and one you've just chosen to stay on, if it's slow to hear so.
+final class LeaveAsk {
+    /// WebKit's own wait (`tryCloseTimeoutDelay`).
+    static let webKitWait: TimeInterval = 0.05
+    /// How long a page that has said nothing by then has, before it closes all the same.
+    static let patience: TimeInterval = 2
+    /// How long after Stay a close is still WebKit's own.
+    static let stays: TimeInterval = 1
+
+    private var answer: ((Bool) -> Void)?
+    private var turn = 0
+    private var askedAt: TimeInterval = 0
+    private var stayedAt = -TimeInterval.infinity
+    /// Its question is up, or on its way there.
+    private var questionShows = false
+    /// WebKit gave up on it: a yes that comes later isn't passed on.
+    private var timedOut = false
+
+    var isAsking: Bool { answer != nil }
+    private var now: TimeInterval { ProcessInfo.processInfo.systemUptime }
+
+    func ask(_ done: @escaping (Bool) -> Void) {
+        turn += 1
+        answer = done
+        askedAt = now
+        questionShows = false
+        timedOut = false
+    }
+
+    /// The page has changes it may lose: its question is about to show.
+    func pageAsks() { if isAsking { questionShows = true } }
+
+    /// You answered its question. After Leave, WebKit closes the page (`pageCloses`), unless it had given up on it.
+    func answered(_ leaves: Bool) {
+        guard isAsking else { return }
+        if !leaves {
+            stayedAt = now
+            finish(false)
+        } else if timedOut {
+            finish(true)
+        }
+    }
+
+    /// The page went another way, or its window did.
+    func callOff() { finish(false) }
+
+    /// `webViewDidClose`: false when the page closes itself, asked by no one.
+    func pageCloses(_ webView: WKWebView) -> Bool {
+        guard isAsking else { return now - stayedAt < Self.stays }
+        guard !questionShows, now - askedAt >= Self.webKitWait else { finish(true); return true }
+        // It may still be about to ask. A script runs once it's done deciding, after its question if it has one.
+        timedOut = true
+        let asked = turn
+        let closes = { [weak self] in
+            guard let self, turn == asked, isAsking, !questionShows else { return }
+            finish(true)
+        }
+        webView.runOwnScript("0") { _ in closes() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.patience) { MainActor.assumeIsolated { closes() } }
+        return true
+    }
+
+    private func finish(_ leaves: Bool) {
+        let done = answer
+        answer = nil
+        done?(leaves)
+    }
+}
 
 extension WKWebView {
     /// WebKit's `_tryClose`: true when the page can close at once; else it asks the page and calls `webViewDidClose`
