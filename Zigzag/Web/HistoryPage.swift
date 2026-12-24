@@ -170,9 +170,9 @@ enum HistoryPage {
             }
             switch action {
             case "page":
-                let before = (body["before"] as? Double).map { Date(timeIntervalSince1970: $0 / 1000) }
+                let last = HistoryPage.place(of: body["after"])
                 Task { [history = HistoryPage.profile(of: message.webView).history] in
-                    replyHandler(HistoryPage.sessions(await HistoryPage.batch(before: before, in: history)), nil)
+                    replyHandler(await HistoryPage.page(after: last, in: history), nil)
                 }
             case "search":
                 let query = (body["query"] as? String) ?? ""
@@ -227,13 +227,24 @@ enum HistoryPage {
         }
     }
 
-    /// The next stretch of history before `before`, ending where a session ends: a batch that stopped halfway
+    /// Where the page's last row, as `row(_:)` gave it, is in History; nil for none yet.
+    static func place(of row: Any?) -> (when: Double, url: String)? {
+        guard let row = row as? [String: Any], let when = row["time"] as? Double, let url = row["url"] as? String else { return nil }
+        return (when, url)
+    }
+
+    /// The sessions after `last`, or the newest.
+    static func page(after last: (when: Double, url: String)?, in history: HistoryStore) async -> [[String: Any]] {
+        sessions(await batch(after: last, in: history))
+    }
+
+    /// The next stretch of history after `after`, ending where a session ends: a batch that stopped halfway
     /// through an afternoon would show it as two sessions, and removing one would leave the other. Read off the main thread.
-    static func batch(before: Date?, limit: Int = 200, in history: HistoryStore) async -> [HistoryEntry] {
-        var entries = await history.pages(before: before, limit: limit)
+    static func batch(after: (when: Double, url: String)? = nil, limit: Int = 200, in history: HistoryStore) async -> [HistoryEntry] {
+        var entries = await history.pages(after: after, limit: limit)
         guard entries.count == limit else { return entries }
         while let last = entries.last {
-            let more = await history.pages(before: last.lastVisit, limit: 50)
+            let more = await history.pages(after: (last.lastVisit.timeIntervalSince1970, last.url.absoluteString), limit: 50)
             var joining = 0
             while joining < more.count, HistoryClusters.continues(joining == 0 ? last : more[joining - 1], with: more[joining]) { joining += 1 }
             entries += more.prefix(joining)
@@ -258,7 +269,8 @@ enum HistoryPage {
         [
             "url": entry.url.absoluteString,
             "title": HistoryStore.shownTitle(entry.title, url: entry.url),
-            "time": entry.lastVisit.timeIntervalSince1970 * 1000,
+            // In seconds, as it's kept: the page asks for what comes after its last row by it, so it's never rounded.
+            "time": entry.lastVisit.timeIntervalSince1970,
         ]
     }
 
@@ -588,7 +600,7 @@ const bar = document.getElementById('bar');
 let sessions = [], done = false, loading = false, searching = '';
 const batch = 100;
 
-const timeOf = (ms) => new Date(ms).toLocaleTimeString(words.locale, { hour: 'numeric', minute: '2-digit' });
+const timeOf = (seconds) => new Date(seconds * 1000).toLocaleTimeString(words.locale, { hour: 'numeric', minute: '2-digit' });
 // "2:10 to 4:45 PM", or "11:40 AM to 1:05 PM" across noon; items are newest first.
 const span = (items) => {
   const newest = timeOf(items[0].time), oldest = timeOf(items[items.length - 1].time);
@@ -829,9 +841,8 @@ async function loadMore() {
   if (done || loading || searching) return;
   loading = true;
   const mine = generation;
-  const last = sessions[sessions.length - 1];
-  const before = last ? last.clusters[last.clusters.length - 1].items.slice(-1)[0].time : null;
-  const more = await ask({ action: 'page', before });
+  const last = sessions[sessions.length - 1]?.clusters.slice(-1)[0].items.slice(-1)[0];
+  const more = await ask({ action: 'page', after: last ? { url: last.url, time: last.time } : null });
   loading = false;
   if (mine !== generation) { if (!searching) loadMore(); return; }
   if (searching) return;

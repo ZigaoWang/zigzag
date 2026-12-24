@@ -169,9 +169,10 @@ struct HistoryPageTests {
 
     // MARK: The page
 
-    /// Stands in for the browser: serves `entries` and keeps what the page asked for.
+    /// Stands in for the browser: serves `entries`, or a history of its own, and keeps what the page asked for.
     private final class Browser: NSObject, WKScriptMessageHandlerWithReply {
         var entries: [HistoryEntry] = []
+        var history: HistoryStore?
         var asked: [[String: Any]] = []
 
         func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage,
@@ -180,7 +181,12 @@ struct HistoryPageTests {
             asked.append(body)
             switch action {
             case "page":
-                replyHandler(body["before"] is NSNull || body["before"] == nil ? HistoryPage.sessions(entries) : [], nil)
+                if let history {
+                    let last = HistoryPage.place(of: body["after"])
+                    Task { replyHandler(await HistoryPage.page(after: last, in: history), nil) }
+                    return
+                }
+                replyHandler(body["after"] is NSNull || body["after"] == nil ? HistoryPage.sessions(entries) : [], nil)
             case "search":
                 let rows = entries.sorted { $0.lastVisit > $1.lastVisit }.map(HistorySearch.row)
                 let found = HistorySearch.find(HistorySearch.words(body["query"] as? String ?? ""), in: rows)
@@ -209,6 +215,12 @@ struct HistoryPageTests {
             entry("https://example.com/3", "Example 3", minutesAgo: 5),
             entry("https://news.com/", "Café news", minutesAgo: 6),
         ]
+        let (webView, window) = open(browser, injecting: extra)
+        for _ in 0..<100 where try await rows(webView).count < 5 { try await Task.sleep(for: .milliseconds(50)) }
+        return (webView, window, browser)
+    }
+
+    private func open(_ browser: Browser, injecting extra: String = "") -> (WKWebView, NSWindow) {
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = .nonPersistent()
         configuration.userContentController.addScriptMessageHandler(browser, contentWorld: .page, name: HistoryPage.Bridge.messageName)
@@ -220,8 +232,16 @@ struct HistoryPageTests {
         var page = HistoryPage.html(for: webView, nonce: "n0nce")
         if !extra.isEmpty, let body = page.range(of: "<body>") { page.replaceSubrange(body.upperBound..<body.upperBound, with: extra) }
         webView.loadHTMLString(page, baseURL: nil)
-        for _ in 0..<100 where try await rows(webView).count < 5 { try await Task.sleep(for: .milliseconds(50)) }
-        return (webView, window, browser)
+        return (webView, window)
+    }
+
+    /// Waits until `condition`, in the page's own terms, holds.
+    private func wait(_ webView: WKWebView, for condition: String) async throws {
+        for _ in 0..<200 {
+            if try await run(webView, "return !!(\(condition))") as? Bool == true { return }
+            try await Task.sleep(for: .milliseconds(25))
+        }
+        Issue.record("never: \(condition)")
     }
 
     private func run(_ webView: WKWebView, _ body: String) async throws -> Any? {
@@ -242,6 +262,41 @@ struct HistoryPageTests {
     }
 
     private static func quoted(_ s: String) -> String { "'" + s + "'" }
+
+    /// The list ends at the oldest page, also when its time isn't the same once taken to milliseconds and back (#1057).
+    @Test func theListEndsAtTheOldestPage() async throws {
+        let history = HistoryStore(path: ":memory:"), oldest = Date(timeIntervalSince1970: 1_766_500_930.352544)
+        history.importVisits([(URL(string: "https://news.com/")!, "Newer", 1, oldest.addingTimeInterval(60)),
+                              (URL(string: "https://example.com/")!, "Oldest", 1, oldest)])
+        let time = try #require(history.page().last).lastVisit.timeIntervalSince1970
+        #expect(time * 1000 / 1000 > time)
+        let browser = Browser()
+        browser.history = history
+        let (webView, window) = open(browser)
+        try await wait(webView, for: "typeof loadMore === 'function'")
+        // As scrolling down does.
+        try await wait(webView, for: "(await loadMore(), done)")
+        #expect(try await rows(webView) == ["Newer", "Oldest"])
+        withExtendedLifetime(window) {}
+    }
+
+    /// Pages that share one time, as in a restored backup, which keeps whole seconds, are each listed once (#1057).
+    @Test func pagesOfOneTimeAreEachListedOnce() async {
+        let history = HistoryStore(path: ":memory:"), newest = Date(timeIntervalSince1970: 1_766_500_000)
+        history.importVisits((0..<700).map { i in
+            (URL(string: "https://example.com/\(i)")!, "", 1, i < 400 ? newest : newest.addingTimeInterval(-86_400))
+        })
+        var listed: [String] = [], last: [String: Any]?
+        for _ in 0..<10 {
+            let clusters = await HistoryPage.page(after: HistoryPage.place(of: last), in: history).flatMap { $0["clusters"] as? [[String: Any]] ?? [] }
+            let rows = clusters.flatMap { $0["items"] as? [[String: Any]] ?? [] }
+            guard let end = rows.last else { break }
+            listed += rows.compactMap { $0["url"] as? String }
+            last = end
+        }
+        #expect(listed.count == 700)
+        #expect(Set(listed).count == 700)
+    }
 
     /// The stack of three folds; the two GitHub pages, too few to stack, are rows.
     @Test func runsOfTwoAreRowsAndThreeStack() async throws {

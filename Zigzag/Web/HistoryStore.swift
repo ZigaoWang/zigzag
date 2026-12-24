@@ -309,19 +309,24 @@ final class HistoryStore {
         if let icons = removal.icons { FaviconStore.shared.putBack(icons) }
     }
 
-    /// Newest first, for the History window; `before` pages further back.
-    func page(before date: Date? = nil, limit: Int = 300) -> [HistoryEntry] {
-        database.sync { Self.page(before: date, limit: limit, in: $0) }
+    /// Newest first, for the History page; `after` goes on from the last row had, by its time and then its address, as
+    /// pages can share a time.
+    func page(after: (when: Double, url: String)? = nil, limit: Int = 300) -> [HistoryEntry] {
+        database.sync { Self.page(after: after, limit: limit, in: $0) }
     }
 
     /// `page`, read off the main thread.
-    func pages(before date: Date?, limit: Int) async -> [HistoryEntry] {
-        await database.read { Self.page(before: date, limit: limit, in: $0) }
+    func pages(after: (when: Double, url: String)?, limit: Int) async -> [HistoryEntry] {
+        await database.read { Self.page(after: after, limit: limit, in: $0) }
     }
 
-    nonisolated private static func page(before date: Date?, limit: Int, in db: OpaquePointer?) -> [HistoryEntry] {
-        HistoryDatabase.query(db, "SELECT url, title, visit_count, last_visit FROM visits WHERE last_visit < ?1 ORDER BY last_visit DESC LIMIT \(limit)") {
-            sqlite3_bind_double($0, 1, (date ?? .distantFuture).timeIntervalSince1970)
+    nonisolated private static func page(after: (when: Double, url: String)?, limit: Int, in db: OpaquePointer?) -> [HistoryEntry] {
+        HistoryDatabase.query(db, """
+        SELECT url, title, visit_count, last_visit FROM visits WHERE (last_visit, url) < (?1, ?2)
+        ORDER BY last_visit DESC, url DESC LIMIT \(limit)
+        """) {
+            sqlite3_bind_double($0, 1, after?.when ?? .greatestFiniteMagnitude)
+            HistoryDatabase.bind($0, 2, after?.url ?? "")
         }
     }
 

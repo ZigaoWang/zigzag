@@ -464,7 +464,7 @@ struct HistoryStoreTests {
         store.recordVisit(url: url, title: "Page", at: Date(), count: 1)
         HistoryStore.backupCleaning.suspend()
         _ = store.remove([url])
-        let listed = await store.pages(before: nil, limit: 10)
+        let listed = await store.pages(after: nil, limit: 10)
         let inBackup = try? Self.rows(at: copy.path).count
         HistoryStore.backupCleaning.resume()
         #expect(listed.isEmpty)
@@ -487,7 +487,7 @@ struct HistoryStoreTests {
         let asked = Asked()
         let list = Task {
             asked.yet = true
-            return await HistoryPage.batch(before: nil, in: store)
+            return await HistoryPage.batch(in: store)
         }
         while !asked.yet { await Task.yield() }
         #expect(sqlite3_exec(holder, "COMMIT", nil, nil, nil) == SQLITE_OK)

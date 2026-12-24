@@ -33,6 +33,9 @@
 ## The list
 - History → pages newest first under one heading per part of a day ("This morning", "Yesterday evening"); a heading never shows twice in a row.
   Test: HistoryClustersTests.aBreakEndsAStackAndEachPartOfTheDayHasOneHeading
+- Scrolled to its end → each page is there once, those that share a time too, and the list ends at the oldest one.
+  Test: HistoryPageTests.theListEndsAtTheOldestPage
+  Test: HistoryPageTests.pagesOfOneTimeAreEachListedOnce
 - Three or more pages in a row on one site → one stack, with its page count and time span; a break of over 40 minutes ends a stack.
   Test: HistoryClustersTests.aBreakEndsAStackAndEachPartOfTheDayHasOneHeading
 - Two pages in a row on one site → two rows, never a stack.
