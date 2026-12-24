@@ -44,13 +44,19 @@ enum PageDialogs {
             shown[page] = (url, count)
         }
         let result = await PageDialogSheet.ask(in: window, title: String(localized: "\(name ?? originText(frame)) says", comment: "Title of a page's JavaScript alert, confirm or prompt sheet. The placeholder is the site's host name, or “This page”."), message: message, fields: fields,
-                                               showsCancel: showsCancel, offersBlock: count >= 2, page: frame.webView)
+                                               showsCancel: showsCancel, offersBlock: count >= 2, page: frame.webView, tag: frame.webView.map(scriptTag))
         if case .blocked = result, let page { blocked[page] = true }
         if case .blocked = result {
             Diagnostics.note("Page’s dialogs blocked", site: frame.webView?.url?.host(), isPrivate: frame.webView?.configuration.websiteDataStore.isPersistent == false)
         }
         return result
     }
+
+    private static func scriptTag(_ webView: WKWebView) -> String { "script \(ObjectIdentifier(webView))" }
+
+    /// The page is asked whether it may close: its alert, confirm or prompt goes unanswered, as its script waits on it
+    /// and can't say.
+    static func endScriptDialogs(_ webView: WKWebView) { PageDialogSheet.cancel(tag: scriptTag(webView)) }
 
     static func alert(message: String, frame: WKFrameInfo, window: NSWindow?, name: String? = nil) async {
         _ = await ask(frame, window: window, name: name, message: message, showsCancel: false)

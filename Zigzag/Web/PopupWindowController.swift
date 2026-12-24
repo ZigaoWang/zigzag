@@ -97,6 +97,8 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
     private(set) var isClosed = false
     /// Waiting on the page's answer to whether it may close (`askToLeave`).
     private let leaving = LeaveAsk()
+    /// For its alerts, confirms and prompts: none while it's asked whether it may close, as in a tab.
+    private var scriptWindow: NSWindow? { leaving.isAsking ? nil : window }
     /// The host, certificate and nonce of the certificate warning showing, as in a tab: only its own "Visit anyway"
     /// link may trust that host, for that certificate.
     private var certificateWarningHost: String?
@@ -690,11 +692,11 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
     }
 
     func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo) async {
-        await PageDialogs.alert(message: message, frame: frame, window: window)
+        await PageDialogs.alert(message: message, frame: frame, window: scriptWindow)
     }
 
     func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo) async -> Bool {
-        await PageDialogs.confirm(message: message, frame: frame, window: window)
+        await PageDialogs.confirm(message: message, frame: frame, window: scriptWindow)
     }
 
     /// The page asks before it goes with changes it may lose, as in a tab.
@@ -712,7 +714,7 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
     }
 
     func webView(_ webView: WKWebView, runJavaScriptTextInputPanelWithPrompt prompt: String, defaultText: String?, initiatedByFrame frame: WKFrameInfo) async -> String? {
-        await PageDialogs.prompt(message: prompt, defaultText: defaultText, frame: frame, window: window)
+        await PageDialogs.prompt(message: prompt, defaultText: defaultText, frame: frame, window: scriptWindow)
     }
 
     func webView(_ webView: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters, initiatedByFrame frame: WKFrameInfo) async -> [URL]? {

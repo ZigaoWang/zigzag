@@ -450,6 +450,8 @@ final class Tab: NSObject {
     var isUnattended: Bool { host?.isUnattended ?? false }
     /// Where its prompts show; nil with no one there, so each is answered no.
     private var promptWindow: NSWindow? { isUnattended ? nil : host?.hostWindow }
+    /// For its alerts, confirms and prompts: none while it's asked whether it may close, as it couldn't answer that.
+    private var scriptWindow: NSWindow? { leaving.isAsking ? nil : promptWindow }
 
     /// Something a page asked with no one there, answered no for it.
     struct Unanswered: Equatable {
@@ -4505,12 +4507,12 @@ extension Tab: WKUIDelegate {
 
     func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo) async {
         noteUnanswered(.alert, message)
-        await PageDialogs.alert(message: message, frame: frame, window: promptWindow)
+        await PageDialogs.alert(message: message, frame: frame, window: scriptWindow)
     }
 
     func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo) async -> Bool {
         noteUnanswered(.confirm, message)
-        return await PageDialogs.confirm(message: message, frame: frame, window: promptWindow)
+        return await PageDialogs.confirm(message: message, frame: frame, window: scriptWindow)
     }
 
     /// The page asks before it goes with changes it may lose (WKUIDelegatePrivate, unpublished); without it WebKit
@@ -4542,7 +4544,7 @@ extension Tab: WKUIDelegate {
 
     func webView(_ webView: WKWebView, runJavaScriptTextInputPanelWithPrompt prompt: String, defaultText: String?, initiatedByFrame frame: WKFrameInfo) async -> String? {
         noteUnanswered(.prompt, prompt)
-        return await PageDialogs.prompt(message: prompt, defaultText: defaultText, frame: frame, window: promptWindow)
+        return await PageDialogs.prompt(message: prompt, defaultText: defaultText, frame: frame, window: scriptWindow)
     }
 
     func webView(_ webView: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters, initiatedByFrame frame: WKFrameInfo) async -> [URL]? {
@@ -4876,6 +4878,7 @@ final class LeaveAsk {
             return
         }
         guard isAsking || !page.tryClose() else { done(true); return }
+        PageDialogs.endScriptDialogs(page)
         ask(done)
     }
 

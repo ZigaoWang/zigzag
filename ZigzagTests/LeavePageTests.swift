@@ -472,6 +472,42 @@ import WebKit
         }
     }
 
+    /// A page waiting on dialogs of its own can't say whether it may go: they go unanswered, and it's asked as any other.
+    @Test func aPagesOwnDialogsGoAsItCloses() async throws {
+        try await withPatience(60) {
+            try await inWindow(["/slowplain", "/draft"]) { controller, tabs in
+                try await use(tabs, in: controller.tabManager)
+                let dialogs = "setTimeout(() => { alert('one'); confirm('two'); prompt('three') })"
+                func title() -> String? { PageDialogSheet.debugState().first?["title"] as? String }
+                tabs[0].webView?.evaluateJavaScript(dialogs, completionHandler: nil)
+                #expect(await until { asking(controller) })
+                controller.closeTab(nil)
+                #expect(await until { tabs[0].isClosed })
+
+                controller.tabManager.select(tabs[1])
+                tabs[1].webView?.evaluateJavaScript(dialogs, completionHandler: nil)
+                #expect(await until { asking(controller) })
+                #expect(title() != "Leave this page?")
+                controller.closeTab(nil)
+                #expect(await until { title() == "Leave this page?" })
+                PageDialogSheet.debugCancel()
+                try await Task.sleep(for: .milliseconds(300))
+                #expect(!tabs[1].isClosed && !asking(controller))
+            }
+        }
+    }
+
+    @Test func aPopUpsOwnDialogsGoAsItCloses() async throws {
+        try await withPatience(60) {
+            try await inPopUp("/slowplain") { popup, window in
+                popup.webView.evaluateJavaScript("setTimeout(() => { alert('one'); alert('two') })", completionHandler: nil)
+                #expect(await until { PageDialogSheet.isUp(on: popup.webView) })
+                #expect(!popup.windowShouldClose(window))
+                #expect(await until { popup.isClosed })
+            }
+        }
+    }
+
     /// Asking already, for a link or a reload of its own behind another tab: closing the tab or the window, or quitting,
     /// shows that question.
     @Test func aQuestionAlreadyUpShowsWhenItsTabCloses() async throws {

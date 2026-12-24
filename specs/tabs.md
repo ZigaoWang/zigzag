@@ -84,6 +84,9 @@
   Test: LeavePageTests.leavingTheTabOfAMiniThatIsDecidingClosesIt
   Test: LeavePageTests.commandTTwiceWhileAMiniDecidesOpensTheBar
   Test: LeavePageTests.quittingAnInstalledAppThatIsClosingClosesIt
+- Close a page with its own alert, confirm or prompt up → the dialog goes unanswered, as with Cancel, and the page closes, or asks “Leave this page?” if it has changes it may lose.
+  Test: LeavePageTests.aPagesOwnDialogsGoAsItCloses
+  Test: LeavePageTests.aPopUpsOwnDialogsGoAsItCloses
 - Remove an open pinned page or favorite, from its menu or with ⌫ on picked rows → its page asks the same first; Stay keeps it where it was, open.
   Test: LeavePageTests.removingAnOpenPinnedPageOrFavoriteAsksAndStayKeepsIt
 - A page that asks as it closes with the tab overview up → the overview goes and the page shows, with its question.
