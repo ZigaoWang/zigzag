@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import Testing
 @testable import Zigzag
@@ -266,6 +267,34 @@ import Testing
             // A name you give it is yours: sent.
             a.customTitle = "Mine"
             #expect(read(host).spaces[space]?.first?.modified != later)
+        }
+    }
+
+    /// A sleeping tab's row and card never show the page it was on before another Mac moved it: its picture goes with any
+    /// other page, its icon with another site.
+    @Test func aSleepingTabMovedFromAnotherMacDropsTheLastPagesPictureAndIcon() {
+        windows { host, w in
+            let a = asleep("a", in: w[0])
+            defer { SnapshotStore.remove(a.id) }
+            @MainActor func goes(to url: URL, title: String) {
+                let before = read(host)
+                var target = before
+                target.spaces[space]?[0].url = url
+                target.spaces[space]?[0].title = title
+                target.spaces[space]?[0].modified = later
+                host.write(target, over: before)
+                #expect(a.url == url && a.title == title)
+            }
+            let image = NSImage(size: NSSize(width: 32, height: 32), flipped: false) { NSColor.systemBlue.setFill(); $0.fill(); return true }
+            a.debugUseFavicon(image)
+            a.debugUseSnapshot(image)
+            goes(to: address("a"), title: "Renamed")
+            #expect(a.favicon === image && a.snapshot != nil)
+            goes(to: address("b"), title: "b")
+            #expect(a.favicon === image && a.snapshot == nil)
+            a.debugUseSnapshot(image)
+            goes(to: URL(string: "https://example.org/")!, title: "Other")
+            #expect(a.favicon !== image && a.snapshot == nil)
         }
     }
 

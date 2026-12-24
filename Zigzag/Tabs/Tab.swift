@@ -317,9 +317,21 @@ final class Tab: NSObject {
     func moveUnloaded(to url: URL, title: String) {
         guard webView == nil, !isClosed, url != self.url || title != self.title else { return }
         if url != self.url {
+            let iconStays = Self.keepsIcon(from: self.url, to: url) && !showsErrorPage
             pendingInteractionState = nil
             self.url = url
             followHistory(of: nil)
+            if !iconStays {
+                favicon = FaviconStore.shared.cachedIcon(for: url)
+                iconSource = nil
+                changed.send(.favicon)
+            }
+            // Its picture is of the page before.
+            if snapshot != nil {
+                snapshot = nil
+                SnapshotStore.remove(id)
+                changed.send(.snapshot)
+            }
             changed.send(.url)
         }
         if title != self.title {

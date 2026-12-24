@@ -89,6 +89,8 @@
   Test: SyncTabsHostTests.aNameFromAnotherMacIsTakenAndNotSentBackAsAChangeHere
   Test: SyncTabsHostTests.twoWindowsReadBackLaidOutAsOfTheOtherMacsOrder
   Test: SyncTabsHostTests.aPageThatGoesOnAfterAnotherMacMovedItIsntSentBack
+- A sleeping tab another Mac moved to another page → it has nothing of the last page: no picture of it, and on another site that site's icon, or the globe until it loads.
+  Test: SyncTabsHostTests.aSleepingTabMovedFromAnotherMacDropsTheLastPagesPictureAndIcon
 - Two Macs with different tabs in a space (both turned on, or both used offline) → both keep theirs and get the other's.
   Test: SyncEverythingTests.twoMacsWithDifferentTabsBothKeepTheirs
   Test: SyncEverythingTests.twoOpenTabsRecordsMeetAsAUnion
