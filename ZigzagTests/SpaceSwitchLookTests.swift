@@ -480,6 +480,8 @@ struct SpaceSwitchLookTests {
         let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1100, height: 700))
         defer { controller.window?.close() }
         let window = try #require(controller.window), sidebar = controller.sidebar
+        // A drop looks for a window in sight under it.
+        window.orderBack(nil)
         window.contentView?.layoutSubtreeIfNeeded()
         manager.switchToSpace(spaces[1].id)
         try #require(sidebar.debugIsHandingOff)
