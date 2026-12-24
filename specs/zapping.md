@@ -5,6 +5,8 @@
   Test: SiteBoostsTests.zapsAreKeptForTheSite
 - Zap Element over a frame, like an ad or an embedded video → the frame is outlined as the pointer comes onto it, and a click zaps it without reaching it.
   Test: SiteBoostsTests.aFrameIsZappedRatherThanClicked
+- Zap an element with a class name or id a kept selector can't hold, like Tailwind's `@container` → it's kept by its other names, else its place on the page, and hidden like any other.
+  Test: SiteBoostsTests.namesASelectorCantHoldAreLeftOut
 - Zap an element → it's named by what it says about itself: its aria-label, title or alt, else its heading or first line of text.
   Test: SiteBoostsTests.zapsAreNamedByWhatTheElementSays
 - A zap from before names were kept → named from its selector, like #list › li.

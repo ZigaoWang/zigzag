@@ -489,8 +489,10 @@ enum PageBoosts {
       const unique = (selector, element) => {
         try { const found = document.querySelectorAll(selector); return found.length === 1 && found[0] === element; } catch (e) { return false; }
       };
-      const stableId = (element) => element.id && !generated(element.id) && !/^\d/.test(element.id) && unique('#' + CSS.escape(element.id), element);
-      const classes = (element) => Array.from(element.classList).filter((name) => !generated(name) && !passing(name)).slice(0, 2);
+      // `SiteBoosts.isPlainSelector` refuses these even escaped, like Tailwind's @container.
+      const refused = (name) => /[{};@<"']/.test(name);
+      const stableId = (element) => element.id && !refused(element.id) && !generated(element.id) && !/^\d/.test(element.id) && unique('#' + CSS.escape(element.id), element);
+      const classes = (element) => Array.from(element.classList).filter((name) => !refused(name) && !generated(name) && !passing(name)).slice(0, 2);
       const place = (element) => {
         let index = 1, others = false;
         for (let s = element.previousElementSibling; s; s = s.previousElementSibling) if (s.localName === element.localName) index++;

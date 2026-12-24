@@ -113,6 +113,24 @@ struct SiteBoostsTests {
         #expect(result.0 == "div.content-body.container", "got \(result.0 ?? "nil")")
     }
 
+    /// Class names and ids a kept selector can't hold, like Tailwind's `@container`, are left out of it (#1057).
+    @Test func namesASelectorCantHoldAreLeftOut() async throws {
+        let webView = WKWebView(frame: NSRect(x: 0, y: 0, width: 600, height: 400))
+        await load(#"""
+        <html><body>
+          <div class="@container/card-header grid"><p>Header</p></div>
+          <div class="before:content-['']">Quotes</div>
+          <div id='say-"hi"'>Id</div>
+        </body></html>
+        """#, in: webView)
+        for (query, wanted) in [("querySelector('.grid')", "div.grid"), ("querySelector('p')", "div.grid > p"),
+                                ("querySelector('[class^=before]')", "body > div:nth-of-type(2)"), ("querySelector('[id]')", "body > div:nth-of-type(3)")] {
+            let made = try await selector(for: "document.\(query)", in: webView)
+            #expect(made == (wanted, true))
+            #expect(made.0.map(SiteBoosts.isPlainSelector) == true)
+        }
+    }
+
     @Test func zapsAreKeptForTheSite() async throws {
         try await withDefaults {
             let site = try #require(SiteBoosts.site(of: URL(string: "https://www.example.com/a")))
