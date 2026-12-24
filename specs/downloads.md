@@ -285,6 +285,8 @@
   Test: QuitDownloadsTests.theListIsOnDiskBeforeZigzagEnds
 - A paused download with more than 50 newer ones finished or handed off → still listed after the next launch; only those stop at the newest 50.
   Test: QuitDownloadsTests.aPausedDownloadIsKeptUnderFiftyNewerOnes
+- A paused download whose disk isn't connected → still listed, its row saying which folder is on a disk that isn't connected; Resume leaves it paused until the disk is back, then it goes on where it stopped.
+  Test: DownloadFolderTests.aPausedDownloadWaitsForItsDisk
 - A download that can't be kept (a file the page made itself, one still waiting for its place, or a private window's) → the quit sheet says it will be cancelled instead of promising it resumes, and AI apps' downloads are never counted.
   Test: QuitDownloadsTests.theQuitSheetCountsOnlyDownloadsThatComeBack
   Test: QuitDownloadsTests.theQuitSheetSaysWhatWillBeLost

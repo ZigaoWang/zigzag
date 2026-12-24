@@ -66,6 +66,13 @@ final class DownloadItem {
         return !(destination.map { FileManager.default.fileExists(atPath: $0.path) } ?? false)
     }
 
+    /// Why a paused download can't go on for now, in plain words, or nil: its part is on a disk that isn't connected.
+    var missingDisk: String? {
+        guard state == .paused, let folder = (partial ?? destination)?.deletingLastPathComponent() else { return nil }
+        DiskWatch.note()
+        return DownloadManager.isOnMissingDisk(folder) ? DownloadManager.folderProblem(folder) : nil
+    }
+
     /// Under way but not yet given its file: waiting on the server's answer, a rule or the save sheet.
     var isStarting: Bool { state == .downloading && destination == nil }
 
@@ -200,8 +207,10 @@ final class DownloadManager: NSObject {
                 item.handoffLine = entry.handoffLine
                 return item
             }
-            guard let destination = entry.destination,
-                  FileManager.default.fileExists(atPath: (entry.paused == true ? entry.partial ?? destination : destination).path) else { return nil }
+            guard let destination = entry.destination else { return nil }
+            let place = entry.paused == true ? entry.partial ?? destination : destination
+            // A paused one waits for its disk, and keeps what it needs to go on.
+            guard FileManager.default.fileExists(atPath: place.path) || (entry.paused == true && Self.isOnMissingDisk(place)) else { return nil }
             let item = DownloadItem(filename: entry.filename, sourceURL: entry.sourceURL, isPrivate: false, profile: profile)
             item.destination = destination
             item.totalBytes = entry.totalBytes
@@ -335,7 +344,7 @@ final class DownloadManager: NSObject {
         let name = FileManager.default.displayName(atPath: folder.path)
         var isFolder: ObjCBool = false
         guard FileManager.default.fileExists(atPath: folder.path, isDirectory: &isFolder) else {
-            if let disk = WebApps.volumeRoot(of: folder.path), !(mounted ?? WebApps.mountedVolumes()).contains(disk) {
+            if isOnMissingDisk(folder, mounted: mounted) {
                 return String(localized: "“\(name)” is on a disk that isn’t connected", comment: "Why a download failed, under its name in the downloads panel: its folder, named in quotes, is on an external disk that isn't connected now, like “Downloads” is on a disk that isn’t connected.")
             }
             return String(localized: "“\(name)” isn’t there anymore", comment: "Why a download failed, under its name in the downloads panel: its folder, named in quotes, was moved or deleted, like “Downloads” isn’t there anymore.")
@@ -347,6 +356,12 @@ final class DownloadManager: NSObject {
             return String(localized: "“\(name)” is read-only", comment: "Why a download failed, under its name in the downloads panel: its folder, named in quotes, can't be saved into, like “Movies” is read-only.")
         }
         return nil
+    }
+
+    /// Whether this file or folder isn't there because its disk isn't connected, also through a link.
+    static func isOnMissingDisk(_ place: URL, mounted: Set<String>? = nil) -> Bool {
+        guard !FileManager.default.fileExists(atPath: place.path), let disk = WebApps.volumeRoot(of: place.path) else { return false }
+        return !(mounted ?? WebApps.mountedVolumes()).contains(disk)
     }
 
     /// Temporary Files for a File handoff (#589), in the system temporary folder, which macOS clears. Never made here.
@@ -731,6 +746,8 @@ final class DownloadManager: NSObject {
         guard item.state == .paused else { return }
         // Without WebKit's answer to the pause it would start over.
         guard !item.isStopping else { item.resumesOnceStopped = true; return }
+        // Tried without its disk, it would fail and lose what it needs to go on; the row says what it waits for.
+        guard item.missingDisk == nil else { changed.send(item); return }
         guard let webView = webView(for: item) else { return }
         item.state = .downloading
         changed.send(item)

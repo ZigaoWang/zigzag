@@ -208,6 +208,7 @@ final class DownloadRowView: InteractiveView, NSDraggingSource {
     func configure(_ item: DownloadItem) {
         self.item = item
         fileMissing = item.fileIsMissing
+        let missingDisk = item.missingDisk
         name.stringValue = item.filename
         let formatter = ByteCountFormatter()
         formatter.countStyle = .file
@@ -234,6 +235,7 @@ final class DownloadRowView: InteractiveView, NSDraggingSource {
             let total = formatter.string(fromByteCount: item.totalBytes)
             status.stringValue = item.totalBytes > 0 ? String(localized: "Paused, \(done) of \(total)", comment: "Under a download's name in the downloads panel: a paused download, and how much of it has come, like 3.7 MB of 9 MB.")
                                                      : String(localized: "Paused", comment: "Under a download's name in the downloads panel: the download is paused.")
+            if let missingDisk { status.stringValue = missingDisk }
             actionButton.symbol = "xmark"
             actionButton.toolTip = String(localized: "Cancel", comment: "Tooltip of a download's button in the downloads panel: stops the download.")
             pauseButton.symbol = "play"
@@ -276,7 +278,8 @@ final class DownloadRowView: InteractiveView, NSDraggingSource {
             actionButton.symbol = canRetry ? "arrow.clockwise" : "xmark"
             actionButton.toolTip = canRetry ? String(localized: "Try Again", comment: "Tooltip of a download's button in the downloads panel: downloads the file again.") : String(localized: "Remove", comment: "Tooltip of a download's button in the downloads panel: takes the download off the list.")
         }
-        bar.isHidden = item.state != .downloading && item.state != .paused
+        // Without its disk the row has a sentence instead, which may need the room to wrap.
+        bar.isHidden = (item.state != .downloading && item.state != .paused) || missingDisk != nil
         stateDidChange(animated: false)
         pauseButton.isHidden = !(item.state == .paused || DownloadManager.shared.canPause(item))
         // A paused bar is quiet, so it reads as stopped.

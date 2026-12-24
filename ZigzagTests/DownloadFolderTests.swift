@@ -115,6 +115,43 @@ struct DownloadFolderTests {
         #expect(DownloadRowView.failedStatus(nil) == "Didn’t finish")
     }
 
+    /// A paused download whose disk isn't connected at launch stays listed and says so; Resume leaves it paused, with
+    /// what it needs to go on still saved. A finished one there goes from the list, as does a paused one whose file is
+    /// gone from a disk that is connected.
+    @MainActor @Test func aPausedDownloadWaitsForItsDisk() throws {
+        let dir = try scratch()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let list = dir.appendingPathComponent("Downloads.json")
+        let away = URL(fileURLWithPath: "/Volumes/Unmounted-\(UUID().uuidString)/Downloads", isDirectory: true)
+        let rest = Data("what WebKit needs".utf8).base64EncodedString()
+        func entry(_ name: String, in folder: URL, paused: Bool) -> [String: Any] {
+            var entry: [String: Any] = ["filename": name, "destination": folder.appendingPathComponent(name).absoluteString,
+                                        "sourceURL": "https://example.com/\(name)", "started": 800_000_000, "totalBytes": 100]
+            if paused {
+                entry.merge(["paused": true, "completedBytes": 40, "resumeData": rest,
+                             "partial": folder.appendingPathComponent(name + ".download").absoluteString]) { $1 }
+            }
+            return entry
+        }
+        let entries = [entry("large.zip", in: away, paused: true), entry("done.zip", in: away, paused: false),
+                       entry("deleted.zip", in: dir, paused: true)]
+        try JSONSerialization.data(withJSONObject: entries).write(to: list)
+
+        let manager = DownloadManager(file: list)
+        #expect(manager.items.map(\.filename) == ["large.zip"])
+        let waiting = try #require(manager.items.first)
+        manager.resume(waiting)
+        #expect(waiting.state == .paused)
+        let row = DownloadRowView()
+        row.configure(waiting)
+        #expect(row.debugStatus == "“Downloads” is on a disk that isn’t connected")
+        #expect(row.debugBarHidden)
+        manager.debugSaveNow()
+        let saved = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: list)) as? [[String: Any]])
+        #expect(saved.count == 1)
+        #expect(saved.first?["resumeData"] as? String == rest)
+    }
+
     /// A real download into a folder it can't write in → a failed row that names the folder and why, with Try Again
     /// still offered, and nothing saved there.
     @MainActor @Test func aDownloadIntoAReadOnlyFolderFailsAndSaysSo() async throws {
