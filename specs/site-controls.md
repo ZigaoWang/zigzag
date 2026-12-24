@@ -5,6 +5,8 @@
   Test: SitePanelLayoutTests.theFirstPageReadsTopDown
 - This Site → Zoom, Ad blocking, Cookie banners, Dark page, Keep cookies and Always translate where they apply, then Compatibility mode last while it's on for the site.
   Test: SitePanelRowsTests.everydaySwitchesFirstAndTheRestOnMore
+- Cookie banners turned off on a site Zigzag already said no to → the line under it says to clear the site's cookies to be asked again, since the site remembers the answer; turned on again, it says Rejected on this site as before.
+  Test: CookieBannersTests.turnedOffAfterANoTheRowSaysHowToBeAskedAgain
 - A permission the site asked for → its row on the Permissions page, and the Permissions line's summary counts it.
   Test: SitePanelLayoutTests.anAskedPermissionIsOnThePermissionsPage
 - Opened by a finger → its rows 44 points tall; opened by the mouse, as before.

@@ -83532,6 +83532,89 @@
         }
       }
     },
+    "Clear its cookies to be asked again" : {
+      "comment" : "Under Cookie banners in the site panel's This Site group, once it's turned off on a site whose consent pop-up Zigzag already said no to: the site remembers that in its cookies, so its pop-up comes back only once they're cleared (Clear Cookies and Saved Data… in the panel's … menu). Short, it fits beside a switch; “its” is the site's.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cookies löschen, um neu zu entscheiden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Borra sus cookies y volverá a preguntar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effacez ses cookies pour qu’il redemande"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancella i suoi cookie e chiederà di nuovo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cookieを消去すると再び確認されます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "쿠키를 지우면 다시 묻습니다"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wis de cookies om opnieuw te kiezen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wyczyść pliki cookie, by wybrać ponownie"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limpe os cookies para escolher de novo"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Очистите cookie, чтобы выбрать снова"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yeniden sorması için çerezlerini temizleyin"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除其 Cookie 后会再次询问"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除其 Cookie 後會再次詢問"
+          }
+        }
+      }
+    },
     "Clear Cookies for This Site…" : {
       "comment" : "View › Developer menu item, command and item in the … menu of the site panel: clears the cookies of the site you're on, after asking.",
       "localizations" : {

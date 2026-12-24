@@ -156,6 +156,37 @@ struct CookieBannersTests {
         #expect(CookieBanners.outcome(in: nil, site: "example.org") == nil)
     }
 
+    /// Turned off on a site already told no, whose cookies keep that answer: the row says what brings the pop-up
+    /// back, and on again it says what was done, as before. With nothing answered it says nothing.
+    @Test func turnedOffAfterANoTheRowSaysHowToBeAskedAgain() async throws {
+        try await withDefaults {
+            let reload = SiteControl.reload
+            SiteControl.reload = { _ in }
+            defer { SiteControl.reload = reload }
+            // Nothing listens on this port.
+            let tab = Tab(url: try #require(URL(string: "http://127.0.0.1:9/page")), title: "Page", spaceID: UUID())
+            defer { tab.close() }
+            func all(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(all) }
+            @MainActor func row(after outcome: CookieBanners.Outcome) throws -> PanelRow {
+                CookieBanners.forgetAll()
+                CookieBanners.forget(in: tab.ensureWebView())
+                CookieBanners.note(outcome, in: tab.ensureWebView(), site: "127.0.0.1")
+                let panel = try #require(SitePanel.forTesting(tab: tab))
+                defer { panel.close() }
+                return try #require(all(panel).compactMap { $0 as? PanelRow }.first { $0.debugTitle.hasPrefix(SiteControl.cookieBanners.title + ":") })
+            }
+            let answered = try row(after: .rejected)
+            #expect(answered.debugNote == String(localized: "Rejected on this site"))
+            answered.debugChoose(0)
+            #expect(answered.debugNote == String(localized: "Clear its cookies to be asked again"))
+            answered.debugChoose(1)
+            #expect(answered.debugNote == String(localized: "Rejected on this site"))
+            let found = try row(after: .found)
+            found.debugChoose(0)
+            #expect(found.debugNote == nil)
+        }
+    }
+
     // MARK: Rules
 
     @Test func bundledRulesAreRead() throws {

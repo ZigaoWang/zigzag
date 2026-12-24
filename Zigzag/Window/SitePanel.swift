@@ -1258,9 +1258,12 @@ final class SitePanel: FloatingPanelView {
                 let banner = CookieBanners.outcome(in: tab.webView, site: site)
                 let rejected = String(localized: "Rejected on this site", comment: "Under Cookie banners in the site panel's This Site group: Zigzag said no to the cookies the site's consent pop-up asked for.")
                 let hidden = String(localized: "Hidden on this site", comment: "Under Cookie banners in the site panel's This Site group: the site's cookie notice was only hidden, since there was nothing to say no to.")
+                let again = String(localized: "Clear its cookies to be asked again", comment: "Under Cookie banners in the site panel's This Site group, once it's turned off on a site whose consent pop-up Zigzag already said no to: the site remembers that in its cookies, so its pop-up comes back only once they're cleared (Clear Cookies and Saved Data… in the panel's … menu). Short, it fits beside a switch; “its” is the site's.")
                 let handledNow = control.isOn(in: context)
                 rows.append(.toggle(title, on: handledNow, note: { on in
-                                        guard on, on == handledNow else { return nil }
+                                        guard handledNow else { return nil }
+                                        // The site keeps the no in its cookies: off alone brings no pop-up back.
+                                        guard on else { return banner == .rejected ? again : nil }
                                         return banner == .rejected ? rejected : banner == .hidden ? hidden : nil
                                     }) { [weak self] on in
                     guard let self else { return }
