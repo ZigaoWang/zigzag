@@ -63,7 +63,7 @@ then reach only tabs you give them and the tabs they open.
 - Take Back while a tool runs → the tool stops before it acts again, and its answer says nothing of where the tab went.
   Test: GivenTabsTests.takeBackStopsAnInFlightTool
   Test: GivenTabsTests.takenBackDuringAWaitTellsNothing
-- Stop or Take Back while the page is blocked (its question up, a long script) with a click, typing or scroll waiting on it → none of it is done once the page is free.
+- Stop or Take Back while the page is blocked (its question up, a long script) with a click, typing, scroll or key press waiting on it → none of it is done once the page is free, and the focus stays where it was.
   Test: GivenTabsTests.takenBackWhileThePageIsBlockedDoesNothing
 - Take Back on one tab → tools in the other tabs you gave go on.
   Test: GivenTabsTests.takingOneTabBackLeavesTheOthers

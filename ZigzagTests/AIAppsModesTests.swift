@@ -612,8 +612,8 @@ struct GivenTabsTests {
         #expect(control.stopped(since: elsewhere, on: other.id))
     }
 
-    /// The page's own question blocks it while an app clicks, types or scrolls there, and the tab is taken back before
-    /// it's answered: nothing is done in the page after.
+    /// The page's own question blocks it while an app clicks, types, scrolls or presses a key there, and the tab is taken
+    /// back before it's answered: nothing is done in the page after, not even the focus moved for the key.
     @Test func takenBackWhileThePageIsBlockedDoesNothing() async throws {
         let server = try LocalPageServer { _, _ in
             .html("""
@@ -631,6 +631,7 @@ struct GivenTabsTests {
             let commands: [MCPCommand] = [
                 .click(id(tab), .selector("#buy")), .click(id(tab), .text("Buy")),
                 .type(id(tab), .selector("#name"), text: "x", clear: true, submit: false), .scroll(id(tab), dy: 500, nil),
+                .pressKey(id(tab), try MCPKeyPress.parse("Enter", modifiers: []).get(), .selector("#name")),
             ]
             for command in commands {
                 AgentControl.shared.give(tab, isPrivate: false)
@@ -644,8 +645,8 @@ struct GivenTabsTests {
                 PageDialogSheet.debugConfirm()
                 let result = await call.value
                 #expect(result.isError && result.content.first?["text"]?.string == MCPSafety.message(.notGiven), "\(command)")
-                let state = try await page.evaluateJavaScript("[document.title, document.querySelector('#name').value, window.scrollY].join('|')") as? String
-                #expect(state == "Order||0", "\(command)")
+                let state = try await page.evaluateJavaScript("[document.title, document.querySelector('#name').value, window.scrollY, document.activeElement.tagName].join('|')") as? String
+                #expect(state == "Order||0|BODY", "\(command)")
             }
             // Not taken back, the same click goes through once the page is free.
             AgentControl.shared.give(tab, isPrivate: false)

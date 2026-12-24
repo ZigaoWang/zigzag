@@ -191,6 +191,9 @@ enum MCPBrowser {
             return await waitFor(condition, timeout: TimeInterval(timeoutMs) / 1000, in: tab, controller: found.controller, since: generation)
         case .pressKey(_, let press, let element):
             return await page(tab, since: generation) { webView in
+                // Finding the element focuses it too.
+                await waitForAnswer(from: webView)
+                if let refusal = refusal(for: tab, webView: webView, since: generation) { return .error(MCPSafety.message(refusal)) }
                 let before = webView.backForwardList.currentItem
                 let target: [String: Any]
                 switch await MCPPageScript.run("keyTarget", element?.args ?? [:], in: webView) {
