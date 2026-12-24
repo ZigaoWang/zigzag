@@ -50,6 +50,8 @@
   Test: SiteSearchTests.theExampleRowShowsTheSearchTermPill
 - Zigzag's own sites include Google Drive ("drive") and Gmail ("gmail") → Tab searches your Drive files or your mail.
   Test: SiteSearchTests.googleDriveAndGmailAreSearchedFromTheBar
+- Words with a slash (AC/DC, 24/7) on Spotify, Google Maps or Gmail → one search for all of it. An address of yours with %s in its path keeps the slash: https://github.com/%s with apple/swift opens that repository.
+  Test: SiteSearchTests.aSlashInTheWordsIsPartOfTheSearch
 - Add Site… with a name, a keyword and an address with %s or {query} → typing the keyword, or the start of the name, in the command bar offers Search and the name; Tab searches that site, as with Zigzag's own.
   Test: SiteSearchTests.aSiteYouAddIsSearchedWithItsKeyword
   Test: SiteSearchTests.tabSearchesASiteYouAddedAndBackspaceLeavesIt

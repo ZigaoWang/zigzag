@@ -125,6 +125,28 @@ import WebKit
         }
     }
 
+    /// "AC/DC" is one search where the words are a step of the address, and an address of yours that takes a path keeps
+    /// it as typed (#1057).
+    @Test func aSlashInTheWordsIsPartOfTheSearch() async throws {
+        try await withStore {
+            @MainActor func address(_ keyword: String, _ words: String) -> String? { SiteSearch.exact(keyword)?.url(for: words)?.absoluteString }
+            #expect(address("spotify", "AC/DC") == "https://open.spotify.com/search/AC%2FDC")
+            #expect(address("maps", "24/7 pharmacy") == "https://www.google.com/maps/search/24%2F7%20pharmacy")
+            #expect(address("gmail", "invoice 2024/11") == "https://mail.google.com/mail/u/0/#search/invoice%202024%2F11")
+            #expect(address("yt", "AC/DC") == "https://www.youtube.com/results?search_query=AC/DC")
+            for (keyword, template) in [("work", "https://mail.google.com/mail/u/1/#search/%s"), ("repo", "https://127.0.0.1:9/%s"),
+                                        ("path", "https://127.0.0.1:9/search/%s")] {
+                #expect(SiteSearches.save(CustomSiteSearch(name: keyword, keyword: keyword, template: template)) != nil)
+            }
+            #expect(address("work", "2024/11") == "https://mail.google.com/mail/u/1/#search/2024%2F11")
+            #expect(address("repo", "apple/swift") == "https://127.0.0.1:9/apple/swift")
+            #expect(address("path", "apple/swift") == "https://127.0.0.1:9/search/apple/swift")
+            // Zigzag's own, its address changed to open a repository.
+            #expect(SiteSearches.editBuiltIn("github", name: "GitHub", keyword: "gh", template: "https://github.com/%s"))
+            #expect(address("gh", "apple/swift") == "https://github.com/apple/swift")
+        }
+    }
+
     @Test func tabSearchesASiteYouAddedAndBackspaceLeavesIt() async throws {
         try await withStore {
             #expect(SiteSearches.save(CustomSiteSearch(name: "Taobao", keyword: "tb", template: Self.taobao)) != nil)

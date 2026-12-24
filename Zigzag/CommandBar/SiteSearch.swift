@@ -30,8 +30,16 @@ struct SiteSearch: Equatable {
     var isLearned: Bool { id.hasPrefix(LearnedSiteSearch.idPrefix) }
 
     func url(for query: String) -> URL? {
-        let encoded = query.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed.subtracting(CharacterSet(charactersIn: "&+=?#"))) ?? query
+        let encoded = query.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed.subtracting(CharacterSet(charactersIn: isOneStep ? "&+=?#/" : "&+=?#"))) ?? query
         return URL(string: template.replacingOccurrences(of: "%s", with: encoded))
+    }
+
+    /// The words are one step of the address, after search/ in Spotify's path or Gmail's fragment: a slash would make
+    /// them two. In the path of a site you added or learned it goes as typed, as some servers refuse an encoded one.
+    private var isOneStep: Bool {
+        guard let words = template.range(of: "%s") else { return false }
+        let before = template[..<words.lowerBound]
+        return before.hasSuffix("#search/") || (before.hasSuffix("/search/") && (before.contains("#") || !(isCustom || isLearned)))
     }
 
     /// The keyword Settings shows: the shortest of its keys that isn't an address or two words.
