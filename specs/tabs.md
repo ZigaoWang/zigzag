@@ -214,6 +214,8 @@
   Test: SessionSafetyTests.aSpaceRemovedBySyncLeavesItsTabsToReopen
 - The same → those closes stay on this Mac: sync never sends them, so a tab moved out of the space on another Mac before it was deleted stays open there.
   Test: SyncTabsHostTests.aSpaceRemovedElsewhereClosesItsTabsHereWithoutSendingCloses
+- A View Source tab reloaded, slept and woken, duplicated, or closed and brought back → still the source it was opened with. A page of a local HTML file has a source too; where there is none, View Source is gray.
+  Test: InternalPageTests.aSourceTabKeepsItsText
 
 ## Relaunching
 - Quit and open again with On launch set to Continue Where You Left Off → sites' session cookies come back with the tabs, before any page asks for anything (YouTube's theater mode, sign-ins that use them).

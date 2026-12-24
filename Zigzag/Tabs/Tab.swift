@@ -126,10 +126,14 @@ final class Tab: NSObject {
     private(set) var url: URL? {
         didSet {
             refreshDevelopment()
+            if writtenPage != nil, let url, url.scheme != "about" { writtenPage = nil }
             // A new site may have its own icon (`SiteIcons`).
             if SiteIcons.site(of: url) != SiteIcons.site(of: oldValue) { refreshChosenIcon() }
         }
     }
+    /// A page Zigzag wrote itself (View Source): there's nowhere to load it from again, so it stays with the tab until
+    /// the tab goes to a real address. Never saved.
+    var writtenPage: String?
     private(set) var title: String
     private(set) var favicon: NSImage?
     private(set) var themeColor: NSColor?
@@ -948,7 +952,10 @@ final class Tab: NSObject {
         // asked for: it's asked for as the browser chosen, and starts with the look chosen.
         if !developer.isUnchanged { applyDeveloperState() } else { applyUserAgent() }
 
-        if Self.isExtensionPage(url), let url {
+        if let writtenPage {
+            pendingInteractionState = nil
+            webView.loadHTMLString(writtenPage, baseURL: nil)
+        } else if Self.isExtensionPage(url), let url {
             // Extension pages always load fresh: their saved history state can come back as a blank page, and one
             // from an extension that's gone gets explained rather than restored.
             pendingInteractionState = nil
@@ -1966,10 +1973,12 @@ final class Tab: NSObject {
         startsQuietly = false
         // A reload isn't asked for again (`asksAgain`), so a user agent chosen since goes on first.
         applyUserAgent()
+        if let writtenPage { webView.loadHTMLString(writtenPage, baseURL: nil); return }
         if webView.url == nil, let url { loadOwn(url, in: webView) } else if quickLookViewer == nil { webView.reload() }
         if quickLookViewer != nil { reloadDocument() }
     }
     func reloadFromOrigin() {
+        if writtenPage != nil { reload(); return }
         if quickLookViewer != nil { reloadDocument() } else { webView?.reloadFromOrigin() }
     }
     func stopLoading() {

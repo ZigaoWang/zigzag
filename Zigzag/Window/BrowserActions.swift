@@ -495,18 +495,28 @@ extension BrowserWindowController: NSMenuItemValidation {
     }
 
     @objc func viewSource(_ sender: Any?) {
-        guard let url = selectedTab?.url, url.scheme?.hasPrefix("http") == true else { return }
+        guard let tab = selectedTab, let url = tab.url, Self.hasSource(tab) else { return }
         selectedWebView?.runOwnScript("document.documentElement.outerHTML") { [weak self] answer in
             let result = try? answer.get()
             MainActor.assumeIsolated {
                 guard let html = result as? String, let self else { return }
-                let escaped = html.replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;")
-                let page = "<!doctype html><meta charset=utf-8><title>\(String(localized: "Source of \(url.host() ?? "")", comment: "Title of the tab that shows a page's HTML source. The host is the site's, like example.com."))</title><style>:root{color-scheme:light dark}body{margin:16px;font:12px ui-monospace,monospace;white-space:pre-wrap;word-break:break-all}</style>\(escaped)"
-                let tab = self.tabManager.newTab(url: nil, title: url.host().map { String(localized: "Source of \($0)", comment: "Title of the tab that shows a page's HTML source. The host is the site's, like example.com.") }
-                                                         ?? String(localized: "Source of page", comment: "Title of the tab that shows a page's HTML source, for a page with no host."))
-                tab.ensureWebView().loadHTMLString(page, baseURL: nil)
+                func escaped(_ text: String) -> String { text.replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;") }
+                let title = (url.isFileURL ? url.lastPathComponent : url.host()).map { String(localized: "Source of \($0)", comment: "Title of the tab that shows a page's HTML source. The host is the site's, like example.com.") }
+                    ?? String(localized: "Source of page", comment: "Title of the tab that shows a page's HTML source, for a page with no host.")
+                let page = "<!doctype html><meta charset=utf-8><title>\(escaped(title))</title><style>:root{color-scheme:light dark}body{margin:16px;font:12px ui-monospace,monospace;white-space:pre-wrap;word-break:break-all}</style>\(escaped(html))"
+                self.showWritten(page, in: self.tabManager.newTab(url: nil, title: title))
             }
         }
+    }
+
+    /// Only a page from a site or an HTML file has a source: Settings, a PDF or a document in its viewer has none.
+    private static func hasSource(_ tab: Tab) -> Bool {
+        ["http", "https", "file"].contains(tab.url?.scheme?.lowercased() ?? "") && tab.pdfViewer == nil && tab.quickLookViewer == nil
+    }
+
+    private func showWritten(_ page: String, in tab: Tab) {
+        tab.writtenPage = page
+        if tab.webView == nil { tab.ensureWebView() } else { tab.reload() }
     }
 
     @objc func toggleDeskView(_ sender: Any?) { desk.toggle() }
@@ -971,7 +981,9 @@ extension BrowserWindowController: NSMenuItemValidation {
     /// history, as it does after a relaunch: its web view is made for the address.
     func duplicate(_ tab: Tab) {
         let copy = tabManager.newTab(url: nil, spaceID: tab.bookmarkID == nil ? tab.spaceID : nil, beside: tab, title: tab.displayTitle)
-        if let state = tab.interactionStateForSaving, !Tab.isExtensionPage(tab.url) {
+        if let written = tab.writtenPage {
+            showWritten(written, in: copy)
+        } else if let state = tab.interactionStateForSaving, !Tab.isExtensionPage(tab.url) {
             copy.restoreState(state)
         } else if let url = tab.url {
             copy.load(url)
@@ -1099,8 +1111,9 @@ extension BrowserWindowController: NSMenuItemValidation {
             return tab.map { printableWebView !== selectedWebView || PagePrinting.canPrint($0) } ?? false
         case #selector(showFindBar(_:)): return tab != nil && findsText
         case #selector(reloadPage(_:)), #selector(reloadPageFromOrigin(_:)), #selector(showWebInspector(_:)), #selector(showJavaScriptConsole(_:)), #selector(inspectElement(_:)),
-             #selector(viewSource(_:)), #selector(duplicateTab(_:)):
+             #selector(duplicateTab(_:)):
             return tab != nil
+        case #selector(viewSource(_:)): return tab.map(Self.hasSource) ?? false
         case #selector(zoomIn(_:)), #selector(zoomOut(_:)), #selector(actualSize(_:)):
             // A document Quick Look draws out of process zooms only by its own pinch, and Settings not at all.
             return tab != nil && tab?.settingsView == nil && tab?.quickLookViewer?.zooms != false

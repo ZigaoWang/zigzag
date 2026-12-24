@@ -116,6 +116,8 @@ final class TabManager {
         var bookmarkID: UUID? = nil
         /// Closed because its space left the library (sync, a backup, undo): for ⇧⌘T here only, never sent as a close.
         var leftWithSpace = false
+        /// Its page, if Zigzag wrote it (`Tab.writtenPage`).
+        var writtenPage: String? = nil
     }
 
     /// Private windows share one throwaway store between their tabs, gone when the window closes.
@@ -3804,7 +3806,7 @@ extension TabManager.ClosedTab {
         self.init(id: tab.id, url: tab.url, title: tab.customTitle?.isEmpty == false ? tab.title : tab.displayTitle, spaceID: tab.spaceID, index: index,
                   interactionState: tab.interactionStateForSaving, customTitle: tab.customTitle, customIcon: tab.customIcon, split: pair,
                   lastActivated: tab.lastActivated, parentID: tab.parentID, childIDs: childIDs, isCollapsed: tab.isCollapsed,
-                  isMuted: tab.isMuted, groupID: tab.groupID, bookmarkID: tab.bookmarkID)
+                  isMuted: tab.isMuted, groupID: tab.groupID, bookmarkID: tab.bookmarkID, writtenPage: tab.writtenPage)
     }
 
     /// What it had beyond its page, back on the tab that reopens it.
@@ -3812,5 +3814,6 @@ extension TabManager.ClosedTab {
         tab.customTitle = customTitle
         tab.customIcon = customIcon
         tab.isCollapsed = isCollapsed
+        tab.writtenPage = writtenPage
     }
 }

@@ -109,6 +109,59 @@ struct InternalPageTests {
         #expect(await becomes { $0 != second } != second)
     }
 
+    /// Nothing can load a source tab's text again, so the tab keeps it: through Reload, sleep, Duplicate and ⇧⌘T, until
+    /// it goes to a real page.
+    @Test func aSourceTabKeepsItsText() async throws {
+        let server = try LocalPageServer { _, path in .html(path == "/next" ? "<title>Next</title><p>Next</p>" : "<title>Page</title><p id='mark'>Text</p>") }
+        let site = try await server.start()
+        defer { server.stop() }
+        let (controller, done) = BookmarkStoreTests.window()
+        defer { done() }
+        let manager = controller.tabManager
+        func waits(_ test: () async throws -> Bool) async throws -> Bool {
+            for _ in 0..<300 {
+                if try await test() { return true }
+                try await Task.sleep(for: .milliseconds(20))
+            }
+            return false
+        }
+        func shows(_ tab: Tab) async throws -> Bool {
+            try await waits { (try? await tab.webView?.evaluateJavaScript("document.body.textContent") as? String)?.contains("<p id=\"mark\">Text</p>") == true }
+        }
+        let item = NSMenuItem(title: "", action: #selector(BrowserWindowController.viewSource(_:)), keyEquivalent: "")
+        let page = manager.newTab(url: site)
+        #expect(try await waits { page.webView?.title == "Page" })
+        #expect(controller.validateMenuItem(item))
+        controller.viewSource(nil)
+        #expect(try await waits { manager.selectedTab !== page })
+        let source = try #require(manager.selectedTab)
+        #expect(try await shows(source))
+        #expect(!controller.validateMenuItem(item))
+
+        _ = try await source.webView?.evaluateJavaScript("document.body.textContent = ''; 0")
+        source.reload()
+        #expect(try await shows(source))
+
+        manager.select(page)
+        source.suspend(chosen: true)
+        #expect(try await waits { source.webView == nil })
+        manager.select(source)
+        #expect(try await shows(source))
+
+        controller.duplicate(source)
+        let copy = try #require(manager.selectedTab)
+        #expect(copy !== source)
+        #expect(try await shows(copy))
+
+        manager.close(copy)
+        let back = try #require(manager.reopenClosedTab(copy.id))
+        #expect(try await shows(back))
+
+        back.load(site.appending(path: "next"))
+        #expect(try await waits { back.webView?.title == "Next" })
+        #expect(back.writtenPage == nil)
+    }
+
     @Test func aPrivateWindowSendsHistoryToANormalOne() throws {
         let (normal, doneNormal) = BookmarkStoreTests.window()
         defer { doneNormal() }
