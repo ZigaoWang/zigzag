@@ -130,6 +130,7 @@ actor PasswordStore {
     /// writes the keychain, and it's gone when the app quits.
     private static let memoryLabel = "Zigzag Test memory"
     private var memory: [UUID: (credential: Credential, password: SecretString)]?
+    private var memoryNever: Set<Origin> = []
 
     /// The memory vault turns down what the keychain would: a second login under one site, username and path.
     private func checkMemoryKey(of credential: Credential) throws {
@@ -299,7 +300,7 @@ actor PasswordStore {
 
     func neverSaves(on origin: Origin) -> Bool {
         #if DEBUG
-        if memory != nil { return false }
+        if memory != nil { return memoryNever.contains(origin) }
         #endif
         var query = neverQuery(origin)
         query[kSecMatchLimit] = kSecMatchLimitOne
@@ -307,8 +308,12 @@ actor PasswordStore {
     }
 
     func setNeverSave(_ never: Bool, on origin: Origin) {
+        defer { notify() }
         #if DEBUG
-        if memory != nil { return }
+        if memory != nil {
+            if never { memoryNever.insert(origin) } else { memoryNever.remove(origin) }
+            return
+        }
         #endif
         let query = neverQuery(origin)
         SecItemDelete(query as CFDictionary)
@@ -322,7 +327,7 @@ actor PasswordStore {
 
     func neverSaveSites() -> [Origin] {
         #if DEBUG
-        if memory != nil { return [] }
+        if memory != nil { return Array(memoryNever) }
         #endif
         var query: [CFString: Any] = [kSecClass: kSecClassGenericPassword, kSecAttrService: Self.neverService + "." + label,
                                       kSecUseDataProtectionKeychain: true, kSecAttrAccessGroup: Self.accessGroup,
@@ -337,7 +342,7 @@ actor PasswordStore {
     /// Removes everything this store's label owns. Tests use it to clean up after themselves.
     func deleteAll() {
         #if DEBUG
-        if memory != nil { memory = [:]; return }
+        if memory != nil { memory = [:]; memoryNever = []; return }
         #endif
         var query = baseQuery()
         query[kSecMatchLimit] = nil

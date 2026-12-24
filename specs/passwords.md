@@ -62,6 +62,11 @@
 - Use Strong Password → filled and saved at once as a pending login; the account's old password is replaced only after you say Update.
   Test: StrongPasswordTests.aStrongPasswordAsksBeforeReplacingTheOldOne
 
+## The Passwords window
+- A login saved, changed or deleted, or a site you chose Never for, while the window is open and unlocked → the list has it at once, however long ago you unlocked.
+  Test: PasswordsWindowTests.theListKeepsUpAfterTheUnlockRanOut
+  Test: PasswordsWindowTests.aSiteYouChooseNeverForIsListedAtOnce
+
 ## Password managers
 - A password manager extension on in a profile → Zigzag stops filling and offering to save there until you choose; passwords brought over from another browser still fill.
   Test: ProfileChoiceTests.zigzagStepsAsideForAPasswordManagerUntilYouChoose

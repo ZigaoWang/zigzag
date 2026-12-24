@@ -580,6 +580,7 @@
 		A5250C1A07134912C96C85F2 /* AppearanceOptionsShots.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB5A4098A638EC27B6F0898E /* AppearanceOptionsShots.swift */; };
 		A5432074A38DE661F658952F /* AIUseStripShots.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49D719F12B9EDFB6B34849AF /* AIUseStripShots.swift */; };
 		A59C6B456EB71D4263B94AB1 /* IconChoice.swift in Sources */ = {isa = PBXBuildFile; fileRef = D33639F712B0A57DBFC66DB5 /* IconChoice.swift */; };
+		A59D3BA7CECBDFFDE300D998 /* PasswordsWindowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 930B8806D647CAE3E6BBC86F /* PasswordsWindowTests.swift */; };
 		A5B13AF0C980418118BC5019 /* LinkStatusHitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 507719AC1C73FEADE7B3423D /* LinkStatusHitTests.swift */; };
 		A5D888F02DA421D1BACDA2A3 /* DarkPagesSeenTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4DC55DF34ED9099624A7CA8 /* DarkPagesSeenTests.swift */; };
 		A601B78AFE9B349C0C46968E /* PageShots.swift in Sources */ = {isa = PBXBuildFile; fileRef = E97F4271F918C8D77FB14081 /* PageShots.swift */; };
@@ -1449,6 +1450,7 @@
 		928D7647F31AE3EE93056E2F /* MCPServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MCPServer.swift; sourceTree = "<group>"; };
 		92C53B2FC177406F3C94CA9D /* LocalReceiverShim.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalReceiverShim.swift; sourceTree = "<group>"; };
 		92C68F8087C6786CC457EB4B /* TabStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TabStore.swift; sourceTree = "<group>"; };
+		930B8806D647CAE3E6BBC86F /* PasswordsWindowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasswordsWindowTests.swift; sourceTree = "<group>"; };
 		9318C9D9C45049E8105EA1CE /* HistoryPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryPage.swift; sourceTree = "<group>"; };
 		93578FE502EC8C0F2D11346A /* FindMarks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FindMarks.swift; sourceTree = "<group>"; };
 		9386D76C86995FCCE7A77BC2 /* PageSizeInputTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PageSizeInputTests.swift; sourceTree = "<group>"; };
@@ -2835,6 +2837,7 @@
 				F5442E175B150EB5CA4E9BB9 /* PasswordHealthTests.swift */,
 				D9EC4A25A23CB02B95200F47 /* PasswordMenuTests.swift */,
 				804A63C8F2764EC4BE20451D /* PasswordStoreTests.swift */,
+				930B8806D647CAE3E6BBC86F /* PasswordsWindowTests.swift */,
 				FB15B823891581C7F60D5892 /* PDFSelectAllTests.swift */,
 				B8C22F8949538832D4B24575 /* PendingQuestionsTests.swift */,
 				3DC16CC668A9756BFA24D6B0 /* PerformanceBudgetTests.swift */,
@@ -4114,6 +4117,7 @@
 				C8C7123A186337D2903807F1 /* PasswordHealthTests.swift in Sources */,
 				73BEB8BF61DB6AA3E32A3ACB /* PasswordMenuTests.swift in Sources */,
 				A7923325AE8D9FDB8CFECF2D /* PasswordStoreTests.swift in Sources */,
+				A59D3BA7CECBDFFDE300D998 /* PasswordsWindowTests.swift in Sources */,
 				1B66359E5313EF11AD962735 /* PendingQuestionsTests.swift in Sources */,
 				751DEC8AE04B0A6CE3844FC2 /* PerformanceBudgetTests.swift in Sources */,
 				78A01D8F531F6B66F95A8267 /* PermissionPromptTests.swift in Sources */,

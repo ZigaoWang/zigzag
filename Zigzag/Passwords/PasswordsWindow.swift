@@ -94,9 +94,10 @@ final class PasswordsView: NSView {
     private let listScroll = NSScrollView()
     private let list = FlippedView()
     private let listEdge = ColorView(color: Tokens.Color.separator)
-    private let detail = DetailView()
+    private let detail: DetailView
     private let empty = PageEmptyView()
     private let locked = PageEmptyView()
+    private let vault: PasswordStore
 
     private var credentials: [Credential] = []
     private var neverSites: [Origin] = []
@@ -110,7 +111,9 @@ final class PasswordsView: NSView {
     private var sleepObservers: [PasswordAuthentication.LockObserver] = []
     private var isLocked = true
 
-    override init(frame: NSRect) {
+    init(frame: NSRect, vault: PasswordStore = .shared) {
+        self.vault = vault
+        detail = DetailView(vault: vault)
         super.init(frame: frame)
         wantsLayer = true
         items = Category.allCases.map { category in
@@ -149,13 +152,14 @@ final class PasswordsView: NSView {
         detail.onDeleted = { [weak self] in self?.reload() }
         detail.onAllowSaving = { [weak self] origin in
             Task { @MainActor in
-                await PasswordStore.shared.setNeverSave(false, on: origin)
+                await vault.setNeverSave(false, on: origin)
                 self?.selectedNever = nil
                 self?.reload()
             }
         }
         changeObserver = NotificationCenter.default.addObserver(forName: PasswordStore.didChange, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { if PasswordAuthentication.isUnlocked { self?.reload() } }
+            // By whether the list is on screen: the unlock itself runs out long before the window closes.
+            MainActor.assumeIsolated { if let self, !self.isLocked { self.reload() } }
         }
         sleepObservers = PasswordAuthentication.observeLocking { [weak self] in self?.lock() }
         // Still unlocked from a moment ago: straight to the passwords, no locked screen in between.
@@ -235,25 +239,31 @@ final class PasswordsView: NSView {
 
     // MARK: Data
 
+    /// The vault being read; a newer read takes its place, so the list never goes back to before a change.
+    private var reading: Task<Void, Never>?
+
     private func reload() {
-        Task { @MainActor in
-            let store = PasswordStore.shared
-            let all: [Credential]
-            do { all = try await store.all(); readFailed = false } catch { all = []; readFailed = true }
-            credentials = all.sorted {
-                ($0.origin.displayName, $0.username.lowercased()) < ($1.origin.displayName, $1.username.lowercased())
-            }
-            neverSites = await store.neverSaveSites().sorted { $0.displayName < $1.displayName }
+        reading?.cancel()
+        reading = Task { @MainActor in
+            var all: [Credential] = [], failed = false
+            do { all = try await vault.all() } catch { failed = true }
+            all.sort { ($0.origin.displayName, $0.username.lowercased()) < ($1.origin.displayName, $1.username.lowercased()) }
+            let never = await vault.neverSaveSites().sorted { ($0.displayName, $0.description) < ($1.displayName, $1.description) }
             // Health is worked out from the passwords themselves, read once, then let go.
             var entries: [(id: UUID, origin: Origin, password: SecretString)] = []
-            for credential in credentials {
-                if let password = try? await store.password(for: credential.id) { entries.append((credential.id, credential.origin, password)) }
+            for credential in all {
+                guard !Task.isCancelled else { return }
+                if let password = try? await vault.password(for: credential.id) { entries.append((credential.id, credential.origin, password)) }
             }
             let snapshot = entries
             let checked = await Task.detached(priority: .userInitiated) {
                 (Set(snapshot.filter { PasswordHealth.isWeak($0.password) }.map(\.id)), Set(PasswordHealth.reused(snapshot).flatMap { $0 }))
             }.value
             entries.removeAll()
+            guard !Task.isCancelled else { return }
+            credentials = all
+            readFailed = failed
+            neverSites = never
             weak = checked.0
             reused = checked.1
             isLoadingVault = false
@@ -404,7 +414,7 @@ final class PasswordsView: NSView {
                 panel.allowedContentTypes = [.commaSeparatedText]
                 guard let window = self.window, await panel.beginSheetModal(for: window) == .OK, let url = panel.url else { return }
                 do {
-                    let written = try await PasswordExport.write(self.credentials, to: url)
+                    let written = try await PasswordExport.write(self.credentials, from: self.vault, to: url)
                     Toast.show(String(localized: "Exported \(written) passwords", comment: "Toast after passwords were exported to a file."), symbol: "square.and.arrow.up", duration: 2, over: self, area: self.detail.frame)
                 } catch {
                     Toast.show(String(localized: "Couldn’t write the file. Choose another folder and try again.", comment: "Toast in the Passwords window when the export file couldn't be written."), symbol: "exclamationmark.triangle", duration: 3, over: self, area: self.detail.frame)
@@ -695,6 +705,7 @@ private final class DetailView: NSView, NSTextFieldDelegate {
     private let neverBody = NSTextField(wrappingLabelWithString: "")
     private let allowButton = PillButton(title: String(localized: "Allow Saving", comment: "Button for a Never Saved site in the Passwords window: offer to save its passwords again."), style: .prominent)
 
+    private let vault: PasswordStore
     private var credential: Credential?
     private var neverOrigin: Origin?
     private var revealed: SecretString?
@@ -702,8 +713,9 @@ private final class DetailView: NSView, NSTextFieldDelegate {
     var onDeleted: (() -> Void)?
     var onAllowSaving: ((Origin) -> Void)?
 
-    override init(frame: NSRect) {
-        super.init(frame: frame)
+    init(vault: PasswordStore) {
+        self.vault = vault
+        super.init(frame: .zero)
         title.lineBreakMode = .byTruncatingTail
         neverBody.font = Tokens.Font.body()
         neverBody.textColor = Tokens.Color.textSecondary
@@ -803,7 +815,7 @@ private final class DetailView: NSView, NSTextFieldDelegate {
 
     private func password() async -> SecretString? {
         guard let credential, await PasswordAuthentication.authenticate(String(localized: "show your password for \(credential.origin.displayName)", comment: "Why Touch ID is asked for, finishing the sentence macOS starts with “Zigzag is trying to”. The placeholder is a site, like github.com."), keepUnlockedFor: PasswordAuthentication.unlockDuration) else { return nil }
-        return try? await PasswordStore.shared.password(for: credential.id)
+        return try? await vault.password(for: credential.id)
     }
 
     private func toggleReveal() {
@@ -840,24 +852,23 @@ private final class DetailView: NSView, NSTextFieldDelegate {
     private func delete() {
         guard let credential else { return }
         Task { @MainActor in
-            let store = PasswordStore.shared
             // Kept in memory only, so Undo can put it back.
             // Unreadable: deleting now would offer an Undo that can't bring it back.
-            guard let kept = try? await store.password(for: credential.id) else {
+            guard let kept = try? await vault.password(for: credential.id) else {
                 toast(String(localized: "Couldn’t delete it. Try again.", comment: "Toast in the Passwords window when a login couldn't be deleted."))
                 return
             }
-            do { try await store.delete(credential.id) } catch {
+            do { try await vault.delete(credential.id) } catch {
                 toast(String(localized: "Couldn’t delete it. Try again.", comment: "Toast in the Passwords window when a login couldn't be deleted."))
                 return
             }
             onDeleted?()
             guard let host = superview else { return }
             let area = frame
-            Toast.show(String(localized: "Deleted \(credential.origin.displayName)", comment: "Toast after a login is deleted in the Passwords window. The placeholder is a site, like github.com."), symbol: "trash", action: (String(localized: "Undo", comment: "Button in the toast after a login is deleted."), { [weak host] in
+            Toast.show(String(localized: "Deleted \(credential.origin.displayName)", comment: "Toast after a login is deleted in the Passwords window. The placeholder is a site, like github.com."), symbol: "trash", action: (String(localized: "Undo", comment: "Button in the toast after a login is deleted."), { [weak host, vault] in
                 Task { @MainActor in
                     do {
-                        _ = try await store.save(origin: credential.origin, username: credential.username, password: kept, title: credential.title.isEmpty ? nil : credential.title,
+                        _ = try await vault.save(origin: credential.origin, username: credential.username, password: kept, title: credential.title.isEmpty ? nil : credential.title,
                                                  notes: credential.notes, otpAuth: credential.otpAuth, created: credential.created)
                     } catch {
                         if let host { Toast.show(String(localized: "Couldn’t put it back", comment: "Toast when undoing a deleted login failed."), symbol: "exclamationmark.triangle", duration: 4, over: host, area: area) }
@@ -899,7 +910,7 @@ private final class DetailView: NSView, NSTextFieldDelegate {
         edited.modified = Date()
         Task { @MainActor in
             do {
-                try await PasswordStore.shared.update(edited, password: newPassword)
+                try await vault.update(edited, password: newPassword)
                 // Still showing the login that was saved: its fields close. Another one chosen meanwhile is left as it is.
                 if credential?.id == edited.id {
                     revealed = nil
@@ -1176,14 +1187,14 @@ enum PasswordExport {
     /// The CSV every browser and password manager imports: name, url, username, password, note.
     /// Returns how many passwords went into the file: one that can't be read from the Keychain is left out.
     @discardableResult
-    static func write(_ credentials: [Credential], to url: URL) async throws -> Int {
+    static func write(_ credentials: [Credential], from vault: PasswordStore, to url: URL) async throws -> Int {
         // Chrome's columns, which every password manager reads, and the one-time-code secret as Apple's Passwords
         // writes it, so codes come along too.
         var data = Data("name,url,username,password,note,otpauth\n".utf8)
         var written = 0
         defer { data.resetBytes(in: 0..<data.count) }
         for credential in credentials {
-            guard let password = try? await PasswordStore.shared.password(for: credential.id) else { continue }
+            guard let password = try? await vault.password(for: credential.id) else { continue }
             let line = password.withUnsafeString { secret in
                 [field(credential.title.isEmpty ? credential.origin.displayName : credential.title), field(credential.origin.description),
                  field(credential.username), field(secret, neutralized: false), field(credential.notes), field(credential.otpAuth)]
