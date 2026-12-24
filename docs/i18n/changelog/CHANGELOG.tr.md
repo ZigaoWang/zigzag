@@ -4,9 +4,6 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ## [Unreleased]
 
-### Değişiklikler
-- İmleci simgelere daraltılan kenar çubuğuna getirince kenar çubuğu düğmesi, Geri, İleri, Yeniden Yükle ve adres artık açık kenar çubuğundaki yerlerinde duruyor: kenar çubuğu düğmesi pencere düğmelerinin hemen ardında, diğer üçü öbür uçta. Tam ekranda da öyle. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
-
 ## [1.1.0] - 2026-12-18
 
 ### Yeni Özellikler
@@ -59,6 +56,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Kenar çubuğu simgelere daraltıldığında favorileriniz ve sekmeleriniz artık pencere düğmelerinin hemen altında başlıyor. İmleci üzerine getirince Geri, İleri, Yeniden Yükle ve kenar çubuğu düğmesi pencere düğmelerinin yanında, adres de onların altında beliriyor; geri kalan her şey yerinde duruyor. Alan tuşunun menüsü bulunduğunuz alanı onay işareti yerine simgesi ve adıyla vurgu renginizde gösteriyor, böylece tüm öğeler hizalı duruyor. ([#1028](https://github.com/ZigaoWang/zigzag/issues/1028))
 - Kenar çubuğu düğmesi ve ⌃S artık daraltılmış kenar çubuğunu gizlemek yerine açıyor, açık olanı da Ayarlar › Görünüm › Kenar çubuğu kapatıldığında içinde seçtiğiniz gibi kapatıyor: eskisi gibi Gizle ya da Simgelere daralt. Görünüm › Kenar çubuğu menüsünde Daraltılmış veya Gizli'yi seçmek ya da kenar çubuğunu daralana veya gizlenene kadar sürüklemek de bunu seçiyor. Kenar çubuğunuz daraltılmışsa ayar Simgelere daralt ile başlıyor, yani sizin için hiçbir şey değişmiyor. ([#1028](https://github.com/ZigaoWang/zigzag/issues/1028))
 - Simgelere daraltılan kenar çubuğu daha ferah: kutucukları ve Bölünmüş Görünüm sayfaları artık 4 punto aralıklı, böylece daraltılmışken de genişlemişken de her simge bir sonrakinden açık kenar çubuğundaki satırlar kadar uzakta duruyor. ([#1028](https://github.com/ZigaoWang/zigzag/issues/1028))
+- İmleci simgelere daraltılan kenar çubuğuna getirince kenar çubuğu düğmesi, Geri, İleri, Yeniden Yükle ve adres artık açık kenar çubuğundaki yerlerinde duruyor: kenar çubuğu düğmesi pencere düğmelerinin hemen ardında, diğer üçü öbür uçta. Tam ekranda da öyle. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
 
 ### Düzeltmeler
 - Ekran kenarından açılan kenar çubuğunda işaretçiyi sabitlenmiş bir sekmenin ya da bir favorinin kutucuğunda bekletmek artık, bir sekme satırında olduğu gibi, sayfasını kenar çubuğunun yanına getiriyor. Bölünmüş Görünüm'ün ya da kutucuk grubunun kutucuğunda işaretçinin altındaki bölümün sayfası gelir. Bildirdiği için teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#982](https://github.com/ZigaoWang/zigzag/issues/982))

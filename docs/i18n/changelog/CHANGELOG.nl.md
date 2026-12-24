@@ -4,9 +4,6 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ## [Unreleased]
 
-### Gewijzigd
-- Wijs je de tot pictogrammen ingeklapte navigatiekolom aan, dan staan de navigatiekolomknop, Terug, Vooruit, Laad opnieuw en het adres nu waar de geopende navigatiekolom ze heeft: de navigatiekolomknop direct na de vensterknoppen, de andere drie aan het andere uiteinde. Ook in de schermvullende weergave. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
-
 ## [1.1.0] - 2026-12-18
 
 ### Nieuw
@@ -59,6 +56,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Met de navigatiekolom ingeklapt tot pictogrammen beginnen je favorieten en tabbladen nu direct onder de vensterknoppen. Wijs je hem aan, dan verschijnen Terug, Vooruit, Laad opnieuw en de navigatiekolomknop naast de vensterknoppen, met het adres eronder, en blijft al het andere op zijn plek. Het menu van de spacetoets toont de space waarin je bent met pictogram en naam in je accentkleur in plaats van met een vinkje, zodat alle onderdelen netjes uitlijnen. ([#1028](https://github.com/ZigaoWang/zigzag/issues/1028))
 - De navigatiekolomknop en ⌃S openen een ingeklapte navigatiekolom nu in plaats van hem te verbergen, en sluiten een open kolom zoals je kiest in Instellingen › Uiterlijk › Als de navigatiekolom gesloten is: Verbergen, zoals voorheen, of Inklappen tot pictogrammen. Ingeklapt of Verborgen kiezen in Weergave › Navigatiekolom, of de kolom zo smal slepen dat hij inklapt of verdwijnt, kiest het ook. Was je navigatiekolom ingeklapt, dan begint het op Inklappen tot pictogrammen, zodat er voor jou niets verandert. ([#1028](https://github.com/ZigaoWang/zigzag/issues/1028))
 - De tot pictogrammen ingeklapte navigatiekolom oogt rustiger: de tegels en de pagina's van een Split View staan nu 4 punten uit elkaar, zodat elk pictogram even ver van het volgende staat als de rijen in de open navigatiekolom, ingeklapt of verbreed. ([#1028](https://github.com/ZigaoWang/zigzag/issues/1028))
+- Wijs je de tot pictogrammen ingeklapte navigatiekolom aan, dan staan de navigatiekolomknop, Terug, Vooruit, Laad opnieuw en het adres nu waar de geopende navigatiekolom ze heeft: de navigatiekolomknop direct na de vensterknoppen, de andere drie aan het andere uiteinde. Ook in de schermvullende weergave. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
 
 ### Opgelost
 - In de zijbalk vanaf de schermrand brengt de aanwijzer op de tegel van een vastgezet tabblad of een favoriet nu de pagina naast de zijbalk, zoals op de rij van een tabblad. Op de tegel van een Split View of tegelgroep komt de pagina van het deel onder de aanwijzer. Met dank aan [Lakeland97](https://github.com/Lakeland97) voor de melding. ([#982](https://github.com/ZigaoWang/zigzag/issues/982))

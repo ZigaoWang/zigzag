@@ -4,9 +4,6 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ## [Unreleased]
 
-### Geändert
-- Zeigst du auf die auf Symbole eingeklappte Seitenleiste, stehen die Seitenleistentaste, Zurück, Vorwärts, Neu laden und die Adresse jetzt dort, wo die geöffnete Seitenleiste sie hat: die Seitenleistentaste direkt nach den Fenstertasten, die anderen drei am anderen Ende. Auch im Vollbildmodus. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
-
 ## [1.1.0] - 2026-12-18
 
 ### Neu
@@ -59,6 +56,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Bei auf Symbole eingeklappter Seitenleiste beginnen deine Favoriten und Tabs jetzt direkt unter den Fenstertasten. Zeigst du darauf, erscheinen Zurück, Vorwärts, Neu laden und die Seitenleistentaste neben den Fenstertasten und darunter die Adresse, während alles andere an seinem Platz bleibt. Das Menü der Space-Taste zeigt den Space, in dem du bist, mit Symbol und Namen in deiner Akzentfarbe statt mit einem Häkchen, sodass alle Einträge bündig sind. ([#1028](https://github.com/ZigaoWang/zigzag/issues/1028))
 - Die Seitenleistentaste und ⌃S öffnen eine eingeklappte Seitenleiste jetzt, statt sie auszublenden, und schließen eine offene so, wie du es in Einstellungen › Erscheinungsbild › Wenn die Seitenleiste geschlossen ist wählst: Ausblenden, wie bisher, oder Auf Symbole einklappen. Eingeklappt oder Ausgeblendet unter Darstellung › Seitenleiste zu wählen oder die Seitenleiste so schmal zu ziehen, dass sie einklappt oder verschwindet, wählt es ebenfalls. War deine Seitenleiste eingeklappt, steht es zu Beginn auf Auf Symbole einklappen, sodass sich für dich nichts ändert. ([#1028](https://github.com/ZigaoWang/zigzag/issues/1028))
 - Die auf Symbole eingeklappte Seitenleiste wirkt ruhiger: Ihre Kacheln und die Seiten einer Split View liegen jetzt 4 Punkte auseinander, sodass jedes Symbol so weit vom nächsten entfernt ist wie die Zeilen der offenen Seitenleiste, eingeklappt wie verbreitert. ([#1028](https://github.com/ZigaoWang/zigzag/issues/1028))
+- Zeigst du auf die auf Symbole eingeklappte Seitenleiste, stehen die Seitenleistentaste, Zurück, Vorwärts, Neu laden und die Adresse jetzt dort, wo die geöffnete Seitenleiste sie hat: die Seitenleistentaste direkt nach den Fenstertasten, die anderen drei am anderen Ende. Auch im Vollbildmodus. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
 
 ### Behoben
 - In der Seitenleiste vom Bildschirmrand bringt der Zeiger auf der Kachel eines fixierten Tabs oder eines Favoriten jetzt ihre Seite neben die Seitenleiste, wie auf einer Tab-Zeile. Bei der Kachel eines Split View oder Kachelgruppe kommt die Seite des Teils unter dem Zeiger. Danke an [Lakeland97](https://github.com/Lakeland97) für die Meldung. ([#982](https://github.com/ZigaoWang/zigzag/issues/982))

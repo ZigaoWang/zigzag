@@ -4,9 +4,6 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ## [Unreleased]
 
-### Modifications
-- Quand le pointeur passe sur la barre latérale repliée en icônes, le bouton de la barre latérale, Précédent, Suivant, Recharger et l’adresse se trouvent maintenant là où la barre latérale ouverte les place : le bouton de la barre latérale juste après les boutons de la fenêtre, les trois autres à l’autre bout. En plein écran aussi. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
-
 ## [1.1.0] - 2026-12-18
 
 ### Nouveautés
@@ -59,6 +56,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Avec la barre latérale repliée en icônes, vos favoris et vos onglets commencent maintenant juste sous les boutons de la fenêtre. Au passage du pointeur, Précédent, Suivant, Recharger et le bouton de la barre latérale apparaissent à côté des boutons de la fenêtre, avec l’adresse en dessous, et tout le reste demeure à sa place. Le menu de la touche d’espace montre l’espace où vous êtes avec son icône et son nom dans votre couleur d’accentuation au lieu d’une coche, pour que tous les éléments soient alignés. ([#1028](https://github.com/ZigaoWang/zigzag/issues/1028))
 - Le bouton de la barre latérale et ⌃S ouvrent maintenant une barre latérale repliée au lieu de la masquer, et ferment une barre ouverte comme vous le choisissez dans Réglages › Apparence › Quand la barre latérale est fermée : La masquer, comme avant, ou La replier en icônes. Choisir Repliée ou Masquée dans Présentation › Barre latérale, ou faire glisser la barre jusqu’à ce qu’elle se replie ou se masque, fait aussi ce choix. Si votre barre latérale était repliée, le réglage commence à La replier en icônes : rien ne change pour vous. ([#1028](https://github.com/ZigaoWang/zigzag/issues/1028))
 - La barre latérale repliée en icônes est plus aérée : ses tuiles et les pages d’une Split View sont maintenant espacées de 4 points, si bien que chaque icône est aussi loin de la suivante que les lignes de la barre latérale ouverte, repliée ou élargie. ([#1028](https://github.com/ZigaoWang/zigzag/issues/1028))
+- Quand le pointeur passe sur la barre latérale repliée en icônes, le bouton de la barre latérale, Précédent, Suivant, Recharger et l’adresse se trouvent maintenant là où la barre latérale ouverte les place : le bouton de la barre latérale juste après les boutons de la fenêtre, les trois autres à l’autre bout. En plein écran aussi. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
 
 ### Corrections
 - Dans la barre latérale depuis le bord de l’écran, laisser le pointeur sur la vignette d’un onglet épinglé ou d’un favori fait maintenant sortir sa page à côté de la barre latérale, comme sur la ligne d’un onglet. Sur la vignette d’un Split View ou d’un groupe de vignettes, c’est la page de la partie sous le pointeur qui sort. Merci à [Lakeland97](https://github.com/Lakeland97) de l’avoir signalé. ([#982](https://github.com/ZigaoWang/zigzag/issues/982))

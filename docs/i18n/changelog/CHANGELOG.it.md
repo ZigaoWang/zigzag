@@ -4,9 +4,6 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ## [Unreleased]
 
-### Modifiche
-- Portando il puntatore sulla barra laterale ridotta a icone, il pulsante della barra laterale, Indietro, Avanti, Ricarica e l’indirizzo ora stanno dove li ha la barra laterale aperta: il pulsante della barra laterale subito dopo i pulsanti della finestra, gli altri tre all’estremità opposta. Anche a tutto schermo. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
-
 ## [1.1.0] - 2026-12-18
 
 ### Novità
@@ -59,6 +56,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Con la barra laterale ridotta a icone, i preferiti e le schede ora iniziano subito sotto i pulsanti della finestra. Portandoci il puntatore, Indietro, Avanti, Ricarica e il pulsante della barra laterale compaiono accanto ai pulsanti della finestra, con l’indirizzo sotto, e tutto il resto rimane dov’era. Il menu del tasto dello spazio mostra lo spazio in cui sei con icona e nome nel tuo colore di evidenziazione invece che con un segno di spunta, così tutte le voci sono allineate. ([#1028](https://github.com/ZigaoWang/zigzag/issues/1028))
 - Il pulsante della barra laterale e ⌃S ora aprono una barra laterale ridotta invece di nasconderla, e chiudono una barra aperta come scegli in Impostazioni › Aspetto › Quando la barra laterale è chiusa: Nasconderla, come prima, o Ridurla a icone. Scegliere Compressa o Nascosta in Vista › Barra laterale, o trascinare la barra finché si riduce o si nasconde, fa la stessa scelta. Se la barra laterale era ridotta, l’impostazione parte da Ridurla a icone, così per te non cambia nulla. ([#1028](https://github.com/ZigaoWang/zigzag/issues/1028))
 - La barra laterale ridotta a icone è più ariosa: i suoi riquadri e le pagine di una vista divisa ora distano 4 punti, così ogni icona è lontana dalla successiva quanto le righe della barra laterale aperta, ridotta o allargata. ([#1028](https://github.com/ZigaoWang/zigzag/issues/1028))
+- Portando il puntatore sulla barra laterale ridotta a icone, il pulsante della barra laterale, Indietro, Avanti, Ricarica e l’indirizzo ora stanno dove li ha la barra laterale aperta: il pulsante della barra laterale subito dopo i pulsanti della finestra, gli altri tre all’estremità opposta. Anche a tutto schermo. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
 
 ### Correzioni
 - Nella barra laterale dal bordo dello schermo, lasciare il puntatore sul riquadro di un pannello fissato o di un preferito ora fa uscire la sua pagina accanto alla barra, come sulla riga di un pannello. Sul riquadro di una vista divisa o di un gruppo di riquadri esce la pagina della parte sotto il puntatore. Grazie a [Lakeland97](https://github.com/Lakeland97) per la segnalazione. ([#982](https://github.com/ZigaoWang/zigzag/issues/982))

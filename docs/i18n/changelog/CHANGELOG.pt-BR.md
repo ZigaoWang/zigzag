@@ -4,9 +4,6 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ## [Unreleased]
 
-### Alterado
-- Ao apontar para a barra lateral recolhida em ícones, o botão da barra lateral, Voltar, Avançar, Recarregar e o endereço agora ficam onde a barra lateral aberta os mostra: o botão da barra lateral logo depois dos botões da janela e os outros três na outra ponta. Em tela cheia também. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
-
 ## [1.1.0] - 2026-12-18
 
 ### Novo
@@ -59,6 +56,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Com a barra lateral recolhida em ícones, seus favoritos e abas agora começam logo abaixo dos botões da janela. Ao apontar para ela, Voltar, Avançar, Recarregar e o botão da barra lateral aparecem ao lado dos botões da janela, com o endereço embaixo, e todo o resto fica onde estava. O menu da tecla do espaço mostra o espaço em que você está com o ícone e o nome na sua cor de destaque em vez de uma marca, então todos os itens ficam alinhados. ([#1028](https://github.com/ZigaoWang/zigzag/issues/1028))
 - O botão da barra lateral e ⌃S agora abrem uma barra lateral recolhida em vez de ocultá-la, e fecham uma aberta do jeito que você escolher em Ajustes › Aparência › Ao fechar a barra lateral: Ocultar, como antes, ou Recolher em ícones. Escolher Recolhida ou Oculta em Visualizar › Barra lateral, ou arrastar a barra até ela se recolher ou se ocultar, também faz essa escolha. Se a sua barra lateral estava recolhida, o ajuste começa em Recolher em ícones, então nada muda para você. ([#1028](https://github.com/ZigaoWang/zigzag/issues/1028))
 - A barra lateral recolhida em ícones ficou mais calma: os blocos e as páginas de uma Split View agora ficam a 4 pontos um do outro, então cada ícone fica tão longe do próximo quanto as linhas da barra lateral aberta, recolhida ou alargada. ([#1028](https://github.com/ZigaoWang/zigzag/issues/1028))
+- Ao apontar para a barra lateral recolhida em ícones, o botão da barra lateral, Voltar, Avançar, Recarregar e o endereço agora ficam onde a barra lateral aberta os mostra: o botão da barra lateral logo depois dos botões da janela e os outros três na outra ponta. Em tela cheia também. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
 
 ### Corrigido
 - Na barra lateral pela borda da tela, deixar o ponteiro sobre o bloco de uma aba fixada ou de um favorito agora traz a página para o lado da barra lateral, como na linha de uma aba. No bloco de um Split View ou de um grupo de blocos, vem a página da parte sob o ponteiro. Agradecimentos a [Lakeland97](https://github.com/Lakeland97) por relatar. ([#982](https://github.com/ZigaoWang/zigzag/issues/982))
