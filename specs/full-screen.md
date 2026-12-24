@@ -57,6 +57,10 @@ page is the one hand-off to WebKit's own full screen.
   Test: PageFullScreenTests.aChoiceChangeTellsTheWindow
 - The window hears when a page fills and when it leaves.
   Test: WholeScreenLayoutTests.theWindowHearsWhenAPageFillsAndLeaves
+- A floating mini player on another Space, then a move to a new Space → its panel follows onto the new Space as a
+  non-activating panel on one Space, never joining every Space at once, so the browser's full-screen window stays in
+  its own Space and Zigzag isn't brought forward there (#1033).
+  Test: PictureInPictureFloatTests.theMiniPlayersPanelLivesOnOneSpaceAndMovesToTheActiveOne
 - The page script carries neither the setting nor the site list; whatever the setting, a page's request is filled by
   it, not WebKit.
   Test: PageFullScreenTests.theScriptIsOurs

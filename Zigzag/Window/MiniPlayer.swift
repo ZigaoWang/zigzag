@@ -1636,11 +1636,25 @@ final class MiniPlayer {
         windowWatch = names.map { center.addObserver(forName: $0, object: controller?.window, queue: .main, using: moved) }
             + [center.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main, using: moved)]
         // Off to another space, the window is out of sight there as in the Dock: the screen's corner meanwhile.
+        // The floating card follows onto the new Space from here, once the switch is done: ordered in there, it is a
+        // non-activating panel and never brings Zigzag or its full-screen window across (#1033).
         spaceWatch = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.activeSpaceDidChangeNotification,
-                                                                       object: nil, queue: .main, using: moved)
+                                                                       object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.spaceChanged() }
+        }
     }
     /// The space you're on changing, which takes the window out of sight or back.
     private var spaceWatch: NSObjectProtocol?
+
+    /// The space changed: the card keeps to its place and, floating, moves onto the Space now active. Hiding and
+    /// ordering it in again is what makes a move-to-active-Space panel follow; ordering a non-activating panel in
+    /// doesn't activate Zigzag (#1033).
+    private func spaceChanged() {
+        place()
+        guard let panel, panel.isVisible, card?.isDocked != true, !isDocking, !panel.isOnActiveSpace else { return }
+        panel.orderOut(nil)
+        panel.orderFrontRegardless()
+    }
 
     /// Let go after a drag: it stays exactly where it was let go, kept on screen, over the sidebar too. Its place, and
     /// its screen, are kept for the next video; whether it floats or docks never changes by dragging.
@@ -3185,7 +3199,10 @@ final class MiniPlayerPanel: NSPanel {
                    backing: .buffered, defer: true)
         isFloatingPanel = true
         level = .floating
-        collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
+        // A window that joins every Space is already on the next one before the switch finishes, and macOS can pick
+        // Zigzag as the app there and pull its full-screen window across (#1033). Living on one Space and moving to
+        // the active one as the card shows keeps it floating everywhere without that.
+        collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary, .ignoresCycle]
         hidesOnDeactivate = false
         becomesKeyOnlyIfNeeded = true
         setSeeThrough(shadow: true)

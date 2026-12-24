@@ -16,6 +16,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 ### Fixed
 - Move the pointer off the sidebar from the screen edge after clicking into the page beside it, and the browser window stays where it was instead of coming forward as the page goes. ([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))
 - When the mini player goes, by itself or because you closed or minimized it, a Zigzag window on another desktop or in the Dock stays there instead of coming back up. ([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))
+- A floating mini player no longer pulls Zigzag's full-screen window onto a new empty Space when you switch desktops: the mini player moves onto the new Space as a non-activating panel while the browser stays in its own Space. ([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))
 - A narrow Zigzag Mini always has a free place on its bar to drag it by, and Open in is never squeezed to a blank button. Buttons that don’t fit move into a ⋯ menu at the end of the bar. ([#1045](https://github.com/ZigaoWang/zigzag/issues/1045))
 - Open Section in Zigzag Mini shows the part you picked on the background it has on its page, in the right place from the start, and it no longer jumps around while you resize the window. ([#1046](https://github.com/ZigaoWang/zigzag/issues/1046))
 - With only one space, swiping sideways on the sidebar no longer slides it. It stays still, open, folded or out from the screen edge. ([#1052](https://github.com/ZigaoWang/zigzag/issues/1052))

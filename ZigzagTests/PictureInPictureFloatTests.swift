@@ -21,6 +21,20 @@ import Testing
         #expect(behavior.contains(.ignoresCycle))
     }
 
+    /// The mini player's panel doesn't join every Space at once (#1033): a window already on the next empty Space
+    /// lets macOS pick Zigzag as the app there and pull its full-screen window across. It lives on one Space and,
+    /// as a non-activating panel, moves to the active one when the card follows a Space switch.
+    @Test func theMiniPlayersPanelLivesOnOneSpaceAndMovesToTheActiveOne() {
+        let panel = MiniPlayerPanel()
+        defer { panel.close() }
+        #expect(panel.collectionBehavior.contains(.moveToActiveSpace))
+        #expect(!panel.collectionBehavior.contains(.canJoinAllSpaces))
+        #expect(panel.collectionBehavior.contains(.fullScreenAuxiliary))
+        #expect(panel.styleMask.contains(.nonactivatingPanel))
+        #expect(panel.styleMask.contains(.borderless))
+        #expect(panel.hidesOnDeactivate == false)
+    }
+
     @Test func floatsAndStaysWhenZigzagIsntInFront() {
         let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 320, height: 180), styleMask: [.titled], backing: .buffered, defer: true)
         panel.hidesOnDeactivate = true
