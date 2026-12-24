@@ -256,7 +256,7 @@ enum ImportCoordinator {
             switch kind {
             case .chromium(let browser):
                 let profiles = ChromiumImporter.profiles(of: browser)
-                let files = profiles.flatMap { p in ["Login Data", "Bookmarks", "History"].map { p.appendingPathComponent($0) } }
+                let files = profiles.flatMap { p in (["Login Data", "History"] + ChromiumImporter.bookmarkFiles).map { p.appendingPathComponent($0) } }
                 if files.contains(where: { FileManager.default.fileExists(atPath: $0.path) && !FileManager.default.isReadableFile(atPath: $0.path) }) {
                     return Self.needsPermission
                 }

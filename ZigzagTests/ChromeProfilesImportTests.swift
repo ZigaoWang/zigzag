@@ -82,6 +82,42 @@ struct ChromeProfilesImportTests {
         #expect(bookmarks.first { $0.title == "Map" }?.folders == ["Trips"])
     }
 
+    /// Chrome keeps bookmarks saved to a Google account in a file of their own: alone or beside the ones on this Mac,
+    /// they come over and are counted.
+    @Test func bookmarksInAGoogleAccountComeToo() throws {
+        let root = try Self.makeRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let fm = FileManager.default
+        // Personal has them only in the account, Work in both places.
+        try fm.moveItem(at: root.appendingPathComponent("Default/Bookmarks"), to: root.appendingPathComponent("Default/AccountBookmarks"))
+        let account = #"""
+        {"roots": {
+          "bookmark_bar": {"type": "folder", "name": "Bookmarks bar", "children": [
+            {"type": "url", "name": "On the Bar", "url": "https://bar.example.com/"}]},
+          "other": {"type": "folder", "name": "Other bookmarks", "children": [
+            {"type": "url", "name": "Elsewhere", "url": "https://elsewhere.example.com/"}]}
+        }}
+        """#
+        try Data(account.utf8).write(to: root.appendingPathComponent("Profile 1/AccountBookmarks"))
+        let bookmarks = ChromiumImporter.read(Self.chrome, [.bookmarks], in: root).bookmarks
+        #expect(bookmarks.filter { $0.from?.name == "Personal" }.map(\.title) == ["Recipes", "Map"])
+        #expect(bookmarks.filter { $0.from?.name == "Work" }.map(\.title) == ["Tracker", "Docs", "Wiki", "On the Bar", "Elsewhere"])
+        #expect(bookmarks.first { $0.title == "On the Bar" }?.onBar == true)
+        #expect(bookmarks.first { $0.title == "Elsewhere" }?.onBar == false)
+        #expect(ChromiumImporter.counts(Self.chrome, in: root).bookmarks == 7)
+    }
+
+    /// The account's file kept private by macOS: said, never a quiet zero.
+    @Test func anAccountsBookmarksThatCantBeReadAreSaid() throws {
+        let root = try Self.makeRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let file = root.appendingPathComponent("Default/AccountBookmarks")
+        try Data("{}".utf8).write(to: file)
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: file.path)
+        let batch = ChromiumImporter.read(Self.chrome, [.bookmarks], in: root)
+        #expect(batch.problems.map(\.fix) == [.fullDiskAccess])
+    }
+
     /// Chrome listed as one row (its profiles unread until macOS allowed it): still a space for each profile.
     @Test func twoProfilesMakeTwoSpacesNamedAfterThem() throws {
         let root = try Self.makeRoot()

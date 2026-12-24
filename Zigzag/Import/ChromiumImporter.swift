@@ -156,13 +156,16 @@ nonisolated enum ChromiumImporter {
         static let cookies = Choice(rawValue: 16)
     }
 
+    /// A profile's bookmark files: the ones kept on this Mac, and the ones saved to a Google account.
+    static let bookmarkFiles = ["Bookmarks", "AccountBookmarks"]
+
     static func read(_ browser: Browser, _ choice: Choice, in root: URL? = nil) -> ImportBatch {
         var batch = ImportBatch()
         let root = root ?? rootURL(of: browser)
         let profiles = profiles(of: browser, in: root)
         // macOS protects some browsers' data (Chrome, Edge, Brave) from other apps, with no prompt; say so.
         let files = profiles.flatMap { profile in
-            ["Login Data", "Bookmarks", "History"].map { profile.appendingPathComponent($0) } + [SignInImporter.chromiumFile(in: profile)]
+            (["Login Data", "History"] + bookmarkFiles).map { profile.appendingPathComponent($0) } + [SignInImporter.chromiumFile(in: profile)]
         }
         if files.contains(where: { FileManager.default.fileExists(atPath: $0.path) && !FileManager.default.isReadableFile(atPath: $0.path) })
             || (profiles.isEmpty && FileManager.default.fileExists(atPath: root.path)) {
@@ -229,7 +232,9 @@ nonisolated enum ChromiumImporter {
             for profile in profiles {
                 let folder = profile.lastPathComponent
                 let from = importProfile(of: browser, folder: folder, labels: labels)
-                batch.bookmarks += bookmarks(at: profile.appendingPathComponent("Bookmarks")).map { var b = $0; b.from = from; return b }
+                for file in bookmarkFiles {
+                    batch.bookmarks += bookmarks(at: profile.appendingPathComponent(file)).map { var b = $0; b.from = from; return b }
+                }
             }
         }
         if choice.contains(.history) {
@@ -239,9 +244,9 @@ nonisolated enum ChromiumImporter {
     }
 
     /// How much a browser holds, without reading any password.
-    static func counts(_ browser: Browser) -> (passwords: Int, bookmarks: Int, history: Int) {
-        var passwords = 0, history = 0
-        for profile in profiles(of: browser) {
+    static func counts(_ browser: Browser, in root: URL? = nil) -> (passwords: Int, bookmarks: Int, history: Int) {
+        var passwords = 0, bookmarks = 0, history = 0
+        for profile in profiles(of: browser, in: root) {
             for file in ["Login Data", "Login Data For Account"] {
                 guard FileManager.default.fileExists(atPath: profile.appendingPathComponent(file).path), let db = SQLiteReader(profile.appendingPathComponent(file)) else { continue }
                 db.rows("SELECT count(*) FROM logins WHERE blacklisted_by_user = 0") { passwords += Int($0.int(0)) }
@@ -249,8 +254,8 @@ nonisolated enum ChromiumImporter {
             if FileManager.default.fileExists(atPath: profile.appendingPathComponent("History").path), let db = SQLiteReader(profile.appendingPathComponent("History")) {
                 db.rows("SELECT count(*) FROM urls WHERE hidden = 0") { history += Int($0.int(0)) }
             }
+            for file in bookmarkFiles { bookmarks += self.bookmarks(at: profile.appendingPathComponent(file)).count }
         }
-        let bookmarks = profiles(of: browser).map { self.bookmarks(at: $0.appendingPathComponent("Bookmarks")).count }.reduce(0, +)
         return (passwords, bookmarks, history)
     }
 
