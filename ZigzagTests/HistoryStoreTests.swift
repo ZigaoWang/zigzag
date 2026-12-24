@@ -447,6 +447,32 @@ struct HistoryStoreTests {
         #expect(await held.store.completionSites(for: "kept", asker: 1)?.isEmpty == true)
     }
 
+    /// The copies in the update backups are cleaned behind History: its list answers before they're done, and quitting waits.
+    @Test func theListNeverWaitsForTheBackupsToBeCleaned() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("zigzag-history-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let profile = UUID(), url = URL(string: "https://kept.example/")!
+        // The test host's own data folder, and a date that makes it the oldest backup.
+        let backup = Paths.support.appendingPathComponent("Backups/2001-01-01T00-00-00Z \(profile.uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: backup) }
+        let copy = backup.appendingPathComponent("Profiles/\(profile.uuidString)/History.sqlite")
+        try FileManager.default.createDirectory(at: copy.deletingLastPathComponent(), withIntermediateDirectories: true)
+        sqlite3_close(try Self.lockedConnection(copy.path, keeping: url.absoluteString))
+
+        let store = HistoryStore(path: folder.appendingPathComponent("History.sqlite").path, profile: profile)
+        store.recordVisit(url: url, title: "Page", at: Date(), count: 1)
+        HistoryStore.backupCleaning.suspend()
+        _ = store.remove([url])
+        let listed = store.page()
+        let inBackup = try? Self.rows(at: copy.path).count
+        HistoryStore.backupCleaning.resume()
+        #expect(listed.isEmpty)
+        #expect(inBackup == 1)
+        HistoryStore.finishWriting()
+        #expect(try Self.rows(at: copy.path).isEmpty)
+    }
+
     /// A file still busy after its first background retry is tried again, and says once that pages are only in memory.
     @Test func whenTheFileStaysBusyTheAppIsToldOnce() async throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("zigzag-history-\(UUID().uuidString)", isDirectory: true)

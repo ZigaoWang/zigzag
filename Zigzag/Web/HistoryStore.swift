@@ -91,6 +91,7 @@ final class HistoryStore {
     /// Waits for what's still being written, in every store: for quitting, so nothing recorded or cleared is cut short.
     static func finishWriting() {
         for store in opened.allObjects { store.database.finishWriting() }
+        backupCleaning.sync {}
     }
 
     nonisolated static func shouldRecord(_ url: URL) -> Bool {
@@ -241,7 +242,7 @@ final class HistoryStore {
         let since = date?.timeIntervalSince1970
         let (visits, fromFile) = database.take(since.map(HistoryDatabase.Pages.since) ?? .all)
         // The log the deleted rows passed through goes too, and the copies kept from before each update: cleared
-        // means cleared there as well. Both after the rows are gone, on the history's own queue; quitting waits for them.
+        // means cleared there as well. Both after the rows are gone, off the main thread; quitting waits for them.
         database.write { db in HistoryDatabase.exec(db, "PRAGMA wal_checkpoint(TRUNCATE)") }
         scrubBackups(since.map { "DELETE FROM visits WHERE last_visit >= \($0)" } ?? "DELETE FROM visits")
         // What went wrong lately names its sites too. That, where you were in PDFs and the sites' icons aren't
@@ -257,10 +258,13 @@ final class HistoryStore {
                               fromFile: fromFile)
     }
 
+    /// Update backups are cleaned on a queue of their own, so History never waits for it.
+    static let backupCleaning = DispatchQueue(label: "app.zigzag.history.backups", qos: .utility)
+
     /// Runs a removal on this history in every update backup too.
     private func scrubBackups(_ sql: String) {
         let files = UpdateBackup.all().map { $0.appendingPathComponent(backupPath) }
-        database.write { _ in HistoryDatabase.scrub(files, sql) }
+        Self.backupCleaning.async { HistoryDatabase.scrub(files, sql) }
     }
 
     /// Takes these pages out of History, and their archived tabs with them.
