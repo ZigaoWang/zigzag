@@ -10247,10 +10247,10 @@
         "value": "스크립트"
       }
     },
-    "Scripts and apps you allow in Privacy & Security › Automation can then read and change any page you have open, signed in or not. Never in private windows.": {
+    "Scripts and apps you allow in System Settings › Privacy & Security › Automation can then read and change any page you have open, signed in or not. Never in private windows.": {
       "stringUnit": {
         "state": "translated",
-        "value": "그러면 개인정보 보호 및 보안 › 자동화에서 허용한 스크립트와 앱이 로그인 여부에 관계없이 열려 있는 모든 페이지를 읽고 변경할 수 있습니다. 개인 정보 보호 윈도우에서는 절대 허용되지 않습니다."
+        "value": "그러면 시스템 설정 › 개인정보 보호 및 보안 › 자동화에서 허용한 스크립트와 앱이 로그인 여부에 관계없이 열려 있는 모든 페이지를 읽고 변경할 수 있습니다. 개인 정보 보호 윈도우에서는 절대 허용되지 않습니다."
       }
     },
     "Scripts can run JavaScript only in web pages.": {

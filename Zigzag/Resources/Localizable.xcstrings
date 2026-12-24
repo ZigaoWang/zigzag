@@ -173258,85 +173258,85 @@
         }
       }
     },
-    "Scripts and apps you allow in Privacy & Security › Automation can then read and change any page you have open, signed in or not. Never in private windows." : {
+    "Scripts and apps you allow in System Settings › Privacy & Security › Automation can then read and change any page you have open, signed in or not. Never in private windows." : {
       "comment" : "Explanation under “Allow JavaScript from Apple Events” in Settings › Automation.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Skripte und Apps, die du unter „Datenschutz & Sicherheit“ › „Automation“ erlaubst, können dann jede offene Seite lesen und ändern, ob angemeldet oder nicht. Nie in privaten Fenstern."
+            "value" : "Skripte und Apps, die du unter „Systemeinstellungen“ › „Datenschutz & Sicherheit“ › „Automation“ erlaubst, können dann jede offene Seite lesen und ändern, ob angemeldet oder nicht. Nie in privaten Fenstern."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Los scripts y las apps que permitas en Privacidad y seguridad › Automatización pueden leer y cambiar cualquier página que tengas abierta, con sesión iniciada o no. Nunca en ventanas privadas."
+            "value" : "Los scripts y las apps que permitas en Ajustes del Sistema › Privacidad y seguridad › Automatización pueden leer y cambiar cualquier página que tengas abierta, con sesión iniciada o no. Nunca en ventanas privadas."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les scripts et les apps que vous autorisez dans Confidentialité et sécurité › Automatisation peuvent alors lire et modifier toute page ouverte, que vous soyez connecté ou non. Jamais dans les fenêtres privées."
+            "value" : "Les scripts et les apps que vous autorisez dans Réglages Système › Confidentialité et sécurité › Automatisation peuvent alors lire et modifier toute page ouverte, que vous soyez connecté ou non. Jamais dans les fenêtres privées."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gli script e le app che consenti in Privacy e sicurezza › Automazione possono leggere e modificare qualsiasi pagina aperta, con o senza accesso. Mai nelle finestre private."
+            "value" : "Gli script e le app che consenti in Impostazioni di Sistema › Privacy e sicurezza › Automazione possono leggere e modificare qualsiasi pagina aperta, con o senza accesso. Mai nelle finestre private."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「プライバシーとセキュリティ › オートメーション」で許可したスクリプトやAppが、開いているすべてのページを、ログインしているかどうかにかかわらず読み取って変更できるようになります。プライベートウインドウは対象外です。"
+            "value" : "「システム設定 › プライバシーとセキュリティ › オートメーション」で許可したスクリプトやAppが、開いているすべてのページを、ログインしているかどうかにかかわらず読み取って変更できるようになります。プライベートウインドウは対象外です。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "그러면 개인정보 보호 및 보안 › 자동화에서 허용한 스크립트와 앱이 로그인 여부에 관계없이 열려 있는 모든 페이지를 읽고 변경할 수 있습니다. 개인 정보 보호 윈도우에서는 절대 허용되지 않습니다."
+            "value" : "그러면 시스템 설정 › 개인정보 보호 및 보안 › 자동화에서 허용한 스크립트와 앱이 로그인 여부에 관계없이 열려 있는 모든 페이지를 읽고 변경할 수 있습니다. 개인 정보 보호 윈도우에서는 절대 허용되지 않습니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scripts en apps die je toestaat in Privacy en beveiliging › Automatisering kunnen dan elke pagina lezen en wijzigen die je open hebt, aangemeld of niet. Nooit in privévensters."
+            "value" : "Scripts en apps die je toestaat in Systeeminstellingen › Privacy en beveiliging › Automatisering kunnen dan elke pagina lezen en wijzigen die je open hebt, aangemeld of niet. Nooit in privévensters."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Skrypty i aplikacje, na które zezwolisz w „Prywatność i ochrona” › „Automatyzacja”, mogą odczytywać i zmieniać każdą otwartą stronę, zalogowaną lub nie. Nigdy w oknach prywatnych."
+            "value" : "Skrypty i aplikacje, na które zezwolisz w „Ustawienia systemowe” › „Prywatność i ochrona” › „Automatyzacja”, mogą odczytywać i zmieniać każdą otwartą stronę, zalogowaną lub nie. Nigdy w oknach prywatnych."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scripts e apps que você permite em Privacidade e Segurança › Automação podem ler e alterar qualquer página aberta, com login ou não. Nunca em janelas privadas."
+            "value" : "Scripts e apps que você permite em Ajustes do Sistema › Privacidade e Segurança › Automação podem ler e alterar qualquer página aberta, com login ou não. Nunca em janelas privadas."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Скрипты и приложения, которым вы разрешите доступ в разделе «Конфиденциальность и безопасность» › «Автоматизация», смогут читать и изменять любую открытую страницу, с входом или без. Только не в частных окнах."
+            "value" : "Скрипты и приложения, которым вы разрешите доступ в разделе «Системные настройки» › «Конфиденциальность и безопасность» › «Автоматизация», смогут читать и изменять любую открытую страницу, с входом или без. Только не в частных окнах."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gizlilik ve Güvenlik › Otomasyon bölümünde izin verdiğiniz betikler ve uygulamalar, açık olan her sayfayı, oturum açılmış olsun olmasın, okuyabilir ve değiştirebilir. Özel pencerelerde asla."
+            "value" : "Sistem Ayarları › Gizlilik ve Güvenlik › Otomasyon bölümünde izin verdiğiniz betikler ve uygulamalar, açık olan her sayfayı, oturum açılmış olsun olmasın, okuyabilir ve değiştirebilir. Özel pencerelerde asla."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "打开后，你在“隐私与安全性 › 自动化”中允许的脚本和 App 可以读取和更改你打开的任何网页，无论是否已登录。无痕浏览窗口除外。"
+            "value" : "打开后，你在“系统设置 › 隐私与安全性 › 自动化”中允许的脚本和 App 可以读取和更改你打开的任何网页，无论是否已登录。无痕浏览窗口除外。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "開啟後，你在「隱私權與安全性 › 自動化」中允許的腳本和 App 可以讀取和變更你開啟的任何網頁，無論是否已登入。私密瀏覽視窗除外。"
+            "value" : "開啟後，你在「系統設定 › 隱私權與安全性 › 自動化」中允許的腳本和 App 可以讀取和變更你開啟的任何網頁，無論是否已登入。私密瀏覽視窗除外。"
           }
         }
       }

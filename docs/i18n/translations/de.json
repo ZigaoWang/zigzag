@@ -10056,10 +10056,10 @@
         "value": "Skripte"
       }
     },
-    "Scripts and apps you allow in Privacy & Security › Automation can then read and change any page you have open, signed in or not. Never in private windows.": {
+    "Scripts and apps you allow in System Settings › Privacy & Security › Automation can then read and change any page you have open, signed in or not. Never in private windows.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Skripte und Apps, die du unter „Datenschutz & Sicherheit“ › „Automation“ erlaubst, können dann jede offene Seite lesen und ändern, ob angemeldet oder nicht. Nie in privaten Fenstern."
+        "value": "Skripte und Apps, die du unter „Systemeinstellungen“ › „Datenschutz & Sicherheit“ › „Automation“ erlaubst, können dann jede offene Seite lesen und ändern, ob angemeldet oder nicht. Nie in privaten Fenstern."
       }
     },
     "Scripts can run JavaScript only in web pages.": {

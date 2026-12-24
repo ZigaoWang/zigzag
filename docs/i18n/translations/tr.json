@@ -10493,10 +10493,10 @@
         "value": "Betikler"
       }
     },
-    "Scripts and apps you allow in Privacy & Security › Automation can then read and change any page you have open, signed in or not. Never in private windows.": {
+    "Scripts and apps you allow in System Settings › Privacy & Security › Automation can then read and change any page you have open, signed in or not. Never in private windows.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Gizlilik ve Güvenlik › Otomasyon bölümünde izin verdiğiniz betikler ve uygulamalar, açık olan her sayfayı, oturum açılmış olsun olmasın, okuyabilir ve değiştirebilir. Özel pencerelerde asla."
+        "value": "Sistem Ayarları › Gizlilik ve Güvenlik › Otomasyon bölümünde izin verdiğiniz betikler ve uygulamalar, açık olan her sayfayı, oturum açılmış olsun olmasın, okuyabilir ve değiştirebilir. Özel pencerelerde asla."
       }
     },
     "Scripts can run JavaScript only in web pages.": {

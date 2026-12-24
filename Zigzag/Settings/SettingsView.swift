@@ -3209,7 +3209,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         aiAppsToken = MCPService.changed.observe { [weak self] in self?.refreshAIApps() }
         scriptJavaScriptToggle.onChange = { on in Scripting.allowsJavaScript = on }
         let scriptRow = FormRow(title: String(localized: "Allow JavaScript from Apple Events", comment: "A setting in Settings › Automation, under Scripts, as Safari names it."),
-                                detail: String(localized: "Scripts and apps you allow in Privacy & Security › Automation can then read and change any page you have open, signed in or not. Never in private windows.",
+                                detail: String(localized: "Scripts and apps you allow in System Settings › Privacy & Security › Automation can then read and change any page you have open, signed in or not. Never in private windows.",
                                                comment: "Explanation under “Allow JavaScript from Apple Events” in Settings › Automation."),
                                 control: scriptJavaScriptToggle)
         scriptRow.keywords = String(localized: "applescript osascript shortcuts apple events", comment: "Words that find the Allow JavaScript from Apple Events setting with Find a setting in Settings. Not shown.")
