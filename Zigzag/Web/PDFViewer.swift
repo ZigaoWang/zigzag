@@ -35,6 +35,8 @@ final class PDFViewerView: NSView {
     var documentTitle: String?
     /// What the server named the file, if it did.
     var serverName: String?
+    /// The page its address names (`#page=42`) comes before the one you left: you've just gone there, not back.
+    var opensAtNamedPage = false
     private let isPrivate: Bool
     /// The profile of the tab it's in: a copy downloaded from it is that profile's.
     private let profile: UUID
@@ -160,7 +162,7 @@ final class PDFViewerView: NSView {
 
     required init?(coder: NSCoder) { fatalError() }
 
-    /// The pages are here: on the page you left off at, faded in over the blank once they're drawn.
+    /// The pages are here: on the page its address names or you left off at, faded in over the blank once they're drawn.
     func show(_ document: SafePDF, info: SafePDF.Info) {
         self.document = document
         data = document.data
@@ -172,8 +174,9 @@ final class PDFViewerView: NSView {
         twoPagesButton.showsFillAtRest = Self.twoPages
         // Dark from its first draw, if that's how you read PDFs.
         applyDarkPages()
-        let saved = Self.place(for: url, size: document.data.count).flatMap { $0 < info.pageSizes.count ? $0 : nil } ?? 0
-        pdfView.show(document, info: info, startPage: saved)
+        let saved = Self.place(for: url, size: document.data.count).flatMap { $0 < info.pageSizes.count ? $0 : nil }
+        let named = Self.page(namedIn: url)
+        pdfView.show(document, info: info, startPage: (opensAtNamedPage ? named ?? saved : saved ?? named) ?? 0)
         thumbnails.pages = pdfView
         contents.outline = info.outline
         // The Pages and Contents switch only when there are contents to show.
@@ -406,6 +409,15 @@ final class PDFViewerView: NSView {
             onDarkGroundChange?()
         }
         thumbnails.reload()
+    }
+
+    /// The page `#page=42` names, counted from 0, other parameters beside it or not (`#page=42&zoom=100`).
+    static func page(namedIn url: URL) -> Int? {
+        for parameter in (url.fragment ?? "").split(separator: "&") {
+            let pair = parameter.split(separator: "=", maxSplits: 1)
+            if pair.count == 2, pair[0].lowercased() == "page", let number = Int(pair[1]) { return max(number, 1) - 1 }
+        }
+        return nil
     }
 
     // MARK: Remembering your place

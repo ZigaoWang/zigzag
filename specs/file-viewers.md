@@ -120,6 +120,8 @@
   Test: PDFPagesAtRestTests.aPDFAtRestAsksForNothingMore
 - A PDF opened again → on the page you left; PDFs told apart only by what follows ? in their address each keep their own page, and what follows ? is never saved.
   Test: SafePDFTests.pdfsAtOneAddressKeepTheirOwnPlaces
+- A link to a page of a PDF (report.pdf#page=42) → it opens on that page, or on the last if it has fewer; Reload, Back and Forward keep the page you left.
+  Test: MiniPDFTests.aLinkToAPageOfAPDFOpensThere
 - A PDF on your Mac → the same bar at the top, with Open in its app and Show in Finder, and no Download in the PDF's own bar; a PDF from the web keeps Download there.
   Test: FileViewerShots.aPDFOnYourMacHasOpenAndShowInFinderNotDownload
 - Download or ⌘S on a PDF from the web → saved under the name its server gives it, else its address's, ending in .pdf; one with neither is Document.pdf.

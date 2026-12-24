@@ -326,6 +326,48 @@ struct MiniPDFTests {
         }
     }
 
+    /// A link to a page of a PDF opens it there, past the end on the last page; Reload keeps the page you're on.
+    @Test func aLinkToAPageOfAPDFOpensThere() async throws {
+        let named: [(String, Int?)] = [("#page=42", 41), ("#zoom=100&page=3", 2), ("#Page=2&view=Fit", 1), ("#page=0", 0),
+                                       ("#page=\(Int.min)", 0), ("#page=two", nil), ("#chapter2", nil), ("", nil)]
+        for (fragment, page) in named {
+            #expect(PDFViewerView.page(namedIn: try #require(URL(string: "https://example.com/report.pdf" + fragment))) == page, "\(fragment)")
+        }
+        try await withLibrary {
+            let site = try await Site()
+            defer { site.server.stop() }
+            let paper = site.url("paper.pdf").absoluteString
+            func address(_ page: Int) throws -> URL { try #require(URL(string: "\(paper)#page=\(page)")) }
+            let tab = Tab(url: try address(2), spaceID: Library.shared.spaces[0].id)
+            defer { tab.close() }
+            let window = NSWindow(contentRect: NSRect(x: -6000, y: 200, width: 900, height: 700), styleMask: [.titled], backing: .buffered, defer: false)
+            window.isReleasedWhenClosed = false
+            defer { window.close() }
+            let card = PageCardView(frame: NSRect(x: 0, y: 0, width: 900, height: 700))
+            window.contentView = card
+            card.show(tab.ensureWebView())
+            window.layoutIfNeeded()
+            /// The viewer that took `old`'s place, with its PDF.
+            @MainActor func next(after old: PDFViewerView) async throws -> PDFViewerView {
+                for _ in 0..<200 where tab.pdfViewer === old || tab.pdfViewer == nil { try await Task.sleep(for: .milliseconds(50)) }
+                return try await viewer(in: tab)
+            }
+            let first = try await viewer(in: tab)
+            #expect(first.pdfView.currentPage == 1)
+            first.pdfView.go(toPage: 2, y: nil, animated: false)
+            func kept() -> Int? { (UserDefaults.standard.dictionary(forKey: "pdfPlaces")?[paper] as? [Any])?.first as? Int }
+            for _ in 0..<60 where kept() != 2 { try await Task.sleep(for: .milliseconds(50)) }
+            tab.reload()
+            let reloaded = try await next(after: first)
+            #expect(reloaded.pdfView.currentPage == 2)
+            tab.load(try address(1))
+            let gone = try await next(after: reloaded)
+            #expect(gone.pdfView.currentPage == 0)
+            tab.load(try address(99))
+            #expect(try await next(after: gone).pdfView.currentPage == 2)
+        }
+    }
+
     /// An installed app's page is outside a tab list too, and gets the viewer all the same.
     @Test func aPDFInAnInstalledAppsPage() async throws {
         try await withLibrary {

@@ -215,6 +215,8 @@ final class Tab: NSObject {
     /// The main frame's last navigation: anything but Back or Forward builds the viewer again, even for the same
     /// address (Reload).
     private var pdfFreshLoad = false
+    /// That navigation went to its address anew, not by Reload, Back or Forward: a PDF opens on the page its link names.
+    private var pdfNewVisit = false
     /// Whether that navigation asks by GET.
     private var loadIsGet = true
     /// Whether the page here was asked for by GET: a form's reply, sent by POST, is never fetched a second time, so
@@ -3323,6 +3325,7 @@ extension Tab: WKNavigationDelegate {
         }
         if isMainFrame {
             pdfFreshLoad = navigationAction.navigationType != .backForward
+            pdfNewVisit = ![.backForward, .reload].contains(navigationAction.navigationType)
             loadIsGet = (navigationAction.request.httpMethod ?? "GET").uppercased() == "GET"
             // The page's ad blocking follows where it's going: allowed sites load without it. Only now, once it's
             // going there: a link opened elsewhere leaves this page's blocking as it was.
@@ -4598,6 +4601,7 @@ extension Tab {
         // A quiet blank over WebKit's own viewer at once, so it never shows before ours.
         let viewer = PDFViewerView(url: url, isPrivate: self.isPrivate, profile: self.profile.id)
         viewer.serverName = pdfNames[url.withoutFragment]
+        viewer.opensAtNamedPage = pdfNewVisit
         viewer.onOpenLink = { [weak self] link, click in self?.openPDFLink(link, click: click) }
         viewer.onExternalLink = { [weak webView] link in
             if let webView { ExternalLinks.open(link, isMainFrame: true, isClick: true, from: webView, fromPDF: true) }
