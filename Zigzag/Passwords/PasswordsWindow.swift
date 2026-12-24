@@ -854,7 +854,6 @@ private final class DetailView: NSView, NSTextFieldDelegate {
         updatePasswordRow()
         websiteRow.value = credential.origin.displayName + (credential.origin.port.map { ":\($0)" } ?? "")
         notesRow.value = credential.notes
-        notesRow.isHidden = credential.notes.isEmpty
         if credential.isPendingGenerated {
             // Said first: until the site takes it, the account's saved password is the one that signs in.
             warning.set(String(localized: "Zigzag made this strong password for a form on this site. It takes the place of the account’s saved password once the site accepts it; until then, the old one stays saved too.", comment: "Note on a generated password in the Passwords window that the site hasn't been seen to accept yet."), color: Tokens.Color.accent, symbol: "key.fill")
@@ -1131,14 +1130,16 @@ private final class FieldRow: NSView {
     var isMonospaced = false {
         didSet { valueLabel.font = isMonospaced ? .monospacedSystemFont(ofSize: Tokens.TypeSize.body, weight: .regular) : Tokens.Font.body() }
     }
-    var showsActions = true { didSet { buttons.forEach { $0.isHidden = !showsActions || editor != nil } } }
+    var showsActions = true { didSet { showButtons() } }
     /// While editing, a field takes the value's place; the name stays.
     var editor: NSView? {
         didSet {
+            // Taken out and put back, it would lose the cursor.
+            guard editor !== oldValue else { return }
             oldValue?.removeFromSuperview()
             if let editor { addSubview(editor) }
             valueLabel.isHidden = editor != nil
-            buttons.forEach { $0.isHidden = !showsActions || editor != nil }
+            showButtons()
             needsLayout = true
         }
     }
@@ -1151,9 +1152,12 @@ private final class FieldRow: NSView {
                 addSubview(button)
                 return button
             }
+            showButtons()
             needsLayout = true
         }
     }
+
+    private func showButtons() { buttons.forEach { $0.isHidden = !showsActions || editor != nil } }
 
     init(name: String) {
         nameLabel = Label(name, font: Tokens.Font.body(), color: Tokens.Color.textSecondary)

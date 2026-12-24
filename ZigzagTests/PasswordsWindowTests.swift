@@ -150,6 +150,53 @@ import Testing
         #expect(now[0] === made[0] && now[1] !== made[1] && now[2] === made[2])
     }
 
+    // MARK: Editing
+
+    /// The window with `credential` chosen and its fields open.
+    private func openEditing(_ credential: Credential) async throws -> (NSWindow, PasswordsView) {
+        let (window, view) = open()
+        let name = "\(credential.origin.displayName), \(credential.shownUsername)"
+        _ = await until { rows(view).contains { $0.accessibilityLabel() == name } }
+        let index = try #require(rows(view).firstIndex { $0.accessibilityLabel() == name })
+        view.debugShow("row \(index)")
+        try await beginEditing(in: view)
+        return (window, view)
+    }
+
+    private func beginEditing(in view: PasswordsView) async throws {
+        // Stands in for Touch ID, which a test never asks for.
+        PasswordAuthentication.unlockForTesting()
+        view.debugShow("edit")
+        _ = await until { !fields(view).isEmpty }
+        PasswordAuthentication.lock()
+        view.layoutSubtreeIfNeeded()
+        try #require(fields(view).count == 3)
+    }
+
+    /// The username, password and notes fields of the login being edited.
+    private func fields(_ view: PasswordsView) -> [NSTextField] {
+        view.selfAndDescendants(of: FormGroup.self).flatMap { $0.selfAndDescendants(of: FilledField.self) }.map(\.field)
+    }
+
+    /// A sign-in in a browser window marks its login as used, and the window reads the vault again (#1057).
+    @Test func theCursorStaysInTheFieldWhileTheListUpdates() async throws {
+        let edited = try await save("a.test")
+        let (window, view) = try await openEditing(edited)
+        defer { window.close() }
+        let notes = fields(view)[2]
+        #expect(window.makeFirstResponder(notes))
+        let editor = try #require(notes.currentEditor() as? NSTextView)
+        editor.insertText("half a no", replacementRange: NSRange(location: NSNotFound, length: 0))
+        try await vault.markUsed(edited.id)
+        try await save("b.test")
+        await expect(["a.test, sam", "b.test, sam"], in: view)
+        #expect(notes.currentEditor() === editor && window.firstResponder === editor)
+        #expect(notes.stringValue == "half a no")
+        // Copy and Show Password stay out of the fields' way; Open Website is beside no field.
+        let buttons = view.selfAndDescendants(of: FormGroup.self).flatMap { $0.selfAndDescendants(of: IconButton.self) }
+        #expect(buttons.filter { !$0.isHiddenOrHasHiddenAncestor }.count == 1)
+    }
+
     // MARK: Deleting
 
     /// The next login is chosen, and a press meant for the one before doesn't delete it (#1057).
