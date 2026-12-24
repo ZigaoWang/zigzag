@@ -383,6 +383,26 @@ struct PageFullScreenTests {
         #expect(result == [1100] + places)
     }
 
+    /// A site that goes to the next photo or video while something fills the page: leaving ends where it scrolled to, and
+    /// a page at another address isn't given the last one's place.
+    @Test(arguments: [("", [1500.0, 600.0]), ("window.scrollTo({ top: 800, behavior: 'instant' })", [800.0, 600.0]),
+                      ("box.scrollTo({ top: 100, behavior: 'instant' })", [1500.0, 100.0]),
+                      ("history.pushState({}, '', '/watch2')", [1500.0, 300.0])])
+    func aPageThatMovedOnWhileFilledKeepsItsPlace(moved: String, places: [Double]) async throws {
+        let webView = await load(Self.article.replacingOccurrences(of: "height:100%;", with: ""))
+        let result = try await page("""
+        const box = document.getElementById('box');
+        window.scrollTo({ top: 1500, behavior: 'instant' });
+        box.scrollTo({ top: 600, behavior: 'instant' });
+        await document.getElementById('player').requestFullscreen();
+        \(moved);
+        await document.exitFullscreen();
+        return [scrollY, box.scrollTop]
+        """, in: webView) as? [Double]
+        // Without the player in it, the box only scrolls to 300.
+        #expect(result == places)
+    }
+
     /// The next lesson's player put in, a single-page site gone back: full screen ends with the element, without the page
     /// asking what is in full screen. What else it adds meanwhile changes nothing.
     @Test(arguments: ["player.remove()", "document.getElementById('column').remove()", "document.body.innerHTML = 'Next lesson'",

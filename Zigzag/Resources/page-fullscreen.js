@@ -145,13 +145,14 @@
   };
   // Where each one is now (x, y).
   const settle = (was) => { for (const at of was.places) { at.x = at.box.scrollLeft; at.y = at.box.scrollTop; } };
-  // Drops the places the page or you scrolled away from since. A page too short for one only takes it along.
+  // Drops the places the page or you scrolled away from since, and all of them once the page is at another address. A
+  // page too short for one only takes it along.
   const forgetMoved = (was) => {
     const within = (at, room) => Math.sign(at) * Math.min(Math.abs(at), room);
     was.places = was.places.filter((at) => {
       at.x = within(at.x, at.box.scrollWidth - at.box.clientWidth);
       at.y = within(at.y, at.box.scrollHeight - at.box.clientHeight);
-      return Math.abs(at.box.scrollLeft - at.x) <= 2 && Math.abs(at.box.scrollTop - at.y) <= 2;
+      return location.href === was.address && Math.abs(at.box.scrollLeft - at.x) <= 2 && Math.abs(at.box.scrollTop - at.y) <= 2;
     });
   };
   const scrollBack = (was) => {
@@ -297,6 +298,7 @@
     }
     addSheets(el);
     lift(el);
+    settle(scrolled);
     watch();
     if (!isTop) post(window.parent, 'enter');
     changed(el, viaVideo, true);
@@ -310,6 +312,7 @@
     current = null;
     viaVideo = false;
     unwatch();
+    forgetMoved(scrolled);
     drop(el);
     for (const a of document.querySelectorAll(`[${ANCESTOR}]`)) a.removeAttribute(ANCESTOR);
     for (const [a] of saved) a.removeAttribute(ANCESTOR);
@@ -321,13 +324,9 @@
     if (el.tagName === 'IFRAME' || el.tagName === 'FRAME') { if (!(options && options.fromChild)) post(el.contentWindow, 'exit'); }
     if (!isTop && !(options && options.fromParent)) post(window.parent, 'exit');
     if (!(options && options.quiet)) {
-      const was = scrolled;
+      scrollBack(scrolled);
+      scrollBackAtOldSize(scrolled);
       scrolled = null;
-      // An element that went with the page it was on: the one there now has its own place.
-      if (el.isConnected || location.href === was.address) {
-        scrollBack(was);
-        scrollBackAtOldSize(was);
-      }
       changed(el, video, false);
     }
     report();
