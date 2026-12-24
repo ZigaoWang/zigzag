@@ -67,6 +67,8 @@ final class BridgeDownloads: BridgeNamespace {
         case "removeFile":
             guard let item = item(Int(saturating: args.number(0) ?? -1), for: extensionID), item.state == .finished, let file = item.destination else { throw BridgeError("Download must be complete") }
             try FileManager.default.trashItem(at: file, resultingItemURL: nil)
+            // Not by the list's own signal: that one has an older download announced as just downloaded.
+            if watching != nil { announceChanges(of: item) }
             return nil
         case "open":
             guard host.bridge.allows("downloads.open", for: extensionID) else { throw BridgeError("Opening downloads needs the “downloads.open” permission") }

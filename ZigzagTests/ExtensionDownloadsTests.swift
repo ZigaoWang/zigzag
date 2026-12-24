@@ -459,6 +459,29 @@ struct ExtensionDownloadListTests {
         manager.debugChanged(running)
         #expect(told == ["downloads.onErased 1"])
     }
+
+    /// The extension that removes a file hears at once that it's gone, and the window doesn't hear of a new download.
+    @Test func removingAFileSaysItsGone() async throws {
+        let listed = try Listed()
+        defer { listed.cleanUp() }
+        _ = try listed.add("kept.png", .finished)
+        let removed = try listed.add("removed.png", .finished)
+        var told: [String] = []
+        listed.profile.extensions.bridge.debugEmitted = { event, args in
+            let about = args.first as? [String: Any], exists = about?["exists"] as? [String: Any]
+            told.append("\(event) \(about?["id"] as? Int ?? 0) \(exists?["previous"] as? Bool == true) \(exists?["current"] as? Bool == true)")
+        }
+        listed.bridge.startEvents()
+        var signaled = false
+        let token = DownloadManager.shared.changed.observe { if $0 === removed { signaled = true } }
+        defer { token.cancel() }
+
+        let number = try #require(try await listed.told([:])["removed.png"]?["id"] as? Int)
+        try await listed.call("removeFile", number)
+        #expect(told == ["downloads.onChanged \(number) true false"])
+        #expect(!signaled)
+        #expect(try await listed.found(["exists": false]) == ["removed.png"])
+    }
 }
 
 /// A profile's extensions stop watching downloads once the profile is gone: its host lives on in its namespaces, and

@@ -307,3 +307,5 @@
   Test: ExtensionDownloadsTests.resumeGoesOnWithAFailedDownload
 - A download's progress, with an extension listening → only that download is looked at again; one that joined or left the list with it is told too.
   Test: ExtensionDownloadListTests.aChangeOfOneDownloadLooksOnlyAtThatOne
+- An extension's removeFile → the file goes to the Trash, and the extension hears at once that it's gone (onChanged, `exists`).
+  Test: ExtensionDownloadListTests.removingAFileSaysItsGone
