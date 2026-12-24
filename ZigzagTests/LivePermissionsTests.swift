@@ -222,6 +222,22 @@ struct LiveBlockTests {
         return webView
     }
 
+    /// Runs `body` on the site's page in an installed app's window, one of the app's open pages, so a kept answer
+    /// changing reaches it as it does in use.
+    private func withInstalledApp(_ body: (Tab, WKWebView) async throws -> Void) async throws {
+        try await scratch {
+            LivePermissions.start()
+            let space = Library.shared.spaces[0].id
+            // Its own id: an app asked for again right after its window closed doesn't open.
+            let app = WebApp(id: UUID().uuidString, name: "Meet", url: URL(string: site + "/")!,
+                             profileID: Library.shared.profileID(ofSpace: space), spaceID: space, bundlePath: "/nonexistent/Meet.app", created: Date())
+            WebAppWindowController.show(app)
+            let controller = try #require(WebAppWindowController.controller(for: app.id))
+            defer { controller.window?.close() }
+            try await body(controller.tab, load("", in: controller.tab))
+        }
+    }
+
     /// Evaluates `script` until it gives `wanted`, or two seconds pass; returns the last answer.
     private func poll(_ script: String, in webView: WKWebView, until wanted: String) async throws -> String {
         var answer = ""
@@ -285,17 +301,9 @@ struct LiveBlockTests {
     /// An installed app's window is reached by a kept Block as a tab is.
     @Test func aBlockReachesAnInstalledAppsPage() async throws {
         guard WebRTCProtection.isAvailable, !WebRTCProtection.isOn else { return }
-        try await scratch {
-            LivePermissions.start()
-            let space = Library.shared.spaces[0].id
-            let app = WebApp(id: "0000liveblock774", name: "Meet", url: URL(string: site + "/")!,
-                             profileID: Library.shared.profileID(ofSpace: space), spaceID: space, bundlePath: "/nonexistent/Meet.app", created: Date())
-            WebAppWindowController.show(app)
-            let controller = try #require(WebAppWindowController.controller(for: app.id))
-            defer { controller.window?.close() }
-            let webView = try await load("", in: controller.tab)
+        try await withInstalledApp { tab, webView in
             _ = try await webView.evaluateJavaScript("window.peer = new RTCPeerConnection(); 1")
-            SitePermissions.setChoice(.block, for: .webRTC, origin: site, profile: controller.tab.profile.id)
+            SitePermissions.setChoice(.block, for: .webRTC, origin: site, profile: tab.profile.id)
             #expect(try await poll("window.peer.signalingState", in: webView, until: "closed") == "closed")
         }
     }
@@ -319,14 +327,10 @@ struct LiveBlockTests {
 
     /// The open page's `Notification.permission` follows every change, so Ask after a Block lets it ask again.
     @Test func anOpenPageHearsItsNotificationAnswerChange() async throws {
-        try await scratch {
-            let tab = Tab(url: URL(string: site + "/"), spaceID: UUID())
-            let webView = try await load("", in: tab)
-            let page = try #require(LivePermissions.Page(tab: tab))
+        try await withInstalledApp { (tab, webView) async throws in
             #expect(try await poll("Notification.permission", in: webView, until: "default") == "default")
             for (choice, wanted) in [(PermissionChoice.block, "denied"), (.ask, "default"), (.allow, "granted")] {
-                SitePermissions.setChoice(choice, for: .notifications, origin: site, profile: page.profileID)
-                LivePermissions.apply(.notifications, origin: site, to: page, allowed: choice.allowed)
+                SitePermissions.setChoice(choice, for: .notifications, origin: site, profile: tab.profile.id)
                 #expect(try await poll("Notification.permission", in: webView, until: wanted) == wanted)
             }
         }
