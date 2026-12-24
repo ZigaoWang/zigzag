@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import Security
 import Testing
@@ -177,6 +178,85 @@ struct ClientCertificatesTests {
             ClientCertificates.forgetSessions(site: "login.example.com", in: privateStore)
             #expect(ClientCertificates.sessionAnswer(host: "login.example.com", store: privateStore) == nil)
             #expect(ClientCertificates.sessionAnswer(host: "login.example.com", store: other) == .identity(sha256: "BB"))
+        }
+    }
+
+    // MARK: The sheet and the page it's on (#1057)
+
+    /// A test identity, in memory only.
+    private static func identity() throws -> ClientCertificates.Found {
+        let data = try #require(Data(base64Encoded: clientA, options: .ignoreUnknownCharacters))
+        var items: CFArray?
+        let options: [CFString: Any] = [kSecImportExportPassphrase: "test", kSecImportToMemoryOnly: true]
+        try #require(SecPKCS12Import(data as CFData, options as CFDictionary, &items) == errSecSuccess)
+        let imported = try #require((items as? [[String: Any]])?.first?[kSecImportItemIdentity as String])
+        let identity = imported as! SecIdentity
+        var certificate: SecCertificate?
+        try #require(SecIdentityCopyCertificate(identity, &certificate) == errSecSuccess)
+        return ClientCertificates.Found(identity: identity, certificate: try #require(certificate),
+                                        info: .init(name: "Test Client A", sha256: "AA"))
+    }
+
+    private func certificate(for host: String, on page: WKWebView, in window: NSWindow) -> Task<URLSession.AuthChallengeDisposition, Never> {
+        Task {
+            let space = URLProtectionSpace(host: host, port: 443, protocol: NSURLProtectionSpaceHTTPS, realm: nil,
+                                           authenticationMethod: NSURLAuthenticationMethodClientCertificate)
+            let challenge = URLAuthenticationChallenge(protectionSpace: space, proposedCredential: nil, previousFailureCount: 0, failureResponse: nil,
+                                                       error: nil, sender: Sender())
+            return await ClientCertificates.respond(to: challenge, window: window, store: page.configuration.websiteDataStore, page: page).0
+        }
+    }
+
+    private final class Sender: NSObject, URLAuthenticationChallengeSender {
+        func use(_ credential: URLCredential, for challenge: URLAuthenticationChallenge) {}
+        func continueWithoutCredential(for challenge: URLAuthenticationChallenge) {}
+        func cancel(_ challenge: URLAuthenticationChallenge) {}
+    }
+
+    /// Both wait on the question, on the first. Stop takes it away there, and the other asks for itself.
+    @Test func aPageWaitingAsksOnceTheOneThatAskedHasGone() async throws {
+        let search = ClientCertificates.search, found = try Self.identity()
+        ClientCertificates.search = { _ in [found] }
+        defer { ClientCertificates.search = search }
+        try await SiteSignInTests.sideBySide { window, tabs in
+            let first = try #require(tabs[0].webView), second = try #require(tabs[1].webView)
+            let host = "\(UUID().uuidString.lowercased()).example"
+            let answers = [first, second].map { certificate(for: host, on: $0, in: window) }
+            #expect(try await SiteSignInTests.until { PageDialogSheet.isUp(on: first) })
+            #expect(!PageDialogSheet.isUp(on: second))
+            tabs[0].stopLoading()
+            try #require(!PageDialogSheet.isUp(on: first), "still asking")
+            #expect(await answers[0].value == .rejectProtectionSpace)
+            try #require(try await SiteSignInTests.until { PageDialogSheet.isUp(on: second) }, "never asked")
+            tabs[1].stopLoading()
+            #expect(await answers[1].value == .rejectProtectionSpace)
+            // Gone unanswered isn't a no.
+            #expect(ClientCertificates.sessionAnswer(host: host, store: first.configuration.websiteDataStore) == nil)
+        }
+    }
+
+    /// Stop, or another page, while the Keychain is still being searched: no sheet once it's done.
+    @Test(arguments: [false, true]) func aPageGoneDuringTheSearchIsntAsked(elsewhere: Bool) async throws {
+        let search = ClientCertificates.search, found = try Self.identity(), gate = DispatchSemaphore(value: 0)
+        ClientCertificates.search = { _ in
+            _ = gate.wait(timeout: .now() + 10)
+            return [found]
+        }
+        defer { ClientCertificates.search = search }
+        try await SiteSignInTests.sideBySide { window, tabs in
+            let page = try #require(tabs[0].webView)
+            let answer = certificate(for: "\(UUID().uuidString.lowercased()).example", on: page, in: window)
+            try await Task.sleep(for: .milliseconds(100))
+            if elsewhere {
+                page.loadHTMLString("<title>elsewhere</title>", baseURL: URL(string: "https://example.com/"))
+                #expect(try await SiteSignInTests.until { page.title == "elsewhere" })
+            } else {
+                tabs[0].stopLoading()
+            }
+            gate.signal()
+            try await Task.sleep(for: .milliseconds(300))
+            try #require(!PageDialogSheet.isUp(on: page), "asked for a page that's gone")
+            #expect(await answer.value == .rejectProtectionSpace)
         }
     }
 

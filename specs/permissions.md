@@ -214,6 +214,9 @@
   Test: ClientCertificatesTests.aKeptCertificateBelongsToItsProfile
 - A client certificate kept when choices were one list for every profile → every profile there was then keeps it; a profile made later starts with none.
   Test: ClientCertificatesTests.aChoiceKeptBeforeIsEveryExistingProfiles
+- A site asks which certificate to use, and its page is stopped or goes elsewhere before you answer → the question goes, or never shows, and that isn't taken as a no. A page beside it waiting for the same answer then asks for itself.
+  Test: ClientCertificatesTests.aPageWaitingAsksOnceTheOneThatAskedHasGone
+  Test: ClientCertificatesTests.aPageGoneDuringTheSearchIsntAsked
 
 ## User agent
 - Nothing chosen for a site → its pages get Zigzag's own user agent, as before.

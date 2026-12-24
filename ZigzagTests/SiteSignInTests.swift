@@ -204,13 +204,13 @@ struct SiteSignInTests {
 
     // MARK: The sheet and the page it's on (#1057)
 
-    private func until(_ condition: () -> Bool) async throws -> Bool {
+    static func until(_ condition: () -> Bool) async throws -> Bool {
         for _ in 0..<250 where !condition() { try await Task.sleep(for: .milliseconds(20)) }
         return condition()
     }
 
     /// Two tabs side by side in a window out of sight, both on the site that asks.
-    private func sideBySide(_ body: (NSWindow, [Tab]) async throws -> Void) async throws {
+    static func sideBySide(_ body: (NSWindow, [Tab]) async throws -> Void) async throws {
         let window = NSWindow(contentRect: NSRect(x: -20_000, y: -20_000, width: 800, height: 300), styleMask: [.titled], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.orderBack(nil)
@@ -238,10 +238,10 @@ struct SiteSignInTests {
     }
 
     @Test func stopTakesTheSignInAway() async throws {
-        try await sideBySide { window, tabs in
+        try await Self.sideBySide { window, tabs in
             let page = try #require(tabs[0].webView)
             let answer = signIn(on: page, in: window)
-            #expect(try await until { PageDialogSheet.isUp(on: page) })
+            #expect(try await Self.until { PageDialogSheet.isUp(on: page) })
             tabs[0].stopLoading()
             try #require(!PageDialogSheet.isUp(on: page), "still asking")
             #expect(await answer.value == .cancelAuthenticationChallenge)
@@ -253,7 +253,7 @@ struct SiteSignInTests {
         let (bridge, _) = bridge(listening: ["slow"]) { bridge, id, request in self.answer(bridge, id, request, [:], after: .milliseconds(600)) }
         AuthenticationPrompt.debugExtensions = { await bridge.ask([:], of: ["slow"]) }
         defer { AuthenticationPrompt.debugExtensions = nil }
-        try await sideBySide { window, tabs in
+        try await Self.sideBySide { window, tabs in
             let page = try #require(tabs[0].webView)
             let stopped = signIn(on: page, in: window)
             try await Task.sleep(for: .milliseconds(100))
@@ -261,7 +261,7 @@ struct SiteSignInTests {
             tabs[0].stopLoading()
             let reloaded = signIn(on: page, in: window)
             #expect(await stopped.value == .cancelAuthenticationChallenge)
-            try #require(try await until { PageDialogSheet.isUp(on: page) }, "never asked")
+            try #require(try await Self.until { PageDialogSheet.isUp(on: page) }, "never asked")
             PageDialogSheet.debugConfirm()
             #expect(await reloaded.value == .useCredential)
         }
@@ -271,14 +271,14 @@ struct SiteSignInTests {
 
     /// A second sign-in waits behind the first, or behind a message, which Stop leaves up.
     @Test(arguments: [false, true]) func stopTakesASignInStillWaitingToo(behindAMessage: Bool) async throws {
-        try await sideBySide { window, tabs in
+        try await Self.sideBySide { window, tabs in
             let page = try #require(tabs[0].webView)
             if behindAMessage {
                 Task { _ = await PageDialogSheet.ask(in: window, title: "Hello", message: "Hello", showsCancel: false, offersBlock: false, page: page) }
             } else {
                 _ = signIn(on: page, in: window, realm: "First")
             }
-            #expect(try await until { PageDialogSheet.isUp(on: page) })
+            #expect(try await Self.until { PageDialogSheet.isUp(on: page) })
             let second = signIn(on: page, in: window, realm: "Second"), said = Said()
             Task { said.answer = await second.value }
             try await Task.sleep(for: .milliseconds(200))
@@ -286,7 +286,7 @@ struct SiteSignInTests {
             tabs[0].stopLoading()
             #expect(PageDialogSheet.isUp(on: page) == behindAMessage)
             // At once, not when the message is answered.
-            #expect(try await until { said.answer == .cancelAuthenticationChallenge })
+            #expect(try await Self.until { said.answer == .cancelAuthenticationChallenge })
             if behindAMessage { PageDialogSheet.debugConfirm() }
             try await Task.sleep(for: .milliseconds(200))
             #expect(!PageDialogSheet.isUp(on: page), "asked for a load that was stopped")
@@ -295,18 +295,18 @@ struct SiteSignInTests {
 
     /// Both ask for the same sign-in, on the first. That one goes elsewhere, and the other asks for itself.
     @Test func aPageStillWaitingAsksOnceTheOneThatAskedHasGone() async throws {
-        try await sideBySide { window, tabs in
+        try await Self.sideBySide { window, tabs in
             let first = try #require(tabs[0].webView), second = try #require(tabs[1].webView)
             let firstAnswer = signIn(on: first, in: window)
-            #expect(try await until { PageDialogSheet.isUp(on: first) })
+            #expect(try await Self.until { PageDialogSheet.isUp(on: first) })
             let secondAnswer = signIn(on: second, in: window)
             try await Task.sleep(for: .milliseconds(200))
             #expect(!PageDialogSheet.isUp(on: second))
             first.loadHTMLString("<title>elsewhere</title>", baseURL: URL(string: "https://example.com/"))
-            #expect(try await until { first.title == "elsewhere" })
+            #expect(try await Self.until { first.title == "elsewhere" })
             try #require(!PageDialogSheet.isUp(on: first), "still over the next page")
             #expect(await firstAnswer.value == .cancelAuthenticationChallenge)
-            try #require(try await until { PageDialogSheet.isUp(on: second) }, "never asked")
+            try #require(try await Self.until { PageDialogSheet.isUp(on: second) }, "never asked")
             PageDialogSheet.debugConfirm()
             #expect(await secondAnswer.value == .useCredential)
         }
@@ -314,10 +314,10 @@ struct SiteSignInTests {
 
     /// The other was stopped too while it waited: nothing asks for it once the first has gone.
     @Test func aWaitingPageStoppedTooNeverAsks() async throws {
-        try await sideBySide { window, tabs in
+        try await Self.sideBySide { window, tabs in
             let first = try #require(tabs[0].webView), second = try #require(tabs[1].webView)
             _ = signIn(on: first, in: window)
-            #expect(try await until { PageDialogSheet.isUp(on: first) })
+            #expect(try await Self.until { PageDialogSheet.isUp(on: first) })
             let secondAnswer = signIn(on: second, in: window)
             try await Task.sleep(for: .milliseconds(200))
             tabs[1].stopLoading()
@@ -331,14 +331,14 @@ struct SiteSignInTests {
 
     /// Both wait on the proxy's sign-in, on the first. That one stops and goes elsewhere, and its answer is still for both.
     @Test func aProxysSignInStaysForEveryPageWaiting() async throws {
-        try await sideBySide { window, tabs in
+        try await Self.sideBySide { window, tabs in
             let first = try #require(tabs[0].webView), second = try #require(tabs[1].webView)
             let realm = UUID().uuidString
             let answers = [first, second].map { signIn(on: $0, in: window, realm: realm, proxy: true) }
-            #expect(try await until { PageDialogSheet.isUp(on: first) })
+            #expect(try await Self.until { PageDialogSheet.isUp(on: first) })
             tabs[0].stopLoading()
             first.loadHTMLString("<title>elsewhere</title>", baseURL: URL(string: "http://localhost:8123/"))
-            #expect(try await until { first.title == "elsewhere" })
+            #expect(try await Self.until { first.title == "elsewhere" })
             try #require(PageDialogSheet.isUp(on: first), "went with the page")
             PageDialogSheet.debugConfirm()
             for answer in answers { #expect(await answer.value == .useCredential) }

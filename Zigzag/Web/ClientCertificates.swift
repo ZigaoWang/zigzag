@@ -112,6 +112,9 @@ enum ClientCertificates {
         return URLCredential(identity: found.identity, certificates: intermediates.isEmpty ? nil : intermediates, persistence: .forSession)
     }
 
+    /// Where identities are looked for; tests bring their own.
+    static var search: @Sendable ([Data]?) -> [Found] = { find(issuers: $0) }
+
     // MARK: Kept choices
 
     /// Tests use their own.
@@ -235,8 +238,14 @@ enum ClientCertificates {
 
     // MARK: Answering
 
+    private struct Asking {
+        /// What it's asked for.
+        let load: AskingLoad
+        let task: Task<(URLSession.AuthChallengeDisposition, URLCredential?), Never>
+    }
+
     /// One question per store and host; simultaneous connections share one sheet.
-    private static var asking: [String: Task<(URLSession.AuthChallengeDisposition, URLCredential?), Never>] = [:]
+    private static var asking: [String: Asking] = [:]
 
     /// No match: default handling. Cancel continues without one (`rejectProtectionSpace`), like Safari and Chrome, so
     /// the site can show its own page instead of failing.
@@ -251,10 +260,16 @@ enum ClientCertificates {
         let host = space.host
         let key = "\(ObjectIdentifier(store).hashValue)|\(site(host))"
         noteAsked(host: host, store: store)
-        if let running = asking[key] { return await running.value }
+        let load = AskingLoad.current(on: page)
+        if let running = asking[key], !running.load.isOver {
+            let answer = await running.task.value
+            // Asked on another page that went before you answered: this one asks for itself, unless it went too.
+            guard running.load.isOver, !load.isOver, answer.0 == .rejectProtectionSpace else { return answer }
+            return await respond(to: challenge, window: window, store: store, page: page)
+        }
         let task = Task { @MainActor () -> (URLSession.AuthChallengeDisposition, URLCredential?) in
-            let issuers = space.distinguishedNames
-            let candidates = await Task.detached { find(issuers: issuers) }.value
+            let issuers = space.distinguishedNames, search = Self.search
+            let candidates = await Task.detached { search(issuers) }.value
             // Private windows never send a kept choice unasked.
             let keptHere = store.isPersistent ? kept(host: host, profile: profile)?.sha256 : nil
             switch decide(candidates: candidates.map(\.info), session: sessionAnswer(host: host, store: store), kept: keptHere, now: Date()) {
@@ -266,7 +281,7 @@ enum ClientCertificates {
                 let found = candidates[index]
                 return (.useCredential, await Task.detached { credential(for: found) }.value)
             case .ask:
-                guard let window, window.isVisible, page.map({ $0.window === window }) ?? true else { return (.rejectProtectionSpace, nil) }
+                guard !load.isOver, let window, window.isVisible, page.map({ $0.window === window }) ?? true else { return (.rejectProtectionSpace, nil) }
                 Diagnostics.note("Site asked for a certificate", site: host, isPrivate: !store.isPersistent)
                 let rows = candidates.map { PageDialogSheet.Choice(title: $0.info.name, detail: detail(of: $0.info)) }
                 let result = await PageDialogSheet.ask(in: window, title: String(localized: "Choose a certificate", comment: "Title of the sheet a site asks for a certificate from your Keychain with."),
@@ -284,9 +299,9 @@ enum ClientCertificates {
                 return (.useCredential, await Task.detached { credential(for: found) }.value)
             }
         }
-        asking[key] = task
+        asking[key] = Asking(load: load, task: task)
         let answer = await task.value
-        asking[key] = nil
+        if asking[key]?.task == task { asking[key] = nil }
         return answer
     }
 
