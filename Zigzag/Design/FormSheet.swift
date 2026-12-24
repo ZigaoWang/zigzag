@@ -79,6 +79,8 @@ final class FormSheet: NSView, NSTextFieldDelegate {
             let label = row.label.map { Label($0, font: Tokens.Font.body(), color: Tokens.Color.textPrimary) }
             labels.append(label)
             if let label { content.addSubview(label) }
+            // An empty label only keeps the column: VoiceOver has nothing to read there.
+            if row.label == "" { label?.setAccessibilityElement(false) }
             content.addSubview(row.view)
             row.view.isHidden = row.isHidden
             label?.isHidden = row.isHidden
