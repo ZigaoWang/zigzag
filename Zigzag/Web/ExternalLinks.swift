@@ -90,9 +90,9 @@ enum ExternalLinks {
     /// on a meeting page); named in the question, never gets the page's saved answer, but the page's Block applies.
     /// `byYou`: typed in the address or command bar; opens without asking unless the site is Blocked.
     /// `sourceIsMainFrame`: asked by the page's own document. `fromPDF`: a PDF's link always asks and never opens at
-    /// once.
+    /// once. `inNewWindow`: a click's window.open, so its page stays where it is.
     static func open(_ url: URL, isMainFrame: Bool, isClick: Bool, linkClick: Bool? = nil, sourceIsMainFrame: Bool = true, from webView: WKWebView,
-                     asker: WKSecurityOrigin? = nil, byYou: Bool = false, fromPDF: Bool = false) {
+                     asker: WKSecurityOrigin? = nil, byYou: Bool = false, fromPDF: Bool = false, inNewWindow: Bool = false) {
         let scheme = url.scheme?.lowercased() ?? ""
         // Only a site installed as an app sends these, from its own small app: never a page.
         if scheme == WebAppLink.scheme { return }
@@ -150,7 +150,7 @@ enum ExternalLinks {
             launch(url)
             asked.noteOpened(key)
             // A sign-in in Zigzag Mini returning to the app that asked closes that window (#246).
-            MiniWindowController.pageOpenedApp(webView, isMainFrame: isMainFrame, linkClick: linkClick ?? isClick)
+            MiniWindowController.pageOpenedApp(webView, isMainFrame: isMainFrame, linkClick: inNewWindow || (linkClick ?? isClick))
         }
         let kept = stored()
         // A "this time" answer covers one launch: script repeats are throttled like questions. Clicks always open.

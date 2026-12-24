@@ -664,6 +664,16 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
                                        tab: opener, in: parent, configuration: configuration, features: windowFeatures)
             }
         }
+        // An app's link asks on this page, as in a tab; a rule's goes to its app.
+        if let url = navigationAction.request.url, Tab.route(forPageLink: url, from: webView.url) == .app {
+            let clicked = PopupNotice.isUserInitiated(navigationAction), request = navigationAction.request
+            let asker = navigationAction.sourceFrame.securityOrigin
+            Task { @MainActor in
+                if clicked, await handOffIfWanted(url, request: request, appliesToLinks: true, wasClicked: true) { return }
+                ExternalLinks.open(url, isMainFrame: true, isClick: clicked, linkClick: false, from: webView, asker: asker)
+            }
+            return nil
+        }
         // A plain link (a help page, the terms) opens as a tab in the browser window, brought forward, as a
         // browser would; only another sized window.open() is a popup of its own.
         let sized = windowFeatures.width != nil || windowFeatures.height != nil || windowFeatures.toolbarsVisibility?.boolValue == false

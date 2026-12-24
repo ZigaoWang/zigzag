@@ -341,7 +341,7 @@ struct ExternalLinkAskingTests {
     }
 }
 
-/// A page's link for another app, up to its question, from real pages in a window never shown.
+/// A real page's link for another app: where its question comes up, and what the answer opens.
 @MainActor
 @Suite(.serialized)
 struct AppLinkQuestionTests {
@@ -421,6 +421,74 @@ struct AppLinkQuestionTests {
             ExternalLinks.open(link, isMainFrame: false, isClick: true, linkClick: false, from: page)
             #expect(opened == 2)
         }
+    }
+
+    // MARK: A click's window.open to an app
+
+    /// The page opens the link in a new window, as from a click: Zigzag's own scripts count as one to WebKit.
+    private func windowOpen(in page: WKWebView) async throws {
+        _ = try await page.evaluateJavaScript("window.open('\(link.absoluteString)'); 1")
+    }
+
+    /// The question is on the page clicked, naming its site, and no tab opens for it.
+    @Test func aClickedWindowOpenAsksOnItsOwnPage() async throws {
+        try await inWindow { controller, tabs in
+            let page = try #require(tabs[0].webView)
+            let site = try #require(page.url?.host())
+            try await windowOpen(in: page)
+            #expect(await until { PermissionPrompt.isShowing(in: controller) })
+            #expect(PermissionPrompt.debugShowing(in: controller)?.contains(site) == true)
+            #expect(controller.tabManager.allTabs.count == 1)
+            #expect(controller.tabManager.selectedTab === tabs[0])
+            PermissionPrompt.debugAnswer(nil, in: controller)
+        }
+    }
+
+    /// From a pop-up too: it asks in the window behind it, and neither a tab nor another pop-up opens.
+    @Test func aClickedWindowOpenInAPopUpOpensNoTab() async throws {
+        try await inWindow { controller, _ in
+            WindowManager.shared.debugController = controller
+            defer { WindowManager.shared.debugController = nil }
+            let popup = PopupWindowController.asking(configuration: WKWebViewConfiguration(), features: WKWindowFeatures(),
+                                                     parent: controller.window, opener: nil)
+            defer { popup.close() }
+            #expect(popup.revealHeldPage())
+            popup.webView.loadHTMLString("<title>pop-up</title>", baseURL: URL(string: "https://popup.example/"))
+            #expect(await until { !popup.webView.isLoading && popup.webView.title == "pop-up" })
+            let popups = PopupWindowController.all.count
+            try await windowOpen(in: popup.webView)
+            #expect(await until { PermissionPrompt.isShowing(in: controller) })
+            #expect(controller.tabManager.allTabs.count == 1)
+            #expect(PopupWindowController.all.count == popups)
+            PermissionPrompt.debugAnswer(nil, in: controller)
+        }
+    }
+
+    /// A page in Zigzag Mini opened from another app asks there, and stays after the app opens.
+    @Test func aClickedWindowOpenLeavesZigzagMiniOpen() async throws {
+        let launch = ExternalLinks.launch
+        var opened = 0
+        ExternalLinks.launch = { _ in opened += 1 }
+        defer { ExternalLinks.launch = launch }
+        MiniWindowController.debugPromptsShow = true
+        defer { MiniWindowController.debugPromptsShow = false }
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let server = try LocalPageServer { _, _ in LocalPageServer.Reply.html("<!doctype html><title>page</title>") }
+        let site = try await server.start()
+        defer { server.stop() }
+        let mini = MiniWindowController.open(url: site, fromAnotherApp: true)
+        defer { mini.window?.close() }
+        #expect(await until { mini.tab.webView?.isLoading == false && mini.tab.webView?.title == "page" })
+        try await windowOpen(in: try #require(mini.tab.webView))
+        #expect(await until { PermissionPrompt.isShowing(in: mini) })
+        #expect(await until {
+            PermissionPrompt.debugAnswer(PermissionAnswer(action: "allow", remember: false), in: mini)
+            return opened > 0
+        })
+        try await Task.sleep(for: .milliseconds(500))
+        #expect(!mini.isLeavingDock)
+        #expect(MiniWindowController.all.contains { $0 === mini })
     }
 }
 

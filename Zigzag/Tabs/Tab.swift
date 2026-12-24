@@ -4152,6 +4152,13 @@ extension Tab: WKUIDelegate {
                                wasClicked: navigationAction.navigationType == .linkActivated)
             return nil
         }
+        // An app's link asks on this page, never in a new tab that stays behind empty.
+        if BrowserWebView.pendingDisposition(for: webView) == nil, !BrowserWebView.isSavingLink(from: webView),
+           let url = navigationAction.request.url, Self.route(forPageLink: url, from: self.url) == .app {
+            ExternalLinks.open(url, isMainFrame: true, isClick: PopupNotice.isUserInitiated(navigationAction), linkClick: false, from: webView,
+                               asker: navigationAction.sourceFrame.securityOrigin, inNewWindow: true)
+            return nil
+        }
         return host?.tab(self, createWebViewWith: configuration, for: navigationAction, features: windowFeatures)
     }
 

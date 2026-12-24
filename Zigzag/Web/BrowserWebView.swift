@@ -687,6 +687,13 @@ final class BrowserWebView: WKWebView {
         return pin.shiftHeld
     }
 
+    /// Whether this page's request for a new web view is Pin Link's or Bookmark Link…'s, still to be taken.
+    static func isSavingLink(from webView: WKWebView) -> Bool {
+        if let pin = pendingPin, pin.source.value === webView, Date() < pin.until { return true }
+        if let mark = pendingBookmark, mark.source.value === webView, Date() < mark.until { return true }
+        return false
+    }
+
     /// Selected text that's a web address but not a link ("example.com" in a post) gets Open and Open in New Tab at
     /// the top of its menu, as Chrome's Go to does (#234). Only in a browser window's page.
     private func addOpenSelection(to menu: NSMenu) {
