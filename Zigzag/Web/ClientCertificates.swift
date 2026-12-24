@@ -272,7 +272,7 @@ enum ClientCertificates {
                 let result = await PageDialogSheet.ask(in: window, title: String(localized: "Choose a certificate", comment: "Title of the sheet a site asks for a certificate from your Keychain with."),
                                                        message: String(localized: "\(host) wants a certificate to identify you.", comment: "Message in the sheet a site asks for a certificate with. The placeholder is the site's host name."),
                                                        confirmTitle: String(localized: "Continue", comment: "Button in the sheet a site asks for a certificate with: sends the chosen one."),
-                                                       showsCancel: true, offersBlock: false, page: page, tag: page.map(tag(on:)), choices: rows,
+                                                       showsCancel: true, offersBlock: false, page: page, about: .load, choices: rows,
                                                        remember: store.isPersistent ? String(localized: "Always use this certificate for \(host)", comment: "Choice in the sheet a site asks for a certificate with. The placeholder is the site's host name.") : nil)
                 guard case .chose(let index, let always) = result, candidates.indices.contains(index) else {
                     // Gone unanswered isn't a no: the site asks again when you're back.
@@ -289,9 +289,6 @@ enum ClientCertificates {
         asking[key] = nil
         return answer
     }
-
-    /// The sheet's tag on `page`, which Stop ends it by.
-    static func tag(on page: WKWebView) -> String { "certificate \(ObjectIdentifier(page))" }
 
     static func detail(of info: Info) -> String {
         let date = info.validUntil.map { $0.formatted(date: .abbreviated, time: .omitted) }

@@ -23,6 +23,14 @@ final class PageDialogSheet: NSView {
         case chose(index: Int, remember: Bool)
     }
 
+    /// What a question is about, and so when it goes unanswered.
+    enum Subject {
+        /// The page, until another is in its place.
+        case page
+        /// What the page is loading (a sign-in, a certificate), until that stops or another page is in its place.
+        case load
+    }
+
     /// An entry in a choice list (e.g. a certificate a site asks for).
     struct Choice {
         let title: String
@@ -55,6 +63,7 @@ final class PageDialogSheet: NSView {
     private var savedMenu: AutofillMenu?
     /// Says which question it answers, so another way of answering it (an extension) can close it.
     private var answers: String?
+    private var subject = Subject.page
     private var monitor: Any?
     private var closeObserver: Any?
     /// The page that asked, when a page did: the sheet sits on it, and goes when the page does.
@@ -150,34 +159,62 @@ final class PageDialogSheet: NSView {
 
     @MainActor
     static func ask(in window: NSWindow, title: String, message: String, fields: [Field] = [], confirmTitle: String = String(localized: "OK", comment: "Button that answers a page's JavaScript dialog sheet."),
-                    cancelTitle: String? = nil, showsCancel: Bool, offersBlock: Bool, page: WKWebView? = nil, savedLogins: SavedLogins? = nil, tag: String? = nil,
+                    cancelTitle: String? = nil, showsCancel: Bool, offersBlock: Bool, page: WKWebView? = nil, about subject: Subject = .page, savedLogins: SavedLogins? = nil, tag: String? = nil,
                     choices: [Choice] = [], remember: String? = nil) async -> Result {
         // Over the page that asked, so it stays with its tab; a dialog without a page covers the window.
         guard let host = page ?? window.contentView else { return .cancelled }
         // One at a time on a page: a second question (two sign-ins at once) waits for the first, never stacks on it.
         let key = ObjectIdentifier(host)
-        let before = queue[key]?.last
-        let task = Task { @MainActor in
-            _ = await before?.value
-            // Its page went while it waited.
-            guard !Task.isCancelled else { return Result.left }
-            return await present(in: window, host: host, title: title, message: message, fields: fields, confirmTitle: confirmTitle,
-                                 cancelTitle: cancelTitle, showsCancel: showsCancel, offersBlock: offersBlock, page: page, savedLogins: savedLogins, tag: tag,
-                                 choices: choices, remember: remember)
+        let turn = Turn(subject: subject, tag: tag)
+        queue[key, default: []].append(turn)
+        defer { end(turn, on: key) }
+        if queue[key]?.first !== turn { await withCheckedContinuation { turn.start = $0 } }
+        // What it was about went while it waited.
+        guard !turn.isOver else { return .left }
+        return await present(in: window, host: host, title: title, message: message, fields: fields, confirmTitle: confirmTitle,
+                             cancelTitle: cancelTitle, showsCancel: showsCancel, offersBlock: offersBlock, page: page, subject: subject,
+                             savedLogins: savedLogins, tag: tag, choices: choices, remember: remember)
+    }
+
+    /// A question's place among its page's.
+    private final class Turn {
+        let subject: Subject
+        let tag: String?
+        /// Set while it waits.
+        var start: CheckedContinuation<Void, Never>?
+        var isOver = false
+        init(subject: Subject, tag: String?) {
+            self.subject = subject
+            self.tag = tag
         }
-        queue[key, default: []].append(task)
-        let result = await task.value
-        queue[key]?.removeAll { $0 == task }
-        if queue[key]?.isEmpty == true { queue[key] = nil }
-        return result
+        func begin() {
+            start?.resume()
+            start = nil
+        }
     }
 
     /// Each page's questions, the one up first and then those waiting for it.
-    private static var queue: [ObjectIdentifier: [Task<Result, Never>]] = [:]
+    private static var queue: [ObjectIdentifier: [Turn]] = [:]
+
+    /// `turn` is done: the next on its page starts.
+    private static func end(_ turn: Turn, on key: ObjectIdentifier) {
+        let wasFirst = queue[key]?.first === turn
+        queue[key]?.removeAll { $0 === turn }
+        if wasFirst { queue[key]?.first?.begin() }
+        if queue[key]?.isEmpty == true { queue[key] = nil }
+    }
+
+    /// Those of `turns` that match go without being shown, answered at once.
+    private static func drop(_ turns: [Turn]?, where matches: (Turn) -> Bool) {
+        for turn in turns ?? [] where matches(turn) {
+            turn.isOver = true
+            turn.begin()
+        }
+    }
 
     @MainActor
     private static func present(in window: NSWindow, host: NSView, title: String, message: String, fields: [Field], confirmTitle: String,
-                                cancelTitle: String?, showsCancel: Bool, offersBlock: Bool, page: WKWebView?, savedLogins: SavedLogins?, tag: String?,
+                                cancelTitle: String?, showsCancel: Bool, offersBlock: Bool, page: WKWebView?, subject: Subject, savedLogins: SavedLogins?, tag: String?,
                                 choices: [Choice], remember: String?) async -> Result {
         return await withCheckedContinuation { continuation in
             let sheet = PageDialogSheet(title: title, message: message, fields: fields, confirmTitle: confirmTitle, cancelTitle: cancelTitle, showsCancel: showsCancel,
@@ -190,6 +227,7 @@ final class PageDialogSheet: NSView {
                 if [.pdf, .settings, .reader].contains(change), let sheet, let page = sheet.page { sheet.place(over: page) }
             }
             sheet.answers = tag
+            sheet.subject = subject
             sheet.homeWindow = window
             open = open.filter { $0.sheet != nil } + [WeakBox(sheet: sheet)]
             // Closing the window doesn't take its views down with it: the page hears "cancel", not silence. Its tab
@@ -289,8 +327,9 @@ final class PageDialogSheet: NSView {
         return !tagged.isEmpty
     }
 
-    /// Nothing is left to ask: the sheet tagged so goes unanswered.
+    /// Nothing is left to ask: the question tagged so goes unanswered, also while it waits its turn.
     static func cancel(tag: String) {
+        for turns in queue.values { drop(turns) { $0.tag == tag } }
         for box in open where box.sheet?.answers == tag && box.sheet?.isUp == true { box.sheet?.finish(.left) }
         open = open.filter { $0.sheet?.isUp == true }
     }
@@ -375,11 +414,11 @@ final class PageDialogSheet: NSView {
         open.contains { $0.sheet?.isUp == true && $0.sheet?.page === page }
     }
 
-    /// The page closed (its tab, or a new process), or another is in its place (`left`): its dialogs answer `result` and
-    /// go, and those waiting their turn are never shown.
-    static func cancel(for page: WKWebView, as result: Result = .cancelled) {
-        queue[ObjectIdentifier(page)]?.forEach { $0.cancel() }
-        for box in open where box.sheet?.page === page { box.sheet?.finish(result) }
+    /// The page closed (its tab, or a new process): its dialogs answer "cancel" and go, and those waiting their turn are
+    /// never shown. As `left`, what's about `subjects` goes unanswered.
+    static func cancel(for page: WKWebView, about subjects: Set<Subject> = [.page, .load], as result: Result = .cancelled) {
+        drop(queue[ObjectIdentifier(page)]) { subjects.contains($0.subject) }
+        for sheet in open.compactMap(\.sheet) where sheet.page === page && subjects.contains(sheet.subject) { sheet.finish(result) }
         open = open.filter { $0.sheet?.isUp == true }
     }
 

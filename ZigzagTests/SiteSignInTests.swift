@@ -230,8 +230,8 @@ struct SiteSignInTests {
         try await body(window, tabs)
     }
 
-    private func signIn(on page: WKWebView, in window: NSWindow) -> Task<URLSession.AuthChallengeDisposition, Never> {
-        Task { await AuthenticationPrompt.respond(to: challenge(), window: window, store: page.configuration.websiteDataStore, page: page).0 }
+    private func signIn(on page: WKWebView, in window: NSWindow, realm: String = "Test Area") -> Task<URLSession.AuthChallengeDisposition, Never> {
+        Task { await AuthenticationPrompt.respond(to: challenge(realm: realm), window: window, store: page.configuration.websiteDataStore, page: page).0 }
     }
 
     @Test func stopTakesTheSignInAway() async throws {
@@ -242,6 +242,31 @@ struct SiteSignInTests {
             tabs[0].stopLoading()
             try #require(!PageDialogSheet.isUp(on: page), "still asking")
             #expect(await answer.value == .cancelAuthenticationChallenge)
+        }
+    }
+
+    private final class Said { var answer: URLSession.AuthChallengeDisposition? }
+
+    /// A second sign-in waits behind the first, or behind a message, which Stop leaves up.
+    @Test(arguments: [false, true]) func stopTakesASignInStillWaitingToo(behindAMessage: Bool) async throws {
+        try await sideBySide { window, tabs in
+            let page = try #require(tabs[0].webView)
+            let message = behindAMessage ? Task { _ = await PageDialogSheet.ask(in: window, title: "Hello", message: "Hello", showsCancel: false, offersBlock: false, page: page) } : nil
+            let first = behindAMessage ? nil : signIn(on: page, in: window, realm: "First")
+            #expect(try await until { PageDialogSheet.isUp(on: page) })
+            let second = signIn(on: page, in: window, realm: "Second"), said = Said()
+            Task { said.answer = await second.value }
+            try await Task.sleep(for: .milliseconds(200))
+            #expect(said.answer == nil)
+            tabs[0].stopLoading()
+            #expect(PageDialogSheet.isUp(on: page) == behindAMessage)
+            // At once, not when the message is answered.
+            #expect(try await until { said.answer == .cancelAuthenticationChallenge })
+            if behindAMessage { PageDialogSheet.debugConfirm() }
+            try await Task.sleep(for: .milliseconds(200))
+            try #require(!PageDialogSheet.isUp(on: page), "asked for a load that was stopped")
+            await message?.value
+            if let first { #expect(await first.value == .cancelAuthenticationChallenge) }
         }
     }
 

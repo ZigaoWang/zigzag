@@ -27,7 +27,7 @@ enum PageDialogs {
     static func loadStopped(_ webView: WKWebView) {
         endFormQuestion(webView, overtaken: false)
         AuthenticationPrompt.end(on: webView)
-        PageDialogSheet.cancel(tag: ClientCertificates.tag(on: webView))
+        PageDialogSheet.cancel(for: webView, about: [.load], as: .left)
     }
 
     /// Asks in Zigzag's own sheet, titled with `name`, or the frame's site without one. A page whose dialogs were
@@ -655,10 +655,7 @@ enum AuthenticationPrompt {
 
     /// `page` stopped loading, or another is in its place: the sign-in it asks for goes, also before its sheet shows.
     @MainActor static func end(on page: WKWebView) {
-        for (key, attempt) in signingIn where attempt.page === page {
-            attempt.ended = true
-            PageDialogSheet.cancel(tag: key)
-        }
+        for attempt in signingIn.values where attempt.page === page { attempt.ended = true }
     }
 
     /// Extensions' onAuthRequired listeners, asked as Chrome asks them before its own dialog. After a wrong password
@@ -707,7 +704,7 @@ enum AuthenticationPrompt {
         let host = proxy ? ProxyCheck.address(challenge.protectionSpace.host, port: challenge.protectionSpace.port) : challenge.protectionSpace.host
         let result = await PageDialogSheet.ask(in: window, title: String(localized: "Sign in to \(host)", comment: "Title of the sheet a site's HTTP sign-in asks with. The placeholder is the site's host name."), message: Words.sentences(message, unencrypted),
                                                fields: fields, confirmTitle: String(localized: "Sign In", comment: "Button in a site's HTTP sign-in sheet."), showsCancel: true, offersBlock: false, page: page,
-                                               savedLogins: offered, tag: tag)
+                                               about: proxy ? .page : .load, savedLogins: offered, tag: tag)
         guard case .confirmed(let values) = result, values.count == 2 else { return (.cancelAuthenticationChallenge, nil) }
         // Only once you've signed in with it is a saved login "used". Private windows leave no trace, not even that.
         if let saved, !isPrivate { await markUsed(saved.logins, signingInWith: values) }

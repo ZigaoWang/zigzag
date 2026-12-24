@@ -120,3 +120,5 @@
 - Go to another page, or press Stop, with the sheet up → it goes, unanswered, once that page arrives or the load stops. A page beside it waiting for the same sign-in then asks for itself.
   Test: SiteSignInTests.stopTakesTheSignInAway
   Test: SiteSignInTests.aPageStillWaitingAsksOnceTheOneThatAskedHasGone
+- Stop with a second sign-in waiting behind the first, or behind a message from the page → it never shows; the message stays.
+  Test: SiteSignInTests.stopTakesASignInStillWaitingToo
