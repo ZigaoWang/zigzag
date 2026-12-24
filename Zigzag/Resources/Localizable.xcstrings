@@ -2653,7 +2653,7 @@
       }
     },
     "Address shows" : {
-      "comment" : "A setting in Settings › Appearance: what the address says while you aren't editing it, Site Only or Full Address.",
+      "comment" : "A setting in Settings › Appearance: what the address says while you aren't editing it, Site only or Full address.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -4976,7 +4976,7 @@
         }
       }
     },
-    "Full Address" : {
+    "Full address" : {
       "comment" : "A choice for “Address shows” in Settings › Appearance: the website and the rest of the page's address.",
       "localizations" : {
         "de" : {
@@ -5042,7 +5042,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tam Adres"
+            "value" : "Tam adres"
           }
         },
         "zh-Hans" : {
@@ -6221,7 +6221,7 @@
         }
       }
     },
-    "On Hover" : {
+    "On hover" : {
       "comment" : "A choice for “Star in the address” in Settings › Appearance: the star shows while the pointer is on the address.",
       "localizations" : {
         "de" : {
@@ -6287,7 +6287,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Üzerine Gelince"
+            "value" : "Üzerine gelince"
           }
         },
         "zh-Hans" : {
@@ -8675,7 +8675,7 @@
         }
       }
     },
-    "Site Only" : {
+    "Site only" : {
       "comment" : "A choice for “Address shows” in Settings › Appearance: only the website's name, like github.com.",
       "localizations" : {
         "de" : {
@@ -8741,7 +8741,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Yalnızca Site"
+            "value" : "Yalnızca site"
           }
         },
         "zh-Hans" : {
@@ -9091,7 +9091,7 @@
       }
     },
     "Star in the address" : {
-      "comment" : "A setting in Settings › Appearance: when the star that pins the page shows in the address, Always or On Hover.",
+      "comment" : "A setting in Settings › Appearance: when the star that pins the page shows in the address, Always or On hover.",
       "localizations" : {
         "de" : {
           "stringUnit" : {

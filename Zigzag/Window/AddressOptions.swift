@@ -5,7 +5,7 @@ enum AddressOptions {
     static let fullKey = "ShowsFullAddress", wideKey = "WideAddressBar", starKey = "StarOnHover"
     static let changed = Notification.Name("AddressOptionsChanged")
 
-    /// Address shows › Full Address: the path too, not only the site.
+    /// Address shows › Full address: the path too, not only the site.
     static var showsFull: Bool {
         get { UserDefaults.standard.bool(forKey: fullKey) }
         set { set(newValue, fullKey) }
@@ -17,7 +17,7 @@ enum AddressOptions {
         set { set(newValue, wideKey) }
     }
 
-    /// Star in the address › On Hover.
+    /// Star in the address › On hover.
     static var starOnHover: Bool {
         get { UserDefaults.standard.bool(forKey: starKey) }
         set { set(newValue, starKey) }

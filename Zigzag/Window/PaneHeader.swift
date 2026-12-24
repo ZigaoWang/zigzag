@@ -611,7 +611,7 @@ final class PaneAddressView: InteractiveView {
         }
     }
 
-    /// The page is pinned: its star stays in sight with Star in the address on On Hover.
+    /// The page is pinned: its star stays in sight with Star in the address on On hover.
     var isPinned = false { didSet { if isPinned != oldValue { needsLayout = true } } }
     /// The star comes and goes, and whether it's in sight now.
     private var pinWaits: Bool { showsPin && pin != nil && AddressOptions.starOnHover }

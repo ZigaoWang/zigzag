@@ -2469,21 +2469,21 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             }
         }
         addressShows.options = [
-            DropdownButton.Option(title: String(localized: "Site Only", comment: "A choice for “Address shows” in Settings › Appearance: only the website's name, like github.com.")),
-            DropdownButton.Option(title: String(localized: "Full Address", comment: "A choice for “Address shows” in Settings › Appearance: the website and the rest of the page's address.")),
+            DropdownButton.Option(title: String(localized: "Site only", comment: "A choice for “Address shows” in Settings › Appearance: only the website's name, like github.com.")),
+            DropdownButton.Option(title: String(localized: "Full address", comment: "A choice for “Address shows” in Settings › Appearance: the website and the rest of the page's address.")),
         ]
         addressShows.onSelect = { index in AddressOptions.showsFull = index == 1 }
-        let showsRow = FormRow(title: String(localized: "Address shows", comment: "A setting in Settings › Appearance: what the address says while you aren't editing it, Site Only or Full Address."),
+        let showsRow = FormRow(title: String(localized: "Address shows", comment: "A setting in Settings › Appearance: what the address says while you aren't editing it, Site only or Full address."),
                                detail: String(localized: "What the address says until you click it to edit it.", comment: "Explanation under “Address shows” in Settings › Appearance."),
                                control: addressShows)
         showsRow.keywords = String(localized: "url path full link domain website address bar", comment: "Words that find the Address shows setting with Find a setting in Settings. Not shown.")
         addressLookGroup.add(showsRow)
         addressStar.options = [
             DropdownButton.Option(title: String(localized: "Always", comment: "A choice for “Star in the address” in Settings › Appearance: the star is always there.")),
-            DropdownButton.Option(title: String(localized: "On Hover", comment: "A choice for “Star in the address” in Settings › Appearance: the star shows while the pointer is on the address.")),
+            DropdownButton.Option(title: String(localized: "On hover", comment: "A choice for “Star in the address” in Settings › Appearance: the star shows while the pointer is on the address.")),
         ]
         addressStar.onSelect = { index in AddressOptions.starOnHover = index == 1 }
-        let starRow = FormRow(title: String(localized: "Star in the address", comment: "A setting in Settings › Appearance: when the star that pins the page shows in the address, Always or On Hover."),
+        let starRow = FormRow(title: String(localized: "Star in the address", comment: "A setting in Settings › Appearance: when the star that pins the page shows in the address, Always or On hover."),
                               detail: String(localized: "The star pins the page you’re on. A pinned page always shows it.", comment: "Explanation under “Star in the address” in Settings › Appearance."),
                               control: addressStar)
         starRow.keywords = String(localized: "bookmark pin save button hide address bar", comment: "Words that find the Star in the address setting with Find a setting in Settings. Not shown.")

@@ -38,7 +38,7 @@
 ## Pinning a page
 - ⌘D, the star at the end of the address, or Pin Tab in a tab's menu → the page goes to the end of the space's Pinned pages, in no folder, with no question.
   Test: SavePathTests.aQuickSaveFromEachPathLandsAtTheEndOfPinned
-- Star in the address on On Hover → the star waits for the pointer (specs/address-bar.md); on a pinned page it always shows.
+- Star in the address on On hover → the star waits for the pointer (specs/address-bar.md); on a pinned page it always shows.
   Test: AddressOptionsTests.theStarComesWithThePointerAndStaysForAPinnedPage
 - ⌘D or the star on a page that's pinned → it's unpinned; the star shows which at once.
   Test: SavePathTests.theQuickSaveTogglesAndTheStarFollows
