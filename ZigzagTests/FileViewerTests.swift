@@ -1213,6 +1213,13 @@ struct FileViewerTests {
         func goes(to fragment: String) async throws {
             for _ in 0..<100 where (tab.url?.fragment ?? "") != fragment { try await Task.sleep(for: .milliseconds(50)) }
             #expect((tab.url?.fragment ?? "") == fragment)
+            // The address is told as Back is pressed, before the page has gone there: the next step waits for the page.
+            let hash = fragment.isEmpty ? "" : "#" + fragment
+            for _ in 0..<100 {
+                if try await ask(page, "location.hash") as? String == hash { return }
+                try await Task.sleep(for: .milliseconds(50))
+            }
+            Issue.record("the page didn't get to \(hash)")
         }
         // Wrap off, Raw, Preview: still off, and Back goes through each.
         header.onWrap?(false)

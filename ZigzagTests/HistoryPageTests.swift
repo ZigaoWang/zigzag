@@ -514,7 +514,8 @@ struct HistoryPageTests {
         try await wait(webView, for: "\(icons).length === 3 && \(icons).every((i) => i.complete && i.naturalWidth > 0 && i.currentSrc.endsWith('&dark=1'))")
         window.appearance = NSAppearance(named: .aqua)
         try await wait(webView, for: "\(icons).every((i) => !i.currentSrc.includes('dark'))")
-        #expect(try await run(webView, "const [i] = \(icons); const r = i.getBoundingClientRect(); return [r.width, r.height, getComputedStyle(i).gridColumnStart].join()") as? String == "16,16,2")
+        let side = Int(Tokens.Metric.favicon)
+        #expect(try await run(webView, "const [i] = \(icons); const r = i.getBoundingClientRect(); return [r.width, r.height, getComputedStyle(i).gridColumnStart].join()") as? String == "\(side),\(side),2")
     }
 
     /// A search for a long address that matches nothing says so in a block as wide as the other pages' (#1057).
