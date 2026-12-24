@@ -664,7 +664,7 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
                                        tab: opener, in: parent, configuration: configuration, features: windowFeatures)
             }
         }
-        // An app's link asks on this page, as in a tab; a rule's goes to its app.
+        // An app's link asks in the window behind, as the pop-up's other links do; a rule's goes to its app.
         if let url = navigationAction.request.url, Tab.route(forPageLink: url, from: webView.url) == .app {
             let clicked = PopupNotice.isUserInitiated(navigationAction), request = navigationAction.request
             let asker = navigationAction.sourceFrame.securityOrigin

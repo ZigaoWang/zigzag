@@ -21,7 +21,7 @@
 - A question to open an app waiting in a tab behind → an app link you click in another tab still asks, on the same site too, and so does another site's page that opens its app by itself; the one waiting comes up when you go to its tab.
   Test: ExternalLinkAskingTests.aQuestionInOneTabHoldsUpNoOther
   Test: AppLinkQuestionTests.aQuestionHeldInATabBehindLetsThePageInFrontAsk
-- A button that opens an app's link in a new window (window.open to mailto: or zoommtg:) → the question comes on the page you clicked, with its site and its kept answer, and no empty tab or window opens. In Zigzag Mini it asks there, and the window stays open.
+- A button that opens an app's link in a new window (window.open to mailto: or zoommtg:) → the question comes on the page you clicked, with its site and its kept answer, and no empty tab or window opens. In Zigzag Mini it asks there, and the window stays open. From a pop-up, it comes in the browser window behind it.
   Test: AppLinkQuestionTests.aClickedWindowOpenAsksOnItsOwnPage
   Test: AppLinkQuestionTests.aClickedWindowOpenInAPopUpOpensNoTab
   Test: AppLinkQuestionTests.aClickedWindowOpenLeavesZigzagMiniOpen
