@@ -139,7 +139,7 @@ final class FolderPeekPanel: FloatingPanelView, NSTextFieldDelegate {
         }
         build()
         addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseMoved, .activeInActiveApp, .inVisibleRect], owner: self))
-        NotificationCenter.default.addObserver(self, selector: #selector(scrolledByHand), name: NSScrollView.didLiveScrollNotification, object: scroll)
+        NotificationCenter.default.addObserver(self, selector: #selector(endRest), name: NSScrollView.didLiveScrollNotification, object: scroll)
         setAccessibilityElement(true)
         setAccessibilityRole(.popover)
         setAccessibilityLabel(name)
@@ -211,16 +211,12 @@ final class FolderPeekPanel: FloatingPanelView, NSTextFieldDelegate {
     // MARK: Pointer
 
     override func mouseMoved(with event: NSEvent) {
-        if pointer != pointerAtRest { lightRowAtRest() }
+        if pointer != pointerAtRest { endRest() }
     }
 
-    /// Scrolled by hand rather than by ↓ and ↑, the list lights what comes under the pointer.
-    @objc private func scrolledByHand() {
+    /// The pointer moved, or the list was scrolled by hand rather than by ↓ and ↑: what's under it lights again.
+    @objc private func endRest() {
         pointerAtRest = nil
-        lightRowAtRest()
-    }
-
-    private func lightRowAtRest() {
         guard let row = rowAtRest, let index = rows.firstIndex(where: { $0 === row }) else { return }
         rowAtRest = nil
         highlighted = index

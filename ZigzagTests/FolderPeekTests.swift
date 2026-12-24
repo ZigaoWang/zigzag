@@ -699,6 +699,14 @@ struct FolderPeekTests {
                                                         windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 0, pressure: 0))
             panel.mouseMoved(with: moved)
             #expect(panel.highlighted == under)
+            // Off its row and back to where it rested, it lights it again.
+            let rest = pointer
+            panel.move(-1)
+            pointer.y -= FolderPeekPanel.rowHeight
+            panel.mouseMoved(with: moved)
+            #expect(hovered() == under + 1 && panel.highlighted == under + 1)
+            pointer = rest
+            #expect(hovered() == under && panel.highlighted == under)
             // So does a scroll by hand.
             panel.move(1)
             scroll.contentView.scroll(to: .zero)
