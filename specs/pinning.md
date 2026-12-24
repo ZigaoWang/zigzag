@@ -27,6 +27,7 @@
 - While that sheet is up the page closes, goes to another window, or the space is deleted → Move and Reload moves only what's still there; a closed tab never comes back as a row. The toast counts what went, and none comes up when nothing did.
   Test: ItemConsistencyTests.nothingGoneWhileTheSheetAskedIsMoved
 - A pinned page or favorite dragged to another window's list, by its row or its tile → it lands where it's let go and its open page goes along, still loaded. With that window on another profile, the sheet comes up there first, and Cancel leaves the page open in the window it came from.
+  Test: FolderSelectionTests.aPinnedPageDraggedDownFromElsewhereLandsOnTheLine
   Test: ItemConsistencyTests.aKeptPageCarriedToAnotherWindowAsksFirstOnAnotherProfile
 - A pinned row let go on another window's favorites or pinned tiles → it becomes a tile there, or joins the tile whose middle it's on. With that window on another profile and its page loaded, the sheet comes up there first, and Cancel leaves the page as it was.
   Test: ItemConsistencyTests.aKeptPageCarriedToAnotherWindowAsksFirstOnAnotherProfile
@@ -320,7 +321,7 @@
   Test: LiveFoldersTests.whatOfflineHeldUpIsFetchedOnceBackOnline
   Test: LiveFoldersTests.aFolderDueWhileOfflineSaysSo
   Test: LiveFoldersTests.aConnectionLostWithTheMacsOwnIsOffline
-- Dragging a page out of a live folder → it's pinned where it's dropped, and the folder keeps its own; nothing can be dropped into one.
+- Dragging a page out of a live folder → it's pinned where it's dropped, and the folder keeps its own; nothing can be dropped into one. A tab, or a folder, let go on one in another window goes back to its row.
   Test: LiveFoldersTests.itsPagesAreItsFeedsAlone
 - New Live Folder or an edit in its sheet, then ⌘Z → the new folder goes, or what the edit changed of its name, icon, source and count is back, also once its feed has been fetched; whatever else changed since stays. A source put back has its pages fetched again, the ones read still read; ⇧⌘Z does it again.
   Test: SidebarRowMenuTests.aNewLiveFolderIsUndoneOnceItsFeedCame

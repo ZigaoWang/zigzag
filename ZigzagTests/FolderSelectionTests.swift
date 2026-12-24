@@ -592,6 +592,33 @@ struct FolderRowClickTests {
         list.externalHover(at: nil)
     }
 
+    /// A pinned page this list shows too, dragged down from another window, lands on the line: its own row isn't counted.
+    @Test func aPinnedPageDraggedDownFromElsewhereLandsOnTheLine() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let space = Library.shared.addSpace(name: "Down").id
+        let pages = Library.shared.appendBookmarks(
+            (0..<3).map { (URL(string: "http://127.0.0.1:9/down/\($0)")!, "Page \($0)") }, to: space, folders: [[], [], []])
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let host = Host(manager)
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 240, height: 400), styleMask: [.borderless],
+                              backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        let list = SidebarListView(frame: NSRect(x: 0, y: 0, width: 240, height: 400))
+        window.contentView?.addSubview(list)
+        list.delegate = host
+        list.reload(animated: false)
+
+        let last = try #require(list.bookmarkRow(pages[2].id))
+        let point = window.convertPoint(toScreen: last.convert(NSPoint(x: 20, y: -2), to: nil))
+        let drop = try #require(list.externalHover(at: point, allowsPinned: true, carrying: .bookmark(pages[0].id)))
+        list.externalHover(at: nil)
+        Library.shared.moveBookmark(pages[0].id, to: drop.index, in: space, folder: .some(drop.folder))
+        #expect(Library.shared.bookmarks(in: space).map(\.id) == [pages[1].id, pages[0].id, pages[2].id])
+    }
+
     /// Something carried from elsewhere taps the trackpad at each new place that takes it, as a row of this list does.
     @Test func eachNewTargetTapsForSomethingFromElsewhere() throws {
         let before = Library.shared.snapshot

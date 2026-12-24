@@ -461,6 +461,8 @@ final class SidebarListView: NSView {
         /// Over another window's sidebar: the one place its tab snapshot resolved, which the line there and the drop
         /// both read. Nil when the pointer is elsewhere or over that list's pinned rows.
         var externalDrop: SidebarDrop?
+        /// Over a live folder in another window's sidebar, which takes nothing.
+        var externalRefused = false
         /// Over another window's favorites grid: that window takes the drop as a favorite there.
         var externalFavorite: BrowserWindowController?
         /// The space it was picked up in; carried to another, it's no longer in the list on show.
@@ -488,6 +490,8 @@ final class SidebarListView: NSView {
     /// The tab snapshot target an external tab resolves to, made once per pointer position. The line and the drop
     /// read this, not a row count and a placeholder worked out again.
     private var externalDrop: SidebarDrop?
+    /// The last place a tab from another window was over is in a live folder, which fills itself.
+    private var externalRefused = false
     private var externalSnapshot: TabDropSnapshot?
     /// The pinned rows' snapshot for a tab from another window over the pinned section: it can land there now.
     private var externalPinnedSnapshot: DragSnapshot?
@@ -2767,6 +2771,7 @@ final class SidebarListView: NSView {
                        carrying: SidebarItem? = nil, joining: TabManager.RowPage? = nil, leaving: Bool = false) -> SidebarDrop? {
         lastExternalHover = (screenPoint, allowsPinned, allowsTabs, carrying, joining, leaving)
         moveTick &+= 1
+        externalRefused = false
         var split: SplitDrop?
         if let joining, let screenPoint, let window {
             split = middle(at: convert(window.convertPoint(fromScreen: screenPoint), from: nil), for: joining, leaving: leaving)
@@ -2792,9 +2797,10 @@ final class SidebarListView: NSView {
             if let carrying, (tabCarried || allowsPinned), local.y >= 0, local.y < tabsBoundary {
                 // A tab, a pinned page, a favorite or a folder can land among the pinned rows in this window: a gap,
                 // or a folder's row to go inside it. A folder this list also shows leaves its own rows out, as a drag
-                // from this window does, and never goes into a live folder.
+                // from this window does, and so does a pinned page. A tab or a folder never goes into a live folder.
                 var carried: Set<SidebarItem> = []
-                var refusesLive = false
+                var refusesLive = tabCarried
+                if case .bookmark(let id) = carrying, items.contains(.bookmark(Self.rowID(id))) { carried.insert(.bookmark(Self.rowID(id))) }
                 if case .folder(let id) = carrying {
                     if items.contains(carrying) {
                         carried.insert(carrying)
@@ -2804,10 +2810,13 @@ final class SidebarListView: NSView {
                     refusesLive = true
                 }
                 let pinned = dragSnapshot(carrying: carrying, carried: carried)
-                if let drop = pinned.drop(at: local), !refusesLive || drop.folder.map({ Library.shared.folder($0)?.live == nil }) ?? true {
-                    resolved = drop
-                    pinnedSnapshot = pinned
-                    landing = (drop.section, drop.index, local.x)
+                if let drop = pinned.drop(at: local) {
+                    externalRefused = refusesLive && drop.folder.map { Library.shared.folder($0)?.live != nil } == true
+                    if !externalRefused {
+                        resolved = drop
+                        pinnedSnapshot = pinned
+                        landing = (drop.section, drop.index, local.x)
+                    }
                 }
             } else if allowsPinned, local.y >= 0, local.y < tabsBoundary {
                 let (section, index) = target(at: local.y, allowsPinned: true, carried: [])
@@ -3405,6 +3414,8 @@ final class SidebarListView: NSView {
                     drag.externalDrop = moved
                     self.drag?.externalDrop = moved
                 }
+                drag.externalRefused = list.externalRefused
+                self.drag?.externalRefused = list.externalRefused
             }
         } else if externalTarget != nil || drag.externalFavorite != nil {
             externalTarget?.externalHover(at: nil)
@@ -3913,6 +3924,8 @@ final class SidebarListView: NSView {
         // order is the sidebar's, and nested tabs ride with their parent.
         let picked = drag.together
         let folderItem = if case .folder = drag.item { true } else { false }
+        // Over a live folder there: back to its row.
+        if external != nil, drag.externalRefused { return shownSpaceID == drag.originSpace ? drag.view : nil }
         if let externalList = external, let target = drag.externalDrop,
            let controller = externalList.window?.windowController as? BrowserWindowController,
            controller.tabManager !== manager,

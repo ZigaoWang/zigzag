@@ -1745,6 +1745,8 @@ final class Library {
         guard pages.count == spaces[s].bookmarks.count else { return false }
         spaces[s].bookmarks = pages
         spaces[s].folders = moved.folders.isEmpty ? nil : moved.folders
+        // A live folder keeps its own pages, and one put in it lands beside it.
+        keepLive(s)
         commit()
         return true
     }
