@@ -143,7 +143,7 @@ final class BookmarkPanel: FloatingPanelView, NSTextFieldDelegate {
     private func watch() {
         guard let window = controller?.window else { return }
         monitors.append(EventMonitors.add(matching: .keyDown) { [weak self] event in
-            guard let self, event.window === window, !self.isClosing, !ConfirmSheet.isUp(over: self) else { return event }
+            guard let self, event.window === window, !self.isClosing, MenuPanel.current == nil, !ConfirmSheet.isUp(over: self) else { return event }
             // Another field you're typing in, as Find's, keeps its keys.
             if let text = window.firstResponder as? NSText, !text.isDescendant(of: self) { return event }
             // A word still being composed (Chinese, Japanese) keeps its Return.

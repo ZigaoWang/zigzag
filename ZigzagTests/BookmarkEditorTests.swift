@@ -101,6 +101,40 @@ struct BookmarkEditorTests {
         #expect(BookmarkPanel.current == nil)
     }
 
+    /// The folder menu takes the keys while it's open: Return picks a folder and Esc closes the menu, the panel stays.
+    @Test func theFolderMenuWorksFromTheKeyboard() async throws {
+        await BookmarkStoreTests.loaded()
+        let (controller, _, done) = Self.window()
+        defer { done() }
+        let window = try #require(controller.window), profile = controller.bookmarkProfile
+        let work = BookmarkItem.folder("Work")
+        BookmarkStore.shared.update(profile) { tree in tree.add(work, to: tree.other) }
+        controller.bookmarkPage(nil)
+        let panel = try #require(BookmarkPanel.current)
+        panel.layoutSubtreeIfNeeded()
+        defer { MenuPanel.current?.close(animated: false) }
+        let at = try #require(panel.folderIDs.firstIndex(of: work.id))
+        #expect(panel.folder.selectedIndex != at)
+        panel.folder.openMenu()
+        let menu = try #require(MenuPanel.current)
+        // Down, then Home to the first folder, then down to Work.
+        for key: UInt16 in [125, 115] { NSApp.sendEvent(try NSEvent.key(key, in: window)) }
+        for _ in 0..<at where menu.highlightedIndex != at { NSApp.sendEvent(try NSEvent.key(125, in: window)) }
+        #expect(menu.highlightedIndex == at)
+        NSApp.sendEvent(try NSEvent.key(36, typed: "\r", in: window))
+        #expect(MenuPanel.current == nil && BookmarkPanel.current === panel)
+        #expect(panel.folder.selectedIndex == at)
+        panel.folder.openMenu()
+        #expect(MenuPanel.current != nil)
+        NSApp.sendEvent(try NSEvent.key(53, typed: "\u{1b}", in: window))
+        #expect(MenuPanel.current == nil && BookmarkPanel.current === panel)
+        // Then the panel's own Return keeps the folder.
+        NSApp.sendEvent(try NSEvent.key(36, typed: "\r", in: window))
+        #expect(BookmarkPanel.current == nil)
+        let made = try #require(BookmarkStore.shared.bookmarks(of: Self.site, in: profile).first)
+        #expect(BookmarkStore.shared.tree(profile).parent(of: made.id) == work.id)
+    }
+
     /// One floating thing at a time: the command bar takes the panel's place, what was typed in the panel kept, and
     /// the panel takes the command bar's. Another window's panels leave it be.
     @Test func thePanelAndTheCommandBarTakeEachOthersPlace() async throws {

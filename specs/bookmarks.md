@@ -33,6 +33,8 @@ bookmarks and folders in your order.
   Test: BookmarkEditorTests.theFolderMenuListsEveryFolder
 - Bookmark Page… on a Markdown, text, JSON or CSV file or an Office document from the web, which Zigzag shows in its own viewer → bookmarks the file's own web address; the same for its tab carried onto the bookmarks bar.
   Test: BookmarkEditorTests.aWebFileInAViewerIsBookmarkedAtItsOwnAddress
+- Return or Esc in the open folder menu → Return picks the folder, Esc closes the menu, and the panel stays.
+  Test: BookmarkEditorTests.theFolderMenuWorksFromTheKeyboard
 - Bookmark Page… on Zigzag's own pages (Settings, History, Bookmarks) or a new tab with no page → off.
   Test: BookmarkEditorTests.zigzagsOwnPagesAreNeverBookmarked
 
