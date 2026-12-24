@@ -394,6 +394,8 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         // A different place to open from is a fresh bar: it moves there.
         if isVisible, anchor !== self.anchor { dismiss(restoringFocus: false) }
         self.anchor = mode == .editCurrent ? anchor : nil
+        // New Tab chosen again: what's in its bar stays.
+        let keeps = isVisible && mode == .newTab && self.mode == .newTab && (!typed.isEmpty || isScoped)
         // A fresh bar, or a different one (⌘L over ⌘T): no leftover site scope, and no hint from the last thing typed.
         if !isVisible || mode != self.mode {
             typed = ""
@@ -406,6 +408,11 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         self.mode = mode
         fetcher.isPrivate = host.commandBarIsPrivate
         fetcher.profile = host.commandBarProfile.id
+        if keeps {
+            if field.currentEditor() == nil { host.window?.makeFirstResponder(field) }
+            applySpaceTheme()
+            return
+        }
         let opening = !isVisible
         if opening { standsOnField = host.commandBarStandsOnField && !isAnchored }
         if !isVisible {

@@ -249,6 +249,20 @@ import WebKit
         }
     }
 
+    /// New Tab in the sidebar with the bar open: the site and what's typed stay, and the field has the keyboard (#1057).
+    @Test func newTabInTheSidebarKeepsWhatIsInTheBar() async throws {
+        try await searchingASite { controller, bar in
+            controller.window?.makeFirstResponder(nil)
+            controller.listNewTab()
+            #expect(bar.debugState["chip"] as? String == "Taobao" && bar.debugState["field"] as? String == "lofi")
+            #expect(bar.debugResults.map(\.title) == ["lofi", "lofi songs"] && bar.debugFieldHasKeys)
+            bar.debugEscape()
+            controller.listNewTab()
+            #expect(bar.debugState["chip"] as? String == "" && bar.debugState["field"] as? String == "zqt")
+            #expect(bar.debugFieldHasKeys)
+        }
+    }
+
     /// ⌘T after a site search: the bar is simply there, with none of the motion Esc has leaving one (#1057).
     @Test func theNextBarOpensWithoutTheLastSiteLeavingIt() async throws {
         Tokens.Motion.debugAnimationsOn = true

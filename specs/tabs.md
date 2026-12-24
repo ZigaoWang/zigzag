@@ -272,6 +272,8 @@
 ## New tabs
 - ⌘T → the command bar opens centered on the window, near the top of the page.
   Test: CommandBarPlacementTests.defaultIsCenteredOnTheWindowAndHighOnThePage
+- New Tab in the sidebar with the new tab bar already open → what you typed stays, and so does the site you're searching; the keyboard is in the bar.
+  Test: SiteSearchTests.newTabInTheSidebarKeepsWhatIsInTheBar
 - ⌘T with the tab overview up → the overview makes way and typing goes to the command bar.
   Test: TabSwitcherGridTests.theCommandBarOpenedOverTheOverviewHasTheKeyboard
 - Words typed in the command bar → every open tab among the results says Switch to Tab, and every open Zigzag Mini Switch to Mini; the other results say what Return does once they're chosen. With nothing typed, the list is open tabs alone and only the chosen one says it; so too in New Split View, where an open tab comes beside the page.
