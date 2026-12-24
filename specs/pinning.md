@@ -51,6 +51,7 @@
   Test: PinLinkTests.pinLinkIsNeverStoppedAsAPopUp
   Test: PinLinkTests.aLinkIsNamedAfterItsText
   Test: PinLinkTests.aLinkOfBlocksIsNamedAsItReads
+  Test: PinLinkTests.aTitleBesideItsPictureNamesTheLink
 - ⌘D or Pin Group on a tab in a group → the whole group is pinned as one folder named after it; one ⌘Z brings the group back.
   Test: PinnedGroupTests.commandDSavesTheWholeGroupAndUndoes
 - Pin Split View on a page of a split → both pages are pinned and stay a split.

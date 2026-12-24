@@ -522,6 +522,7 @@ struct PinLinkTests {
             LocalPageServer.Reply.html("""
             <!doctype html><title>page</title><a href='/notes'>Release notes\n  for <b>1.1</b></a>
             <a href='/card'><h3>Zigzag 1.1</h3><div>What is new<span hidden>, in full</span></div></a>
+            <a href='/story'><img></a><a href='/story'>The story</a>
             """)
         }
         let site = try await server.start()
@@ -624,6 +625,18 @@ struct PinLinkTests {
             let space = controller.tabManager.currentSpaceID
             #expect(await until { Library.shared.bookmarks(in: space).contains { $0.url == card } })
             #expect(Library.shared.bookmarks(in: space).first { $0.url == card }?.title == "Zigzag 1.1 What is new")
+        }
+    }
+
+    /// From a picture straight onto the title beside it, both links to one address: the title is the name.
+    @Test func aTitleBesideItsPictureNamesTheLink() async throws {
+        try await onAPage { controller, page, link in
+            let story = try #require(URL(string: "/story", relativeTo: link)?.absoluteURL)
+            try await press(2, 3, in: page)
+            try choose(BrowserWebView.saveToPinsIdentifier, over: story, in: page)
+            let space = controller.tabManager.currentSpaceID
+            #expect(await until { Library.shared.bookmarks(in: space).contains { $0.url == story } })
+            #expect(Library.shared.bookmarks(in: space).first { $0.url == story }?.title == "The story")
         }
     }
 }

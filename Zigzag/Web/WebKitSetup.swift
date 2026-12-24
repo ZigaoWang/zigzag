@@ -335,11 +335,13 @@ enum PageScripts {
     /// Tells the browser which link the pointer is over, for the link preview in the corner.
     static let linkHover = """
     (() => {
-      let current = null;
+      let current = null, link = null;
       const send = (a) => {
         const url = a ? a.href : null;
-        if (url === current) return;
+        // Two links to one address can touch, a picture and its title: each has its own text.
+        if (url === current && a === link) return;
         current = url;
+        link = a;
         // As it reads on the page: textContent runs blocks together and has hidden text in it.
         const text = a ? ((a.getAttribute('aria-label') || a.innerText || a.textContent || '').trim().slice(0, 200)) : '';
         try { window.webkit.messageHandlers.zigzagHover.postMessage(url ? { url, text } : ''); } catch (e) {}
