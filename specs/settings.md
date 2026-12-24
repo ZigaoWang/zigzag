@@ -96,6 +96,7 @@
 - How it searches → the address its OpenSearch description gives, when the page you searched on names one; otherwise the address its search form sends to, or the address Enter leads to. The description is fetched once, after you searched there, without cookies; visiting a page never fetches it, and nothing else is fetched.
   Test: SiteSearchLearningTests.openSearchIsPreferredAndReadSafely
   Test: SiteSearchLearningTests.openSearchWaitsForEnterToLandAndIsThenPreferred
+  Test: SiteSearchLearningTests.enterLandingBeforeTheDescriptionWaitsForIt
   Test: SiteSearchLearningTests.aVisitedPageWithOpenSearchSaysNothing
 - A description whose address isn't https on that site → the form's, or the one Enter leads to, is used instead.
   Test: SiteSearchLearningTests.openSearchIsPreferredAndReadSafely

@@ -75,8 +75,8 @@ final class SiteSearchLearning: NSObject, WKScriptMessageHandler {
         }
     }
 
-    /// Sites whose description is being fetched, so a second search there doesn't fetch it again.
-    private var fetching: Set<String> = []
+    /// Each site's description while it's fetched: Enter in a form sends two notes, and both wait for the one fetch.
+    private var fetching: [String: Task<Data?, Never>] = [:]
 
     static var script: WKUserScript {
         WKUserScript(source: watcher, injectionTime: .atDocumentEnd, forMainFrameOnly: true, in: .defaultClient)
@@ -148,7 +148,7 @@ final class SiteSearchLearning: NSObject, WKScriptMessageHandler {
     /// Learns the site `host` is part of from a search sent there, or Enter in a text field that lands on
     /// `destination`; false when nothing is kept.
     @discardableResult
-    func learn(_ submission: Submission, onHost host: String, destination: URL? = nil, fetch: (URL) async -> Data? = { await SiteSearchLearning.fetch($0) }) async -> Bool {
+    func learn(_ submission: Submission, onHost host: String, destination: URL? = nil, fetch: @escaping (URL) async -> Data? = { await SiteSearchLearning.fetch($0) }) async -> Bool {
         guard let domain = SiteSearches.domain(of: host), !SiteSearches.knows(domain) else { return false }
         if let known = SiteSearches.learned.first(where: { $0.domain == domain }) {
             return SiteSearches.learn(domain: domain, name: known.name, template: known.template)
@@ -161,10 +161,11 @@ final class SiteSearchLearning: NSObject, WKScriptMessageHandler {
         }
         var name = Self.cleanName(submission.siteName)
         if let description = submission.openSearch, description.scheme?.lowercased() == "https",
-           SiteSearches.domain(of: description.host()) == domain, !fetching.contains(domain) {
-            fetching.insert(domain)
-            defer { fetching.remove(domain) }
-            if let data = await fetch(description), let found = Self.openSearch(data), let address = SiteSearches.learnable(found.template, on: domain) {
+           SiteSearches.domain(of: description.host()) == domain {
+            let task = fetching[domain] ?? Task { await fetch(description) }
+            fetching[domain] = task
+            defer { if fetching[domain] == task { fetching[domain] = nil } }
+            if let data = await task.value, let found = Self.openSearch(data), let address = SiteSearches.learnable(found.template, on: domain) {
                 template = address
                 if !found.name.isEmpty { name = found.name }
             }

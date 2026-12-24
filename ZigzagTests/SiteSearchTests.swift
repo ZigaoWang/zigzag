@@ -771,6 +771,46 @@ import WebKit
         }
     }
 
+    /// Enter in a form sends two notes, and the results can arrive before the site's description: both wait for it, and
+    /// it's fetched once (#1057).
+    @Test func enterLandingBeforeTheDescriptionWaitsForIt() async throws {
+        try await withStore {
+            let description = """
+            <?xml version="1.0"?>
+            <OpenSearchDescription xmlns="http://a9.com/-/spec/opensearch/1.1/">
+              <ShortName>Slow Shop</ShortName>
+              <Url type="text/html" method="get" template="https://www.slow-shop.test/find?q={searchTerms}"/>
+            </OpenSearchDescription>
+            """
+            let from = try #require(URL(string: "https://www.slow-shop.test/"))
+            let to = try #require(URL(string: "https://www.slow-shop.test/search?q=cats&visit=1"))
+            let tab = Tab(url: from, title: "Shop", spaceID: Library.shared.spaces[0].id)
+            defer { tab.close() }
+            let (arrived, arrive) = AsyncStream.makeStream(of: Void.self)
+            var fetched: [URL] = []
+            let fetch: (URL) async -> Data? = { url in
+                fetched.append(url)
+                for await _ in arrived {}
+                return Data(description.utf8)
+            }
+            let page: [String: Any] = ["openSearch": "https://www.slow-shop.test/opensearch.xml", "siteName": "Page Name"]
+            let enter = page.merging(["enter": ["previous": from.absoluteString, "typed": "cats", "field": "search"]]) { $1 }
+            let form = page.merging(["form": ["action": "https://www.slow-shop.test/search", "pairs": [["q", NSNull()], ["visit", "1"]]]]) { $1 }
+            let notes = try [enter, form].map {
+                try #require(SiteSearchLearning.shared.receive($0, from: tab, scheme: "https", host: "www.slow-shop.test", fetch: fetch))
+            }
+            for _ in 0..<200 where fetched.isEmpty { try await Task.sleep(for: .milliseconds(5)) }
+            tab.load(to)
+            try await Task.sleep(for: .milliseconds(50))
+            #expect(fetched.count == 1 && SiteSearches.learned.isEmpty)
+            arrive.finish()
+            for note in notes { #expect(await note.value) }
+            #expect(fetched.count == 1)
+            #expect(SiteSearches.learned.map(\.name) == ["Slow Shop"])
+            #expect(SiteSearches.learned.first?.template == "https://www.slow-shop.test/find?q=%s")
+        }
+    }
+
     @Test func formsThatAreNotASearchAreNotLearned() async throws {
         // The page's side: what the script reads from each form.
         let html = """
