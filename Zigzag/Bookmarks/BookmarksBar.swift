@@ -458,19 +458,20 @@ final class BookmarksBarView: NSView {
 
     // MARK: Links dropped on it
 
-    private func droppedURL(_ info: NSDraggingInfo) -> (URL, String?)? {
-        let board = info.draggingPasteboard
+    static func droppedURL(_ board: NSPasteboard) -> (URL, String?)? {
         if let url = (board.readObjects(forClasses: [NSURL.self], options: nil) as? [URL])?.first, BookmarkAddress.canBookmark(url) {
             return (url, board.string(forType: NSPasteboard.PasteboardType("public.url-name")))
         }
-        if let text = board.string(forType: .string), let url = CommandRanker.url(from: text), BookmarkAddress.canBookmark(url) { return (url, nil) }
-        return nil
+        // Text that may be words too ("node:18") isn't taken: there's no search beside a bookmark.
+        guard let text = board.string(forType: .string), let destination = CommandRanker.destination(from: text), !destination.mayBeWords,
+              BookmarkAddress.canBookmark(destination.url) else { return nil }
+        return (destination.url, nil)
     }
 
     override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation { draggingUpdated(sender) }
 
     override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
-        guard !isPrivate, droppedURL(sender) != nil else { showDrop(nil); return [] }
+        guard !isPrivate, Self.droppedURL(sender.draggingPasteboard) != nil else { showDrop(nil); return [] }
         showDrop(drop(at: convert(sender.draggingLocation, from: nil).x))
         return .copy
     }
@@ -479,7 +480,7 @@ final class BookmarksBarView: NSView {
 
     override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
         defer { showDrop(nil) }
-        guard !isPrivate, let controller, let profile, let (url, title) = droppedURL(sender) else { return false }
+        guard !isPrivate, let controller, let profile, let (url, title) = Self.droppedURL(sender.draggingPasteboard) else { return false }
         let tree = BookmarkStore.shared.tree(profile)
         switch drop(at: convert(sender.draggingLocation, from: nil).x) {
         case .at(let index): controller.addBookmark(url, title: title, to: tree.bar, at: index)

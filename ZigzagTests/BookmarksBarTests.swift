@@ -253,6 +253,19 @@ struct BookmarksBarTests {
         #expect(bar.drop(at: box.frame.midX) == .into(folder))
     }
 
+    /// An address dropped as text is taken; text that may be words too isn't.
+    @Test func droppedTextIsTakenOnlyAsAnAddress() {
+        func dropped(_ text: String) -> String? {
+            let board = NSPasteboard.withUniqueName()
+            defer { board.releaseGlobally() }
+            board.setString(text, forType: .string)
+            return BookmarksBarView.droppedURL(board)?.0.absoluteString
+        }
+        #expect(dropped("example.com/a") == "https://example.com/a")
+        #expect(dropped("localhost:3000") == "http://localhost:3000")
+        for text in ["node:18", "router/", "https://example.com/a is down", "two words"] { #expect(dropped(text) == nil, "\(text)") }
+    }
+
     /// On a touch screen a chip holds as a sidebar row does (#1006); the mouse's menu is unchanged.
     @Test func aHeldChipHoldsLikeARow() async throws {
         await BookmarkStoreTests.loaded()

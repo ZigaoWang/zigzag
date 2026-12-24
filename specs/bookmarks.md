@@ -89,6 +89,8 @@ bookmarks and folders in your order.
   Test: BookmarksBarTests.aMiddleClickInAMenuOpensATabBehind
 - Drag a bookmark along the bar → it stays faint where it was, a line marks where it goes, and let go it moves there, or into a folder let go on its middle; a link or an address dropped on the bar is bookmarked there; one ⌘Z each.
   Test: BookmarksBarTests.dropsReorderAndBookmark
+- Text dropped on the bar that may be words as well as an address (node:18, router/, a link with words after it) → not taken.
+  Test: BookmarksBarTests.droppedTextIsTakenOnlyAsAnAddress
 - A tab or pinned page carried from the sidebar onto the bar → its page is bookmarked where the line shows, and it stays where it was in the sidebar; off the bar, the drag goes on as before.
   Test: BookmarksBarTests.aRowCarriedFromTheSidebarIsBookmarked
 - A bookmark's right-click → Open in New Tab, Open in New Window, Open in Split View, Copy Link, Edit…, Delete; a folder's → Open All in Tabs, Rename…, Delete; the bar's empty space → Bookmark Page…, Show Bookmarks, Hide Bookmarks Bar.
