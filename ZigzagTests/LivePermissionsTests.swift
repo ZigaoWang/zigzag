@@ -336,6 +336,36 @@ struct LiveBlockTests {
         }
     }
 
+    /// A restored backup's answers reach the open pages as a choice made in Settings does; one that's the same as here
+    /// says nothing.
+    @Test func aRestoredBlockReachesTheOpenPage() async throws {
+        let same = "https://same.example.com"
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("zigzag-permissions-\(UUID().uuidString).zigzagbackup")
+        defer { try? FileManager.default.removeItem(at: file) }
+        try await withInstalledApp { tab, webView in
+            // A restore writes Zigzag's own settings, not the scratch ones.
+            SitePermissions.defaults = .standard
+            let profile = tab.profile.id, key = ProfileKey.sitePermissions.name(in: profile)
+            let saved = UserDefaults.standard.object(forKey: key)
+            defer { if let saved { UserDefaults.standard.set(saved, forKey: key) } else { UserDefaults.standard.removeObject(forKey: key) } }
+            SitePermissions.setChoice(.block, for: .camera, origin: same, profile: profile)
+            SitePermissions.setChoice(.allow, for: .notifications, origin: site, profile: profile)
+            #expect(try await poll("Notification.permission", in: webView, until: "granted") == "granted")
+
+            var backup = ZigzagBackup()
+            backup.settings = ZigzagBackup.Settings(values: [key: .dictionary(["\(same)|camera": .bool(false), "\(site)|notifications": .bool(false)])])
+            try backup.encoded().write(to: file)
+            var heard: [(SitePermission, String)] = [], listTold = 0
+            let tokens = [SitePermissions.choiceChanged.observe { heard.append(($0, $1)) }, SitePermissions.changed.observe { listTold += 1 }]
+            defer { tokens.forEach { $0.cancel() } }
+            _ = await ZigzagBackup.restore(file, settings: true)
+            #expect(try await poll("Notification.permission", in: webView, until: "denied") == "denied")
+            #expect(heard.contains { $0.0 == .notifications && $0.1 == site })
+            #expect(!heard.contains { $0.1 == same })
+            #expect(listTold > 0)
+        }
+    }
+
     /// Reset Permissions after an answer given for the page only: the open page can ask again too.
     @Test func resetPermissionsLetsThePageAskForNotificationsAgain() async throws {
         try await withInstalledApp { tab, webView in

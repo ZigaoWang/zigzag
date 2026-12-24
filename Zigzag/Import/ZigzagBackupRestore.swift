@@ -351,14 +351,21 @@ extension ZigzagBackup {
             undo?.record(history: changes, in: here)
         }
         if useSettings, !Task.isCancelled, let settings = backup.settings {
-            let defaults = UserDefaults.standard
+            let defaults = UserDefaults.standard, profiles = library.profiles.map(\.id)
             func current(_ key: String) -> SettingValue? { defaults.object(forKey: key).flatMap(SettingValue.init) }
             let before: [String: SettingValue?] = Dictionary(uniqueKeysWithValues: settings.values.keys.map { ($0, current($0)) })
-            apply(settings, to: defaults, profiles: Set(library.profiles.map(\.id)), icons: icons)
+            let answers = SitePermissions.answers(in: profiles)
+            apply(settings, to: defaults, profiles: Set(profiles), icons: icons)
             if let engine = settings.searchEngine, engine != .fromExtension { library.searchEngine = engine }
             if let language = settings.language, Bundle.main.localizations.contains(language) { AppLanguage.chosen = language }
-            // Each one that changed takes effect as the same change made in Settings does.
-            SyncedPreferenceEffects.apply(changed: Set(before.filter { current($0.key) != $0.value }.keys), before: before)
+            // Each one that changed takes effect as the same change made in Settings does: what sync carries too, then
+            // what only a backup does.
+            let changed = Set(before.filter { current($0.key) != $0.value }.keys)
+            SyncedPreferenceEffects.apply(changed: changed, before: before)
+            SitePermissions.answersReplaced(since: answers)
+            Updater.settingsRestored(changed)
+            if profiles.contains(where: { changed.contains(ProfileKey.keptCookieSites.name(in: $0)) }) { KeptCookies.changed.send() }
+            for id in profiles where changed.contains(ProfileKey.clearsCookiesOnQuit.name(in: id)) { KeptCookies.clearingChanged.send(id) }
             undo?.record(settingsCame: true)
             summary.notes.append(String(localized: "Your settings came over too. Some take effect the next time Zigzag opens.",
                                         comment: "Note in the Import window after a Zigzag backup's settings were restored."))

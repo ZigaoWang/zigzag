@@ -799,7 +799,7 @@ import Testing
     @Test func restoredSettingsTakeEffectAtOnce() async throws {
         let folder = try temporaryExportFolder()
         let (controller, done) = BookmarkStoreTests.window()
-        let keys = ["sidebarOnRight", "borderlessPage"]
+        let keys = ["sidebarOnRight", "borderlessPage", "CookiesKeptSites", "SUAutomaticallyUpdate"]
         let saved = keys.map { ($0, UserDefaults.standard.object(forKey: $0)) }
         defer {
             for (key, value) in saved { if let value { UserDefaults.standard.set(value, forKey: key) } else { UserDefaults.standard.removeObject(forKey: key) } }
@@ -811,14 +811,21 @@ import Testing
         let borderless = ExportCounter()
         let observer = NotificationCenter.default.addObserver(forName: BrowserRootView.borderlessChanged, object: nil, queue: nil) { _ in borderless.value += 1 }
         defer { NotificationCenter.default.removeObserver(observer) }
+        // What a backup carries and sync doesn't is told too.
+        var told: Set<String> = []
+        let tokens = [KeptCookies.changed.observe { told.insert("kept cookies") }, Updater.changed.observe { told.insert("updates") }]
+        defer { tokens.forEach { $0.cancel() } }
         let onRight = controller.root.sidebarOnRight
         var backup = ZigzagBackup()
-        backup.settings = ZigzagBackup.Settings(values: ["sidebarOnRight": .bool(!onRight), "borderlessPage": .bool(true)])
+        backup.settings = ZigzagBackup.Settings(values: ["sidebarOnRight": .bool(!onRight), "borderlessPage": .bool(true),
+                                                         "CookiesKeptSites": .array([.string("kept-\(UUID().uuidString.lowercased()).example")]),
+                                                         "SUAutomaticallyUpdate": .bool(!Updater.installsAutomatically)])
         let file = folder.appendingPathComponent("Settings.zigzagbackup")
         try backup.encoded().write(to: file)
         _ = await ZigzagBackup.restore(file, settings: true)
         #expect(controller.root.sidebarOnRight == !onRight)
         #expect(borderless.value == 0)
+        #expect(told == ["kept cookies", "updates"])
     }
 
     // MARK: Bookmarks

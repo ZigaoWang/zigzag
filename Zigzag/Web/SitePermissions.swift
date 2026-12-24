@@ -231,7 +231,7 @@ enum SitePermissions {
             remember(answer.action, subject: subject, origin: origin, profile: profile)
             // The site's other open pages hear it, as from Site Controls. An embedded frame's own answer ends nothing
             // live: the cut is the whole page's, and would end the page's own call.
-            if !origin.contains("|embed:"), let permission = SitePermission(rawValue: subject) ?? (subject.hasPrefix("app:") ? .apps : nil) {
+            if !origin.contains("|embed:"), let permission = permission(of: subject) {
                 choiceChanged.send((permission, origin))
             }
         } else if let tab {
@@ -420,6 +420,37 @@ enum SitePermissions {
     /// Nothing is kept for the site now: every open page of it loses what that kept away.
     private static func tellPages(of origin: String) {
         for permission in SitePermission.allCases { choiceChanged.send((permission, origin)) }
+    }
+
+    /// Whose row an answer is on: its own kind's, or Open apps for one app's ("app:zoommtg").
+    private static func permission(of subject: String) -> SitePermission? {
+        SitePermission(rawValue: subject) ?? (subject.hasPrefix("app:") ? .apps : nil)
+    }
+
+    /// What's kept in each of `profiles`, for `answersReplaced`.
+    static func answers(in profiles: [UUID]) -> [UUID: [String: String]] {
+        Dictionary(profiles.map { ($0, stored(in: $0)) }, uniquingKeysWith: { first, _ in first })
+    }
+
+    /// The stores were written whole by a restored backup. Each answer that isn't as `before` had it takes effect as
+    /// one chosen in Settings; an embedded frame's own ends nothing live, as in `rememberAnswer`.
+    static func answersReplaced(since before: [UUID: [String: String]]) {
+        var changes: [(permission: SitePermission, origin: String, profile: UUID)] = [], differ = false
+        for (profile, old) in before {
+            cached[profile] = nil
+            let now = stored(in: profile)
+            var seen: Set<String> = []
+            for key in Set(old.keys).union(now.keys) where old[key] != now[key] {
+                differ = true
+                let parts = key.split(separator: "|", maxSplits: 1).map(String.init)
+                guard parts.count == 2, let permission = permission(of: parts[1]),
+                      seen.insert("\(parts[0])|\(permission.rawValue)").inserted else { continue }
+                changes.append((permission, parts[0], profile))
+            }
+        }
+        guard differ else { return }
+        changed.send()
+        for change in changes { tellChange(change.permission, origin: change.origin, profile: change.profile) }
     }
 
     /// Sites (origins) with a remembered choice of any kind.
@@ -632,9 +663,16 @@ enum SitePermissions {
             now["\(origin)|\(permission.primaryKind)"] = action
         }
         setStored(now, in: profile)
-        if permission == .notifications, choice != .allow { WebNotifications.shared.removeAll(origin: origin, profile: profile) }
+        tellChange(permission, origin: origin, profile: profile)
+    }
+
+    /// A site's choice changed: its notifications go unless they're allowed, its apps are asked about again, and its
+    /// open pages feel it, not just the next one (#545).
+    private static func tellChange(_ permission: SitePermission, origin: String, profile: UUID) {
+        if permission == .notifications, notifications(origin: origin, profile: profile) != true {
+            WebNotifications.shared.removeAll(origin: origin, profile: profile)
+        }
         if permission == .apps { ExternalLinks.forgetAnswers(origin: origin) }
-        // The page that is open now has to feel it, not just the next one (#545).
         choiceChanged.send((permission, origin))
     }
 

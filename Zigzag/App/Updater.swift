@@ -21,11 +21,21 @@ final class Updater {
         get { UserDefaults.standard.object(forKey: betaKey) as? Bool ?? isBeta }
         set {
             UserDefaults.standard.set(newValue, forKey: betaKey)
-            // Look again at once, on the feed just chosen. Turned off, the check drops a beta waiting to install (`found`).
-            shared.fetchesAfterCycle = true
-            shared.feedChanged = true
-            shared.whenSparkleIsFree({ shared.fetchAgain() }, tries: .max)
+            shared.feedChosen()
         }
+    }
+
+    /// Looks again at once, on the feed just chosen. Turned off, the check drops a beta waiting to install (`found`).
+    private func feedChosen() {
+        fetchesAfterCycle = true
+        feedChanged = true
+        whenSparkleIsFree({ self.fetchAgain() }, tries: .max)
+    }
+
+    /// A restored backup wrote these settings: the updater's own take effect as their switches in Settings do.
+    static func settingsRestored(_ keys: Set<String>) {
+        if keys.contains(betaKey) { shared.feedChosen() }
+        if keys.contains(automaticKey) { shared.automaticChanged(installsAutomatically) }
     }
 
     /// Sparkle's own setting, kept in defaults; Info.plist turns it on.

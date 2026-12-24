@@ -77,8 +77,9 @@
   Test: ExportTests.picturesPastTheLimitsAreLeftOutAndCounted
 - A backup whose settings differ from yours → the Import window asks whether to use them or keep yours.
   No test yet.
-- Use Backup's Settings → the ones that differ show in every open window at once, as when you change them in Settings; the language and the sidebar's size wait until Zigzag reopens.
+- Use Backup's Settings → the ones that differ show in every open window at once, as when you change them in Settings, and a site's permissions reach its open pages; the language and the sidebar's size wait until Zigzag reopens.
   Test: ExportTests.restoredSettingsTakeEffectAtOnce
+  Test: LiveBlockTests.aRestoredBlockReachesTheOpenPage
 - Double-click a backup in Finder → the Import window asks before restoring it; it never opens as a page.
   Test: ExportTests.aBackupOpenedFromFinderGoesToTheImportWindowNeverATab
 - A backup opened from Finder → nothing changes until the question is answered.
