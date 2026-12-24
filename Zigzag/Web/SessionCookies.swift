@@ -259,6 +259,13 @@ enum SessionCookies {
     private static var quitting = false
     /// A change is saved this long after it, collecting the ones that follow.
     static let saveDelay: TimeInterval = 5
+    /// While changes keep coming (a video's page sets cookies all the time), a profile is read this far apart: every
+    /// read goes through all its cookies.
+    static let readGap: TimeInterval = 20
+    private static var lastRead: [UUID: TimeInterval] = [:]
+
+    /// How long after a change its save runs, `sinceRead` the last one (nil: none yet).
+    static func delay(sinceRead: TimeInterval?) -> TimeInterval { max(saveDelay, readGap - (sinceRead ?? readGap)) }
     /// And this often, a profile in use with a change not yet read (a save that was passed over), or whose changes
     /// can't be heard.
     static let saveInterval: TimeInterval = 300
@@ -391,7 +398,8 @@ enum SessionCookies {
     static func changed(_ id: UUID) {
         unsaved.insert(id)
         guard isOn, waiting.insert(id).inserted else { return }
-        DispatchQueue.main.asyncAfter(deadline: .now() + saveDelay) {
+        let since = lastRead[id].map { ProcessInfo.processInfo.systemUptime - $0 }
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay(sinceRead: since)) {
             waiting.remove(id)
             guard let profile = Profiles.shared.listed(id) else { return }
             Task { await save(profile) }
@@ -419,6 +427,7 @@ enum SessionCookies {
         let turn = generation[id, default: 0] + 1
         generation[id] = turn
         let process = NetworkProcessCookies.process(of: store)
+        lastRead[id] = ProcessInfo.processInfo.systemUptime
         let cookies = await store.httpCookieStore.allCookies()
         // A later save is under way, or the profile was removed meanwhile.
         guard generation[id] == turn, Profiles.shared.listed(id) != nil else { return }
@@ -434,6 +443,7 @@ enum SessionCookies {
             return (chosen.isEmpty ? nil : encode(chosen), (chosen.count, left, dated))
         }
         overLimit[id] = left > 0 ? dated : nil
+        guard forQuit || atLaunch else { return }
         let lasting = cookies.filter { !$0.isSessionOnly }.count
         if forQuit { Diagnostics.note("Sign-ins kept at quit", quitNote(kept: count, left: left, lasting: lasting)) }
         if atLaunch { Diagnostics.note("Cookies at launch", launchNote(lasting: lasting)) }

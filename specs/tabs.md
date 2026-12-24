@@ -219,6 +219,8 @@
   Test: SessionCookiesTests.theyreBackBeforeThePageAsksForAnything
 - The same again and again, or when WebKit doesn't say which network process holds the cookies → they come back each time: the kept ones stay until a newer save writes over them.
   Test: SessionCookiesTests.theFileStaysUntilASaveReplacesIt
+- A page sets a cookie after a quiet spell → it's kept within about 5 seconds, even if Zigzag then crashes; while pages keep setting them (a video), they're read every 20 seconds.
+  Test: SessionCookiesTests.savesAreFurtherApartWhileCookiesKeepChanging
   Test: SessionCookiesTests.aReadWithNoKnownNetworkProcessIsSaved
 - Session cookies pile up past what's kept for the next launch (2,000 a profile, 1 MB) → the ones sites set or changed most recently stay, so a sign-in outlasts cookies left from sites visited long ago, whatever their names; a file from an earlier version still comes back.
   Test: SessionCookiesTests.pastTheLimitARecentSignInStaysOverOldCookies

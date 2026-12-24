@@ -125,6 +125,15 @@ struct SessionCookiesTests {
         #expect(!SessionCookies.unsaved.contains(quiet))
     }
 
+    /// A change after a quiet spell is saved in 5 seconds; while they keep coming, the saves are 20 seconds apart.
+    @Test func savesAreFurtherApartWhileCookiesKeepChanging() {
+        #expect(SessionCookies.delay(sinceRead: nil) == 5)
+        #expect(SessionCookies.delay(sinceRead: 60) == 5)
+        #expect(SessionCookies.delay(sinceRead: 0) == 20)
+        #expect(SessionCookies.delay(sinceRead: 8) == 12)
+        #expect(SessionCookies.delay(sinceRead: 18) == 5)
+    }
+
     /// WebKit stops telling of cookie changes once the network process it was watching ends: from then on the periodic
     /// save writes the profile every time, as it does when WebKit doesn't say which process it is.
     @Test func aProfileWhoseChangesMayGoUnheardIsSavedEachTime() {
