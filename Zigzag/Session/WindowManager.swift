@@ -734,8 +734,11 @@ final class WindowManager {
         let shares = TabStore.windowsShareTabs
         let state = shares ? saved : saved.givingWindowsTheirOwnTabs()
         let allIDs = restoreWindows(state.windows, store: shares ? sharedStore ?? TabStore() : nil)
-        // Windows still closed can be reopened, with their tabs' pictures.
-        SnapshotStore.prune(keeping: allIDs.union(Self.tabIDs(of: SessionState(windows: closedWindows.map(\.state)))))
+        // Windows still closed can be reopened, and so can the session a fresh start passed over, with their tabs'
+        // pictures.
+        var reopenable = closedWindows.map(\.state)
+        if LaunchChoice.choice == .fresh { reopenable += JSONStore.load(SessionState.self, from: Paths.previousSession)?.windows ?? [] }
+        SnapshotStore.prune(keeping: allIDs.union(Self.tabIDs(of: SessionState(windows: reopenable))))
         // Open tabs sync (#595): these count from when the session was saved.
         SyncTabsHost.shared.noteRestored(allIDs, saved: savedAt ?? Date())
         if found.isEarlier { tellEarlierSessionOpened() }

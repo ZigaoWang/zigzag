@@ -294,19 +294,57 @@ import Testing
         try #require(everyday(windows).isEmpty)
         let gone = UUID()
         defer { [firstID, lastID, gone].forEach(SnapshotStore.remove) }
+        savePictures(of: [firstID, lastID, gone])
+        windows.reopen()
+        defer { everyday(windows).forEach { $0.window?.close() } }
+        #expect(hasPicture(firstID) && hasPicture(lastID))
+        #expect(!hasPicture(gone))
+        #expect(windows.canReopenClosedWindow)
+    }
+
+    /// tabs.md: "With On launch set to Start Fresh, so do the tabs of the session History › Reopen Last Session brings
+    /// back".
+    @Test func theSessionAFreshStartPassedOverKeepsItsTabsPictures() async throws {
+        let windows = WindowManager.shared
+        defer { windows.forgetClosedForTesting() }
+        try await closeLeftoverWindows(windows)
+        try #require(!windows.freshStartUnused && !windows.sessionWaiting)
+        let last = makeWindow("last")
+        last.window?.close()
+        await settle()
+        try #require(everyday(windows).isEmpty)
+        let suite = "ZigzagKeptPicturesTests-\(UUID().uuidString)", scratch = try #require(UserDefaults(suiteName: suite))
+        let defaults = LaunchChoice.defaults, passedOver = try? Data(contentsOf: Paths.previousSession)
+        LaunchChoice.defaults = scratch
+        defer {
+            LaunchChoice.defaults = defaults
+            scratch.removeScratchSuite(suite)
+            if let passedOver { try? passedOver.write(to: Paths.previousSession) } else { try? FileManager.default.removeItem(at: Paths.previousSession) }
+        }
+        LaunchChoice.choice = .fresh
+        let kept = UUID(), gone = UUID()
+        defer { [kept, gone].forEach(SnapshotStore.remove) }
+        try #require(JSONStore.save(session([kept]), to: Paths.previousSession))
+        savePictures(of: [kept, gone])
+        windows.reopen()
+        defer { everyday(windows).forEach { $0.window?.close() } }
+        #expect(hasPicture(kept))
+        #expect(!hasPicture(gone))
+    }
+
+    private func savePictures(of ids: [UUID]) {
         let picture = NSImage(size: NSSize(width: 8, height: 8), flipped: false) { rect in
             NSColor.systemBlue.setFill()
             rect.fill()
             return true
         }
-        for id in [firstID, lastID, gone] { SnapshotStore.save(picture, for: id) }
-        windows.reopen()
-        defer { everyday(windows).forEach { $0.window?.close() } }
+        for id in ids { SnapshotStore.save(picture, for: id) }
+    }
+
+    /// Whether a tab's picture is on disk, once what's queued is written or removed.
+    private func hasPicture(_ id: UUID) -> Bool {
         SnapshotStore.finishWriting()
-        func isKept(_ id: UUID) -> Bool { FileManager.default.fileExists(atPath: SnapshotStore.file(id).path) }
-        #expect(isKept(firstID) && isKept(lastID))
-        #expect(!isKept(gone))
-        #expect(windows.canReopenClosedWindow)
+        return FileManager.default.fileExists(atPath: SnapshotStore.file(id).path)
     }
 
     /// tabs.md: "With a private window in front, a link from another app that opens in a tab ... → the browser window you
