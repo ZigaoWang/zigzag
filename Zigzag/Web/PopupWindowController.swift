@@ -1131,7 +1131,8 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
                                               filename: name.filename, filenameIsKnown: name.isKnown,
                                               mime: mime, space: "",
                                               dataStore: webView.configuration.websiteDataStore, isPrivate: isPrivate,
-                                              window: parentWindow, tab: nil, wasClicked: wasClicked, mayAsk: false)
+                                              window: parentWindow, tab: nil, configuration: webView.configuration, wasClicked: wasClicked,
+                                              mayAsk: false)
         // Pop-ups have no page store for an answer (the opener's is another page's). Until the card supports pop-up
         // hosts, they never ask.
         let decision = await DownloadHandoff.decide(rule, request: handoff, tab: nil, forDownload: !appliesToLinks,

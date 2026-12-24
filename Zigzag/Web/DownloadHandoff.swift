@@ -23,6 +23,8 @@ enum DownloadHandoff {
         var window: NSWindow?
         /// The asking tab: keeps the page answer, and is "This Tab" for an Open URL rule opening in Zigzag.
         var tab: Tab?
+        /// The asking page's, where there is no tab (a pop-up): an Open URL rule's Zigzag Mini opens in the same profile.
+        var configuration: WKWebViewConfiguration?
         /// Place picked in the handoff card, for this handoff only. Only the separate question's Always saves one on
         /// the rule.
         var place: OpenInZigzag.Choice?
@@ -458,8 +460,8 @@ enum DownloadHandoff {
             return openWithTheSystem(url)
         case .thisTab, .newTab, .mini:
             // Put off or nowhere to show: carry on as if no rule matched.
-            guard let place = choice.place, let host = WindowManager.shared.promptHost(for: request.window) else { return .noMatch }
-            OpenInZigzag.open(url, at: place, from: request.tab, in: host)
+            guard let place = choice.place, let host = WindowManager.shared.promptHost(for: request.window),
+                  OpenInZigzag.open(url, at: place, from: request.tab, in: host, configuration: request.configuration) else { return .noMatch }
             return .handedOff
         case .ask:
             return .noMatch

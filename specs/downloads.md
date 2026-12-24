@@ -228,6 +228,9 @@
   Test: DownloadRuleTests.aTemporaryOpenThatWontOpenIsSavedToDownloads
 - A handoff rule by file type → sends every download whose own name ends in one of its extensions, whatever its address says; links have no name, so they never match.
   Test: DownloadRuleTests.aFileTypeHandoffMatchesTheDownloadsNameAndNeverALink
+- An Open URL rule set to Zigzag Mini → opens it for a link in a pop-up too, on the pop-up's profile, and for a magnet link kept in the sidebar, in the window's space. Where nothing can open, the link carries on as if no rule had matched.
+  Test: PageDownloadsTests.aPopupsLinkOpensInZigzagMini
+  Test: PageDownloadsTests.aLinkWithNoPageOpensInZigzagMini
 - A rule's Hand off set to File → Zigzag saves the download in Downloads first, then hands the saved file to the action; a link still hands off its address.
   Test: DownloadRuleTests.onlyDownloadsHandOffASavedFile
 - A File handoff rule's Save handoffs to → the downloads folder, by the name Save downloads to shows, which stores nothing, so a rule that predates this saves exactly as before, or Temporary Files, the system's temporary folder. A row names the place once, inside the rule's own sentence, and only Temporary Files names it; a rule that also catches links says in a sentence of its own that only the download is saved first, and where.

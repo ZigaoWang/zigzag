@@ -58,19 +58,28 @@ nonisolated enum OpenInZigzag {
     }
 
     /// `configuration` is a pop-up's own when it has one, so Mini uses the page's data store. `sender` is `.rule`
-    /// when a rule opens an address it just took, so the landing page doesn't trigger it again.
+    /// when a rule opens an address it just took, so the landing page doesn't trigger it again. False when there was
+    /// nowhere to open it.
     @MainActor
+    @discardableResult
     static func open(_ url: URL, at place: Place, from tab: Tab?, in host: PromptHost,
-                     configuration: WKWebViewConfiguration? = nil, by sender: Tab.LoadSender = .rule) {
+                     configuration: WKWebViewConfiguration? = nil, by sender: Tab.LoadSender = .rule) -> Bool {
         switch place {
         case .thisTab:
-            inWindow(url, disposition: .currentTab, from: tab, in: host, configuration: configuration, by: sender)
+            return inWindow(url, disposition: .currentTab, from: tab, in: host, configuration: configuration, by: sender)
         case .newTab:
-            inWindow(url, disposition: .foregroundTab, from: tab, in: host, configuration: configuration, by: sender)
+            return inWindow(url, disposition: .foregroundTab, from: tab, in: host, configuration: configuration, by: sender)
         case .mini:
             // Mini, on the same data store when there is one.
-            guard let configuration = configuration ?? tab?.webView?.configuration else { return }
-            _ = PopupWindowController.viewer(url: url, configuration: configuration, parent: host.window, by: sender)
+            if let configuration = configuration ?? tab?.webView?.configuration {
+                _ = PopupWindowController.viewer(url: url, configuration: configuration, parent: host.window, by: sender)
+            } else if let browser = host as? BrowserWindowController {
+                // No page to take one from (a magnet link kept in the sidebar): the window's own space's.
+                browser.openInMini(url, configuration: nil, opener: nil, by: sender)
+            } else {
+                return false
+            }
+            return true
         }
     }
 
@@ -79,7 +88,7 @@ nonisolated enum OpenInZigzag {
     /// the landing page isn't caught by a rule again, which would loop.
     @MainActor
     private static func inWindow(_ url: URL, disposition: OpenDisposition, from tab: Tab?, in host: PromptHost,
-                                 configuration: WKWebViewConfiguration?, by sender: Tab.LoadSender) {
+                                 configuration: WKWebViewConfiguration?, by sender: Tab.LoadSender) -> Bool {
         if let tab, let opener = tab.host {
             // Asked for by a page on the AI Apps profile, it opens there, as a window WebKit makes for one does.
             let keeps = disposition == .foregroundTab && tab.keepsToAIApps && !AgentControl.shared.opensBehind(tab)
@@ -96,6 +105,9 @@ nonisolated enum OpenInZigzag {
             browser.open(url, disposition: disposition, opener: nil, allowSwitch: false, by: sender)
         } else if let page = host.promptFrontTab, let opener = page.host {
             opener.tab(page, openURL: url, disposition: disposition, by: sender)
+        } else {
+            return false
         }
+        return true
     }
 }

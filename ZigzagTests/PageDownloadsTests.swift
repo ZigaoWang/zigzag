@@ -556,14 +556,11 @@ struct PageDownloadsTests {
         let setup = try await Setup()
         defer { setup.end() }
         try await with(attachmentRule(setup), in: setup) { handedOff in
-            let popup = PopupWindowController.open(configuration: WebKitSetup.makeConfiguration(for: Profiles.shared.default),
-                                                   features: WKWindowFeatures(), parent: nil, opener: nil)
-            defer { popup.window?.close() }
-            popup.load(URLRequest(url: setup.site.appending(path: "page")))
-            for _ in 0..<100 where popup.isLoading || popup.title != "page" { try await Task.sleep(for: .milliseconds(50)) }
-            _ = try await popup.callAsyncJavaScript("cases.attachmentLink(origin)", arguments: ["origin": setup.otherSite.absoluteString],
-                                                    contentWorld: .page)
-            #expect(try await theHandoff(handedOff)?.pageOrigin == SiteOrigin.of(setup.site))
+            try await withPopup(setup) { _, popup in
+                _ = try await popup.callAsyncJavaScript("cases.attachmentLink(origin)", arguments: ["origin": setup.otherSite.absoluteString],
+                                                        contentWorld: .page)
+                #expect(try await theHandoff(handedOff)?.pageOrigin == SiteOrigin.of(setup.site))
+            }
         }
     }
 
@@ -626,6 +623,70 @@ struct PageDownloadsTests {
             try await setup.click("newWindowLink", in: tab)
             for _ in 0..<100 where handedOff().count < 2 { try await Task.sleep(for: .milliseconds(50)) }
             #expect(handedOff().count == 2)
+        }
+    }
+
+    /// A rule that opens this test's page for its `/attachment/` links, already answered Hand Off.
+    private func openingRule(_ setup: Setup, in place: OpenInZigzag.Choice) -> DownloadRule {
+        var rule = attachmentRule(setup, applies: .linksAndDownloads)
+        rule.action = DownloadRuleAction(kind: .openURL)
+        rule.action.urlTemplate = setup.site.absoluteString + "/page?opened"
+        rule.action.openIn = place
+        return rule
+    }
+
+    /// A browser window, never in front, and a pop-up of it on the test page.
+    private func withPopup(_ setup: Setup, _ body: (BrowserWindowController, WKWebView) async throws -> Void) async throws {
+        let manager = TabManager(spaceID: Library.shared.spaces[0].id)
+        defer { manager.invalidate() }
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 100, y: 100, width: 900, height: 600))
+        WindowManager.shared.debugController = controller
+        defer {
+            WindowManager.shared.debugController = nil
+            controller.window?.close()
+        }
+        let popup = PopupWindowController.open(configuration: WebKitSetup.makeConfiguration(for: Profiles.shared.default),
+                                               features: WKWindowFeatures(), parent: controller.window, opener: nil)
+        defer { popup.window?.close() }
+        popup.load(URLRequest(url: setup.site.appending(path: "page")))
+        for _ in 0..<100 where popup.isLoading || popup.title != "page" { try await Task.sleep(for: .milliseconds(50)) }
+        try await body(controller, popup)
+    }
+
+    /// An Open URL rule set to Zigzag Mini opens it for a pop-up's link, though a pop-up has no tab, on the pop-up's
+    /// own data.
+    @Test func aPopupsLinkOpensInZigzagMini() async throws {
+        let setup = try await Setup()
+        defer { setup.end() }
+        try await with(openingRule(setup, in: .mini), in: setup) { handedOff in
+            try await withPopup(setup) { _, popup in
+                let open = PopupWindowController.all
+                _ = try await popup.callAsyncJavaScript("cases.attachmentLink(origin)", arguments: ["origin": setup.site.absoluteString],
+                                                        contentWorld: .page)
+                #expect(try await theHandoff(handedOff)?.url.path == "/attachment/linked.docx")
+                let mini = try #require(PopupWindowController.all.first { !open.contains($0) })
+                defer { mini.window?.close() }
+                for _ in 0..<100 where mini.webView.url?.query() != "opened" { try await Task.sleep(for: .milliseconds(50)) }
+                #expect(mini.webView.url?.query() == "opened")
+                #expect(mini.webView.configuration.websiteDataStore === popup.configuration.websiteDataStore)
+                #expect(popup.url?.path == "/page")
+            }
+        }
+    }
+
+    /// The same rule for a link with no page at all, a magnet link kept in the sidebar.
+    @Test func aLinkWithNoPageOpensInZigzagMini() async throws {
+        let setup = try await Setup()
+        defer { setup.end() }
+        try await withPopup(setup) { controller, _ in
+            let open = MiniWindowController.all
+            let request = DownloadHandoff.Request(url: try #require(URL(string: "magnet:?xt=urn:btih:0123456789abcdef&dn=Show")),
+                                                  window: controller.window, wasClicked: true)
+            #expect(await DownloadHandoff.perform(openingRule(setup, in: .mini), request: request) == .handedOff)
+            let mini = try #require(MiniWindowController.all.first { !open.contains($0) })
+            defer { mini.window?.close() }
+            #expect(mini.tab.url?.query() == "opened")
+            #expect(mini.tab.spaceID == controller.tabManager.currentSpaceID)
         }
     }
 }
