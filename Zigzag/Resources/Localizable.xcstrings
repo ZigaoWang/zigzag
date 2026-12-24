@@ -109884,89 +109884,6 @@
         }
       }
     },
-    "Everything that came over is in your sidebar. You can bring more over anytime from Settings." : {
-      "comment" : "Import window when the import is done.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alles Übernommene ist in deiner Seitenleiste. Du kannst jederzeit in den Einstellungen mehr übernehmen."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Todo lo que se trajo está en tu barra lateral. Puedes traer más cuando quieras desde Ajustes."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tout ce qui a été importé se trouve dans votre barre latérale. Vous pouvez importer d’autres éléments à tout moment depuis les Réglages."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tutto ciò che è stato importato è nella tua barra laterale. Puoi importare altro in qualsiasi momento da Impostazioni."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "読み込んだものはすべてサイドバーにあります。設定からいつでもさらに読み込めます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "가져온 모든 항목이 사이드바에 있습니다. 언제든지 설정에서 더 가져올 수 있습니다."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alles wat is overgenomen staat in je navigatiekolom. Je kunt altijd meer overnemen via Instellingen."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wszystko, co zostało przeniesione, jest na pasku bocznym. Więcej możesz przenieść w dowolnej chwili w ustawieniach."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tudo o que foi trazido está na sua barra lateral. Você pode trazer mais a qualquer momento pelos Ajustes."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Всё перенесённое находится в вашем боковом меню. Перенести ещё что-нибудь можно в любой момент в настройках."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aktarılan her şey kenar çubuğunuzda. Daha fazlasını istediğiniz zaman Ayarlar’dan aktarabilirsiniz."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "导入的所有内容都在你的边栏中。你可以随时从“设置”导入更多内容。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "匯入的所有內容都在你的側邊欄中。你可以隨時從「設定」匯入更多內容。"
-          }
-        }
-      }
-    },
     "Everything was already here." : {
       "comment" : "Under “All set” when an import finishes and everything was already in Zigzag.",
       "localizations" : {
@@ -214459,6 +214376,89 @@
         }
       }
     },
+    "You can bring more over anytime from Settings." : {
+      "comment" : "Import window when the import is done.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du kannst jederzeit in den Einstellungen mehr übernehmen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puedes traer más cuando quieras desde Ajustes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous pouvez importer d’autres éléments à tout moment depuis les Réglages."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puoi importare altro in qualsiasi momento da Impostazioni."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定からいつでもさらに読み込めます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "언제든지 설정에서 더 가져올 수 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je kunt altijd meer overnemen via Instellingen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Więcej możesz przenieść w dowolnej chwili w ustawieniach."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você pode trazer mais a qualquer momento pelos Ajustes."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перенести ещё что-нибудь можно в любой момент в настройках."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daha fazlasını istediğiniz zaman Ayarlar’dan aktarabilirsiniz."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你可以随时从“设置”导入更多内容。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你可以隨時從「設定」匯入更多內容。"
+          }
+        }
+      }
+    },
     "You can still bring passwords from an exported .csv file, bookmarks from an exported .html file, or bookmarks and history from Safari’s export (a .zip file)." : {
       "comment" : "Import window, under “No other browsers found on this Mac”: what can still come over from a file.",
       "localizations" : {
@@ -216036,85 +216036,85 @@
         }
       }
     },
-    "You’re signed in to your sites here too, and everything else is in your sidebar. You can bring more over anytime from Settings." : {
+    "You’re signed in to your sites here too. You can bring more over anytime from Settings." : {
       "comment" : "Import window when the import is done and sign-ins came over.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Du bist auch hier bei deinen Websites angemeldet, und alles andere ist in deiner Seitenleiste. Du kannst jederzeit in den Einstellungen mehr übernehmen."
+            "value" : "Du bist auch hier bei deinen Websites angemeldet. Du kannst jederzeit in den Einstellungen mehr übernehmen."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "También tienes tu sesión iniciada en tus sitios aquí, y todo lo demás está en tu barra lateral. Puedes traer más cuando quieras desde Ajustes."
+            "value" : "Aquí también tienes la sesión iniciada en tus sitios. Puedes traer más cuando quieras desde Ajustes."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vous êtes également connecté à vos sites ici, et tout le reste se trouve dans votre barre latérale. Vous pouvez importer d’autres éléments à tout moment depuis les Réglages."
+            "value" : "Vous êtes également connecté à vos sites ici. Vous pouvez importer d’autres éléments à tout moment depuis les Réglages."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hai l’accesso ai tuoi siti anche qui e tutto il resto è nella barra laterale. Puoi importare altro in qualsiasi momento da Impostazioni."
+            "value" : "Hai l’accesso ai tuoi siti anche qui. Puoi importare altro in qualsiasi momento da Impostazioni."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ここでもサイトにログインした状態になっていて、ほかのものはすべてサイドバーにあります。いつでも「設定」からさらに読み込めます。"
+            "value" : "ここでもサイトにログインした状態になっています。設定からいつでもさらに読み込めます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "여기에서도 사이트에 로그인되어 있으며, 그 밖의 모든 항목은 사이드바에 있습니다. 언제든지 설정에서 더 가져올 수 있습니다."
+            "value" : "여기에서도 사이트에 로그인되어 있습니다. 언제든지 설정에서 더 가져올 수 있습니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Je bent hier ook aangemeld bij je websites en al het andere staat in je navigatiekolom. Je kunt altijd meer overnemen via Instellingen."
+            "value" : "Je bent hier ook aangemeld bij je websites. Je kunt altijd meer overnemen via Instellingen."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Logowania w twoich witrynach działają także tutaj, a wszystko inne jest na pasku bocznym. Więcej możesz przenieść w dowolnej chwili w ustawieniach."
+            "value" : "Logowania w twoich witrynach działają także tutaj. Więcej możesz przenieść w dowolnej chwili w ustawieniach."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Você também está conectado aos seus sites aqui, e todo o resto está na sua barra lateral. Você pode trazer mais a qualquer momento pelos Ajustes."
+            "value" : "Você também está conectado aos seus sites aqui. Você pode trazer mais a qualquer momento pelos Ajustes."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Вы вошли на свои сайты и здесь, а всё остальное находится в боковом меню. Перенести ещё что-нибудь можно в любой момент в настройках."
+            "value" : "Вы вошли на свои сайты и здесь. Перенести ещё что-нибудь можно в любой момент в настройках."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sitelerdeki girişleriniz de burada açık ve geri kalan her şey kenar çubuğunuzda. Daha fazlasını istediğiniz zaman Ayarlar’dan aktarabilirsiniz."
+            "value" : "Sitelerdeki girişleriniz burada da açık. Daha fazlasını istediğiniz zaman Ayarlar’dan aktarabilirsiniz."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你在这里也已登录你的网站，其他所有内容都在你的边栏中。你可以随时从“设置”导入更多内容。"
+            "value" : "你在这里也已登录你的网站。你可以随时从“设置”导入更多内容。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你在這裡也已登入你的網站，其他所有內容都在你的側邊欄中。你可以隨時從「設定」匯入更多內容。"
+            "value" : "你在這裡也已登入你的網站。你可以隨時從「設定」匯入更多內容。"
           }
         }
       }
@@ -260905,85 +260905,85 @@
         }
       }
     },
-    "What came over before you stopped is in your sidebar. You can bring the rest over anytime from Settings." : {
+    "You can bring the rest over anytime from Settings." : {
       "comment" : "Import window when an import was stopped after some things came over.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Was übernommen wurde, bevor du gestoppt hast, ist in deiner Seitenleiste. Den Rest kannst du jederzeit in den Einstellungen übernehmen."
+            "value" : "Den Rest kannst du jederzeit in den Einstellungen übernehmen."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lo que se trajo antes de que lo detuvieras está en tu barra lateral. Puedes traer el resto cuando quieras desde Ajustes."
+            "value" : "Puedes traer el resto cuando quieras desde Ajustes."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ce qui a été importé avant que vous n’arrêtiez se trouve dans votre barre latérale. Vous pouvez importer le reste à tout moment depuis les Réglages."
+            "value" : "Vous pouvez importer le reste à tout moment depuis les Réglages."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quanto importato prima dell’arresto è nella tua barra laterale. Puoi importare il resto in qualsiasi momento da Impostazioni."
+            "value" : "Puoi importare il resto in qualsiasi momento da Impostazioni."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "停止する前に読み込んだものはサイドバーにあります。残りは設定からいつでも読み込めます。"
+            "value" : "残りは設定からいつでも読み込めます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "중지하기 전에 가져온 항목은 사이드바에 있습니다. 나머지는 언제든지 설정에서 가져올 수 있습니다."
+            "value" : "나머지는 언제든지 설정에서 가져올 수 있습니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wat is overgenomen voordat je stopte, staat in je navigatiekolom. Je kunt de rest altijd via Instellingen overnemen."
+            "value" : "Je kunt de rest altijd via Instellingen overnemen."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "To, co zostało przeniesione przed zatrzymaniem, jest na pasku bocznym. Resztę możesz przenieść w dowolnej chwili w ustawieniach."
+            "value" : "Resztę możesz przenieść w dowolnej chwili w ustawieniach."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O que foi trazido antes de você parar está na sua barra lateral. Você pode trazer o resto a qualquer momento pelos Ajustes."
+            "value" : "Você pode trazer o resto a qualquer momento pelos Ajustes."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Всё, что было перенесено до остановки, находится в вашем боковом меню. Остальное можно перенести в любой момент в настройках."
+            "value" : "Остальное можно перенести в любой момент в настройках."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Durdurmadan önce aktarılan her şey kenar çubuğunuzda. Kalanını istediğiniz zaman Ayarlar’dan aktarabilirsiniz."
+            "value" : "Kalanını istediğiniz zaman Ayarlar’dan aktarabilirsiniz."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "停止前导入的内容在你的边栏中。其余内容可以随时从“设置”导入。"
+            "value" : "其余内容可以随时从“设置”导入。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "停止前匯入的內容在你的側邊欄中。其餘內容可以隨時從「設定」匯入。"
+            "value" : "其餘內容可以隨時從「設定」匯入。"
           }
         }
       }

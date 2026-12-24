@@ -6033,10 +6033,10 @@
         "value": "Al het andere wordt door Zigzag bewaard, zoals voorheen."
       }
     },
-    "Everything that came over is in your sidebar. You can bring more over anytime from Settings.": {
+    "You can bring more over anytime from Settings.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Alles wat is overgenomen staat in je navigatiekolom. Je kunt altijd meer overnemen via Instellingen."
+        "value": "Je kunt altijd meer overnemen via Instellingen."
       }
     },
     "Everything was already here.": {
@@ -13557,10 +13557,10 @@
         "value": "Je bent offline"
       }
     },
-    "You’re signed in to your sites here too, and everything else is in your sidebar. You can bring more over anytime from Settings.": {
+    "You’re signed in to your sites here too. You can bring more over anytime from Settings.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Je bent hier ook aangemeld bij je websites en al het andere staat in je navigatiekolom. Je kunt altijd meer overnemen via Instellingen."
+        "value": "Je bent hier ook aangemeld bij je websites. Je kunt altijd meer overnemen via Instellingen."
       }
     },
     "Zap Element": {

@@ -6033,10 +6033,10 @@
         "value": "Geri kalan her şeyi Zigzag eskisi gibi kaydeder."
       }
     },
-    "Everything that came over is in your sidebar. You can bring more over anytime from Settings.": {
+    "You can bring more over anytime from Settings.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Aktarılan her şey kenar çubuğunuzda. Daha fazlasını istediğiniz zaman Ayarlar’dan aktarabilirsiniz."
+        "value": "Daha fazlasını istediğiniz zaman Ayarlar’dan aktarabilirsiniz."
       }
     },
     "Everything was already here.": {
@@ -13557,10 +13557,10 @@
         "value": "Çevrimdışısınız"
       }
     },
-    "You’re signed in to your sites here too, and everything else is in your sidebar. You can bring more over anytime from Settings.": {
+    "You’re signed in to your sites here too. You can bring more over anytime from Settings.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Sitelerdeki girişleriniz de burada açık ve geri kalan her şey kenar çubuğunuzda. Daha fazlasını istediğiniz zaman Ayarlar’dan aktarabilirsiniz."
+        "value": "Sitelerdeki girişleriniz burada da açık. Daha fazlasını istediğiniz zaman Ayarlar’dan aktarabilirsiniz."
       }
     },
     "Zap Element": {

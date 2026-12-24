@@ -5236,10 +5236,10 @@
         "value": "Всё остальное Zigzag сохраняет, как и раньше."
       }
     },
-    "Everything that came over is in your sidebar. You can bring more over anytime from Settings.": {
+    "You can bring more over anytime from Settings.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Всё перенесённое находится в вашем боковом меню. Перенести ещё что-нибудь можно в любой момент в настройках."
+        "value": "Перенести ещё что-нибудь можно в любой момент в настройках."
       }
     },
     "Everything was already here.": {
@@ -14356,10 +14356,10 @@
         "value": "Вы не в сети"
       }
     },
-    "You’re signed in to your sites here too, and everything else is in your sidebar. You can bring more over anytime from Settings.": {
+    "You’re signed in to your sites here too. You can bring more over anytime from Settings.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Вы вошли на свои сайты и здесь, а всё остальное находится в боковом меню. Перенести ещё что-нибудь можно в любой момент в настройках."
+        "value": "Вы вошли на свои сайты и здесь. Перенести ещё что-нибудь можно в любой момент в настройках."
       }
     },
     "Zap Element": {

@@ -4690,10 +4690,10 @@
         "value": "Alles andere sichert Zigzag wie bisher."
       }
     },
-    "Everything that came over is in your sidebar. You can bring more over anytime from Settings.": {
+    "You can bring more over anytime from Settings.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Alles Übernommene ist in deiner Seitenleiste. Du kannst jederzeit in den Einstellungen mehr übernehmen."
+        "value": "Du kannst jederzeit in den Einstellungen mehr übernehmen."
       }
     },
     "Everything was already here.": {
@@ -13624,10 +13624,10 @@
         "value": "Du bist offline"
       }
     },
-    "You’re signed in to your sites here too, and everything else is in your sidebar. You can bring more over anytime from Settings.": {
+    "You’re signed in to your sites here too. You can bring more over anytime from Settings.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Du bist auch hier bei deinen Websites angemeldet, und alles andere ist in deiner Seitenleiste. Du kannst jederzeit in den Einstellungen mehr übernehmen."
+        "value": "Du bist auch hier bei deinen Websites angemeldet. Du kannst jederzeit in den Einstellungen mehr übernehmen."
       }
     },
     "Zap Element": {

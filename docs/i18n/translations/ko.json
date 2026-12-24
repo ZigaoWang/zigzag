@@ -5835,10 +5835,10 @@
         "value": "그 밖의 모든 항목은 이전처럼 Zigzag가 저장합니다."
       }
     },
-    "Everything that came over is in your sidebar. You can bring more over anytime from Settings.": {
+    "You can bring more over anytime from Settings.": {
       "stringUnit": {
         "state": "translated",
-        "value": "가져온 모든 항목이 사이드바에 있습니다. 언제든지 설정에서 더 가져올 수 있습니다."
+        "value": "언제든지 설정에서 더 가져올 수 있습니다."
       }
     },
     "Everything was already here.": {
@@ -13281,10 +13281,10 @@
         "value": "오프라인 상태임"
       }
     },
-    "You’re signed in to your sites here too, and everything else is in your sidebar. You can bring more over anytime from Settings.": {
+    "You’re signed in to your sites here too. You can bring more over anytime from Settings.": {
       "stringUnit": {
         "state": "translated",
-        "value": "여기에서도 사이트에 로그인되어 있으며, 그 밖의 모든 항목은 사이드바에 있습니다. 언제든지 설정에서 더 가져올 수 있습니다."
+        "value": "여기에서도 사이트에 로그인되어 있습니다. 언제든지 설정에서 더 가져올 수 있습니다."
       }
     },
     "Zap Element": {

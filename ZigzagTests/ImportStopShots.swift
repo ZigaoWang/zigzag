@@ -136,7 +136,7 @@ struct ImportStopShots {
             #expect(!view.subviews.contains { $0 is ConfirmSheet })
             #expect(view.debugTitleText == String(localized: "Import stopped", comment: "Title of the Import window when the import was stopped."))
             let came = [arc].filter(\.broughtAny).map(\.sentence).reduce("") { Words.sentences($0, $1) }
-            let expected = Words.sentences(came, String(localized: "What came over before you stopped is in your sidebar. You can bring the rest over anytime from Settings.",
+            let expected = Words.sentences(came, String(localized: "You can bring the rest over anytime from Settings.",
                                                            comment: "Import window when an import was stopped after some things came over."))
             #expect(view.debugSubtitleText == expected)
             #expect(view.debugPrimaryTitle == String(localized: "Done", comment: "Button that closes the Import window when the import is done."))

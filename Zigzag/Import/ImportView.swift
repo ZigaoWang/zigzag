@@ -537,7 +537,7 @@ final class ImportView: NSView {
             subtitle.stringValue = came.isEmpty
                 ? String(localized: "Nothing came over before you stopped. You can bring it over anytime from Settings.",
                          comment: "Import window when an import was stopped before anything came over.")
-                : Words.sentences(came, String(localized: "What came over before you stopped is in your sidebar. You can bring the rest over anytime from Settings.",
+                : Words.sentences(came, String(localized: "You can bring the rest over anytime from Settings.",
                                                 comment: "Import window when an import was stopped after some things came over."))
             // A browser still waiting or working never finished; its row would say "Waiting…" on a screen that is over.
             for row in rows {
@@ -601,13 +601,12 @@ final class ImportView: NSView {
             : passwords > 0
             ? String(localized: "Your passwords are saved in Zigzag, in your Mac’s Keychain, and sync with iCloud Keychain. Find them in Zigzag › Passwords.",
                      comment: "Import window when the import is done. Zigzag › Passwords is the menu item's path; Keychain and iCloud Keychain are Apple's names.")
-            : signedIn > 0 ? String(localized: "You’re signed in to your sites here too, and everything else is in your sidebar. You can bring more over anytime from Settings.",
+            : signedIn > 0 ? String(localized: "You’re signed in to your sites here too. You can bring more over anytime from Settings.",
                                     comment: "Import window when the import is done and sign-ins came over.")
-            // Extensions are by the address, not in the sidebar.
             : summaries.allSatisfy({ $0.bookmarks + $0.history + $0.spaces == 0 }) && summaries.contains(where: { $0.extensions > 0 })
             ? String(localized: "Find your extensions in Site Controls, by the address. You can bring more over anytime from Settings.",
                      comment: "Import window when the import is done and only extensions came over. Site controls is the panel by the address.")
-            : String(localized: "Everything that came over is in your sidebar. You can bring more over anytime from Settings.", comment: "Import window when the import is done.")
+            : String(localized: "You can bring more over anytime from Settings.", comment: "Import window when the import is done.")
         // Rows that hit a problem stay, with their fix; the ones that went fine give way to the summary.
         if presentation == .welcome {
             for row in rows {

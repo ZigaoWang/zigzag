@@ -6441,10 +6441,10 @@
         "value": "Wszystko inne jest zachowywane przez Zigzag, tak jak dotąd."
       }
     },
-    "Everything that came over is in your sidebar. You can bring more over anytime from Settings.": {
+    "You can bring more over anytime from Settings.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Wszystko, co zostało przeniesione, jest na pasku bocznym. Więcej możesz przenieść w dowolnej chwili w ustawieniach."
+        "value": "Więcej możesz przenieść w dowolnej chwili w ustawieniach."
       }
     },
     "Everything was already here.": {
@@ -14121,10 +14121,10 @@
         "value": "Brak połączenia z internetem"
       }
     },
-    "You’re signed in to your sites here too, and everything else is in your sidebar. You can bring more over anytime from Settings.": {
+    "You’re signed in to your sites here too. You can bring more over anytime from Settings.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Logowania w twoich witrynach działają także tutaj, a wszystko inne jest na pasku bocznym. Więcej możesz przenieść w dowolnej chwili w ustawieniach."
+        "value": "Logowania w twoich witrynach działają także tutaj. Więcej możesz przenieść w dowolnej chwili w ustawieniach."
       }
     },
     "Zap Element": {
