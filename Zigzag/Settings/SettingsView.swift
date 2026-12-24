@@ -214,7 +214,7 @@ enum RowDelete {
 /// face of its own: an extension, a site.
 final class FormRow: NSView, SettingsSearchable {
     /// Off for now: hidden, and kept hidden by "Find a setting".
-    var isAvailable = true { didSet { isHidden = !isAvailable } }
+    var isAvailable = true { didSet { if oldValue != isAvailable { isHidden = !isAvailable } } }
     /// What an empty list says, not a setting.
     var isEmptyState = false
     /// Its delete button, if it has one, shown by `RowDelete`'s rule.

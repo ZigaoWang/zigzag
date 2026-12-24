@@ -365,6 +365,22 @@ struct SettingsSearchTests {
         }
     }
 
+    /// A row a search hid stays hidden when it's told again that it's available, as iCloud's rows are (#1057).
+    @Test func aRowASearchHidStaysHiddenWhenReadAgain() {
+        let group = FormGroup()
+        let sync = FormRow(title: "Sync with iCloud", control: NSView()), tabs = FormRow(title: "Open tabs", control: NSView())
+        [sync, tabs].forEach(group.add)
+        #expect(group.filter(["icloud"]) == 1)
+        tabs.isAvailable = true
+        #expect(!sync.isHidden && tabs.isHidden)
+        // Off for now, then back, it shows again.
+        tabs.isAvailable = false
+        group.filter([])
+        #expect(tabs.isHidden)
+        tabs.isAvailable = true
+        #expect(!tabs.isHidden)
+    }
+
     /// Automation is found by the words people use for it, and its rows still are once they moved out of General.
     @Test func findsAutomation() {
         let settings = SettingsView(pane: .general)
