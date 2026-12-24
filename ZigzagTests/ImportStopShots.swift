@@ -163,7 +163,7 @@ struct ImportStopShots {
             #expect(view.debugTitleText == String(localized: "Import stopped", comment: "Title of the Import window when the import was stopped."))
             let took = Words.list(allBack.takenBack)
             let expected = Words.sentences(
-                String(localized: "Took back \(took).", comment: "Import window after Undo It on a stopped import: what was taken back, like “Took back 214 passwords and 86 bookmarks.”"),
+                String(localized: "Removed what came over: \(took).", comment: "Import window after Undo It on a stopped import: what was removed, like “Removed what came over: 214 passwords and 86 bookmarks.”"),
                 String(localized: "Nothing from this import is left.", comment: "Import window after Undo It on a stopped import: everything it brought was taken back."))
             #expect(view.debugSubtitleText == expected)
             #expect(view.debugPrimaryTitle == String(localized: "Done", comment: "Button that closes the Import window when the import is done."))

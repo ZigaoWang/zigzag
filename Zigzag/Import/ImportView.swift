@@ -519,15 +519,15 @@ final class ImportView: NSView {
                 let took = Words.list(report.takenBack)
                 let left = report.stayed.reduce("") { Words.sentences($0, $1) }
                 subtitle.stringValue = Words.sentences(
-                    String(localized: "Took back \(took).", comment: "Import window after Undo It on a stopped import: what was taken back, like “Took back 214 passwords and 86 bookmarks.”"),
+                    String(localized: "Removed what came over: \(took).", comment: "Import window after Undo It on a stopped import: what was removed, like “Removed what came over: 214 passwords and 86 bookmarks.”"),
                     left.isEmpty ? String(localized: "Nothing from this import is left.", comment: "Import window after Undo It on a stopped import: everything it brought was taken back.")
                                  : left)
             } else {
                 let left = report.stayed.reduce("") { Words.sentences($0, $1) }
                 subtitle.stringValue = left.isEmpty
-                    ? String(localized: "Nothing had come over, so there was nothing to take back.",
+                    ? String(localized: "Nothing had come over, so there was nothing to remove.",
                              comment: "Import window after Undo It on a stopped import, before anything came over.")
-                    : Words.sentences(String(localized: "Nothing could be taken back.", comment: "Import window after Undo It on a stopped import, when nothing it brought could be taken back."), left)
+                    : Words.sentences(String(localized: "Nothing could be removed.", comment: "Import window after Undo It on a stopped import, when nothing it brought could be removed."), left)
             }
             for row in rows { row.state = .idle; row.isHidden = true }
             extensionsRow.isHidden = true

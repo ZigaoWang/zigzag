@@ -260490,85 +260490,85 @@
         }
       }
     },
-    "Took back %@." : {
-      "comment" : "Import window after Undo It on a stopped import: what was taken back, like “Took back 214 passwords and 86 bookmarks.”",
+    "Removed what came over: %@." : {
+      "comment" : "Import window after Undo It on a stopped import: what was removed, like “Removed what came over: 214 passwords and 86 bookmarks.”",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ zurückgenommen."
+            "value" : "Übernommenes wieder entfernt: %@."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Recuperado: %@."
+            "value" : "Quitado lo que se había traído: %@."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Retiré : %@."
+            "value" : "Éléments importés retirés : %@."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ripresi %@."
+            "value" : "Rimosso ciò che era stato importato: %@."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@を取り戻しました。"
+            "value" : "読み込んだ%@を削除しました。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@을(를) 되찾았습니다."
+            "value" : "가져온 항목을 제거했습니다: %@."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ teruggenomen."
+            "value" : "Wat was overgenomen, is weer verwijderd: %@."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Odebrano %@."
+            "value" : "Usunięto to, co zostało przeniesione: %@."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Removido: %@."
+            "value" : "Removido o que tinha sido trazido: %@."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Убрано: %@."
+            "value" : "Перенесённые данные убраны: %@."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ geri alındı."
+            "value" : "Aktarılanlar kaldırıldı: %@."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已收回 %@。"
+            "value" : "已移除导入的内容：%@。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已收回 %@。"
+            "value" : "已移除匯入的內容：%@。"
           }
         }
       }
@@ -260656,19 +260656,19 @@
         }
       }
     },
-    "Nothing had come over, so there was nothing to take back." : {
+    "Nothing had come over, so there was nothing to remove." : {
       "comment" : "Import window after Undo It on a stopped import, before anything came over.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Es wurde nichts übernommen, also gab es nichts zurückzunehmen."
+            "value" : "Es wurde nichts übernommen, also gab es nichts zu entfernen."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se había traído nada, así que no había nada que recuperar."
+            "value" : "No se había traído nada, así que no había nada que quitar."
           }
         },
         "fr" : {
@@ -260680,37 +260680,37 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Non era stato importato nulla, quindi non c’era nulla da riprendere."
+            "value" : "Non era stato importato nulla, quindi non c’era nulla da rimuovere."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "何も読み込まれていなかったため、取り戻すものはありませんでした。"
+            "value" : "何も読み込まれていなかったため、削除するものはありませんでした。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "가져온 항목이 없었으므로 되찾을 것도 없었습니다."
+            "value" : "가져온 항목이 없었으므로 제거할 것도 없었습니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Er was niets overgenomen, dus er was niets om terug te nemen."
+            "value" : "Er was niets overgenomen, dus er was niets om te verwijderen."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nic nie zostało przeniesione, więc nie było czego odebrać."
+            "value" : "Nic nie zostało przeniesione, więc nie było czego usuwać."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nada tinha sido trazido, então não havia nada para retirar."
+            "value" : "Nada tinha sido trazido, então não havia nada para remover."
           }
         },
         "ru" : {
@@ -260722,36 +260722,36 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hiçbir şey aktarılmamıştı, bu yüzden geri alınacak bir şey yoktu."
+            "value" : "Hiçbir şey aktarılmamıştı, bu yüzden kaldırılacak bir şey yoktu."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "还没有导入任何内容，因此没有可收回的内容。"
+            "value" : "还没有导入任何内容，因此没有可移除的内容。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "還沒有匯入任何內容，因此沒有可收回的內容。"
+            "value" : "還沒有匯入任何內容，因此沒有可移除的內容。"
           }
         }
       }
     },
-    "Nothing could be taken back." : {
-      "comment" : "Import window after Undo It on a stopped import, when nothing it brought could be taken back.",
+    "Nothing could be removed." : {
+      "comment" : "Import window after Undo It on a stopped import, when nothing it brought could be removed.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Es konnte nichts zurückgenommen werden."
+            "value" : "Es konnte nichts entfernt werden."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se pudo recuperar nada."
+            "value" : "No se pudo quitar nada."
           }
         },
         "fr" : {
@@ -260763,37 +260763,37 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Non è stato possibile riprendere nulla."
+            "value" : "Non è stato possibile rimuovere nulla."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "取り戻せるものはありませんでした。"
+            "value" : "削除できるものはありませんでした。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "되찾을 수 있는 항목이 없었습니다."
+            "value" : "제거할 수 있는 항목이 없었습니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Er kon niets worden teruggenomen."
+            "value" : "Er kon niets worden verwijderd."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nie udało się niczego odebrać."
+            "value" : "Nie udało się niczego usunąć."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Não foi possível retirar nada."
+            "value" : "Não foi possível remover nada."
           }
         },
         "ru" : {
@@ -260805,19 +260805,19 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hiçbir şey geri alınamadı."
+            "value" : "Hiçbir şey kaldırılamadı."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法收回任何内容。"
+            "value" : "无法移除任何内容。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無法收回任何內容。"
+            "value" : "無法移除任何內容。"
           }
         }
       }

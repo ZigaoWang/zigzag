@@ -567,7 +567,7 @@ struct ImportStopTests {
         (view.subviews.last as? ConfirmSheet)?.debugAlternate()
         for _ in 0..<20 where view.debugStage != .done { await Task.yield() }
         #expect(view.debugStage == .done)
-        #expect(view.debugSubtitleText.contains("nothing to take back"))
+        #expect(view.debugSubtitleText.contains("nothing to remove"))
     }
 
     /// Bookmarks take back only the pages and folders they added, where they are still as the import left them.
