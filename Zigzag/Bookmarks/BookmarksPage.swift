@@ -200,9 +200,10 @@ main { max-width: calc(var(--max) + 2 * var(--gutter)); margin: 0 auto; padding:
 .more svg { width: 14px; height: 14px; }
 
 /* The column of folders: Bookmarks Bar, Other Bookmarks, and the folders in them, each indented under its own. */
-nav { position: sticky; top: var(--header, 56px); max-height: calc(100vh - var(--header, 56px)); overflow: auto; padding-top: var(--space-2); }
-.place { display: flex; align-items: center; gap: 6px; width: 100%; height: var(--control-height); padding: 0 var(--row-inset) 1px; border-radius: var(--radius-row);
-         font-size: var(--body); text-align: left; color: var(--text); }
+nav { position: sticky; top: var(--header, 56px); max-height: calc(100vh - var(--header, 56px)); overflow: auto; padding-top: var(--space-1); }
+/* Set as ListItem is, Settings' and Passwords' places. */
+.place { display: flex; align-items: center; gap: 6px; width: 100%; height: var(--row); margin-bottom: var(--row-gap); padding: 0 var(--row-inset) 1px; border-radius: var(--radius-row);
+         font-size: var(--row-text); text-align: left; color: var(--text); }
 .place:hover { background: var(--hover); }
 .place:active { background: var(--pressed); }
 .place.chosen { background: color-mix(in srgb, var(--accent) var(--selection), transparent); }
@@ -210,7 +211,8 @@ nav { position: sticky; top: var(--header, 56px); max-height: calc(100vh - var(-
 .place .fold { flex: none; width: 12px; height: 12px; color: var(--muted); transition: transform var(--motion-move) var(--ease-out); }
 .place .fold.open { transform: rotate(90deg); }
 .place .fold.none { visibility: hidden; }
-.place .glyph { flex: none; width: 16px; height: 16px; color: var(--icon); }
+.place .glyph { flex: none; width: var(--favicon); height: var(--favicon); color: var(--icon); }
+.place.chosen .glyph { color: var(--accent); }
 .place.target, .row.target { background: color-mix(in srgb, var(--accent) 14%, transparent); box-shadow: inset 0 0 0 1.5px var(--accent); }
 .gap { height: var(--space-3); }
 

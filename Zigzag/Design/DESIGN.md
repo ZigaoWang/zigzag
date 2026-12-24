@@ -709,8 +709,8 @@ The rules behind them, from animations.dev, Emil Kowalski's writing and Apple's 
   on a picture they're filled with it.
 - **Built-in pages** (History, Settings, Passwords): one plain `Color.surface` (the column of places in Settings and
   Passwords in a light tint of their window's space, `Brand.Theme.for(view).wash`), `PageTitleView` (wordmark, hairline,
-  title) at the top left, `PageHeader` with search and actions at the right, `ListItem` for a column of places,
-  quiet rows. Light or dark with the window, never with the Mac alone: History and the Archive, HTML, leave their web
+  title) at the top left, `PageHeader` with search and actions at the right, `ListItem` for a column of places (the
+  Bookmarks page's folders, HTML, are set the same), quiet rows. Light or dark with the window, never with the Mac alone: History and the Archive, HTML, leave their web
   view's look to the window (`HistoryPage.followsWindow`), as Settings' own views take it, and their header is the
   native one's height, its title's capitals on the search field's middle.
 - **Settings' lists** (`SettingsItemRow`, `SiteSearchRow`): a thing you own (a space, a profile, a site you search) is a

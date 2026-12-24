@@ -102,6 +102,37 @@ struct BookmarksPageTests {
         withExtendedLifetime(window) {}
     }
 
+    /// The column's folders are set as `ListItem` is in Settings: a list row's height and text, a gap between, the
+    /// chosen one's icon in the accent, and the first on the line of the heading beside it.
+    @Test func theFoldersAreSetAsSettingsPlacesAre() async throws {
+        await BookmarkStoreTests.loaded()
+        let (_, done) = Self.seed()
+        defer { done() }
+        let (webView, window, _) = try await load()
+        let found = try await run(webView, """
+            const boxes = [...document.querySelectorAll('.place')].map((p) => p.getBoundingClientRect());
+            const heading = document.createRange(); heading.selectNodeContents(document.getElementById('head'));
+            const text = heading.getBoundingClientRect();
+            return [boxes[0].height, parseFloat(getComputedStyle(document.querySelector('.place')).fontSize), boxes[1].top - boxes[0].bottom,
+                    boxes[0].top + boxes[0].height / 2 - text.top - text.height / 2];
+            """) as? [Double]
+        let measured = try #require(found)
+        let measures = measured.map { CGFloat($0) }
+        #expect(measures[0] == Tokens.Page.rowHeight)
+        #expect(measures[1] == Tokens.TypeSize.row)
+        #expect(measures[2] == Tokens.Metric.rowGap)
+        #expect(abs(measures[3]) < 1, "the first folder's middle is \(measures[3])pt off the heading's")
+        let colors = try await run(webView, """
+            const probe = document.createElement('span'); probe.style.color = 'var(--accent)'; document.body.append(probe);
+            const accent = getComputedStyle(probe).color; probe.remove();
+            return [accent, ...[...document.querySelectorAll('.place .glyph')].map((g) => getComputedStyle(g).color)];
+            """) as? [String]
+        #expect(colors?.count == 4)
+        #expect(colors?[1] == colors?[0])
+        #expect(colors?[2] != colors?[0])
+        withExtendedLifetime(window) {}
+    }
+
     /// A bookmark without a name: its host in the secondary color, the address beside it (#630).
     @Test func aBookmarkWithoutANameShowsItsHostQuietly() async throws {
         await BookmarkStoreTests.loaded()
