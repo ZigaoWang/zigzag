@@ -506,7 +506,7 @@ struct PageComesForwardTests {
         return condition()
     }
 
-    /// A window on a local page, in front, that has opened `/docs` by name with `features`.
+    /// A window on a local page, in front with the keys, that has opened `/docs` by name with `features`.
     private func onAPage(opening features: String = "",
                          _ body: (_ controller: BrowserWindowController, _ tab: Tab, _ page: WKWebView) async throws -> Void) async throws {
         let server = try LocalPageServer { _, path in LocalPageServer.Reply.html("<!doctype html><title>\(path)</title>") }
@@ -522,9 +522,12 @@ struct PageComesForwardTests {
         manager.select(tab)
         let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 100, y: 100, width: 900, height: 600))
         defer { controller.window?.close() }
+        let window = try #require(controller.window as? BrowserWindow)
+        window.debugActsKey = true
         _ = tab.load(site)
         let page = tab.ensureWebView()
-        #expect(await until { !page.isLoading && page.title == "/" && page.window === controller.window && !page.bounds.isEmpty })
+        #expect(await until { !page.isLoading && page.title == "/" && page.window === window && !page.bounds.isEmpty })
+        NotificationCenter.default.post(name: NSWindow.didBecomeKeyNotification, object: window)
         let front = PageInput.pageInFront
         PageInput.pageInFront = { page }
         defer { PageInput.pageInFront = front }
@@ -532,8 +535,26 @@ struct PageComesForwardTests {
         try await body(controller, tab, page)
     }
 
+    /// The page has the keys and its own process knows: only then does WebKit pass on what it asks.
+    private func hasKeys(_ page: WKWebView) async -> Bool {
+        let isFocused = await until { page.window?.makeFirstResponder(page) == true }
+        guard isFocused else { return false }
+        for _ in 0..<250 {
+            if (try? await page.evaluateJavaScript("document.hasFocus()")) as? Bool == true { return true }
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        return false
+    }
+
     private func focusDocs(from page: WKWebView) async throws {
         _ = try await page.evaluateJavaScript("window.docs.focus(); 1")
+    }
+
+    /// Presses a link to `/docs` in the tab or window open by that name.
+    private func pressDocsLink(in page: WKWebView) async throws {
+        _ = try await page.evaluateJavaScript("""
+        (() => { const link = document.createElement('a'); link.href = '/docs'; link.target = 'docs'; document.body.append(link); link.click(); return 1 })()
+        """)
     }
 
     /// WebKit loads a link to a tab open by its name in that tab, and asks for it to come forward. It does after your
@@ -544,13 +565,15 @@ struct PageComesForwardTests {
             let docs = try #require(manager.allTabs.first { $0 !== tab })
             #expect(await until { docs.webView?.title == "/docs" })
             manager.select(tab)
+            #expect(await hasKeys(page))
             try await focusDocs(from: page)
             try await Task.sleep(for: .milliseconds(300))
             #expect(manager.selectedTab === tab)
             PageInput.note(in: page)
-            try await focusDocs(from: page)
+            try await pressDocsLink(in: page)
             #expect(await until { manager.selectedTab === docs })
             manager.select(tab)
+            #expect(await hasKeys(page))
             try await focusDocs(from: page)
             try await Task.sleep(for: .milliseconds(300))
             #expect(manager.selectedTab === tab)
@@ -566,6 +589,7 @@ struct PageComesForwardTests {
             let window = try #require(popup.window)
             #expect(await until { popup.webView.title == "/docs" })
             window.orderOut(nil)
+            #expect(await hasKeys(page))
             try await focusDocs(from: page)
             try await Task.sleep(for: .milliseconds(300))
             #expect(!window.isVisible)
