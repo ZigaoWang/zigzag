@@ -1417,6 +1417,7 @@ final class BrowserRootView: SpaceFrameView {
         let before = tiles?.regions.count ?? 1, after = shape?.regions.count ?? 1
         let old = paneCards.map(\.frame)
         tiles = shape
+        let fading = !leavingCards.isEmpty
         // One that was on its way out and is back stays.
         paneCards.prefix(after).forEach { leavingCards.remove(ObjectIdentifier($0)) }
         // A new group starts with every bar there.
@@ -1427,8 +1428,8 @@ final class BrowserRootView: SpaceFrameView {
         // show through the seam between the picture's panes.
         guard animated, !Tokens.Motion.reduceMotion, window != nil, !pagesMoving else {
             needsLayout = true
-            // Nothing fades here: one still going is gone.
-            if !leavingCards.isEmpty {
+            // Nothing fades here: one still going is gone, one that's back is whole.
+            if fading {
                 leavingCards = []
                 paneCards.forEach { $0.alphaValue = pagesHidden ? 0 : 1 }
             }

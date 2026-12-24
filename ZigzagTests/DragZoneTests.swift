@@ -494,6 +494,12 @@ struct DragZoneTests {
             root.layoutSubtreeIfNeeded()
             #expect(root.debugPaneCards.dropFirst().allSatisfy { $0.isHidden })
             #expect(root.debugPaneCards.allSatisfy { $0.alphaValue == 1 })
+            // Back by a landing while its second page still fades out: both show whole.
+            root.setTiles(shape, animated: false)
+            root.setTiles(nil, animated: true)
+            root.setTiles(shape, animated: false)
+            root.layoutSubtreeIfNeeded()
+            #expect(root.debugPaneCards.prefix(2).allSatisfy { !$0.isHidden && $0.alphaValue == 1 })
         }
     }
 
