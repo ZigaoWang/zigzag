@@ -2531,6 +2531,7 @@ final class MenuPanel: FloatingPanelView {
                 let index = rows.count
                 row.onClick = { [weak self] _ in self?.choose(index) }
                 row.onMiddleClick = { [weak self] in self?.choose(index, middle: true) }
+                row.pressSlidOff = { [weak self] event in self?.root.followSlide(event) }
                 row.hoverChanged = { [weak self] hovered in
                     guard let self, !self.root.pointerRests() else { return }
                     if hovered {
@@ -3030,7 +3031,9 @@ final class MenuPanel: FloatingPanelView {
     // MARK: Pointer and keys
 
     private func row(at windowPoint: NSPoint) -> Int? {
-        rows.firstIndex { $0.bounds.contains($0.convert(windowPoint, from: nil)) && $0.item.isEnabled }
+        // Rows scrolled out of sight are still there past the menu's edge.
+        guard bounds.contains(convert(windowPoint, from: nil)) else { return nil }
+        return rows.firstIndex { $0.bounds.contains($0.convert(windowPoint, from: nil)) && $0.item.isEnabled }
     }
 
     /// The pointer moving with the button still held from the press that opened it: the item under it lights, and
@@ -3059,12 +3062,15 @@ final class MenuPanel: FloatingPanelView {
     /// The press that opened the menu, while it's still down: the mouse's right button, a two-finger click held on
     /// the trackpad, a Control-press or a menu button's press. Moved past `pressSlop`, the item under the pointer
     /// lights; let go on one, it's chosen; let go off the menu, it closes; let go in place, or on a line, a heading
-    /// or a dimmed item, it stays open to click, as the Mac's own menus do.
+    /// or a dimmed item, it stays open to click, as the Mac's own menus do. Also a press on an item,
+    /// from when it slides off that item.
     private struct Press {
         var isRight: Bool
         var start: NSPoint
         var time: TimeInterval
         var screenStart: NSPoint
+        /// Slid off an item of a menu already open: let go off the menu, it stays open.
+        var fromItem = false
         var moved = false
         var upTicks = 0
     }
@@ -3105,6 +3111,14 @@ final class MenuPanel: FloatingPanelView {
         pressFollow = timer
     }
 
+    /// A press on an item slid off it: from here the menu follows it, as it does the press that opens one.
+    private func followSlide(_ event: NSEvent) {
+        guard Self.current === self, press == nil, !isTouchSized else { return }
+        beginPress(event)
+        press?.fromItem = true
+        press?.moved = true
+    }
+
     private func endPress() {
         pressFollow?.invalidate()
         pressFollow = nil
@@ -3120,6 +3134,7 @@ final class MenuPanel: FloatingPanelView {
     private func pressLifted(at windowPoint: NSPoint) {
         guard let press else { return }
         endPress()
+        if press.fromItem { chooseTracked(windowPoint: windowPoint); return }
         guard press.moved, ProcessInfo.processInfo.systemUptime - press.time >= Self.pressClick else { return }
         if contains(windowPoint: windowPoint) { chooseTracked(windowPoint: windowPoint) } else { close() }
     }
@@ -3451,6 +3466,25 @@ final class MenuPanel: FloatingPanelView {
         }
 
         required init?(coder: NSCoder) { fatalError() }
+
+        /// Pressed, then slid off with the button still down.
+        var pressSlidOff: ((NSEvent) -> Void)?
+
+        override func mouseDragged(with event: NSEvent) {
+            checkSlide(event)
+            super.mouseDragged(with: event)
+        }
+
+        override func mouseUp(with event: NSEvent) {
+            checkSlide(event)
+            super.mouseUp(with: event)
+        }
+
+        private func checkSlide(_ event: NSEvent) {
+            guard !bounds.contains(convert(event.locationInWindow, from: nil)) else { return }
+            isPressed = false
+            pressSlidOff?(event)
+        }
 
         /// The same kind of item with a new title, check, state or action.
         func apply(_ new: Item) {

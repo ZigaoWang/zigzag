@@ -1281,6 +1281,10 @@
   Test: MenuPressTests.lettingGoOnALineOrADimmedItemLeavesItOpenAndOutsideClosesIt
 - Slide onto an item with a submenu → it opens beside it, as on hover; slide into it and let go on an item → that item runs.
   Test: MenuPressTests.slidingOntoASubmenuOpensItAndLettingGoInItChooses
+- Press an item of an open menu, slide to another and let go → that one runs, once, an item in a submenu too; let go on a line, a dimmed item or off the menu → nothing runs and the menu stays open.
+  Test: MenuPressTests.anItemPressedAndSlidToAnotherRunsThatOne
+  Test: MenuPressTests.slidOffEveryItemNothingRunsAndTheMenuStays
+  Test: MenuPressTests.slidOutOfASubmenuThatClosesStillChooses
 - Press a menu button (a dropdown, the sidebar's +, a … button, the address bar's camera or translate button) → its menu opens on the press; slide onto an item and let go → it runs once.
   Test: MenuPressTests.aDropdownPressedSlidAndLetGoChoosesOnce
   Test: MenuPressTests.aMenuButtonPressedSlidAndLetGoChoosesOnce

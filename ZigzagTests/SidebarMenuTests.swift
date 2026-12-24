@@ -2080,6 +2080,15 @@ struct MenuPressTests {
 
     private func middle(of view: NSView) -> NSPoint { view.convert(NSPoint(x: view.bounds.midX, y: view.bounds.midY), to: nil) }
 
+    private func until(_ condition: () -> Bool) async -> Bool {
+        let end = Date().addingTimeInterval(10)
+        while Date() < end {
+            if condition() { return true }
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        return condition()
+    }
+
     /// Long enough held that letting go is a choice, not a click.
     private func hold() async throws { try await Task.sleep(for: .milliseconds(250)) }
 
@@ -2174,6 +2183,105 @@ struct MenuPressTests {
         row.rightMouseUp(with: mouse(.rightMouseUp, at: sub.debugItemPoint(0), in: window))
         #expect(log.chosen == ["Inner"])
         #expect(MenuPanel.current == nil)
+    }
+
+    /// The menu of `host`, opened by a right-click and left open, and its rows.
+    private func opened(_ log: Log) throws -> (NSWindow, MenuPanel, [InteractiveView]) {
+        let (window, row) = host(log)
+        let start = middle(of: row)
+        row.rightMouseDown(with: mouse(.rightMouseDown, at: start, in: window))
+        row.rightMouseUp(with: mouse(.rightMouseUp, at: start, in: window))
+        let menu = try #require(MenuPanel.current)
+        return (window, menu, (menu.accessibilityChildren() ?? []).compactMap { $0 as? InteractiveView })
+    }
+
+    @Test func anItemPressedAndSlidToAnotherRunsThatOne() async throws {
+        // Off the pressed item and back onto it is still that item, once.
+        for (path, runs) in [([1], "Two"), ([1, 0], "One")] {
+            let log = Log()
+            let (window, menu, rows) = try opened(log)
+            defer { menu.close(animated: false) }
+            rows[0].mouseDown(with: mouse(.leftMouseDown, at: menu.debugItemPoint(0), in: window))
+            #expect(rows[0].isPressed)
+            for index in path {
+                rows[0].mouseDragged(with: mouse(.leftMouseDragged, at: menu.debugItemPoint(index), in: window))
+                #expect(menu.highlightedIndex == index)
+                #expect(!rows[0].isPressed)
+            }
+            let end = try #require(path.last)
+            rows[0].mouseUp(with: mouse(.leftMouseUp, at: menu.debugItemPoint(end), in: window))
+            #expect(log.chosen == [runs])
+            #expect(log.clicks == 0)
+            #expect(MenuPanel.current == nil)
+        }
+        // Onto an item with a submenu, then into it.
+        let log = Log()
+        let (window, menu, rows) = try opened(log)
+        defer { menu.close(animated: false) }
+        rows[0].mouseDown(with: mouse(.leftMouseDown, at: menu.debugItemPoint(0), in: window))
+        rows[0].mouseDragged(with: mouse(.leftMouseDragged, at: menu.debugItemPoint(3), in: window))
+        try #require(await until { menu.openSubmenu != nil })
+        let sub = try #require(menu.openSubmenu)
+        rows[0].mouseDragged(with: mouse(.leftMouseDragged, at: sub.debugItemPoint(0), in: window))
+        rows[0].mouseUp(with: mouse(.leftMouseUp, at: sub.debugItemPoint(0), in: window))
+        #expect(log.chosen == ["Inner"])
+        #expect(MenuPanel.current == nil)
+    }
+
+    @Test func slidOffEveryItemNothingRunsAndTheMenuStays() throws {
+        let log = Log()
+        let (window, menu, rows) = try opened(log)
+        defer { menu.close(animated: false) }
+        let frame = menu.convert(menu.bounds, to: nil)
+        for point in [menu.debugItemPoint(2), NSPoint(x: frame.maxX + 60, y: frame.midY)] {
+            rows[0].mouseDown(with: mouse(.leftMouseDown, at: menu.debugItemPoint(0), in: window))
+            rows[0].mouseDragged(with: mouse(.leftMouseDragged, at: point, in: window))
+            #expect(menu.highlightedIndex == nil)
+            rows[0].mouseUp(with: mouse(.leftMouseUp, at: point, in: window))
+            #expect(MenuPanel.current === menu)
+            #expect(!menu.debugFollowsPress)
+        }
+        #expect(log.chosen.isEmpty)
+        // A plain click still runs its item.
+        rows[1].mouseDown(with: mouse(.leftMouseDown, at: menu.debugItemPoint(1), in: window))
+        rows[1].mouseUp(with: mouse(.leftMouseUp, at: menu.debugItemPoint(1), in: window))
+        #expect(log.chosen == ["Two"])
+
+        // Past the edge of a menu that scrolls, the items out of sight there aren't under the pointer.
+        let many: [MenuPanel.Entry] = (1...60).map { .item(MenuPanel.Item(title: "Item \($0)") { log.chosen.append("long") }) }
+        let content = try #require(window.contentView)
+        let long = try #require(MenuPanel.show(many, from: content, placement: .at(NSPoint(x: 100, y: 400))))
+        defer { long.close(animated: false) }
+        let row = try #require(long.accessibilityChildren()?.first as? InteractiveView)
+        let below = NSPoint(x: long.debugItemPoint(0).x, y: 2)
+        row.mouseDown(with: mouse(.leftMouseDown, at: long.debugItemPoint(0), in: window))
+        row.mouseDragged(with: mouse(.leftMouseDragged, at: below, in: window))
+        #expect(long.highlightedIndex == nil)
+        row.mouseUp(with: mouse(.leftMouseUp, at: below, in: window))
+        #expect(log.chosen == ["Two"])
+        #expect(MenuPanel.current === long)
+    }
+
+    /// AppKit stops sending a press's drags and release once its view leaves the window.
+    @Test func slidOutOfASubmenuThatClosesStillChooses() async throws {
+        let saved = MenuPanel.pressPointer
+        defer { MenuPanel.pressPointer = saved }
+        let log = Log()
+        let (window, menu, _) = try opened(log)
+        defer { menu.close(animated: false) }
+        menu.debugOpenSubmenu("More")
+        let sub = try #require(menu.openSubmenu)
+        let inner = try #require(sub.accessibilityChildren()?.first as? InteractiveView)
+        let one = menu.debugItemPoint(0)
+        var pointer = (location: window.convertPoint(toScreen: one), buttons: 1)
+        MenuPanel.pressPointer = { pointer }
+        inner.mouseDown(with: mouse(.leftMouseDown, at: sub.debugItemPoint(0), in: window))
+        inner.mouseDragged(with: mouse(.leftMouseDragged, at: one, in: window))
+        #expect(menu.highlightedIndex == 0)
+        try #require(await until { menu.openSubmenu == nil })
+        pointer.buttons = 0
+        try #require(await until { MenuPanel.current == nil })
+        #expect(log.chosen == ["One"])
     }
 
     @Test func aControlPressSlidOntoAnItemChoosesItWithoutAClick() async throws {
