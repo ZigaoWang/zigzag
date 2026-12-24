@@ -1328,6 +1328,8 @@
   Test: SidebarMenuTests.besideTheDockAMenuStaysByItsButton
 - A menu a finger opens → the finger's slide and lift, as under Touch, not the mouse's.
   Test: MenuPressTests.aMenuAFingerOpensDoesntFollowAPress
+- Right-click an installed app's toolbar, or the strip along the top while it's hidden → its menu opens at the pointer.
+  Test: WebAppWindowTests.theToolbarsMenuOpensAtThePointer
 
 ## Back and Forward
 - Press and hold Back or Forward for half a second → the pages that way, nearest first, in Zigzag's menu under the button; let go on the button and it stays open to click, Esc closes it. The sidebar's, the bar above the page's, a split pane's strip, Zigzag Mini's and a web app's.

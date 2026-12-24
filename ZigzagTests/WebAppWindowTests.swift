@@ -208,6 +208,30 @@ struct WebAppWindowTests {
         #expect(other.tab.webView === otherPage && other.tab.profile.id == school)
     }
 
+    /// A right-click on the toolbar, or on the strip along the top while it's off, opens its menu at the pointer.
+    @Test(arguments: [true, false])
+    func theToolbarsMenuOpensAtThePointer(showsToolbar: Bool) throws {
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 900, height: 600), styleMask: [.titled, .fullSizeContentView],
+                              backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        let root = WebAppRootView()
+        window.contentView = root
+        root.showsToolbar = showsToolbar
+        root.strip.menuEntries = { [.item(.init(title: "Toolbar") {})] }
+        root.dragStrip.menuEntries = root.strip.menuEntries
+        root.layoutSubtreeIfNeeded()
+        let strip: NSView = showsToolbar ? root.strip : root.dragStrip
+        let point = strip.convert(NSPoint(x: 60, y: 20), to: nil)
+        let click = try #require(NSEvent.mouseEvent(with: .rightMouseDown, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                    windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+        strip.rightMouseDown(with: click)
+        let menu = try #require(MenuPanel.current)
+        defer { menu.close(animated: false) }
+        #expect(menu.anchor === strip)
+        let frame = root.convert(menu.frame, to: nil)
+        #expect(abs(frame.minX - point.x) <= 1 && abs(frame.maxY - point.y) <= 1, "\(frame) \(point)")
+    }
+
     // MARK: The menu bar
 
     private func items(_ menu: NSMenu) -> [NSMenuItem] {
