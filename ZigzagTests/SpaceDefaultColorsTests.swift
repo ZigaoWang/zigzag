@@ -749,6 +749,38 @@ struct SpaceEditorTests {
         }
     }
 
+    /// Renamed on another Mac or in another window meanwhile: the open editor shows it, and closing keeps it (#1057).
+    @Test func aNameGivenElsewhereShowsAndStays() async throws {
+        try await inWindow { controller, space in
+            let library = Library.shared
+            var editor = try open(space, in: controller)
+            let field = try #require(editor.subviews.compactMap { $0 as? PlainTextField }.first)
+            library.renameSpace(space, to: "Studio")
+            #expect(field.stringValue == "Studio")
+            editor.close()
+            #expect(library.space(space)?.name == "Studio")
+            #expect(!controller.sidebarUndo.canUndo)
+
+            // Emptied to type another, the field is left to it.
+            editor = try open(space, in: controller)
+            editor.debugType("")
+            library.renameSpace(space, to: "Loft")
+            #expect(editor.subviews.compactMap { $0 as? PlainTextField }.first?.stringValue == "")
+            editor.close()
+            #expect(library.space(space)?.name == "Loft" && !controller.sidebarUndo.canUndo)
+
+            // After typing here too: the last name given is the one kept, and ⌘Z goes back to it.
+            editor = try open(space, in: controller)
+            editor.debugType("Den")
+            library.renameSpace(space, to: "Attic")
+            editor.debugType("Attic 2")
+            editor.close()
+            #expect(library.space(space)?.name == "Attic 2")
+            controller.sidebarUndo.undo()
+            #expect(library.space(space)?.name == "Attic")
+        }
+    }
+
     /// What another window, a live folder or iCloud did while the editor was open stays (#1057).
     @Test func undoTakesBackOnlyWhatWasDoneInTheEditor() async throws {
         try await inWindow { controller, space in

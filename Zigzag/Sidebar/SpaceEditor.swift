@@ -1829,6 +1829,8 @@ final class SpaceEditorPanel: FloatingPanelView, NSTextFieldDelegate {
     private let nameField = PlainTextField(font: Tokens.Font.voice(20), placeholder: String(localized: "Name this space", comment: "Placeholder of the name field in the space editor."))
     /// The name sits on a soft field, so it reads as something you can type into.
     private let nameBackground = ColorView(color: Tokens.Color.fieldFill)
+    /// The space's name as the field last showed or saved it: another in the library was given elsewhere.
+    private var savedName: String
     private let editor: SpaceLookEditor
     /// The space's icon, at the start of its name; click it to choose one in place of the colors.
     private let iconButton = IconButton(symbol: "circle.dashed", size: .compact, toolTip: String(localized: "Choose Icon", comment: "Tooltip of the icon button before the space's name, in the space editor."))
@@ -1853,6 +1855,7 @@ final class SpaceEditorPanel: FloatingPanelView, NSTextFieldDelegate {
         self.controller = controller
         let space = Library.shared.space(spaceID) ?? SpaceInfo(name: "", color: .sky)
         let dark = (controller?.window?.effectiveAppearance ?? NSApp.effectiveAppearance).bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+        savedName = space.name
         editor = SpaceLookEditor(space: space, defaultColor: Library.shared.defaultColor(ofSpace: spaceID) ?? space.color, dark: dark)
         super.init(frame: .zero)
         radius = Tokens.Radius.panel
@@ -2307,6 +2310,7 @@ final class SpaceEditorPanel: FloatingPanelView, NSTextFieldDelegate {
 
     /// Changed here, or meanwhile by another window, a live folder or iCloud.
     private func libraryChanged() {
+        if let name = Library.shared.space(spaceID)?.name, name != savedName { takeName(name) }
         before = Library.shared.snapshot.takingBack(edits, of: spaceID, to: before)
     }
 
@@ -2350,16 +2354,29 @@ final class SpaceEditorPanel: FloatingPanelView, NSTextFieldDelegate {
 
     /// Saves the name as it's typed. Emptied, the space has the name it came with again, not the last letter deleted.
     private func commitName() {
+        guard nameField.stringValue != savedName else { return }
         var name = nameField.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
         if name.isEmpty { name = before.name(ofSpace: spaceID) ?? "" }
-        if !name.isEmpty, name != Library.shared.space(spaceID)?.name {
-            edits.insert(.name)
-            Library.shared.renameSpace(spaceID, to: name)
-            if let namedProfile {
-                Library.shared.renameProfile(namedProfile, after: name)
-                refreshProfiles()
-            }
+        guard !name.isEmpty, name != savedName, Library.shared.space(spaceID) != nil else { return }
+        savedName = name
+        edits.insert(.name)
+        Library.shared.renameSpace(spaceID, to: name)
+        if let namedProfile {
+            Library.shared.renameProfile(namedProfile, after: name)
+            refreshProfiles()
         }
+    }
+
+    /// Renamed elsewhere: the field shows the new name, unless it's emptied to type another or mid-word in an input
+    /// method, and closing neither puts the old one back nor undoes it.
+    private func takeName(_ name: String) {
+        let editor = nameField.currentEditor() as? NSTextView
+        if !nameField.stringValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, editor?.hasMarkedText() != true {
+            nameField.stringValue = name
+            editor?.selectedRange = NSRange(location: name.utf16.count, length: 0)
+        }
+        savedName = name
+        edits.remove(.name)
     }
 
     /// Use Default Colors, like its swatch (debug bridge).
