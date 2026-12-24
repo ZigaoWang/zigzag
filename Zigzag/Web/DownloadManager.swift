@@ -1716,10 +1716,20 @@ extension DownloadManager: WKDownloadDelegate {
                 Self.noticeCouldNotAdd(error.message, in: host)
             case .success(let install):
                 ExtensionSheet.offer(install, in: profile, over: host, onInstalled: { result in
-                    if case .failure(let error) = result { Self.noticeCouldNotAdd(error.message, in: host) }
+                    switch result {
+                    case .success(let name): Self.sayAdded(name, in: window?.windowController as? BrowserWindowController)
+                    case .failure(let error): Self.noticeCouldNotAdd(error.message, in: host)
+                    }
                 })
             }
         }
+    }
+
+    /// An add-on from Firefox Add-ons is in, said as for one from the Chrome Web Store.
+    static func sayAdded(_ name: String, in controller: BrowserWindowController?) {
+        guard let controller else { return }
+        Toast.show(String(localized: "Added \(name)", comment: "Toast after an extension is added. The name is the extension's."),
+                   symbol: "checkmark.circle", duration: 2, in: controller)
     }
 
     static func noticeCouldNotAdd(_ message: String, in host: NSView) {

@@ -77,10 +77,15 @@ struct WebStoreButtonTests {
         window.top = \(framed ? "{}" : "window");
         var location = { protocol: '\(location.scheme ?? ""):', host: '\(location.host ?? "")' };
         var Node = { TEXT_NODE: 3 }, NodeFilter = { SHOW_TEXT: 4 };
-        var MutationObserver = function () { this.observe = () => {}; };
+        var __redraw = null;
+        var MutationObserver = function (callback) { __redraw = callback; this.observe = () => {}; };
         var __buttons = \(try buttonsJS(buttons));
         var document = { documentElement: {}, visibilityState: 'visible', adoptedStyleSheets: [], addEventListener: () => {},
-          querySelectorAll: (selector) => selector === '[jscontroller="ri2s0b"] button' ? __buttons : [] };
+          querySelectorAll: (selector) => selector === '[jscontroller="ri2s0b"] button' ? __buttons : selector === '[aria-live]' ? [{}] : [],
+          createTreeWalker: () => { const left = [...__messages]; return { nextNode: () => left.shift() || null }; } };
+        // The store's live messages; each write is counted, and would call the script again.
+        var __writes = 0, __messages = [];
+        var __say = (words) => { let data = words; __messages = [{ get data() { return data; }, set data(v) { data = v; __writes += 1; } }]; };
         var __posted = [], __installed = \(installed);
         window.webkit = { messageHandlers: { \(WebStoreButton.messageName): { postMessage: (m) => {
           __posted.push(m.kind);
@@ -138,6 +143,22 @@ struct WebStoreButtonTests {
         #expect(context.evaluateScript("__completed")?.toBool() == true)
         #expect(context.evaluateScript("__heard.join()")?.toString() == id)
         #expect(context.evaluateScript("__posted.includes('install')")?.toBool() == true)
+    }
+
+    /// "Mail Checker for Chrome" is gone from Zigzag, not "Mail Checker for Zigzag" (#1057).
+    @Test func theRemovalMessageKeepsTheExtensionsName() throws {
+        let context = try page("https://chromewebstore.google.com/detail/mail-checker/\(id)", installed: true)
+        context.evaluateScript("""
+        window.webkit.messageHandlers.\(WebStoreButton.messageName).postMessage = (m) =>
+          Promise.resolve(m.kind === 'list' ? [{ id: '\(id)', name: 'Mail Checker for Chrome', version: '1', enabled: true }] : m.kind === 'remove');
+        """)
+        context.evaluateScript("chrome.management.getAll(() => {});")
+        context.evaluateScript("chrome.management.uninstall('\(id)', {}, () => {});")
+        context.evaluateScript("__say('Mail Checker for Chrome has been removed from Chrome.'); __redraw(); __redraw();")
+        #expect(context.evaluateScript("__messages[0].data")?.toString() == "Mail Checker for Chrome has been removed from Zigzag.")
+        #expect(context.evaluateScript("__writes")?.toInt32() == 1)
+        context.evaluateScript("__say('Chrome has new themes.'); __redraw();")
+        #expect(context.evaluateScript("__messages[0].data")?.toString() == "Chrome has new themes.")
     }
 
     @Test func aRemovalNotConfirmedIsChromesCancel() throws {

@@ -118,7 +118,12 @@
       for (const region of root.querySelectorAll('[aria-live]')) {
         const walker = document.createTreeWalker(region, NodeFilter.SHOW_TEXT);
         for (let text = walker.nextNode(); text; text = walker.nextNode()) {
-          if (text.data.includes(removed.name) && text.data.includes('Chrome')) text.data = text.data.replace(/Chrome/g, 'Zigzag');
+          // The name keeps its own Chrome ("Mail Checker for Chrome"), and the text is written only when it changes:
+          // writing it calls this again.
+          const parts = text.data.split(removed.name);
+          if (parts.length > 1 && parts.some((part) => part.includes('Chrome'))) {
+            text.data = parts.map((part) => part.replace(/Chrome/g, 'Zigzag')).join(removed.name);
+          }
         }
       }
     }

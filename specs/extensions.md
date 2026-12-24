@@ -5,12 +5,16 @@
   Test: WebStoreButtonTests.theButtonSaysZigzagsOwnWordsByWhichButtonItIs
 - Add to Zigzag there → Zigzag downloads it, shows its review sheet and installs it, and the store hears it was added.
   Test: WebStoreButtonTests.addingAnswersAsChromeDoesAndTellsTheStore
+- The store's own message once an extension is removed → says Zigzag where it said Chrome, and the extension keeps its name, with Chrome in it too.
+  Test: WebStoreButtonTests.theRemovalMessageKeepsTheExtensionsName
 - Only the store's own page, in the tab itself → can add or remove; a frame or another site gets no answer.
   Test: WebStoreButtonTests.onlyTheStoresOwnPageIsHeard
 - The store in a private window → gets no answer and can't install.
   Test: WebStoreButtonTests.privateWindowsGetNoAnswer
 - A Firefox Add-ons listing → Add to Firefox reads Add to Zigzag; themes and other buttons keep their words.
   Test: AddonsStoreButtonTests.theInstallButtonSaysZigzagAndNothingElseChanges
+- An add-on added from Firefox Add-ons → the window says Added and its name, as from the Chrome Web Store.
+  Test: AddonsStoreButtonTests.anAddOnThatsInIsSaidInItsWindow
 - Get Extensions → Chrome Web Store, Firefox Add-ons, then Safari Extensions, Apple's list of Mac Safari extensions on apps.apple.com.
   Test: AddonsStoreButtonTests.getExtensionsOffersBothStoresAndApplesSafariList
 - Safari Extensions → opens in the storefront of the Mac's region, or the US one when the region isn't a country.

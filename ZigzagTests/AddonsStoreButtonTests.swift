@@ -89,6 +89,18 @@ struct AddonsStoreButtonTests {
         #expect(!AddonsStoreButton.source.contains("const config = {};"))
     }
 
+    /// The window the add-on came from says it's in, and no other (#1057).
+    @Test func anAddOnThatsInIsSaidInItsWindow() {
+        let space = Library.shared.spaces[0].id
+        let managers = [TabManager(spaceID: space), TabManager(spaceID: space)]
+        let windows = managers.map { BrowserWindowController(tabManager: $0, frame: NSRect(x: 0, y: 0, width: 900, height: 600)) }
+        defer { windows.forEach { $0.window?.close() }; managers.forEach { $0.invalidate() } }
+        DownloadManager.sayAdded("uBlock Origin", in: windows[1])
+        let said = windows.map { $0.root.overlay.subviews.compactMap { $0 as? ToastView }.last { !$0.dismissing }?.label.stringValue }
+        #expect(said == [nil, "Added uBlock Origin"])
+        DownloadManager.sayAdded("uBlock Origin", in: nil)
+    }
+
     // MARK: Get Extensions
 
     /// The two stores, then Apple's list of Safari extensions last: the Mac one, whose entries are Mac apps.
