@@ -505,7 +505,7 @@ final class AddressView: InteractiveView {
         super.init(frame: frame)
         layer?.cornerRadius = Tokens.Sidebar.addressRadius
         layer?.cornerCurve = .continuous
-        // Settings › Appearance › Sidebar size: the host at the new size, the field the new height (its holder lays it).
+        // Settings › Sidebar › Sidebar size: the host at the new size, the field the new height (its holder lays it).
         sizeObserver = NotificationCenter.default.addObserver(forName: Tokens.Sidebar.sizeChanged, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self else { return }
@@ -930,7 +930,7 @@ final class SpaceDotView: InteractiveView {
     /// The letter stands in for an icon.
     private var showsInitial: Bool { icon == nil && initialOf?.contains { !$0.isWhitespace } == true }
     private var showsMark: Bool { icon != nil || showsInitial }
-    /// The side the icon's image was drawn for: drawn again when Settings › Appearance › Sidebar size changes it.
+    /// The side the icon's image was drawn for: drawn again when Settings › Sidebar › Sidebar size changes it.
     private var iconSize: CGFloat = 0
     var color: NSColor = .gray { didSet { stateDidChange(animated: false) } }
     var isDropTarget = false { didSet { stateDidChange(animated: true) } }
@@ -1028,7 +1028,7 @@ final class SpaceDotView: InteractiveView {
         // the dot's tooltip names the space and its ⌃ key.
         // A space with an icon shows the icon, small, in place of its dot; the one you're in is simply the brightest.
         _ = side
-        // The icon follows Settings › Appearance › Sidebar size; never larger than its key leaves room for.
+        // The icon follows Settings › Sidebar › Sidebar size; never larger than its key leaves room for.
         let iconSide = min(Tokens.Sidebar.spaceIcon, max(10, min(bounds.width, bounds.height) - Tokens.Sidebar.spaceIconRoom))
         let marked = showsMark
         if marked, iconSize != iconSide {
@@ -1548,7 +1548,7 @@ final class SidebarView: NSView {
         favorites.below = pinnedTiles
         for grid in [favorites, pinnedTiles] { grid.isInList = { [weak self] point in self?.list.isPointInPinnedSection(point) == true } }
         list.pinnedTile = { [weak self] id in self?.pinnedTiles.tile(for: id) }
-        // Settings › Appearance › Sidebar size: the address and favorites take their new heights, the list moves.
+        // Settings › Sidebar › Sidebar size: the address and favorites take their new heights, the list moves.
         sizeObserver = NotificationCenter.default.addObserver(forName: Tokens.Sidebar.sizeChanged, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
                 self?.needsLayout = true
@@ -1687,7 +1687,7 @@ final class SidebarView: NSView {
         window?.titleBarMouseDown(event, clicks: clicks)
     }
 
-    /// Settings › Appearance › Pinned tabs as tiles (#539). Off by default.
+    /// Settings › Sidebar › Pinned tabs as tiles (#539). Off by default.
     static var pinnedTabsAsTiles: Bool {
         get { UserDefaults.standard.bool(forKey: pinnedTilesKey) }
         set {
@@ -1718,7 +1718,7 @@ final class SidebarView: NSView {
     /// The gap above and below the line between the favorites and the pinned tiles.
     static let pinnedLineGap = Tokens.Space.x2
 
-    /// Settings › Appearance › Double-click the sidebar for a new tab. On by default.
+    /// Settings › Sidebar › Double-click the sidebar for a new tab. On by default.
     static var doubleClickOpensNewTab: Bool {
         get { UserDefaults.standard.object(forKey: "sidebarDoubleClickNewTab") as? Bool ?? true }
         set { UserDefaults.standard.set(newValue, forKey: "sidebarDoubleClickNewTab") }

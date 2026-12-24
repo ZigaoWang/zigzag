@@ -1,13 +1,13 @@
 # Sidebar from the screen edge
 
-Settings › Appearance › Sidebar from the screen edge (#363).
+Settings › Sidebar › Sidebar from the screen edge (#363).
 
 ## The switch
 - A new install → the switch is off, and nothing watches the pointer.
   Test: EdgeSidebarTests.theSwitchIsOffUntilTurnedOn
 
 ## Limiting it to its window's Space
-- Settings › Appearance › Show the screen-edge sidebar only on its window’s Space is off at first → the screen-edge sidebar comes out over another app on every Space, including when its browser window is hidden, minimized, on another Space or on another display.
+- Settings › Sidebar › Show the screen-edge sidebar only on its window’s Space is off at first → the screen-edge sidebar comes out over another app on every Space, including when its browser window is hidden, minimized, on another Space or on another display.
   Test: EdgeSidebarTests.theSpaceOnlySettingIsOffUntilTurnedOn
   Test: EdgeSidebarTests.withNoBrowserWindowHereTheDefaultFallsBackAndScopeShowsNothing
 - That setting is on → it comes out only on the Space and display its browser window is on: the window is visible, on the active macOS Space, and has at least 44 points of both its width and height on the display whose edge is used. A window spanning displays counts on both; a one-point overlap does not.
@@ -36,7 +36,7 @@ Settings › Appearance › Sidebar from the screen edge (#363).
   Test: EdgeSidebarTests.anEdgeSharedWithAnotherDisplayIsAWayAcross
 - The Dock, or Stage Manager's strip, is on the sidebar's side → that edge never brings it out.
   Test: EdgeSidebarTests.theDockAndStageManagerKeepTheirSide
-- Settings › Appearance › Shorter floating sidebar on → the card is two thirds of the screen's visible height with a sixth free above and below, as the floating sidebar in a window; off, it runs the visible height, a frame's inset from its edges. A page out beside it is as tall as the card.
+- Settings › Sidebar › Shorter floating sidebar on → the card is two thirds of the screen's visible height with a sixth free above and below, as the floating sidebar in a window; off, it runs the visible height, a frame's inset from its edges. A page out beside it is as tall as the card.
   Test: EdgeSidebarTests.theCardFollowsShorterFloatingSidebar
 
 ## Using it

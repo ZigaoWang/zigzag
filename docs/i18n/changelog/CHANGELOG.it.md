@@ -9,6 +9,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ### Modifiche
 - Indietro all’inizio della cronologia di un Mini nella pagina ora chiude il Mini, anche uno aperto con ⇧-clic su un link. Lo fanno il pulsante Indietro, la sua abbreviazione e uno scorrimento. Prima, lì Indietro non faceva nulla. Grazie a [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+- Le impostazioni hanno una sezione Barra laterale a sé, con le impostazioni della barra laterale che erano in Aspetto, e Aspetto è divisa in Finestra, Barra degli indirizzi e Siti web. Tutte le impostazioni ci sono ancora, come le avevi lasciate. ([#1048](https://github.com/ZigaoWang/zigzag/issues/1048))
 
 ### Correzioni
 - Spostando il puntatore fuori dalla barra laterale dal bordo dello schermo dopo aver fatto clic nella pagina accanto, la finestra del browser resta dov'era invece di venire in primo piano quando la pagina se ne va. ([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))

@@ -120,7 +120,7 @@ Mac-like. The browser window's chrome (the sidebar and a split pane's header) is
 SF Pro, one weight per role. Secondary text is light gray and never bold; selection never changes weight. The
 space's name in the sidebar is the one heading there, in the case you typed it and the space's own ink
 (`Brand.Theme.ink`): 13 semibold in a row's 30pt slot (`SpaceHeaderView.nameFont`), the start for a new install, a plain
-heading anyone coming from Arc reads at a glance; or, with Large space names (Settings › Appearance, or the name's
+heading anyone coming from Arc reads at a glance; or, with Large space names (Settings › Sidebar, or the name's
 right-click), 26 light, tracked tight (`Font.spaceName`), low in a 36pt slot. Someone who used Zigzag before small
 became the start keeps the large names they had (`settleSpaceNameStyle`).
 
@@ -374,7 +374,7 @@ The rules behind them, from animations.dev, Emil Kowalski's writing and Apple's 
   the bottom bar: downloads, space dots, +. A space with an icon shows it in place of its dot, at the sidebar's size
   (`Sidebar.spaceIcon`: a favorite's icon, 16, 18, 20), each in a 26pt key (28 at Large, `Sidebar.spaceTarget`).
   With many spaces the keys narrow, but never past the icon and 4pt (`Sidebar.spaceKeyWidth`): the row scrolls first.
-- **Sidebar on the right** (#166, Settings › Appearance, View › Move Sidebar to Right): the whole layout is the
+- **Sidebar on the right** (#166, Settings › Sidebar, View › Move Sidebar to Right): the whole layout is the
   left one's mirror image (`BrowserRootView.mirrored`): the page on the left, its window corners on its left side,
   the resize edge on the sidebar's left, the hidden sidebar coming out of the right edge, panels that open beside
   the sidebar (previews, the space editor, icons) opening left of it, the mini player first in the page's bottom
@@ -418,7 +418,7 @@ The rules behind them, from animations.dev, Emil Kowalski's writing and Apple's 
   folded and wins over all of it; the title bar passes presses on it through. The column is in place at once and the page's card glides
   to its edge. With the bar above the page, the lights and the page's buttons stay in the bar as with the sidebar
   hidden.
-- **Sidebar at the screen edge** (#363, Settings › Appearance, off until turned on): pushing the pointer against the
+- **Sidebar at the screen edge** (#363, Settings › Sidebar, off until turned on): pushing the pointer against the
   screen's outer edge on the sidebar's side for a quarter second brings the last browser window's sidebar out over
   the app in front, like an auto-hiding Dock. A global mouse-moved monitor (no permission needed) runs only while the
   switch is on; the corners (hot corners), a side the Dock or Stage Manager uses, an edge shared with another display

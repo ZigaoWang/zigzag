@@ -1001,7 +1001,7 @@ enum DebugBridge {
             case "autohide": BrowserRootView.addressBarPlace = .autohide
             default: BrowserRootView.addressBarPlace = .off
             }
-        // sidebarside right|left: Settings › Appearance › Sidebar position.
+        // sidebarside right|left: Settings › Sidebar › Sidebar position.
         case "sidebarside": BrowserRootView.sidebarOnRight = arg == "right"
         // sideframes: where the sidebar, the page and the traffic lights are, in the debug log.
         case "sideframes":

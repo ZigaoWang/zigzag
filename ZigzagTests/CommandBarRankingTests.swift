@@ -55,6 +55,7 @@ struct CommandBarSettingsPaneTests {
         #expect(CommandRanker.settingsPane(for: "privacy") == .privacy)
         #expect(CommandRanker.settingsPane(for: "shortcuts") == .shortcuts)
         #expect(CommandRanker.settingsPane(for: "ext") == .extensions)
+        #expect(CommandRanker.settingsPane(for: "sidebar") == .sidebar)
         #expect(CommandRanker.settingsPane(for: "engine") == .search)
         #expect(CommandRanker.settingsPane(for: "settings privacy") == .privacy)
         #expect(CommandRanker.settingsPane(for: "settings") == nil)

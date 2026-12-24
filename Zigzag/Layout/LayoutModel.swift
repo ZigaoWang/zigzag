@@ -27,7 +27,7 @@ enum SidebarEdge: String, CaseIterable, Sendable {
     var isTrailing: Bool { self == .trailing }
 }
 
-/// What closing the sidebar gives (#1028): nothing docked, or its column of icons. Settings › Appearance › When the
+/// What closing the sidebar gives (#1028): nothing docked, or its column of icons. Settings › Sidebar › When the
 /// sidebar is closed; ⌃S and the toggle close to it, and a fold or hide by a drag or a menu sets it.
 enum SidebarClosedForm: String, CaseIterable, Sendable {
     case hidden

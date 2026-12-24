@@ -9,6 +9,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ### Zmieniono
 - Wstecz na początku historii Mini na stronie teraz zamyka to Mini, także otwarte przez ⇧-kliknięcie linku. Działa tak przycisk Wstecz, jego skrót i przesunięcie. Wcześniej Wstecz nic tam nie robiło. Dziękujemy [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+- Ustawienia mają osobną sekcję Pasek boczny z ustawieniami paska bocznego z sekcji Wygląd, a Wygląd jest podzielony na Okno, Pasek adresu i Witryny. Wszystkie ustawienia nadal tam są i mają te same wartości. ([#1048](https://github.com/ZigaoWang/zigzag/issues/1048))
 
 ### Naprawiono
 - Gdy po kliknięciu strony obok panelu bocznego z krawędzi ekranu odsuniesz wskaźnik, okno przeglądarki zostaje tam, gdzie było, zamiast wychodzić na wierzch, kiedy strona znika. ([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))

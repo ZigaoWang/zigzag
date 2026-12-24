@@ -131,9 +131,9 @@ struct AppearanceOptionsShots {
         }
     }
 
-    /// Settings › Appearance whole, with the address above the page and in the sidebar, where its width isn't offered.
+    /// Settings › Appearance and Sidebar whole, with the address above the page and in the sidebar, where its width isn't offered.
     @Test func settingsRows() throws {
-        for place in ["always", "off"] {
+        for (pane, place) in [(SettingsPane.appearance, "always"), (.appearance, "off"), (.sidebar, "always")] {
             for dark in [false, true] {
                 try AddressOptionsTests.with(["addressBarPlace": place]) {
                     let look = NSApp.appearance
@@ -143,7 +143,7 @@ struct AppearanceOptionsShots {
                     window.isReleasedWhenClosed = false
                     defer { window.close() }
                     window.appearance = NSApp.appearance
-                    let settings = SettingsView(pane: .appearance)
+                    let settings = SettingsView(pane: pane)
                     settings.frame = NSRect(x: 0, y: 0, width: 960, height: 900)
                     window.contentView = settings
                     settings.layoutSubtreeIfNeeded()
@@ -156,7 +156,7 @@ struct AppearanceOptionsShots {
                     settings.frame = NSRect(x: 0, y: 0, width: 960, height: height)
                     settings.layoutSubtreeIfNeeded()
                     pump(0.3)
-                    try save(settings, "settings-bar-\(place)-\(dark ? "dark" : "light")")
+                    try save(settings, "settings-\(pane.rawValue)-bar-\(place)-\(dark ? "dark" : "light")")
                 }
             }
         }

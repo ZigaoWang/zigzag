@@ -243,10 +243,10 @@ struct SidebarSideTests {
         #expect(sidebar.sidebarButton.symbol == "sidebar.left")
     }
 
-    /// Settings › Appearance › Sidebar position (#360): Left and Right in Zigzag's own menu, on the same preference.
+    /// Settings › Sidebar › Sidebar position (#360): Left and Right in Zigzag's own menu, on the same preference.
     @Test func sidebarPositionIsALeftRightMenuOnTheSamePreference() throws {
         #expect(SettingsView.sidebarSides == [false, true])
-        let settings = SettingsView(pane: .appearance)
+        let settings = SettingsView(pane: .sidebar)
         func all(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(all) }
         let row = try #require(all(settings).compactMap { $0 as? FormRow }.first { $0.titleText == String(localized: "Sidebar position") })
         let menu = try #require(all(row).compactMap { $0 as? DropdownButton }.first)

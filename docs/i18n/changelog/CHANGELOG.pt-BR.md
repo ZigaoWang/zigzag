@@ -9,6 +9,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ### Alterado
 - Voltar no início do histórico de um Mini na página agora fecha o Mini, inclusive um que você abriu com ⇧-clique em um link. O botão Voltar, o atalho dele e deslizar fazem isso. Antes, Voltar não fazia nada ali. Agradecimentos a [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+- Os Ajustes têm uma seção própria, Barra lateral, com os ajustes da barra lateral que ficavam em Aparência, e Aparência está agrupada em Janela, Barra de endereço e Sites. Todos os ajustes continuam lá, do jeito que você deixou. ([#1048](https://github.com/ZigaoWang/zigzag/issues/1048))
 
 ### Corrigido
 - Ao tirar o ponteiro da barra lateral pela borda da tela depois de clicar na página ao lado, a janela do navegador fica onde estava em vez de vir para a frente quando a página some. ([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))

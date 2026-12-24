@@ -14,7 +14,7 @@ struct SettingsLayoutTests {
         EdgeSidebar.shared.setOn(false)
         EdgeSidebar.shared.setOnlyOnItsSpace(false)
 
-        let settings = SettingsView(pane: .appearance)
+        let settings = SettingsView(pane: .sidebar)
         let edgeToggle = settings.debugEdgeSidebarToggle
         let scopeToggle = settings.debugEdgeSidebarOnlyOnItsSpaceToggle
         let row = try #require(settings.debugEdgeSidebarOnlyOnItsSpaceRow)
@@ -148,7 +148,7 @@ struct SettingsLayoutTests {
 
     /// A pane's menus line up across its groups, not only within one.
     @Test func menusInAPaneShareAWidth() {
-        for pane in [SettingsPane.appearance, .tabs] {
+        for pane in [SettingsPane.appearance, .sidebar, .tabs] {
             let widths = SettingsView(pane: pane).debugMenuWidths
             #expect(widths.count > 2, "\(pane)")
             #expect(Set(widths).count == 1, "\(pane): \(widths)")
@@ -286,7 +286,7 @@ struct SettingsLayoutTests {
         Tokens.Sidebar.customScale = 1
 
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1040, height: 776), styleMask: [.borderless], backing: .buffered, defer: false)
-        let settings = SettingsView(pane: .appearance)
+        let settings = SettingsView(pane: .sidebar)
         settings.frame = NSRect(x: 0, y: 0, width: 1040, height: 776)
         window.contentView?.addSubview(settings)
         settings.layoutSubtreeIfNeeded()

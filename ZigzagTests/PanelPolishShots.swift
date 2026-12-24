@@ -216,7 +216,7 @@ struct PanelPolishShots {
 
     @Test func settingsPanes() throws {
         for dark in [false, true] {
-            for pane in [SettingsPane.general, .appearance, .downloads] {
+            for pane in [SettingsPane.general, .appearance, .sidebar, .downloads] {
                 let settings = SettingsView(pane: pane)
                 let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 960, height: 700), styleMask: [.borderless], backing: .buffered, defer: true)
                 window.isReleasedWhenClosed = false

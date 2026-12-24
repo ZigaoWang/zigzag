@@ -2439,7 +2439,7 @@ final class PanelLinkRow: InteractiveView {
 }
 
 /// − 100% +: a value a step out or in, and the percentage, which sets it back. The page's zoom in the site panel,
-/// and the sidebar's size in Settings › Appearance with steps and words of its own (#361).
+/// and the sidebar's size in Settings › Sidebar with steps and words of its own (#361).
 final class ZoomStepper: NSView, NSTextFieldDelegate {
     /// The steps it goes through, in values where 1 is 100%: the page's zoom unless a caller sets its own.
     var steps: [CGFloat] = ZoomLevels.steps {

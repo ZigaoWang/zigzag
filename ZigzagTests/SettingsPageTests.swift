@@ -32,6 +32,7 @@ struct SettingsPageTests {
 
     @Test func theNewSectionsHaveTheirOwnAddresses() {
         #expect(SettingsPage.pane(for: URL(string: "zigzag://settings/appearance")) == .appearance)
+        #expect(SettingsPage.pane(for: URL(string: "zigzag://settings/sidebar")) == .sidebar)
         #expect(SettingsPage.pane(for: URL(string: "zigzag://settings/tabs")) == .tabs)
         #expect(SettingsPage.pane(for: URL(string: "zigzag://settings/search")) == .search)
         #expect(SettingsPage.pane(for: URL(string: "zigzag://settings/mini")) == .mini)
@@ -42,13 +43,13 @@ struct SettingsPageTests {
 
     @Test func theColumnKeepsItsOrder() {
         // The enum's order is the column's: a section added to it needs no second list, only its place.
-        #expect(SettingsPane.allCases == [.general, .downloads, .appearance, .tabs, .spaces, .profiles, .search, .mini, .translation, .passwords,
+        #expect(SettingsPane.allCases == [.general, .downloads, .appearance, .sidebar, .tabs, .spaces, .profiles, .search, .mini, .translation, .passwords,
                                           .privacy, .websiteData, .extensions, .network, .shortcuts, .automation, .developer])
     }
 
     @Test func theColumnIsInGroups() {
         let groups = SettingsPane.columnGroups(manyProfiles: false)
-        #expect(groups.shared == [[.general, .downloads, .appearance, .tabs, .spaces, .profiles], [.search, .mini, .translation],
+        #expect(groups.shared == [[.general, .downloads, .appearance, .sidebar, .tabs, .spaces, .profiles], [.search, .mini, .translation],
                                   [.passwords, .privacy], [.extensions, .network, .shortcuts, .automation, .developer]])
         #expect(groups.profile.isEmpty)
         // A gap before each group but the first.
@@ -57,7 +58,7 @@ struct SettingsPageTests {
 
     @Test func withMoreProfilesExtensionsLeavesItsGroup() {
         let groups = SettingsPane.columnGroups(manyProfiles: true)
-        #expect(groups.shared == [[.general, .downloads, .appearance, .tabs, .spaces, .profiles], [.search, .mini, .translation],
+        #expect(groups.shared == [[.general, .downloads, .appearance, .sidebar, .tabs, .spaces, .profiles], [.search, .mini, .translation],
                                   [.passwords, .privacy], [.shortcuts, .automation, .developer]])
         #expect(groups.profile == [.extensions, .network, .websiteData])
         #expect(SettingsPane.groupStarts(manyProfiles: true) == [.search, .passwords, .shortcuts])
@@ -78,7 +79,7 @@ struct SettingsPageTests {
 
     @Test func withOneProfileTheColumnIsAsItWasBeforeProfiles() {
         let column = SettingsPane.column(manyProfiles: false)
-        #expect(column.shared == [.general, .downloads, .appearance, .tabs, .spaces, .profiles, .search, .mini, .translation, .passwords, .privacy,
+        #expect(column.shared == [.general, .downloads, .appearance, .sidebar, .tabs, .spaces, .profiles, .search, .mini, .translation, .passwords, .privacy,
                                   .extensions, .network, .shortcuts, .automation, .developer])
         #expect(column.profile.isEmpty)
         // What websites keep is in Privacy, and an address that names Website Data opens it there.
@@ -90,7 +91,7 @@ struct SettingsPageTests {
     @Test func withMoreProfilesTheSectionsAboutOneStandApart() {
         let column = SettingsPane.column(manyProfiles: true)
         #expect(column.profile == [.extensions, .network, .websiteData])
-        #expect(column.shared == [.general, .downloads, .appearance, .tabs, .spaces, .profiles, .search, .mini, .translation, .passwords, .privacy,
+        #expect(column.shared == [.general, .downloads, .appearance, .sidebar, .tabs, .spaces, .profiles, .search, .mini, .translation, .passwords, .privacy,
                                   .shortcuts, .automation, .developer])
         #expect(SettingsPane.websiteData(manyProfiles: true) == .websiteData)
         #expect(SettingsPane.websiteData.shown(manyProfiles: true) == .websiteData)
@@ -105,6 +106,34 @@ struct SettingsPageTests {
         let one = SettingsPane.column(manyProfiles: false)
         #expect(Set(one.shared) == Set(SettingsPane.allCases.filter { $0.place.placement != .profileOnly }))
         #expect(one.profile.isEmpty)
+    }
+
+    /// Appearance and Sidebar (#1048): every row Appearance had is in one of the two, once, under a named group, and
+    /// is found by its name. The sidebar's are found by "appearance" too, where they were.
+    @Test func appearanceAndSidebarHoldEveryRowAppearanceHad() {
+        func rows(_ pane: SettingsPane) -> [String] {
+            func all(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(all) }
+            return all(SettingsView(pane: pane)).compactMap { ($0 as? FormRow)?.debugTitle }
+        }
+        let look = ["Borderless page", "Bookmarks bar", "Search on the empty page", "Dock icon follows the space", "Reduce motion",
+                    "Address bar above the page", "Address bar width", "Address shows", "Star in the address",
+                    "Page zoom", "Dark pages", "Pure black backgrounds", "Pictures in dark PDFs", "Show link address on hover"]
+        let sidebar = ["Sidebar position", "When the sidebar is closed", "Sidebar size", "Shorter floating sidebar",
+                       "Large space names", "Tabs label", "New Tab row", "Favorites per row", "Pinned tabs as tiles", "Double-click the sidebar for a new tab",
+                       "Sidebar from the screen edge", "Only on its window’s Space"]
+        #expect(rows(.appearance) == look)
+        #expect(rows(.sidebar) == sidebar)
+        let settings = SettingsView(pane: .general)
+        #expect(SettingsPane.allCases.filter { [.appearance, .sidebar].contains($0) }.allSatisfy { settings.debugHeadings(of: $0).allSatisfy { $0 != nil } })
+        // Rows that show only with another setting on are found only then.
+        for title in look + sidebar where !["Address bar width", "Pure black backgrounds", "Only on its window’s Space"].contains(title) {
+            settings.debugFind(title)
+            #expect(settings.debugFound.contains(title), "\(title)")
+        }
+        settings.debugFind("appearance")
+        #expect(settings.debugFound.contains("Sidebar position") && settings.debugFound.contains("Borderless page"))
+        settings.debugFind("sidebar")
+        #expect(settings.debugFound.contains("Favorites per row"))
     }
 
     /// Settings › Network (#996): the mode, and with Manual the server's rows, lined up with the rows' controls.

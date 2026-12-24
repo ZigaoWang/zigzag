@@ -9,6 +9,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ### Gewijzigd
 - Terug aan het begin van de geschiedenis van een Mini in de pagina sluit nu de Mini, ook een die je met ⇧-klik op een link hebt geopend. De knop Terug, de toetscombinatie ervan en een veeg doen dat allemaal. Eerder deed Terug daar niets. Met dank aan [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+- Instellingen heeft een eigen onderdeel Navigatiekolom, met de instellingen van de navigatiekolom uit Uiterlijk, en Uiterlijk is ingedeeld in Venster, Adresbalk en Websites. Alle instellingen zijn er nog en staan zoals je ze had. ([#1048](https://github.com/ZigaoWang/zigzag/issues/1048))
 
 ### Opgelost
 - Haal je de aanwijzer van de zijbalk vanaf de schermrand nadat je in de pagina ernaast hebt geklikt, dan blijft het browservenster waar het was in plaats van naar voren te komen als de pagina verdwijnt. ([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))

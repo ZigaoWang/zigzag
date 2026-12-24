@@ -125,11 +125,11 @@
   Test: ProfileDirectoryTests.anIconSurvivesTheFileAndAnOldFileReadsWithout
 
 ## Sidebar
-- Sidebar position in Settings › Appearance, or View › Move Sidebar to Right → Left or Right; Left until changed.
+- Sidebar position in Settings › Sidebar, or View › Move Sidebar to Right → Left or Right; Left until changed.
   Test: SidebarSideTests.sidebarPositionIsALeftRightMenuOnTheSamePreference
-- Sidebar size in Settings › Appearance → Small, Medium, Large or Custom, a whole percentage from 80 to 150.
+- Sidebar size in Settings › Sidebar → Small, Medium, Large or Custom, a whole percentage from 80 to 150.
   Test: SplitRowAlignmentTests.theCustomSizeIsAWholePercentageWithinItsRange
-- ⌃S → closes the sidebar, folding or hiding it as Settings › Appearance › When the sidebar is closed says, or opens it;
+- ⌃S → closes the sidebar, folding or hiding it as Settings › Sidebar › When the sidebar is closed says, or opens it;
   while it's hidden, its toggle sits in the bar above the page.
   Test: TopBarTests.theSidebarsToggleIsInTheBarOnlyWhileTheSidebarIsHidden
 - Pointer at the sidebar's edge of the window while it's hidden → it slides out once, and back when you leave it.

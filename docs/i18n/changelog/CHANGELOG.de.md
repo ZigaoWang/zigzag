@@ -9,6 +9,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ### Geändert
 - „Zurück“ am Anfang des Verlaufs eines Mini in der Seite schließt das Mini jetzt, auch wenn du es mit ⇧-Klick auf einen Link geöffnet hast. Das geht mit der Taste „Zurück“, ihrem Kurzbefehl und durch Streichen. Bisher tat „Zurück“ dort nichts. Danke an [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+- Die Einstellungen haben einen eigenen Bereich „Seitenleiste“ mit den Seitenleisten-Einstellungen aus „Erscheinungsbild“, und „Erscheinungsbild“ ist in Fenster, Adressleiste und Websites gegliedert. Alle Einstellungen sind noch da und so, wie du sie hattest. ([#1048](https://github.com/ZigaoWang/zigzag/issues/1048))
 
 ### Behoben
 - Bewegst du den Zeiger von der Seitenleiste vom Bildschirmrand weg, nachdem du in die Seite daneben geklickt hast, bleibt das Browserfenster, wo es war, statt beim Verschwinden der Seite nach vorn zu kommen. ([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))

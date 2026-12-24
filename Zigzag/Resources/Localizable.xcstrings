@@ -2486,6 +2486,89 @@
         }
       }
     },
+    "Address Bar" : {
+      "comment" : "A heading in Settings › Appearance, over where the address bar is and what it shows.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adressleiste"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Barra de direcciones"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Barre d’adresse"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Barra degli indirizzi"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アドレスバー"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "주소 막대"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adresbalk"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pasek adresu"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Barra de endereço"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Адресная строка"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adres Çubuğu"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "地址栏"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "網址列"
+          }
+        }
+      }
+    },
     "Address bar width" : {
       "comment" : "A setting in Settings › Appearance: how wide the address is in the bar above the page, Standard or Wide.",
       "localizations" : {
@@ -4728,7 +4811,7 @@
       }
     },
     "Fold it to icons" : {
-      "comment" : "A choice for “When the sidebar is closed” in Settings › Appearance: closing the sidebar folds it to a column of icons.",
+      "comment" : "A choice for “When the sidebar is closed” in Settings › Sidebar: closing the sidebar folds it to a column of icons.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -4977,7 +5060,7 @@
       }
     },
     "Hide it" : {
-      "comment" : "A choice for “When the sidebar is closed” in Settings › Appearance: closing the sidebar hides it; the window's edge brings it out.",
+      "comment" : "A choice for “When the sidebar is closed” in Settings › Sidebar: closing the sidebar hides it; the window's edge brings it out.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -5304,6 +5387,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "要安裝 zigzag 指令嗎？"
+          }
+        }
+      }
+    },
+    "Layout" : {
+      "comment" : "A heading in Settings › Sidebar, over the sidebar's position and size.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Layout"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disposición"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disposition"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disposizione"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "レイアウト"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "레이아웃"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indeling"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Układ"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Layout"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Расположение"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yerleşim"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "布局"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "佈局"
           }
         }
       }
@@ -5890,7 +6056,7 @@
       }
     },
     "New Tab row" : {
-      "comment" : "A setting in Settings › Appearance: the New Tab row over the open tabs in the sidebar.",
+      "comment" : "A setting in Settings › Sidebar: the New Tab row over the open tabs in the sidebar.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -7762,6 +7928,89 @@
         }
       }
     },
+    "Screen Edge" : {
+      "comment" : "A heading in Settings › Sidebar, over the sidebar that comes out from the edge of the screen over other apps.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bildschirmrand"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Borde de la pantalla"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bord de l’écran"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bordo dello schermo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "画面の端"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "화면 가장자리"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schermrand"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Krawędź ekranu"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Borda da tela"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Край экрана"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ekran Kenarı"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "屏幕边缘"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "螢幕邊緣"
+          }
+        }
+      }
+    },
     "Secure DNS" : {
       "comment" : "A setting in Settings › Network: which encrypted DNS server looks up the addresses of this profile's pages, or Off.",
       "localizations" : {
@@ -8509,6 +8758,89 @@
         }
       }
     },
+    "Spaces & Tabs" : {
+      "comment" : "A heading in Settings › Sidebar, over what the sidebar shows of a space: its name, tabs and favorites.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spaces und Tabs"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Espacios y pestañas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Espaces et onglets"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spazi e pannelli"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スペースとタブ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "스페이스 및 탭"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spaces en tabbladen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przestrzenie i karty"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Espaços e abas"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пространства и вкладки"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Space’ler ve Sekmeler"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "空间与标签页"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "空間與分頁"
+          }
+        }
+      }
+    },
     "Standard" : {
       "comment" : "A choice for “Address bar width” in Settings › Appearance: the address's usual width.",
       "localizations" : {
@@ -8759,7 +9091,7 @@
       }
     },
     "Tabs label" : {
-      "comment" : "A setting in Settings › Appearance: the word Tabs over the open tabs in the sidebar.",
+      "comment" : "A setting in Settings › Sidebar: the word Tabs over the open tabs in the sidebar.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -8842,7 +9174,7 @@
       }
     },
     "The New Tab row over your open tabs. When off, it shows only in a space with no tabs." : {
-      "comment" : "Explanation under “New Tab row” in Settings › Appearance.",
+      "comment" : "Explanation under “New Tab row” in Settings › Sidebar.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -9174,7 +9506,7 @@
       }
     },
     "The word Tabs over your open tabs. When off, a thin line takes its place." : {
-      "comment" : "Explanation under “Tabs label” in Settings › Appearance. “Tabs” is the label's own word in the sidebar.",
+      "comment" : "Explanation under “Tabs label” in Settings › Sidebar. “Tabs” is the label's own word in the sidebar.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -10004,7 +10336,7 @@
       }
     },
     "When the sidebar is closed" : {
-      "comment" : "A setting in Settings › Appearance: what the sidebar button and ⌃S close the sidebar to, Hide it or Fold it to icons.",
+      "comment" : "A setting in Settings › Sidebar: what the sidebar button and ⌃S close the sidebar to, Hide it or Fold it to icons.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -23542,7 +23874,7 @@
       }
     },
     "Pinned tabs as tiles" : {
-      "comment" : "A setting in Settings › Appearance: pinned tabs show as small tiles like the favorites' instead of rows.",
+      "comment" : "A setting in Settings › Sidebar: pinned tabs show as small tiles like the favorites' instead of rows.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -23625,7 +23957,7 @@
       }
     },
     "Pinned tabs outside folders show as tiles under your favorites." : {
-      "comment" : "Explanation under “Pinned tabs as tiles” in Settings › Appearance.",
+      "comment" : "Explanation under “Pinned tabs as tiles” in Settings › Sidebar.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -25043,7 +25375,7 @@
       }
     },
     "Shorter floating sidebar" : {
-      "comment" : "A setting in Settings › Appearance: the sidebar that comes out over the page while hidden is shorter than the window.",
+      "comment" : "A setting in Settings › Sidebar: the sidebar that comes out over the page while hidden is shorter than the window.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -27650,7 +27982,7 @@
       }
     },
     "With the sidebar hidden, it comes out over the page at two thirds of the window’s height." : {
-      "comment" : "Explanation under “Shorter floating sidebar” in Settings › Appearance.",
+      "comment" : "Explanation under “Shorter floating sidebar” in Settings › Sidebar.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -54160,7 +54492,7 @@
       }
     },
     "A double-click on the empty space below your tabs opens a new tab. Turned off, it zooms the window, as a title bar does." : {
-      "comment" : "Explanation under “Double-click the sidebar for a new tab” in Settings › Appearance.",
+      "comment" : "Explanation under “Double-click the sidebar for a new tab” in Settings › Sidebar.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -59808,7 +60140,7 @@
       }
     },
     "Address bar above the page" : {
-      "comment" : "A setting in Settings › Appearance.",
+      "comment" : "A setting in Settings › Sidebar.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -63881,7 +64213,7 @@
       }
     },
     "Appearance" : {
-      "comment" : "A section of Settings: how the window and sidebar look.",
+      "comment" : "A section of Settings: how the window and websites look.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -66703,7 +67035,7 @@
       }
     },
     "Automatic" : {
-      "comment" : "A choice for “Favorites per row” in Settings › Appearance: as many as fit the sidebar's width.\nA choice in the Dark page dropdown of the site panel: the site follows Settings › Appearance › Dark pages.",
+      "comment" : "A choice for “Favorites per row” in Settings › Sidebar: as many as fit the sidebar's width.\nA choice in the Dark page dropdown of the site panel: the site follows Settings › Appearance › Dark pages.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -66786,7 +67118,7 @@
       }
     },
     "Automatic fits fewer, larger ones in a narrow sidebar." : {
-      "comment" : "Explanation under “Favorites per row” in Settings › Appearance.",
+      "comment" : "Explanation under “Favorites per row” in Settings › Sidebar.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -70272,7 +70604,7 @@
       }
     },
     "Left" : {
-      "comment" : "A choice for “Sidebar position” in Settings › Appearance: the sidebar along the window's left edge.",
+      "comment" : "A choice for “Sidebar position” in Settings › Sidebar: the sidebar along the window's left edge.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -71019,7 +71351,7 @@
       }
     },
     "Right" : {
-      "comment" : "A choice for “Sidebar position” in Settings › Appearance: the sidebar along the window's right edge.",
+      "comment" : "A choice for “Sidebar position” in Settings › Sidebar: the sidebar along the window's right edge.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -71102,7 +71434,7 @@
       }
     },
     "Sidebar position" : {
-      "comment" : "A setting in Settings › Appearance: which edge of the window the sidebar runs along, Left or Right.",
+      "comment" : "A setting in Settings › Sidebar: which edge of the window the sidebar runs along, Left or Right.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -75148,7 +75480,7 @@
       }
     },
     "Borderless page" : {
-      "comment" : "A setting in Settings › Appearance.",
+      "comment" : "A setting in Settings › Sidebar.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -76407,7 +76739,7 @@
       }
     },
     "Browser" : {
-      "comment" : "A heading in the column of Settings, over General, Appearance, Tabs, Spaces and Profiles.",
+      "comment" : "A heading in the column of Settings, over General, Appearance, Sidebar, Tabs, Spaces and Profiles.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -88339,7 +88671,7 @@
       }
     },
     "Comes out only on the Space and display its browser window is on." : {
-      "comment" : "Explanation under “Only on its window’s Space” in Settings › Appearance. A macOS Space, a desktop, not one of Zigzag's spaces.",
+      "comment" : "Explanation under “Only on its window’s Space” in Settings › Sidebar. A macOS Space, a desktop, not one of Zigzag's spaces.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -94092,7 +94424,7 @@
       }
     },
     "Custom" : {
-      "comment" : "A choice for “Sidebar size” in Settings › Appearance: a percentage of Medium that you set.\nA search engine choice in Settings: one you give an address for.\nTooltip and accessibility label of the last swatch in a space's editor: shows the color wheel for a color of your own.\nA choice for Secure DNS in Settings › Network: a DNS server whose https address you enter.",
+      "comment" : "A choice for Secure DNS in Settings › Network: a DNS server whose https address you enter.\nA choice for “Sidebar size” in Settings › Sidebar: a percentage of Medium that you set.\nA search engine choice in Settings: one you give an address for.\nTooltip and accessibility label of the last swatch in a space's editor: shows the color wheel for a color of your own.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -104650,7 +104982,7 @@
       }
     },
     "Double-click the sidebar for a new tab" : {
-      "comment" : "A setting in Settings › Appearance.",
+      "comment" : "A setting in Settings › Sidebar.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -110838,7 +111170,7 @@
       }
     },
     "Favorites per row" : {
-      "comment" : "A setting in Settings › Appearance: how many favorites' tiles sit side by side in the sidebar.",
+      "comment" : "A setting in Settings › Sidebar: how many favorites' tiles sit side by side in the sidebar.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -125664,7 +125996,7 @@
       }
     },
     "Large" : {
-      "comment" : "A choice for “Sidebar size” in Settings › Appearance.",
+      "comment" : "A choice for “Sidebar size” in Settings › Sidebar.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -125830,7 +126162,7 @@
       }
     },
     "Large space names" : {
-      "comment" : "A setting in Settings › Appearance.",
+      "comment" : "A setting in Settings › Sidebar.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -125913,7 +126245,7 @@
       }
     },
     "Larger Sidebar" : {
-      "comment" : "Tooltip of the + button on the Sidebar size row of Settings › Appearance: a larger size of your own.",
+      "comment" : "Tooltip of the + button on the Sidebar size row of Settings › Sidebar: a larger size of your own.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -128991,7 +129323,7 @@
       }
     },
     "Medium" : {
-      "comment" : "A choice for “Sidebar size” in Settings › Appearance: the usual size.\nChoice of column width in Reader's text and color choices.",
+      "comment" : "A choice for “Sidebar size” in Settings › Sidebar: the usual size.\nChoice of column width in Reader's text and color choices.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -143121,7 +143453,7 @@
       }
     },
     "Only on its window’s Space" : {
-      "comment" : "A setting in Settings › Appearance, under Sidebar from the screen edge. On: the edge sidebar comes out only on the macOS Space (a desktop, not one of Zigzag's spaces) and display its browser window is on. Off by default.",
+      "comment" : "A setting in Settings › Sidebar, under Sidebar from the screen edge. On: the edge sidebar comes out only on the macOS Space (a desktop, not one of Zigzag's spaces) and display its browser window is on. Off by default.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -160597,7 +160929,7 @@
       }
     },
     "Reduce motion" : {
-      "comment" : "A setting in Settings › Appearance.",
+      "comment" : "A setting in Settings › Sidebar.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -180314,7 +180646,7 @@
       }
     },
     "Shows the space’s name large and light above its tabs. When off, it’s a plain heading." : {
-      "comment" : "Explanation under “Large space names” in Settings › Appearance.",
+      "comment" : "Explanation under “Large space names” in Settings › Sidebar.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -180397,7 +180729,7 @@
       }
     },
     "Push the pointer against the edge of the screen on the sidebar’s side to bring the sidebar out over other apps, and click a tab to go to it. Not on a side the Dock or Stage Manager uses." : {
-      "comment" : "Explanation under “Sidebar from the screen edge” in Settings › Appearance.",
+      "comment" : "Explanation under “Sidebar from the screen edge” in Settings › Sidebar.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -180563,7 +180895,7 @@
       }
     },
     "Sidebar from the screen edge" : {
-      "comment" : "A setting in Settings › Appearance: moving the pointer to the screen's edge shows the sidebar over other apps, as the Dock does.",
+      "comment" : "A setting in Settings › Sidebar: moving the pointer to the screen's edge shows the sidebar over other apps, as the Dock does.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -180646,7 +180978,7 @@
       }
     },
     "Sidebar size" : {
-      "comment" : "A setting in Settings › Appearance: how large the sidebar's tabs, folders, space names, favorites and address are, as macOS's Sidebar icon size.",
+      "comment" : "A setting in Settings › Sidebar: how large the sidebar's tabs, folders, space names, favorites and address are, as macOS's Sidebar icon size.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -180729,7 +181061,7 @@
       }
     },
     "Sidebar size %@, Usual Size" : {
-      "comment" : "VoiceOver name of the percentage on the Sidebar size row of Settings › Appearance: the size now, then what pressing it does.",
+      "comment" : "VoiceOver name of the percentage on the Sidebar size row of Settings › Sidebar: the size now, then what pressing it does.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -182555,7 +182887,7 @@
       }
     },
     "Small" : {
-      "comment" : "A choice for “Sidebar size” in Settings › Appearance.",
+      "comment" : "A choice for “Sidebar size” in Settings › Sidebar.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -182638,7 +182970,7 @@
       }
     },
     "Smaller Sidebar" : {
-      "comment" : "Tooltip of the − button on the Sidebar size row of Settings › Appearance: a smaller size of your own.",
+      "comment" : "Tooltip of the − button on the Sidebar size row of Settings › Sidebar: a smaller size of your own.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -193529,7 +193861,7 @@
       }
     },
     "The size of the tabs, folders, favorites and address. To make everything on your Mac larger, use Larger Text in System Settings › Displays." : {
-      "comment" : "Explanation under “Sidebar size” in Settings › Appearance. Larger Text and System Settings › Displays are macOS's own names.",
+      "comment" : "Explanation under “Sidebar size” in Settings › Sidebar. Larger Text and System Settings › Displays are macOS's own names.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -208612,7 +208944,7 @@
       }
     },
     "Usual Size" : {
-      "comment" : "Tooltip of the percentage on the Sidebar size row of Settings › Appearance: sets the size of your own back to 100%.",
+      "comment" : "Tooltip of the percentage on the Sidebar size row of Settings › Sidebar: sets the size of your own back to 100%.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -212199,7 +212531,7 @@
       }
     },
     "Window" : {
-      "comment" : "A menu in the menu bar.",
+      "comment" : "A heading in Settings › Appearance, over Borderless page, Bookmarks bar and Reduce motion: the window itself.\nA menu in the menu bar.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -255677,7 +256009,7 @@
       }
     },
     "Sidebar" : {
-      "comment" : "A heading in Settings › Appearance, over the settings for how the sidebar looks and behaves.",
+      "comment" : "A section of Settings: how the sidebar looks and behaves.",
       "localizations" : {
         "de" : {
           "stringUnit" : {

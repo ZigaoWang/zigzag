@@ -172,7 +172,7 @@ final class TopBarView: NSView {
         sidebarButton.isHidden = true
         addSubview(sidebarButton)
         addSubview(pill)
-        // Settings › Appearance › Sidebar size: the address held here takes its new height.
+        // Settings › Sidebar › Sidebar size: the address held here takes its new height.
         sizeObserver = NotificationCenter.default.addObserver(forName: Tokens.Sidebar.sizeChanged, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.needsLayout = true }
         }

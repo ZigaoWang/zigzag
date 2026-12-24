@@ -342,7 +342,7 @@ final class FavoritesView: NSView {
                 self.relayout(gliding: true)
             }
         }
-        // Settings › Appearance › Sidebar size: the tiles take their new height and icons at once.
+        // Settings › Sidebar › Sidebar size: the tiles take their new height and icons at once.
         sizeObserver = NotificationCenter.default.addObserver(forName: Tokens.Sidebar.sizeChanged, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self else { return }

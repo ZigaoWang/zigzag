@@ -3245,7 +3245,7 @@ final class BrowserRootView: SpaceFrameView {
         return mirrored(NSRect(x: x, y: y, width: width, height: height), in: bounds, if: onRight)
     }
 
-    /// Settings › Appearance › Shorter floating sidebar (#538). Off by default.
+    /// Settings › Sidebar › Shorter floating sidebar (#538). Off by default.
     static var shortFloatingSidebar: Bool {
         get { UserDefaults.standard.bool(forKey: shortFloatingKey) }
         set {
@@ -3668,7 +3668,7 @@ final class BrowserRootView: SpaceFrameView {
         if shown, foldsToIcons, !SidebarClosedForm.isStored(in: Self.defaults) { Self.closedForm = .folded }
     }
 
-    /// What closing the sidebar gives, folded or hidden (Settings › Appearance › When the sidebar is closed, #1028).
+    /// What closing the sidebar gives, folded or hidden (Settings › Sidebar › When the sidebar is closed, #1028).
     static var closedForm: SidebarForm {
         get { SidebarClosedForm.stored(in: defaults) == .folded ? .folded : .hidden }
         set {
@@ -3681,7 +3681,7 @@ final class BrowserRootView: SpaceFrameView {
     }
     static let closedFormChanged = Notification.Name("SidebarClosedFormChanged")
 
-    /// Settings › Appearance › When the sidebar is closed: every window closed the other way closes this way now.
+    /// Settings › Sidebar › When the sidebar is closed: every window closed the other way closes this way now.
     static func chooseClosedForm(_ form: SidebarForm) {
         closedForm = form
         NotificationCenter.default.post(name: closedFormChosen, object: nil)
@@ -3914,7 +3914,7 @@ final class BrowserRootView: SpaceFrameView {
         })
     }
 
-    /// Moves the sidebar to the window's other edge (Settings › Appearance › Sidebar position). Frames are final
+    /// Moves the sidebar to the window's other edge (Settings › Sidebar › Sidebar position). Frames are final
     /// at once; the sidebar slides across on the render server while the pages glide over to their new places and
     /// the bar's controls with them, as the sidebar's show and hide moves them. A slid-out sidebar tucks away first.
     func setSidebarOnRight(_ onRight: Bool, animated: Bool) {

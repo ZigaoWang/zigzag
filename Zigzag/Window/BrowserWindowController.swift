@@ -629,7 +629,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     private weak var favoriteDropWindow: BrowserWindowController?
     /// The page a drag is pulling out of its split or group: a middle takes it as it will be once out.
     private var pulledPage: TabManager.RowPage?
-    /// Settings › Appearance › Pinned tabs as tiles turned on or off (#539).
+    /// Settings › Sidebar › Pinned tabs as tiles turned on or off (#539).
     private var pinnedTilesToken: NSObjectProtocol?
     private var privatePinsToken: NSObjectProtocol?
 
@@ -871,7 +871,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         showTopBar()
     }
 
-    /// Settings › Appearance › Sidebar position, or View › Move Sidebar to Right: the sidebar slides over to the
+    /// Settings › Sidebar › Sidebar position, or View › Move Sidebar to Right: the sidebar slides over to the
     /// other edge and the pages glide the other way. What was open beside the sidebar is put away first.
     /// When the sidebar is closed changed in Settings or by sync: closed, this window closes that way now (#1028).
     @objc func followClosedForm() {

@@ -307,7 +307,7 @@ final class SidebarListView: NSView {
             self.needsLayout = true
         }
     }
-    /// Settings › Appearance › Tabs label and New Tab row.
+    /// Settings › Sidebar › Tabs label and New Tab row.
     private lazy var optionsObserver: NSObjectProtocol = NotificationCenter.default.addObserver(forName: TabListOptions.changed, object: nil, queue: .main) { [weak self] _ in
         MainActor.assumeIsolated {
             guard let self else { return }
@@ -316,7 +316,7 @@ final class SidebarListView: NSView {
             self.needsLayout = true
         }
     }
-    /// Settings › Appearance › Sidebar size: every row is made again at the new size, its type and buttons with it.
+    /// Settings › Sidebar › Sidebar size: every row is made again at the new size, its type and buttons with it.
     private lazy var sizeObserver: NSObjectProtocol = NotificationCenter.default.addObserver(forName: Tokens.Sidebar.sizeChanged, object: nil, queue: .main) { [weak self] _ in
         MainActor.assumeIsolated {
             guard let self, self.drag == nil else { return }

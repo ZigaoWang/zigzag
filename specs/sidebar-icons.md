@@ -7,7 +7,7 @@ The sidebar is in one of three forms, each window its own, and the window always
   column, every item where it was, with its name, and the toggle, Back, Forward, Reload and the address beside the
   lights. That's not a form.
 - **Hidden:** nothing docked. The window's edge brings the same floating sidebar out over the page.
-Folded and Hidden are the two ways the sidebar is closed. Settings › Appearance › When the sidebar is closed picks
+Folded and Hidden are the two ways the sidebar is closed. Settings › Sidebar › When the sidebar is closed picks
 which one closing it gives: Hide it or Fold it to icons (owner decision, #1028).
 From the hidden sidebar's edge the floating sidebar is the open sidebar's own view on its floating card: a frame's
 inset in from the window's edges, rounded, on glass, with its shadow. The folded column widened stands on the
@@ -53,7 +53,7 @@ the update card, the tab numbers) treats the column as without it.
 - View › Sidebar's or the toggle's menu's Folded or Hidden, or a drag that folds or hides it → that form now, and When
   the sidebar is closed becomes that form, so the toggle and ⌃S close to what was picked last. Open leaves it as it is.
   Test: SidebarIconsTests.pickingOrDraggingToAFormSetsTheClosedOne
-- When the sidebar is closed in Settings › Appearance → Hide it or Fold it to icons, in Zigzag's own menu; Hide it until
+- When the sidebar is closed in Settings › Sidebar → Hide it or Fold it to icons, in Zigzag's own menu; Hide it until
   changed, so a sidebar that was never folded acts as before. A Mac with a folded window, or whose last drag folded the
   sidebar, when this comes starts at Fold it to icons, so nothing changes there. Changed → every closed window takes
   the new form, a folded one hiding or a hidden one folding; open ones stay open. The choice is kept.

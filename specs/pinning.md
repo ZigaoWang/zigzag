@@ -265,7 +265,7 @@
   Test: SidebarRowMenuTests.theLiveFolderSheetsIconIsTheFoldersAndChangesIt
 
 ## Pinned tabs as tiles
-- Settings › Appearance › Pinned tabs as tiles, off by default → pinned pages are rows under the space's name.
+- Settings › Sidebar › Pinned tabs as tiles, off by default → pinned pages are rows under the space's name.
   Test: AppearanceSwitchesTests.pinnedTabsAreRowsUntilTurnedOn
 - On → the pinned pages in no folder are tiles under the favorites, in the same grid, a fine line between the two; folders and their pages stay rows; ⌘1–⌘9 and ⌥⌘↓ count the tiles after the favorites. The choice is kept.
   Test: AppearanceSwitchesTests.onPagesOutsideFoldersAreTilesUnderTheFavorites

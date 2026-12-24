@@ -2292,7 +2292,7 @@ final class SeparatorRowView: NSView {
             needsLayout = true
         }
     }
-    /// Settings › Appearance › Tabs label: off, a hairline in the label's place.
+    /// Settings › Sidebar › Tabs label: off, a hairline in the label's place.
     var showsLabel = TabListOptions.showsLabel {
         didSet {
             guard showsLabel != oldValue else { return }

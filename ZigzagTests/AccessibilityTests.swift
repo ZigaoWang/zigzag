@@ -190,7 +190,7 @@ struct AccessibilityTests {
     }
 
     @Test func aSettingsPanesControlsAreNamed() {
-        for pane in [SettingsPane.general, .appearance, .downloads] {
+        for pane in [SettingsPane.general, .appearance, .sidebar, .downloads] {
             let settings = SettingsView(pane: pane)
             settings.frame = NSRect(x: 0, y: 0, width: 1040, height: 776)
             settings.layoutSubtreeIfNeeded()

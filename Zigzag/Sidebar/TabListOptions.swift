@@ -1,6 +1,6 @@
 import Foundation
 
-/// What stands over the open tabs in the sidebar, from Settings › Appearance (#1030). Both on until turned off.
+/// What stands over the open tabs in the sidebar, from Settings › Sidebar (#1030). Both on until turned off.
 enum TabListOptions {
     static let labelKey = "ShowsTabsLabel", newTabKey = "ShowsNewTabRow"
     static let changed = Notification.Name("TabListOptionsChanged")

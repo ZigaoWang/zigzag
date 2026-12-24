@@ -79,7 +79,7 @@ final class NowPlayingView: InteractiveView {
         [icon, title, dockButton, playButton, muteButton, hideButton].forEach { addSubview($0) }
         dockButton.isHidden = true
         hideButton.onClick = { [weak self] _ in self?.onHide?() }
-        // Settings › Appearance › Sidebar size: the site's name, icon and buttons at the rows' size.
+        // Settings › Sidebar › Sidebar size: the site's name, icon and buttons at the rows' size.
         // The sidebar on the other side: the dock button's glyph is that side's.
         sideObserver = NotificationCenter.default.addObserver(forName: BrowserRootView.sidebarSideChanged, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.needsLayout = true }

@@ -14,6 +14,7 @@
 
 ### 變更
 - 在頁面內 Mini 的瀏覽記錄開頭回上一頁，現在會關閉這個 Mini，按住 ⇧ 按連結打開的 Mini 也一樣。上一頁按鈕、它的快速鍵和輕掃都可以。以前在這裡回上一頁沒有任何反應。感謝 [ghostflyby](https://github.com/ghostflyby)。 ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+- 設定裡多了獨立的「側邊欄」部分，原本在「外觀」裡的側邊欄設定都在這裡；「外觀」則分成視窗、網址列和網站幾組。所有設定都還在，也保持你原本的選擇。 ([#1048](https://github.com/ZigaoWang/zigzag/issues/1048))
 
 ### 修正
 - 點按從螢幕邊緣拉出的側邊欄旁的網頁後，把指標移開，網頁收起時瀏覽器視窗會留在原處，不再跑到最前。 ([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))

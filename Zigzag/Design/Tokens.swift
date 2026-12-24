@@ -198,7 +198,7 @@ enum Tokens {
     /// 12pt, every title and label at 36pt. Pages (Settings, History) keep the calmer app scale (`Metric`,
     /// `TypeSize.row`).
     enum Sidebar {
-        /// Settings › Appearance › Sidebar size (#183, #361), as macOS's own Sidebar icon size: the rows' text, icons
+        /// Settings › Sidebar › Sidebar size (#183, #361), as macOS's own Sidebar icon size: the rows' text, icons
         /// and heights, the space's name, the favorites' tiles and the address, all together. Medium is the sizes
         /// written here; the toolbar's buttons, the traffic lights and the gaps between things stay as they are.
         enum Size: String, CaseIterable {

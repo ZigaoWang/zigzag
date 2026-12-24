@@ -10,6 +10,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ### Changed
 - Back at the start of an in-page Mini’s history now closes the Mini, also one you opened by ⇧-clicking a link. The Back button, its shortcut and a swipe all do it. Before, Back did nothing there. Thanks to [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+- Settings has a Sidebar section of its own, with the sidebar's settings from Appearance, and Appearance is grouped under Window, Address Bar and Websites. Every setting is still there and set as you had it. ([#1048](https://github.com/ZigaoWang/zigzag/issues/1048))
 
 ### Fixed
 - Move the pointer off the sidebar from the screen edge after clicking into the page beside it, and the browser window stays where it was instead of coming forward as the page goes. ([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))

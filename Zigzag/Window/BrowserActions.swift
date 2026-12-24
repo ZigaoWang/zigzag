@@ -277,7 +277,7 @@ extension BrowserWindowController: NSMenuItemValidation {
         return menu
     }
 
-    /// View › Move Sidebar to Right (or Left): the same as Settings › Appearance › Sidebar position, for every window.
+    /// View › Move Sidebar to Right (or Left): the same as Settings › Sidebar › Sidebar position, for every window.
     @objc func toggleSidebarSide(_ sender: Any?) {
         BrowserRootView.sidebarEdge = BrowserRootView.sidebarEdge.opposite
     }

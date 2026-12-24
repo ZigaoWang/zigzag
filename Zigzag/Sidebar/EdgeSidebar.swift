@@ -284,9 +284,9 @@ final class EdgeSidebar {
         return NSEvent.mouseLocation
     }
 
-    /// Off until turned on in Settings › Appearance.
+    /// Off until turned on in Settings › Sidebar.
     static var isOn: Bool { UserDefaults.standard.bool(forKey: defaultsKey) }
-    /// Off until turned on in Settings › Appearance: the edge sidebar stays available on every Space.
+    /// Off until turned on in Settings › Sidebar: the edge sidebar stays available on every Space.
     static var isOnlyOnItsSpace: Bool { UserDefaults.standard.bool(forKey: onlyOnItsSpaceKey) }
 
     /// The last non-private browser window that was in front. When the sidebar is available on every Space and there

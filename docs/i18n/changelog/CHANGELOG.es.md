@@ -9,6 +9,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ### Cambios
 - Atrás al principio del historial de un Mini en la página ahora cierra el Mini, también uno que abriste con ⇧-clic en un enlace. Lo hacen el botón Atrás, su atajo y un deslizamiento. Antes, Atrás no hacía nada ahí. Gracias a [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+- Ajustes tiene una sección propia, Barra lateral, con los ajustes de la barra lateral que estaban en Apariencia, y Apariencia se agrupa en Ventana, Barra de direcciones y Sitios web. Todos los ajustes siguen ahí, tal como los tenías. ([#1048](https://github.com/ZigaoWang/zigzag/issues/1048))
 
 ### Correcciones
 - Al apartar el puntero de la barra lateral desde el borde de la pantalla después de hacer clic en la página de al lado, la ventana del navegador se queda donde estaba en vez de pasar al frente cuando la página se va. ([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))

@@ -17,6 +17,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 
 ### 更改
 - 在页面内 Mini 的历史记录开头后退，现在会关闭这个 Mini，按住 ⇧ 点按链接打开的 Mini 也一样。后退按钮、它的快捷键和轻扫都可以。以前在这里后退没有任何反应。感谢 [ghostflyby](https://github.com/ghostflyby)。 ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
+- 设置里多了单独的“边栏”部分，原来在“外观”里的边栏设置都在这里；“外观”则分成窗口、地址栏和网站几组。所有设置都还在，也保持你原来的选择。 ([#1048](https://github.com/ZigaoWang/zigzag/issues/1048))
 
 ### 修复
 - 点按从屏幕边缘拉出的边栏旁的页面后，把指针移开，页面收起时浏览器窗口会留在原处，不再跑到最前。 ([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))
