@@ -376,6 +376,8 @@ final class OldTwitterSolver: NSObject {
             guard let self else { throw Failure("Solver stopped") }
             try await webView.evaluateJavaScript("(() => {\n\(script)\n})();", in: frame, contentWorld: world)
             try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+                // Started again for the same tab while its script went in.
+                guard self.sandboxes[token] != nil else { return continuation.resume(throwing: Failure("Solver restarted")) }
                 self.sandboxes[token]?.ready = continuation
                 let call = self.initCall(token: token, data: data)
                 Task { @MainActor [weak self] in
@@ -405,7 +407,8 @@ final class OldTwitterSolver: NSObject {
             touch(token)
         } catch {
             ExtensionLog.write("OldTwitter solver: init failed: \(error.localizedDescription)")
-            closeSandbox(for: key, because: "The solver didn't start")
+            // Its own only: a reload may have started another for this tab.
+            closeToken(token, because: "The solver didn't start")
             throw error
         }
     }
