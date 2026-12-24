@@ -238,6 +238,13 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Bu kartın üzerinde Yeniden Yükle, Geri, İleri ya da yeni bir adres artık kartın yerine sayfayı getiriyor. Önceden sayfa, kartın arkasında görünmeden yüklenebiliyordu. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Ekran kenarından gelen kenar çubuğunda, açık olmayan sabitlenmiş bir sayfanın önizlemesi artık Space menüsü göstermiyor. Zigzag Mini’ye genişlettiğinizde menü orada. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Ekran kenarından gelen kenar çubuğunun yanındaki bir sayfayı daha dışarı kayarken kapattığınızda, artık bulunduğu yerden geri kayıyor. Önceden önce tam genişliğine sıçrıyordu. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Ayarlar › Kısayollar’da bir komuta ⇧⌘2 gibi, ⇧ ile bir sayı veya simge verdiğinizde tuşlar artık harflerde olduğu gibi onları kullanan komuttan alınıyor ve bu belirtiliyor. Önceden ikisinde de kalıyordu ve yeni kısayol çoğu zaman bir şey yapmıyordu. Daha önce ayarladığınız biri hâlâ bir şey yapmıyorsa yeniden yazın. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Ayarlar › Kısayollar’da bir genişletmenin komutuna artık virgül veya noktayla ⇧⌘ verebilirsiniz; genişletmelerin kullanamadığı tuşlara, örneğin ⌘/ tuşlarına bastığınızda bu belirtiliyor. Önceden hiçbir şey olmuyordu. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- ⇧⌘\ artık her zaman tüm sekmeleri gösteriyor. Önceden bu tuşları kendisi kullanan bir sayfa onları alabiliyordu. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Ayarlar › Kısayollar’da ⌘⌫ verdiğiniz komut artık tuşlara bastığınızda çalışıyor, daha önce ayarladıklarınız da öyle. Önceden hiçbir şey olmuyordu. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- ⌃Tab her zaman sekme değiştirir. Bu yüzden Ayarlar › Kısayollar artık onu bir komuta vermenize izin vermiyor ve ne için kullanıldığını söylüyor. Önceden komut eski tuşlarını kaybediyor ve hiç çalışmıyordu. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Tuşlar bir kısayol için kullanılamadığında Ayarlar › Kısayollar artık nedenini siz tuşları bıraktıktan sonra da gösteriyor. Önceden hemen kayboluyordu. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Bir kısayolun altındaki, tuşların hangi komuttan alındığını söyleyen not artık bir sonraki değişikliğinizde kayboluyor. Önceden, artık doğru olmasa bile Zigzag’dan çıkana kadar kalabiliyordu. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

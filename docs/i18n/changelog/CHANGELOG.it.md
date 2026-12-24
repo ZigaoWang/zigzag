@@ -238,6 +238,13 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Ricarica, Indietro, Avanti o un nuovo indirizzo su quel riquadro ora fa apparire la pagina al suo posto. Prima la pagina poteva caricarsi dietro il riquadro, senza che si vedesse. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Nella barra laterale dal bordo dello schermo, l’anteprima di una pagina fissata non aperta non mostra più il menu degli spazi. Espandila in uno Zigzag Mini e il menu c’è. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Se chiudi una pagina accanto alla barra laterale dal bordo dello schermo mentre sta ancora uscendo, ora rientra da dove si trova. Prima saltava subito alla larghezza piena. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- In Impostazioni › Scorciatoie, se dai a un comando ⇧ con un numero o un simbolo, come ⇧⌘2, ora i tasti vengono tolti al comando che li aveva e viene indicato, come per le lettere. Prima li tenevano entrambi e spesso la nuova scorciatoia non faceva nulla. Se una impostata in precedenza continua a non fare nulla, digitala di nuovo. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- In Impostazioni › Scorciatoie, il comando di un’estensione ora può avere ⇧⌘ con virgola o punto, e viene indicato quando le estensioni non possono usare i tasti premuti, come ⌘/. Prima non succedeva nulla. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- ⇧⌘\ ora mostra sempre tutti i pannelli. Prima una pagina che usa quei tasti poteva intercettarli. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Un comando a cui dai ⌘⌫ in Impostazioni › Scorciatoie ora viene eseguito quando lo premi, anche se l’avevi impostato in precedenza. Prima non succedeva nulla. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- ⌃Tab cambia sempre pannello, quindi Impostazioni › Scorciatoie non permette più di assegnarlo a un comando e indica per cosa è usato. Prima il comando perdeva i suoi tasti e non veniva mai eseguito. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Quando dei tasti non si possono usare per una scorciatoia, Impostazioni › Scorciatoie ora lascia visibile il motivo anche dopo che li rilasci. Prima spariva subito. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- La nota sotto una scorciatoia che dice a quale comando sono stati tolti i tasti ora scompare alla modifica successiva. Prima poteva restare finché non uscivi da Zigzag, anche se non era più vera. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

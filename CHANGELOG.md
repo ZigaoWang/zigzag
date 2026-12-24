@@ -239,6 +239,13 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Reload, Back, Forward or a new address over that card now brings the page out in its place. Before, the page could load out of sight behind the card. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - In the sidebar from the screen edge, the preview of a pinned page that isn't open no longer shows a space menu. Expand it into a Zigzag Mini and the menu is there. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Close a page beside the screen-edge sidebar while it's still sliding out, and it now slides back from where it is. Before, it jumped to its full width first. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- In Settings › Shortcuts, giving a command ⇧ with a number or symbol, like ⇧⌘2, now takes the keys from the command that had them and says so, as with letters. Before, both kept them, and the new shortcut often did nothing. If one you set earlier still does nothing, type it again. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- In Settings › Shortcuts, an extension's command can now have ⇧⌘ with a comma or period, and it says so when extensions can't use the keys you press, like ⌘/. Before, nothing happened. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- ⇧⌘\ now always shows all your tabs. Before, a page that uses those keys itself could take them. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- A command you give ⌘⌫ in Settings › Shortcuts now runs when you press it, and one you set earlier starts working too. Before, nothing happened. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- ⌃Tab always switches tabs, so Settings › Shortcuts no longer lets you give it to a command, and says what it's used for. Before, the command lost its old keys and never ran. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- When keys can't be used for a shortcut, Settings › Shortcuts now keeps the reason up after you let go of them. Before, it was gone at once. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- The note under a shortcut that says which command its keys were taken from now goes away with your next change. Before, it could stay, even when it was no longer true, until you quit Zigzag. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

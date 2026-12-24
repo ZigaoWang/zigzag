@@ -238,6 +238,13 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Recarregar, Voltar, Avançar ou um novo endereço sobre esse cartão agora mostra a página no lugar dele. Antes, a página podia carregar atrás do cartão, sem aparecer. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Na barra lateral na borda da tela, a prévia de uma página fixada que não está aberta não mostra mais o menu de espaços. Expanda-a em um Zigzag Mini e o menu estará lá. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Ao fechar uma página ao lado da barra lateral na borda da tela enquanto ela ainda está saindo, agora ela volta de onde está. Antes, ela saltava primeiro para a largura total. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Em Ajustes › Atalhos, dar a um comando ⇧ com um número ou símbolo, como ⇧⌘2, agora tira as teclas do comando que as tinha e avisa, como acontece com as letras. Antes, os dois ficavam com elas, e o atalho novo muitas vezes não fazia nada. Se um que você definiu antes continuar sem fazer nada, digite-o de novo. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Em Ajustes › Atalhos, o comando de uma extensão agora pode ter ⇧⌘ com vírgula ou ponto, e um aviso aparece quando as extensões não podem usar as teclas pressionadas, como ⌘/. Antes, nada acontecia. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- ⇧⌘\ agora sempre mostra todas as abas. Antes, uma página que usa essas teclas podia ficar com elas. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Um comando que recebe ⌘⌫ em Ajustes › Atalhos agora é executado quando você pressiona as teclas, mesmo que tenha sido definido há mais tempo. Antes, nada acontecia. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- ⌃Tab sempre alterna entre abas, então Ajustes › Atalhos não deixa mais atribuí-lo a um comando e informa para que ele é usado. Antes, o comando perdia as teclas que tinha e nunca era executado. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Quando não dá para usar certas teclas em um atalho, Ajustes › Atalhos agora mantém o motivo na tela depois que você as solta. Antes, ele sumia na hora. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- A nota abaixo de um atalho que diz de qual comando as teclas foram tiradas agora some na sua próxima alteração. Antes, ela podia ficar até você encerrar o Zigzag, mesmo quando já não era verdade. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

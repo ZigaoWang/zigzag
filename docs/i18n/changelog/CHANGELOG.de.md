@@ -238,6 +238,13 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - „Neu laden“, „Zurück“, „Vorwärts“ oder eine neue Adresse über dieser Karte holt jetzt an ihrer Stelle die Seite hervor. Vorher konnte die Seite unsichtbar hinter der Karte laden. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - In der Seitenleiste vom Bildschirmrand zeigt die Vorschau einer fixierten Seite, die nicht geöffnet ist, kein Space-Menü mehr. Vergrößerst du sie zu einem Zigzag Mini, ist das Menü da. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Schließt du eine Seite neben der Seitenleiste vom Bildschirmrand, während sie noch herausgleitet, gleitet sie jetzt von dort zurück, wo sie gerade ist. Vorher sprang sie erst auf ihre volle Breite. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Gibst du in Einstellungen › Kurzbefehle einem Befehl ⇧ mit einer Zahl oder einem Symbol, etwa ⇧⌘2, bekommt er die Tasten jetzt vom bisherigen Befehl, und das wird angezeigt, wie bei Buchstaben. Vorher behielten beide die Tasten, und der neue Kurzbefehl tat oft nichts. Wenn ein früher festgelegter immer noch nichts tut, gib ihn noch einmal ein. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- In Einstellungen › Kurzbefehle kann der Befehl einer Erweiterung jetzt ⇧⌘ mit Komma oder Punkt bekommen, und es wird angezeigt, wenn Erweiterungen die gedrückten Tasten nicht verwenden können, etwa ⌘/. Vorher passierte nichts. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- ⇧⌘\ blendet jetzt immer alle Tabs ein. Vorher konnte eine Seite, die diese Tasten selbst verwendet, sie abfangen. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Ein Befehl, dem du in Einstellungen › Kurzbefehle ⌘⌫ gibst, wird jetzt beim Drücken ausgeführt, auch wenn du ihn schon früher festgelegt hast. Vorher passierte nichts. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- ⌃Tab wechselt immer zwischen Tabs. Deshalb lässt es sich in Einstellungen › Kurzbefehle keinem Befehl mehr geben, und es wird angezeigt, wofür es verwendet wird. Vorher verlor der Befehl seine alten Tasten und wurde nie ausgeführt. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Lassen sich Tasten nicht für einen Kurzbefehl verwenden, bleibt der Grund in Einstellungen › Kurzbefehle jetzt stehen, nachdem du sie losgelassen hast. Vorher verschwand er sofort. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Der Hinweis unter einem Kurzbefehl, von welchem Befehl die Tasten stammen, verschwindet jetzt mit deiner nächsten Änderung. Vorher konnte er stehen bleiben, bis du Zigzag beendet hast, auch wenn er nicht mehr stimmte. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

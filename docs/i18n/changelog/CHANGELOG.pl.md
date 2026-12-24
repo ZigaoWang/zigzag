@@ -238,6 +238,13 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Wczytaj ponownie, Wstecz, Dalej lub nowy adres nad tą kartą podglądu pokazuje teraz w jej miejscu stronę. Wcześniej strona mogła wczytać się niewidoczna pod nią. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Na pasku bocznym od krawędzi ekranu podgląd przypiętej strony, która nie jest otwarta, nie pokazuje już menu przestrzeni. Po rozwinięciu do okna Zigzag Mini menu jest na miejscu. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Gdy zamkniesz stronę obok paska bocznego od krawędzi ekranu, zanim do końca się wysunie, chowa się teraz z miejsca, w którym jest. Wcześniej najpierw przeskakiwała do pełnej szerokości. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Gdy w Ustawienia › Skróty nadasz poleceniu ⇧ z cyfrą lub symbolem, np. ⇧⌘2, klawisze są teraz odbierane poleceniu, które je miało, i widać o tym informację, tak jak przy literach. Wcześniej zachowywały je oba polecenia, a nowy skrót często nic nie robił. Jeśli skrót ustawiony wcześniej nadal nic nie robi, wpisz go ponownie. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- W Ustawienia › Skróty polecenie rozszerzenia może teraz mieć ⇧⌘ z przecinkiem lub kropką, a gdy rozszerzenia nie mogą użyć naciśniętych klawiszy, np. ⌘/, widać o tym informację. Wcześniej nic się nie działo. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- ⇧⌘\ teraz zawsze pokazuje wszystkie karty. Wcześniej strona, która sama używa tych klawiszy, mogła je przejąć. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Polecenie, któremu w Ustawienia › Skróty nadasz ⌘⌫, teraz działa po naciśnięciu tych klawiszy, także jeśli skrót był ustawiony wcześniej. Wcześniej nic się nie działo. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- ⌃Tab zawsze przełącza karty, więc w Ustawienia › Skróty nie można już nadać go poleceniu i widać, do czego służy. Wcześniej polecenie traciło swoje klawisze i nigdy nie działało. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Gdy klawiszy nie można użyć jako skrótu, w Ustawienia › Skróty powód pozostaje teraz widoczny po ich puszczeniu. Wcześniej od razu znikał. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Informacja pod skrótem o tym, któremu poleceniu odebrano klawisze, znika teraz przy następnej zmianie. Wcześniej mogła zostać aż do zamknięcia Zigzag, nawet gdy nie była już prawdziwa. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

@@ -238,6 +238,13 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Laad opnieuw, Terug, Vooruit of een nieuw adres boven die kaart haalt nu op die plek de pagina tevoorschijn. Voorheen kon de pagina ongezien achter de kaart laden. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - In de navigatiekolom vanaf de schermrand toont de voorvertoning van een vastgezette pagina die niet open is geen spacemenu meer. Vergroot je die tot een Zigzag Mini, dan is het menu er wel. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Sluit je een pagina naast de navigatiekolom vanaf de schermrand terwijl die nog naar buiten schuift, dan schuift ze nu terug vanaf waar ze is. Voorheen sprong ze eerst naar de volle breedte. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Geef je in Instellingen › Toetscombinaties een opdracht ⇧ met een cijfer of symbool, zoals ⇧⌘2, dan worden de toetsen nu weggehaald bij de opdracht die ze had en zie je dat ook, net als bij letters. Voorheen hielden beide ze en deed de nieuwe toetscombinatie vaak niets. Doet een die je eerder hebt ingesteld nog steeds niets, typ die dan opnieuw. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- In Instellingen › Toetscombinaties kan een opdracht van een extensie nu ⇧⌘ met een komma of punt krijgen, en je ziet het als extensies de ingedrukte toetsen niet kunnen gebruiken, zoals ⌘/. Voorheen gebeurde er niets. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- ⇧⌘\ toont nu altijd alle tabbladen. Voorheen kon een pagina die deze toetsen zelf gebruikt ze overnemen. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Een opdracht die je in Instellingen › Toetscombinaties ⌘⌫ geeft, wordt nu uitgevoerd als je erop drukt, ook als je dat al eerder had ingesteld. Voorheen gebeurde er niets. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- ⌃Tab wisselt altijd van tabblad. Daarom kun je het in Instellingen › Toetscombinaties niet meer aan een opdracht geven en zie je waarvoor het wordt gebruikt. Voorheen raakte de opdracht zijn oude toetsen kwijt en werd die nooit uitgevoerd. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Als toetsen niet voor een toetscombinatie kunnen worden gebruikt, blijft de reden in Instellingen › Toetscombinaties nu staan nadat je ze loslaat. Voorheen verdween die meteen. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- De opmerking onder een toetscombinatie die zegt van welke opdracht de toetsen komen, verdwijnt nu bij je volgende wijziging. Voorheen kon die blijven staan tot je Zigzag afsloot, ook als het niet meer klopte. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 
