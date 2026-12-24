@@ -317,7 +317,7 @@ nonisolated enum FirefoxImporter {
     private static func history(at file: URL) -> [(URL, String, Int, Date)] {
         guard FileManager.default.fileExists(atPath: file.path), let db = SQLiteReader(file) else { return [] }
         var result: [(URL, String, Int, Date)] = []
-        db.rows("SELECT url, title, visit_count, last_visit_date FROM moz_places WHERE hidden = 0 AND last_visit_date IS NOT NULL ORDER BY last_visit_date DESC LIMIT 50000") { row in
+        db.rows("SELECT url, title, visit_count, last_visit_date FROM moz_places WHERE hidden = 0 AND last_visit_date IS NOT NULL ORDER BY last_visit_date DESC") { row in
             guard let url = URL(string: row.string(0)), HistoryStore.shouldRecord(url), row.int(3) > 0 else { return }
             result.append((url, row.string(1), Int(row.int(2)), Date(timeIntervalSince1970: Double(row.int(3)) / 1_000_000)))
         }

@@ -61,7 +61,7 @@ nonisolated enum SafariImporter {
         // Safari time: seconds since 2001-01-01.
         db.rows("""
         SELECT i.url, COALESCE(v.title, ''), i.visit_count, MAX(v.visit_time) FROM history_items i
-        JOIN history_visits v ON v.history_item = i.id GROUP BY i.id ORDER BY MAX(v.visit_time) DESC LIMIT 50000
+        JOIN history_visits v ON v.history_item = i.id GROUP BY i.id ORDER BY MAX(v.visit_time) DESC
         """) { row in
             guard let url = URL(string: row.string(0)), HistoryStore.shouldRecord(url) else { return }
             let seconds = Double(row.int(3))

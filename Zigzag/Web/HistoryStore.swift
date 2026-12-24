@@ -136,6 +136,8 @@ final class HistoryStore {
         // then vanish: say it failed, and let the Import window offer trying again once History's file is free.
         guard whileInMemory || !database.isOnlyInMemory else { return HistoryImport(failed: true) }
         let cap = max(0, limit)
+        // Over the cap the newest pages come in, whichever of the browser's profiles they were in.
+        let entries = entries.count > cap ? entries.sorted { $0.3 > $1.3 } : entries
         var rows: [HistoryDatabase.ImportRow] = []
         rows.reserveCapacity(min(entries.count, cap))
         var skipped = 0

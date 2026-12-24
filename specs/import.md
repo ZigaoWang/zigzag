@@ -36,6 +36,10 @@
 ## History
 - A browser's history, however long → written off the main thread, so the window keeps answering and Stop can be pressed meanwhile.
   Test: ImportStopTests.theWindowAnswersWhileHistoryIsWritten
+- A browser with over 100,000 pages of history → the newest 100,000 come over, whichever of its profiles they're in, and its row says how many were left out.
+  Test: HistoryStoreTests.anImportOverItsCapTakesTheNewestOfEveryProfile
+  Test: ImportAgainTests.aLongHistoryIsReadToItsEnd
+  Test: ImportAgainTests.aHistoryImportSaysWhatItCouldAndCouldntAdd
 - Undo It on a long history → taken back off the main thread too.
   Test: ImportStopTests.theWindowAnswersWhileHistoryIsTakenBack
 

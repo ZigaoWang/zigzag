@@ -427,7 +427,7 @@ nonisolated enum ChromiumImporter {
     private static func history(at file: URL) -> [(URL, String, Int, Date)] {
         guard FileManager.default.fileExists(atPath: file.path), let db = SQLiteReader(file) else { return [] }
         var result: [(URL, String, Int, Date)] = []
-        db.rows("SELECT url, title, visit_count, last_visit_time FROM urls WHERE hidden = 0 ORDER BY last_visit_time DESC LIMIT 50000") { row in
+        db.rows("SELECT url, title, visit_count, last_visit_time FROM urls WHERE hidden = 0 ORDER BY last_visit_time DESC") { row in
             guard let url = URL(string: row.string(0)), HistoryStore.shouldRecord(url), let date = date(row.int(3)) else { return }
             result.append((url, row.string(1), Int(row.int(2)), date))
         }

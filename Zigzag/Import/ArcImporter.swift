@@ -782,7 +782,7 @@ enum ArcImporter {
         var entries: [(URL, String, Int, Date)] = []
         // Chromium time: microseconds since 1601-01-01.
         let epochOffset: Double = 11_644_473_600
-        let ran = reader.rows("SELECT url, title, visit_count, last_visit_time FROM urls WHERE hidden = 0 ORDER BY last_visit_time DESC LIMIT 50000") { row in
+        let ran = reader.rows("SELECT url, title, visit_count, last_visit_time FROM urls WHERE hidden = 0 ORDER BY last_visit_time DESC") { row in
             guard let url = URL(string: row.string(0)), HistoryStore.shouldRecord(url) else { return }
             let date = Date(timeIntervalSince1970: Double(row.int(3)) / 1_000_000 - epochOffset)
             entries.append((url, row.string(1), Int(row.int(2)), date))

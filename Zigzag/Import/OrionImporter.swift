@@ -216,7 +216,7 @@ nonisolated enum OrionImporter {
         db.rows("""
         SELECT URL, COALESCE(TITLE, ''), COALESCE(VISIT_COUNT, 1),
                CASE WHEN typeof(LAST_VISIT_TIME) = 'text' THEN strftime('%s', LAST_VISIT_TIME) ELSE LAST_VISIT_TIME END
-        FROM history_items ORDER BY LAST_VISIT_TIME DESC LIMIT 50000
+        FROM history_items ORDER BY LAST_VISIT_TIME DESC
         """) { row in
             guard let url = URL(string: row.string(0)), HistoryStore.shouldRecord(url) else { return }
             result.append((url, row.string(1), max(1, Int(row.int(2))), date(row.string(3))))

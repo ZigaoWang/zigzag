@@ -628,6 +628,41 @@ struct ImportAgainTests {
         #expect(store.importVisits(visits + [(URL(string: "https://example.net/")!, "Net", 1, Date())]).imported == 1)
     }
 
+    /// Each browser's history is read to its end, so what's left out over the cap can be counted and said.
+    @Test func aLongHistoryIsReadToItsEnd() throws {
+        let root = try FileManager.default.scratchFolder("ImportAgainTests")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let pages = 50_003
+        func write(_ table: String, _ columns: [String], to path: String) throws -> URL {
+            let file = root.appendingPathComponent(path)
+            try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+            var db: OpaquePointer?
+            #expect(sqlite3_open(file.path, &db) == SQLITE_OK)
+            defer { sqlite3_close(db) }
+            #expect(sqlite3_exec(db, """
+            CREATE TABLE \(table) AS WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < \(pages))
+            SELECT 'https://long.test/' || i AS \(columns[0]), 'Page' AS \(columns[1]), 1 AS \(columns[2]),
+                   13300000000000000 + i AS \(columns[3]), 0 AS hidden FROM n
+            """, nil, nil, nil) == SQLITE_OK)
+            return file
+        }
+        let chromium = ["url", "title", "visit_count", "last_visit_time"]
+        _ = try write("urls", chromium, to: "Chrome/Default/History")
+        let chrome = try #require(ChromiumImporter.browsers.first { $0.name == "Chrome" })
+        #expect(ChromiumImporter.read(chrome, [.history], in: root.appendingPathComponent("Chrome")).history.count == pages)
+
+        _ = try write("urls", chromium, to: "Arc/User Data/Default/History")
+        #expect(try ArcImporter.readHistory(apart: [:], root: root.appendingPathComponent("Arc"))[nil]?.count == pages)
+
+        _ = try write("moz_places", ["url", "title", "visit_count", "last_visit_date"], to: "Firefox/main/places.sqlite")
+        try Data("[Profile0]\nPath=main\n".utf8).write(to: root.appendingPathComponent("Firefox/profiles.ini"))
+        let firefox = try #require(FirefoxImporter.browsers.first { $0.name == "Firefox" })
+        #expect(FirefoxImporter.read(firefox, [.history], in: root.appendingPathComponent("Firefox")).history.count == pages)
+
+        let orion = try write("history_items", ["URL", "TITLE", "VISIT_COUNT", "LAST_VISIT_TIME"], to: "Orion/history")
+        #expect(OrionImporter.history(at: orion).count == pages)
+    }
+
     /// History that failed to go in says so, and one over the cap says how many pages were left out.
     @Test func aHistoryImportSaysWhatItCouldAndCouldntAdd() {
         var failed = ImportCoordinator.Summary(source: "Chrome")

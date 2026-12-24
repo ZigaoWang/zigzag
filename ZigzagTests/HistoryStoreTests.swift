@@ -243,6 +243,18 @@ struct HistoryStoreTests {
         #expect(store.recent(limit: 10).count == 3)
     }
 
+    /// A browser's second profile keeps its newest pages when the first alone would fill the import.
+    @Test func anImportOverItsCapTakesTheNewestOfEveryProfile() {
+        let store = HistoryStore(path: ":memory:")
+        func page(_ name: String, _ time: TimeInterval) -> (URL, String, Int, Date) {
+            (URL(string: "https://example.com/\(name)")!, name, 1, Date(timeIntervalSince1970: time))
+        }
+        let first = [page("a3", 30), page("a2", 20), page("a1", 10)], second = [page("b2", 40), page("b1", 5)]
+        let result = store.importVisits(first + second, limit: 3)
+        #expect(result.imported == 3 && result.skipped == 2)
+        #expect(store.recent(limit: 10).map(\.title) == ["b2", "a3", "a2"])
+    }
+
     /// While History's file is busy, an import says it failed instead of counting pages that would be dropped when it opens.
     @Test func anImportWhileTheFileIsBusySaysItFailed() throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("zigzag-history-\(UUID().uuidString)", isDirectory: true)
