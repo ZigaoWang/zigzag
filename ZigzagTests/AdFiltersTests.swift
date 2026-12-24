@@ -238,6 +238,54 @@ struct AdFiltersTests {
         #expect(Server.asked.contains { $0.url == AdFilterSources.lists[0].urls[1] })
     }
 
+    /// A list that breaks off into something that isn't text can't be read: the mirror after it is asked, and a copy
+    /// like that already here is downloaded again.
+    @Test func aListThatIsntTextThroughoutIsntTaken() async throws {
+        let broken = Self.filters + Data([0xff, 0xfe, 0x0a])
+        #expect(!AdFilterSources.isList(broken))
+        Self.serveEverything()
+        let list = AdFilterSources.lists[0]
+        Server.answers[list.urls[0].absoluteString] = .init(status: 200, body: broken, headers: ["ETag": "\"b1\""])
+        Server.answers[list.urls[1].absoluteString] = .init(status: 200, body: Self.filters, headers: ["ETag": "\"f1\""])
+        let (engine, directory) = makeEngine()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let file = directory.appendingPathComponent("\(list.id).txt")
+        #expect(await engine.update())
+        #expect(try Data(contentsOf: file) == Self.filters)
+
+        try broken.write(to: file)
+        #expect(await engine.update())
+        #expect(try Data(contentsOf: file) == Self.filters)
+    }
+
+    /// Quit after new lists came and before they were built: the next launch has the last ones until the new are built,
+    /// unless its scriptlets are no longer this release's.
+    @Test func theLastListsBuiltServeUntilTheNewOnesAre() async throws {
+        Self.serveEverything()
+        let youTube = URL(string: "https://www.youtube.com/")!
+        let (engine, directory) = makeEngine()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        engine.start()
+        try await waitUntilEverythingIsIn(engine, for: youTube)
+        Server.answers[AdFilterSources.lists[0].urls[0].absoluteString] = .init(status: 200, body: Self.list("Test filters", "www.youtube.com##+js(set-flag, zigzagFlag, newer)"))
+        #expect(await engine.update(force: true))
+
+        let (again, _) = makeEngine(in: directory)
+        again.start()
+        // The last ones, then the new ones.
+        try await waitUntilReady(again, generation: 2)
+        #expect(again.status.generation == 2)
+        #expect(await again.injection(for: youTube).page.first?.contains("newer") == true)
+
+        Self.pinned = [Self.sha256(Self.olderScriptlets)]
+        let network = FakeNetwork()
+        let (other, _) = makeEngine(in: directory, watchNetwork: network.watch, retryDelays: [3_600])
+        other.start()
+        try await waitUntilReady(other)
+        #expect(other.status.generation == 1)
+        #expect(other.status.scriptlets == 0)
+    }
+
     /// The scriptlets are the code that runs in pages: only a revision the release pinned is ever used, whatever the
     /// CDN serves, and without one the lists run with no scriptlets.
     @Test func onlyPinnedScriptletsRun() async throws {
@@ -672,7 +720,8 @@ struct AdFiltersTests {
         configuration.protocolClasses = [Server.self]
         let again = AdEngine(directory: directory, session: URLSession(configuration: configuration), pinnedRevisions: Self.pinned)
         again.start()
-        try await waitUntilReady(again)
+        // The engine built before the update comes first.
+        try await waitUntilReady(again, generation: 2)
         #expect(await again.injection(for: deepSeek).isEmpty)
         #expect(await again.injection(for: URL(string: "https://example.net/")!).page.first?.contains("ours") == true)
     }

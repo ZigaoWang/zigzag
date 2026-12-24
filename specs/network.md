@@ -103,3 +103,5 @@
   Test: AdFiltersTests.listsThatDidntComeAreAskedForAgain
 - Until it comes → the lists that are here run: Zigzag's own always, uBlock Origin's only with its unbreak list among them.
   Test: AdFiltersTests.aMissingListLeavesTheOthersRunning
+- Quit after newer lists came and before they were ready to use → the next launch has the last ones until the newer are.
+  Test: AdFiltersTests.theLastListsBuiltServeUntilTheNewOnesAre

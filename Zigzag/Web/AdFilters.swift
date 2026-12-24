@@ -87,9 +87,10 @@ nonisolated enum AdFilterSources {
         URL(string: "https://cdn.ghostery.com/adblocker/resources/ublock-resources-json/\(revision)/list.txt")!
     }
 
-    /// A list as its publisher writes one: text that starts with its title, and more than a few lines of it.
+    /// A list as its publisher writes one: text all the way through that starts with its title, and more than a few
+    /// lines of it.
     static func isList(_ data: Data, minimumSize: Int = 1_000) -> Bool {
-        guard data.count > minimumSize, let head = String(data: data.prefix(512), encoding: .utf8) else { return false }
+        guard data.count > minimumSize, let head = String(data: data, encoding: .utf8)?.prefix(512) else { return false }
         return head.hasPrefix("! Title:") || head.hasPrefix("[Adblock") && head.contains("! Title:")
     }
 
@@ -277,20 +278,26 @@ nonisolated final class AdEngine: @unchecked Sendable {
         (try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
     }
 
+    /// A list as last downloaded, unless it isn't text all the way through.
+    private func downloaded(_ list: AdFilterSources.List) -> Data? {
+        guard let data = try? Data(contentsOf: listFile(list.id)), String(data: data, encoding: .utf8) != nil else { return nil }
+        return data
+    }
+
     /// A list as it is here: downloaded, or the copy in the app until it is.
-    private func data(of list: AdFilterSources.List) -> Data? { (try? Data(contentsOf: listFile(list.id))) ?? list.bundledData }
+    private func contents(of list: AdFilterSources.List) -> Data? { downloaded(list) ?? list.bundledData }
 
     /// Whether a list hasn't come yet and has no copy in the app.
-    private var needsLists: Bool { listFiles.withLock { AdFilterSources.lists.contains { data(of: $0) == nil } } }
+    private var needsLists: Bool { listFiles.withLock { AdFilterSources.lists.contains { contents(of: $0) == nil } } }
 
     /// The downloaded lists and scriptlets as they are now (Zigzag's own list from the app until it's downloaded), or
     /// nil while a list is missing, unless `partial`: then those that are here. Without pinned scriptlets the lists are
     /// used with none.
-    private func inputs(partial: Bool) -> (lists: [String], trusted: [Bool], scriptlets: String, checksum: String)? {
+    private func inputs(partial: Bool) -> (lists: [String], trusted: [Bool], scriptlets: String, revision: String?, checksum: String)? {
         // Read as one consistent set, never mixed with a download in progress.
         listFiles.lock()
         defer { listFiles.unlock() }
-        var here = AdFilterSources.lists.compactMap { list in data(of: list).map { (list: list, data: $0) } }
+        var here = AdFilterSources.lists.compactMap { list in contents(of: list).map { (list: list, data: $0) } }
         if here.count < AdFilterSources.lists.count {
             guard partial else { return nil }
             // uBlock Origin's lists break sites without its own exceptions to them.
@@ -305,10 +312,11 @@ nonisolated final class AdEngine: @unchecked Sendable {
             lists.append(text)
             hash.update(data: data)
         }
-        let data = pinnedScriptlets()?.data ?? Data(Self.noScriptlets.utf8)
+        let pinned = pinnedScriptlets()
+        let data = pinned?.data ?? Data(Self.noScriptlets.utf8)
         guard let scriptlets = String(data: data, encoding: .utf8) else { return nil }
         hash.update(data: data)
-        return (lists, here.map(\.list.trusted), scriptlets, hash.finalize().map { String(format: "%02x", $0) }.joined())
+        return (lists, here.map(\.list.trusted), scriptlets, pinned?.revision, hash.finalize().map { String(format: "%02x", $0) }.joined())
     }
 
     /// Changed whenever ad-engine.js changes what it keeps of the lists.
@@ -325,25 +333,31 @@ nonisolated final class AdEngine: @unchecked Sendable {
 
     // MARK: Starting
 
-    /// Takes the lists Zigzag has, ready-built if this engine built them before, then checks for newer ones.
+    /// Takes the lists Zigzag has, ready-built if this engine built them before, then checks for newer ones. Lists that
+    /// came just before quitting are still to be built: until they are, the last ones built are used.
     func start() {
         queue.async { [self] in
             let started = Date()
             guard let context = makeContext() else { return }
             self.context = context
             let version = context.evaluateScript("ZigzagAdEngine.version()")?.toInt32() ?? -1
-            if let inputs = inputs(partial: true), let info = try? Data(contentsOf: engineInfoFile),
-               let saved = try? JSONDecoder().decode(EngineInfo.self, from: info),
-               saved.version == version, saved.checksum == inputs.checksum {
+            let saved = (try? Data(contentsOf: engineInfoFile)).flatMap { try? JSONDecoder().decode(EngineInfo.self, from: $0) }
+            func takeSaved() -> Bool {
+                guard let saved, let bytes = try? Data(contentsOf: engineFile), load(bytes, into: context) else { return false }
+                adopt(filters: saved.filters, scriptlets: saved.scriptlets, loadedIn: Date().timeIntervalSince(started), builtIn: nil)
+                return true
+            }
+            if let inputs = inputs(partial: true), let saved, saved.version == version, saved.checksum == inputs.checksum {
                 // Already being built by an earlier download.
                 guard take(inputs.checksum) else { return }
-                if let bytes = try? Data(contentsOf: engineFile), load(bytes, into: context) {
-                    adopt(filters: saved.filters, scriptlets: saved.scriptlets, loadedIn: Date().timeIntervalSince(started), builtIn: nil)
-                } else {
+                if !takeSaved() {
                     release(inputs.checksum)
                     rebuild()
                 }
             } else {
+                // Never with scriptlets this release doesn't pin.
+                if let saved, saved.version == version, saved.reading == Self.readingRevision,
+                   saved.revision.map(pinnedRevisions.contains) ?? true { _ = takeSaved() }
                 rebuild()
             }
         }
@@ -363,6 +377,9 @@ nonisolated final class AdEngine: @unchecked Sendable {
         var checksum: String
         var filters: Int
         var scriptlets: Int
+        /// The scriptlets in it, if any, and how its lists were read. Neither was kept by earlier releases.
+        var revision: String?
+        var reading: String?
     }
 
     private func makeContext() -> JSContext? {
@@ -410,7 +427,8 @@ nonisolated final class AdEngine: @unchecked Sendable {
             }
             let builtIn = Date().timeIntervalSince(started)
             let version = builder.evaluateScript("ZigzagAdEngine.version()")?.toInt32() ?? -1
-            let info = EngineInfo(version: version, checksum: inputs.checksum, filters: counts["filters"] ?? 0, scriptlets: counts["scriptlets"] ?? 0)
+            let info = EngineInfo(version: version, checksum: inputs.checksum, filters: counts["filters"] ?? 0, scriptlets: counts["scriptlets"] ?? 0,
+                                  revision: inputs.revision, reading: Self.readingRevision)
             try? bytes.write(to: engineFile, options: .atomic)
             if let data = try? JSONEncoder().encode(info) { try? data.write(to: engineInfoFile, options: .atomic) }
             queue.async { [self] in
@@ -504,22 +522,20 @@ nonisolated final class AdEngine: @unchecked Sendable {
         var fetched = readFetched()
         var changed = false
         let now = Date()
-        func due(_ id: String, _ file: URL) -> Bool {
-            guard !force, let last = fetched[id], FileManager.default.fileExists(atPath: file.path) else { return true }
-            return now.timeIntervalSince(last.checked) >= last.lifetime
-        }
         // Written together once everything has arrived.
-        var downloaded: [(id: String, data: Data)] = []
-        for list in AdFilterSources.lists where due(list.id, listFile(list.id)) {
+        var arrived: [(id: String, data: Data)] = []
+        for list in AdFilterSources.lists {
+            let here = downloaded(list), last = here == nil ? nil : fetched[list.id]
+            if !force, let last, now.timeIntervalSince(last.checked) < last.lifetime { continue }
             for url in list.urls {
-                let known = fetched[list.id].flatMap { $0.url == url.absoluteString ? $0 : nil }
+                let known = last?.url == url.absoluteString ? last : nil
                 guard let (data, response) = await get(url, etag: known?.etag, lastModified: known?.lastModified) else { continue }
-                if response.statusCode == 304, known != nil, FileManager.default.fileExists(atPath: listFile(list.id).path) {
+                if response.statusCode == 304, known != nil {
                     fetched[list.id]?.checked = now
                     break
                 }
                 guard response.statusCode == 200, AdFilterSources.isList(data, minimumSize: list.minimumSize) else { continue }
-                if (try? Data(contentsOf: listFile(list.id))) != data { downloaded.append((list.id, data)) }
+                if here != data { arrived.append((list.id, data)) }
                 fetched[list.id] = Fetched(url: url.absoluteString, etag: response.value(forHTTPHeaderField: "ETag"),
                                            lastModified: response.value(forHTTPHeaderField: "Last-Modified"), checked: now,
                                            lifetime: AdFilterSources.lifetime(of: data))
@@ -527,7 +543,7 @@ nonisolated final class AdEngine: @unchecked Sendable {
             }
         }
         listFiles.withLock {
-            for (id, data) in downloaded {
+            for (id, data) in arrived {
                 if (try? data.write(to: listFile(id), options: .atomic)) != nil { changed = true } else { fetched[id] = nil }
             }
         }
