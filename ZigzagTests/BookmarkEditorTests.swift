@@ -94,11 +94,37 @@ struct BookmarkEditorTests {
         #expect(!typing.isDescendant(of: panel))
         NSApp.sendEvent(try NSEvent.key(36, typed: "\r", in: window))
         #expect(BookmarkPanel.current === panel && controller.findBar.isVisible)
-        NSApp.sendEvent(try NSEvent.key(53, typed: "\u{1b}", in: window))
+        let esc = try NSEvent.key(53, typed: "\u{1b}", in: window)
+        NSApp.sendEvent(esc)
+        #expect(BookmarkPanel.current === panel)
+        // NSApp hands a key on to a key window alone, and this one may not be.
+        if controller.findBar.isVisible { window.sendEvent(esc) }
         #expect(BookmarkPanel.current === panel && !controller.findBar.isVisible)
         window.makeFirstResponder(panel.name.field)
         NSApp.sendEvent(try NSEvent.key(36, typed: "\r", in: window))
         #expect(BookmarkPanel.current == nil)
+    }
+
+    /// Typing in the panel with Find open too, whichever came first: Esc closes the panel, and the next one Find.
+    @Test(arguments: [true, false])
+    func escClosesThePanelBeforeFind(_ findFirst: Bool) async throws {
+        await BookmarkStoreTests.loaded()
+        let (controller, _, done) = Self.window()
+        defer { done() }
+        let window = try #require(controller.window)
+        if findFirst { controller.findBar.show() }
+        controller.bookmarkPage(nil)
+        let panel = try #require(BookmarkPanel.current)
+        if !findFirst { controller.findBar.show() }
+        defer { controller.findBar.hide() }
+        window.makeFirstResponder(panel.name.field)
+        // Key monitors run in no set order, so Find's has to leave Esc alone.
+        #expect(controller.findBarIsCovered)
+        let esc = try NSEvent.key(53, typed: "\u{1b}", in: window)
+        NSApp.sendEvent(esc)
+        #expect(BookmarkPanel.current == nil && controller.findBar.isVisible)
+        NSApp.sendEvent(esc)
+        #expect(!controller.findBar.isVisible)
     }
 
     /// The folder menu takes the keys while it's open: Return picks a folder and Esc closes the menu, the panel stays.

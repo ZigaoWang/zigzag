@@ -12,6 +12,8 @@ bookmarks and folders in your order.
   Test: BookmarkEditorTests.theRowMenusOfferBookmarkPageAfterPin
 - Return or Esc typed in another field while the panel is up (Find's) → that field's, and the panel stays.
   Test: BookmarkEditorTests.keysTypedInFindAreNotThePanels
+- Esc typed in the panel with Find open too → the panel closes, and the next Esc closes Find.
+  Test: BookmarkEditorTests.escClosesThePanelBeforeFind
 - The command bar or another panel opened over the panel, or its window closed → the panel closes, what's in it kept.
   Test: BookmarkEditorTests.thePanelAndTheCommandBarTakeEachOthersPlace
   Test: BookmarkEditorTests.closingTheWindowKeepsWhatsInThePanel

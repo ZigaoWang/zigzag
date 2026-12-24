@@ -110,7 +110,7 @@ protocol FindBarHost: AnyObject {
     var findBarHeaderHeight: CGFloat { get }
     /// View the bar is added to.
     var findBarOverlay: NSView { get }
-    /// Something over the page (the command bar) gets Esc first.
+    /// Something over the page (the command bar, the bookmark panel) gets Esc first.
     var findBarIsCovered: Bool { get }
     var findableWebView: WKWebView? { get }
     /// Zigzag's PDF viewer, which searches the PDF itself.
@@ -130,7 +130,7 @@ extension BrowserWindowController: FindBarHost {
         return (root.card.showsHeader && !overFile ? PaneHeaderView.height : 0) + promptTopRoom(for: nil)
     }
     var findBarOverlay: NSView { root.overlay }
-    var findBarIsCovered: Bool { commandBar.isVisible }
+    var findBarIsCovered: Bool { commandBar.isVisible || BookmarkPanel.isOpen(in: window) }
     var findablePDF: PDFViewerView? { selectedTab?.pdfViewer }
 }
 
