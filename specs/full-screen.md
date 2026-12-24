@@ -38,11 +38,13 @@ page is the one hand-off to WebKit's own full screen.
   No test yet.
 - Switch to another tab → the page leaves its full screen and the Space is given back.
   Test: WholeScreenLayoutTests.theWholeScreenEndsWhenThePageIsNoLongerAlone
+  Test: WholeScreenLayoutTests.aVideoYouLeaveLeavesItsFullScreen
 - Close the only tab while its page has it → the sidebar and bar come back around the empty page and the Space is given
   back.
   Test: WholeScreenLayoutTests.closingTheOnlyTabEndsTheWholeScreen
 - The page goes into a split → it keeps its fill in its pane and the Space is given back.
   Test: WholeScreenLayoutTests.theWholeScreenEndsWhenThePageIsNoLongerAlone
+  Test: WholeScreenLayoutTests.aVideoThatGoesIntoASplitKeepsItsFill
 - Leave Zigzag for another app → the video stays in its page, not in the mini player.
   No test yet.
 - Quit while the page has the Space → the window comes back windowed.

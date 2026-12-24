@@ -1179,7 +1179,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             // Reader stays over its pane while you go between the pages of its split; anywhere else, it goes.
             if readerTab.flatMap(paneIndex) == nil { closeReader() }
             // A page leaving the screen gives back the browser's space first, so its video can follow you.
-            if let full = pageFullScreenTab, full !== tab { PageFullScreen.exit(full) }
+            if let full = pageFullScreenTab, paneIndex(of: full) == nil { PageFullScreen.exit(full) }
             // A video playing in a page you're leaving follows you in the mini player; coming back puts it in its page.
             let before = root.paneCards.enumerated().compactMap { i, card in i == 0 || !card.isHidden ? card.webView : nil }
                 .compactMap { ($0 as? BrowserWebView)?.owner }
@@ -3837,7 +3837,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         if let full = pageFullScreenTab,
            Self.wholeScreenEnds(selectedIsFull: tab === full, inSplit: tabManager.split(for: tab) != nil) {
             // A page that leaves the screen takes its full screen with it; a split keeps the fill in its pane.
-            if tab !== full { PageFullScreen.exit(full) }
+            if paneIndex(of: full) == nil { PageFullScreen.exit(full) }
             endWholeScreen()
         }
         if let full = pageFullScreenTab, full === tab, PageFullScreen.fills(for: tab.url) == .page {

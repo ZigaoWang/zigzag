@@ -609,6 +609,33 @@ struct WholeScreenLayoutTests {
         }
     }
 
+    /// A page put beside a full-screen video: the video keeps filling, in its pane, and the window has its chrome back.
+    @Test func aVideoThatGoesIntoASplitKeepsItsFill() throws {
+        let manager = TabManager(spaceID: Library.shared.spaces[0].id)
+        defer { manager.invalidate() }
+        let video = try page("video"), beside = try page("beside")
+        try withWholeScreen(manager, [video, beside]) { controller in
+            manager.makeSplit(video, with: beside)
+            #expect(manager.selectedTab === beside)
+            #expect(video.isInPageFullScreen)
+            #expect(!controller.hasWholeScreen(video))
+            #expect(!controller.root.isImmersive)
+        }
+    }
+
+    /// Another tab instead: the video leaves its full screen as it leaves the screen.
+    @Test func aVideoYouLeaveLeavesItsFullScreen() throws {
+        let manager = TabManager(spaceID: Library.shared.spaces[0].id)
+        defer { manager.invalidate() }
+        let video = try page("video"), other = try page("other")
+        try withWholeScreen(manager, [video, other]) { controller in
+            manager.select(other)
+            #expect(!video.isInPageFullScreen)
+            #expect(!controller.hasWholeScreen(video))
+            #expect(!controller.root.isImmersive)
+        }
+    }
+
     /// Plain Esc in a window in macOS full screen with no page filling itself stays with the page (#942).
     @Test func escInAFullScreenWindowStaysWithThePage() throws {
         let space = Library.shared.spaces[0].id
