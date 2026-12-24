@@ -28,19 +28,22 @@ import WebKit
 
     @Test func aServerErrorWithNothingInItIsExplained() async throws {
         try await inPopUp("/empty") { _, page in
-            #expect(try await says("This site sent a broken page", page))
+            let said = try await says("This site sent a broken page", page)
+            #expect(said)
             #expect(page.url?.path() == "/empty")
         }
     }
 
     @Test func aPageThatStopsAgainSaysSo() async throws {
         try await inPopUp("/") { popup, page in
-            #expect(try await says("page", page))
+            let came = try await says("page", page)
+            #expect(came)
             popup.webViewWebContentProcessDidTerminate(page)
             for _ in 0..<250 where page.isLoading { try await Task.sleep(for: .milliseconds(20)) }
             #expect(page.title == "page", "loaded again the first time")
             popup.webViewWebContentProcessDidTerminate(page)
-            #expect(try await says("This page keeps stopping", page))
+            let said = try await says("This page keeps stopping", page)
+            #expect(said)
         }
     }
 }

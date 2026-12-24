@@ -196,7 +196,7 @@ struct CommandBarSearchIndexTests {
         let history = HistoryStore(path: ":memory:")
         history.recordVisit(url: URL(string: "https://visited.example/weather")!, title: "今日の天気 東京", at: Date(), count: 1)
         #expect(history.search(query).count == 1)
-        #expect(history.items(matching: query, from: nil, to: nil, limit: 10).count == 1)
+        #expect(await history.items(matching: query, from: nil, to: nil, limit: 10).count == 1)
 
         // Commands too, and a space with one in its name is still found by it.
         #expect(CommandRanker.settingsPane(for: "settings\u{3000}privacy") == .privacy)
