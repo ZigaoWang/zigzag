@@ -6156,14 +6156,22 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         return true
     }
 
-    /// Follows the pointer with `copy` until it's let go: `moved` hears each place it's at in the window, `ended`
-    /// whether it was let go, not called off.
+    /// Follows the pointer with `copy` until it's let go: `moved` hears where it is in the window at each move, and again
+    /// at each step the page scrolls under it; `ended` hears whether it was let go, not called off.
     private func follow(_ copy: CarriedCopy, in window: NSWindow, moved: @escaping (NSPoint) -> Void, ended: @escaping (Bool) -> Void) {
-        CarriedCopy.carry(in: window, moved: { [documentView] event in
-            copy.follow(window.convertPoint(toScreen: event.locationInWindow))
-            documentView.autoscroll(with: event)
-            moved(event.locationInWindow)
-        }, ended: { ended($0 != nil) })
+        var pointer = NSPoint.zero
+        let scroller = TouchAutoscroll(scroll: scroll) { _ in moved(pointer) }
+        CarriedCopy.carry(in: window, moved: { [scroll] event in
+            pointer = event.locationInWindow
+            copy.follow(window.convertPoint(toScreen: pointer))
+            // Past the page's edge it scrolls as at the edge.
+            let page = scroll.convert(scroll.bounds, to: nil)
+            scroller.follow(NSPoint(x: min(max(pointer.x, page.minX), page.maxX), y: min(max(pointer.y, page.minY), page.maxY)))
+            moved(pointer)
+        }, ended: { released in
+            scroller.stop()
+            ended(released != nil)
+        })
     }
 
     /// Where a carried row lands: after every other row whose middle is above `y`.

@@ -27,6 +27,8 @@
   Test: SettingsListDragTests.aProfileFoundByASearchLandsAmongTheRowsShown
   Test: SettingsListDragTests.aSpaceRuleFoundByASearchLandsAmongTheRowsShown
   Test: SettingsListDragTests.aDownloadRuleFoundByASearchLandsAmongTheRowsShown
+- Hold a carried row at the page's top or bottom edge, or past it → the page keeps scrolling that way, faster nearer the edge, with the pointer still, and the line stays by the pointer.
+  Test: SettingsListDragTests.aRowHeldAtTheEdgeKeepsThePageScrolling
 - A download rule deleted elsewhere while it's carried → let go, it changes nothing.
   Test: SettingsListDragTests.rulesGoneWhileOneIsCarriedStayGone
 

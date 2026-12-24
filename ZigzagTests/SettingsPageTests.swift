@@ -1636,4 +1636,52 @@ struct SettingsListDragTests {
             #expect(DownloadRulesStore.shared.rules.isEmpty && settings.debugRuleBoxes.isEmpty)
         }
     }
+
+    /// Lets the run loop go on with the pointer still, until `done` or a few seconds of looking.
+    private func hold(until done: () -> Bool) -> Bool {
+        for _ in 0..<150 {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.02))
+            if done() { return true }
+        }
+        return false
+    }
+
+    /// Held still near the page's edge, or past it, a carried row keeps the page scrolling, the line stays by the
+    /// pointer, and the row lands there. Away from the edge, or once it's let go, nothing scrolls.
+    @Test func aRowHeldAtTheEdgeKeepsThePageScrolling() throws {
+        let library = Library.shared
+        let before = library.snapshot
+        defer { library.restore(before) }
+        for index in 0..<14 { library.addSpace(name: "Dragtest \(index)") }
+        let (settings, window) = settings(.spaces, height: 420)
+        defer { window.close() }
+        window.orderFront(nil)
+        let clip = try #require(settings.debugScroll).contentView
+        let page = clip.convert(clip.bounds, to: nil)
+        let carried = try #require(settings.debugSpaceRows.first).spaceID
+        for (inset, drops) in [(6, false), (-60, true)] as [(CGFloat, Bool)] {
+            clip.scroll(to: .zero)
+            let row = try #require(settings.debugSpaceRows.first { $0.spaceID == carried })
+            let others = settings.debugSpaceRows.filter { $0 !== row }
+            let finger = try #require(try pickUp(row, in: window))
+            defer { finger.cancel() }
+            finger.move(to: NSPoint(x: page.midX, y: page.midY))
+            RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+            #expect(clip.bounds.minY == 0, "in the middle of the page nothing scrolls")
+
+            let edge = NSPoint(x: page.midX, y: page.minY + inset)
+            finger.move(to: edge)
+            let scrolled = hold { clip.bounds.minY > 120 }
+            #expect(scrolled, "held \(inset) points in from the edge")
+            let line = try #require(row.superview?.subviews.first { $0 is InsertionLineView })
+            #expect(!line.isHidden && abs(middle(line).y - edge.y) <= row.frame.height, "line \(middle(line)) pointer \(edge)")
+
+            let place = others.filter { middle($0).y > edge.y }.count
+            if drops { finger.release(at: edge) } else { finger.cancel() }
+            #expect(library.yourSpaces.firstIndex { $0.id == carried } == (drops ? place : 0))
+            let left = clip.bounds.minY
+            RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+            #expect(clip.bounds.minY == left, "nothing scrolls after the drag")
+        }
+    }
 }
