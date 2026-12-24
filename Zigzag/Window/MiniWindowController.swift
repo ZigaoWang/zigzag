@@ -3800,6 +3800,7 @@ final class MiniRootView: SpaceFrameView {
         asleepCard?.frame = card.frame
         overlay.frame = card.frame
         attentionEdge.frame = AttentionEdge.frame(forPage: card.frame, sidebarOnRight: BrowserRootView.sidebarOnRight)
+        attentionEdge.isOnRight = BrowserRootView.sidebarOnRight
         let waiting = attentionWaiting?() ?? 0
         attentionEdge.waiting = waiting
         attentionEdge.isHidden = waiting == 0

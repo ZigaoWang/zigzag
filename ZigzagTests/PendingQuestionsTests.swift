@@ -76,10 +76,23 @@ import Testing
         let page = NSRect(x: 0, y: 20, width: 800, height: 600)
         let left = AttentionEdge.frame(forPage: page, sidebarOnRight: false)
         let right = AttentionEdge.frame(forPage: page, sidebarOnRight: true)
-        #expect(left.minX - page.minX <= Tokens.Metric.hairline, "the hairline is on the window's leading edge")
-        #expect(page.maxX - right.minX <= Tokens.Metric.hairline, "or on its trailing edge, with the sidebar there")
+        #expect(left.minX == page.minX, "on the window's leading edge")
+        #expect(right.maxX == page.maxX, "or on its trailing edge, with the sidebar there")
+        #expect(page.contains(left) && page.contains(right) && left.width == right.width, "all of it in the window, to click")
         #expect(left.minX < page.midX && right.minX > page.midX, "the two sides are opposite ones")
         #expect(left.minY == page.minY && left.height == page.height, "the page's whole height, either way")
+    }
+
+    /// The hairline is along the window's edge on either side.
+    @Test(arguments: [false, true])
+    func theGlowsHairlineIsAlongTheWindowsEdge(_ onRight: Bool) throws {
+        let page = NSRect(x: 0, y: 0, width: 800, height: 600)
+        let edge = AttentionEdge(frame: AttentionEdge.frame(forPage: page, sidebarOnRight: onRight))
+        edge.isOnRight = onRight
+        edge.layout()
+        let line = try #require(edge.layer?.sublayers?.first).frame.offsetBy(dx: edge.frame.minX, dy: 0)
+        #expect(line.width == Tokens.Metric.hairline)
+        #expect(onRight ? line.maxX == page.maxX : line.minX == page.minX, "\(line)")
     }
 
     /// A browser window with its sidebar hidden glows on its edge, not at the hidden sidebar's width.
@@ -88,7 +101,7 @@ import Testing
         let left = BrowserRootView.attentionEdgeFrame(in: bounds, onRight: false)
         let right = BrowserRootView.attentionEdgeFrame(in: bounds, onRight: true)
         #expect(left.minX == bounds.minX)
-        #expect(right.minX >= bounds.maxX - Tokens.Metric.hairline)
+        #expect(right.maxX == bounds.maxX && right.width == left.width)
         #expect(left.maxX < Tokens.Metric.sidebarWidth / 2, "nowhere near where the sidebar's edge would be")
     }
 }

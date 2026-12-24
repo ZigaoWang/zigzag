@@ -9,6 +9,9 @@ final class AttentionEdge: NSView {
 
     var onClick: (() -> Void)?
 
+    /// On the window's right edge: the hairline is on the band's right side, along the window's edge as on the left.
+    var isOnRight = false { didSet { if isOnRight != oldValue { needsLayout = true } } }
+
     private let hairline = CALayer()
     private var didFadeIn = false
 
@@ -32,7 +35,7 @@ final class AttentionEdge: NSView {
         let width = min(Tokens.Space.x4, bounds.width)
         // Against the sidebar's edge, glowing onto the page.
         let x = bounds.width > width ? bounds.width - width : 0
-        hairline.frame = NSRect(x: x, y: bounds.minY, width: Tokens.Metric.hairline, height: bounds.height)
+        hairline.frame = NSRect(x: isOnRight ? bounds.maxX - Tokens.Metric.hairline : x, y: bounds.minY, width: Tokens.Metric.hairline, height: bounds.height)
         layer?.backgroundColor = cgColor(Tokens.Color.accent.withAlphaComponent(0.16))
         Tokens.Motion.withoutAnimation {
             hairline.backgroundColor = cgColor(Tokens.Color.accent)
@@ -63,10 +66,10 @@ final class AttentionEdge: NSView {
 }
 
 extension AttentionEdge {
-    /// Frame in a single-page window without a sidebar (Zigzag Mini, web apps): a hairline on the window edge on the
-    /// `sidebarOnRight` side. Browser windows use the resize handle's frame instead.
+    /// Frame in a single-page window without a sidebar (Zigzag Mini, web apps): a band inside the window, along its edge on
+    /// the `sidebarOnRight` side. Browser windows use the resize handle's frame instead.
     static func frame(forPage area: NSRect, sidebarOnRight: Bool) -> NSRect {
-        NSRect(x: sidebarOnRight ? area.maxX - Tokens.Metric.hairline : area.minX,
+        NSRect(x: sidebarOnRight ? area.maxX - Tokens.Metric.resizeHandleWidth : area.minX,
                y: area.minY, width: Tokens.Metric.resizeHandleWidth, height: area.height)
     }
 }

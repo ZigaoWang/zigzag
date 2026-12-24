@@ -572,6 +572,7 @@ final class WebAppRootView: ColorView {
         dragStrip.frame = NSRect(x: 0, y: 0, width: bounds.width, height: min(bounds.height, Tokens.Metric.webAppTitleBarHeight))
         overlay.frame = cardFrame
         attentionEdge.frame = AttentionEdge.frame(forPage: cardFrame, sidebarOnRight: BrowserRootView.sidebarOnRight)
+        attentionEdge.isOnRight = BrowserRootView.sidebarOnRight
         let waiting = attentionWaiting?() ?? 0
         attentionEdge.waiting = waiting
         attentionEdge.isHidden = waiting == 0

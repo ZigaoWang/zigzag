@@ -3400,6 +3400,7 @@ final class BrowserRootView: SpaceFrameView {
         // With the sidebar hidden, the glow goes on the window edge, not at the resize handle, which would sit inside
         // the page.
         attentionEdge.frame = Self.attentionEdgeFrame(in: bounds, onRight: sidebarOnRight)
+        attentionEdge.isOnRight = sidebarOnRight
         let waiting = waitingTabs
         attentionEdge.waiting = waiting.count
         attentionEdge.isHidden = chromeSidebarShown || waiting.isEmpty
