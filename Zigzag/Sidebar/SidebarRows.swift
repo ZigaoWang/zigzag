@@ -1467,8 +1467,8 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
         title.textColor = inked(part: 0)
         partnerTitle.textColor = inked(part: 1)
         extraViews?.enumerated().forEach { $1.title.textColor = inked(part: $0 + 2) }
-        dropHalf.color = Tokens.Color.accent.withAlphaComponent(Tokens.Color.dropAlpha)
-        dropHalf.layer?.borderColor = cgColor(Tokens.Color.accent.withAlphaComponent(Tokens.Color.dropEdgeAlpha))
+        dropHalf.color = theme.accent.withAlphaComponent(Tokens.Color.dropAlpha)
+        dropHalf.layer?.borderColor = cgColor(theme.accent.withAlphaComponent(Tokens.Color.dropEdgeAlpha))
     }
 
     /// Which of its buttons and marks show.
@@ -2200,8 +2200,9 @@ final class FolderRowView: SidebarRowView, NSTextFieldDelegate {
         if isDropTarget {
             // The one drop target look, as on the favorites and a split's half.
             setLifted(false)
-            layer?.set(backgroundColor: cgColor(Tokens.Color.accent.withAlphaComponent(Tokens.Color.dropAlpha)), animated: animated)
-            layer?.borderColor = cgColor(Tokens.Color.accent.withAlphaComponent(Tokens.Color.dropEdgeAlpha))
+            let accent = Brand.Theme.for(self).accent
+            layer?.set(backgroundColor: cgColor(accent.withAlphaComponent(Tokens.Color.dropAlpha)), animated: animated)
+            layer?.borderColor = cgColor(accent.withAlphaComponent(Tokens.Color.dropEdgeAlpha))
             layer?.borderWidth = Tokens.Metric.dropEdge
         } else {
             layer?.borderWidth = 0
@@ -2695,7 +2696,10 @@ enum SiteTint {
 
 /// Where a dragged tab will land: a short accent line with round ends.
 final class InsertionLineView: NSView {
-    private let line = ColorView(color: Tokens.Color.accent)
+    private let line = ColorView()
+
+    /// Kept between drags, so each time it shows it takes the accent of its window's space.
+    override var isHidden: Bool { didSet { if !isHidden { line.color = Brand.Theme.for(self).accent } } }
 
     override init(frame: NSRect) {
         super.init(frame: frame)

@@ -153,6 +153,8 @@
   Test: TileLayoutTests.onlyShiftOrAPartedLineMovesASegmentAlone
 - Release a segment near the middle of a parted grid → it snaps to the middle, unless ⇧ is held.
   Test: DragZoneTests.aNearEvenLineSnapsOnReleaseUnlessShiftHoldsIt
+- Close enough to snap → a line shows where, in the accent of the window's space as it is now.
+  Test: DragZoneTests.theSnapGuideTakesTheSpacesColor
 - Release a segment near the other segment of its line → it snaps there instead, whichever is nearer.
   Test: TileLayoutTests.aSegmentSnapsToTheOtherColumnsLineAndTheMiddle
 - Double-click a line → that line goes to the middle; lines the other way stay put. A slip of the pointer before the

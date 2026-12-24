@@ -503,6 +503,37 @@ struct DragZoneTests {
         }
     }
 
+    /// The guide a line would snap to is the accent of the window's space, given a color after the window opened.
+    @Test func theSnapGuideTakesTheSpacesColor() throws {
+        let space = Library.shared.spaces[0].id
+        let before = Library.shared.snapshot
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate(); Library.shared.restore(before) }
+        let tabs = (0..<4).map { _ in Tab(url: nil, title: "Page", spaceID: space) }
+        manager.adopt(tabs, in: space)
+        var shape = TileShape(regions: [.topLeft, .topRight, .bottomLeft, .bottomRight])
+        shape.columnShares = [0.35, 0.65]
+        manager.makeGroup(tabs, shape: shape)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 1200, height: 800))
+        defer { controller.window?.close() }
+        manager.select(tabs[0])
+        controller.window?.orderFrontRegardless()
+        controller.window?.layoutIfNeeded()
+        let root = controller.root
+        root.layoutSubtreeIfNeeded()
+        Library.shared.setHue(0.33, intensity: 0.8, for: space)
+        let accent = root.cgColor(Brand.Theme.for(root).accent)
+        try #require(accent != root.cgColor(Brand.Theme.brand.accent))
+        let handle = try #require(root.debugDividers.first { $0.segment?.axis == .column && $0.segment?.row == 0 })
+        let guides = try #require(handle.superview).subviews.compactMap { $0 as? TileSnapGuide }
+        handle.onBegin?()
+        handle.onDrag?(root.cardFrame.midX, false)
+        let shown = try #require(guides.first { !$0.isHidden }, "near the middle, the guide shows")
+        #expect(shown.layer?.backgroundColor == accent)
+        handle.onEnd?(false)
+        #expect(guides.allSatisfy { $0.isHidden })
+    }
+
     /// A press on the line between two pages is the line's: the page you're in stays the one you're in.
     @Test func aPressOnTheLineKeepsThePageYoureIn() throws {
         try withSplit { controller, manager, tabs in

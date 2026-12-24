@@ -1689,8 +1689,8 @@ final class BrowserRootView: SpaceFrameView {
     /// bar) and the bar above it.
     private let tileHandles = PassthroughView()
     /// The middle, shown while a divider comes near it: letting go snaps the line there (#316).
-    private let snapGuideColumn = TileSnapGuide(color: Tokens.Color.accent)
-    private let snapGuideRow = TileSnapGuide(color: Tokens.Color.accent)
+    private let snapGuideColumn = TileSnapGuide()
+    private let snapGuideRow = TileSnapGuide()
     /// Glow on the sidebar edge while a question waits that this window can't show.
     private let attentionEdge = AttentionEdge()
     /// The sidebar toggle in the title bar while the sidebar is hidden and touch is in use (`TouchSidebarGrabber`).
@@ -3170,11 +3170,13 @@ final class BrowserRootView: SpaceFrameView {
             let rect = NSRect(x: area.minX + column * area.width - thickness / 2, y: area.minY + inset,
                               width: thickness, height: max(0, area.height - inset * 2))
             snapGuideColumn.frame = tileHandles.convert(rect, from: self)
+            snapGuideColumn.color = Brand.Theme.for(self).accent
         }
         if let row {
             let rect = NSRect(x: area.minX + inset, y: area.minY + row * area.height - thickness / 2,
                               width: max(0, area.width - inset * 2), height: thickness)
             snapGuideRow.frame = tileHandles.convert(rect, from: self)
+            snapGuideRow.color = Brand.Theme.for(self).accent
         }
     }
 

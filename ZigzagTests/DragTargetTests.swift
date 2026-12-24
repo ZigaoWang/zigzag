@@ -370,6 +370,28 @@ struct DragTargetTests {
         }
     }
 
+    /// The line between rows and the bar between favorites are the accent of the window's space, given a color after
+    /// the sidebar was made.
+    @Test func theMarksTakeTheSpacesColor() throws {
+        try staged(.neither, .open, favorites: 2) { stage in
+            let grid = stage.sidebar.favorites
+            Library.shared.setHue(0.33, intensity: 0.8, for: stage.space)
+            let accent = grid.cgColor(Brand.Theme.for(grid).accent)
+            try #require(accent != grid.cgColor(Brand.Theme.brand.accent))
+            let (finger, start) = try stage.grab(.tab)
+            defer { finger.cancel() }
+            let last = try #require(stage.controller.tabManager.tabs(in: stage.space).last.flatMap { stage.list.row(for: $0) })
+            _ = stage.move(finger, to: NSPoint(x: start.x, y: last.convert(last.bounds, to: nil).minY + 2))
+            let line = try #require(stage.list.subviews.first { $0 is InsertionLineView && !$0.isHidden }?.subviews.first as? ColorView)
+            #expect(line.layer?.backgroundColor == accent)
+            let first = try #require(grid.tileIDs.first.flatMap(grid.tile(for:)))
+            let frame = first.convert(first.bounds, to: nil)
+            _ = stage.move(finger, to: NSPoint(x: frame.maxX + 1, y: frame.midY))
+            let bar = try #require(grid.subviews.first { $0 is ColorView && !$0.isHidden } as? ColorView)
+            #expect(bar.layer?.backgroundColor == accent)
+        }
+    }
+
     /// Where what was carried is kept now.
     private func place(of carried: Carried, on stage: Stage) -> Region {
         let id: UUID? = switch carried {

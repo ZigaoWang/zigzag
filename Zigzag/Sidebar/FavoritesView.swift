@@ -55,7 +55,7 @@ final class FavoritesView: NSView {
     /// The first favorite: an empty tile in the empty grid shows where it will be.
     private let dropTile = FavoriteTile(bookmark: nil)
     /// Where a tab carried over the grid would go between tiles, as the tab list shows it with a line.
-    private let dropBar = ColorView(color: Tokens.Color.accent)
+    private let dropBar = ColorView()
     /// While a tab or pinned page is carried over the grid. As in the tab list, nothing moves: a bar shows where it
     /// would go, and the middle of a tile offers to open the two side by side as one favorite.
     var isDropTarget = false {
@@ -69,6 +69,7 @@ final class FavoritesView: NSView {
                 dropBar.isHidden = true
             }
             dropTile.isHidden = !(isDropTarget && tiles.isEmpty)
+            if !dropTile.isHidden { dropTile.stateDidChange(animated: false) }
             if tiles.isEmpty {
                 onHeightChange?()
                 relayout(gliding: false)
@@ -220,6 +221,7 @@ final class FavoritesView: NSView {
 
     /// The bar in the gap before tile `index` (after the last one for the end), the height of its row.
     private func placeBar(at index: Int) {
+        dropBar.color = Brand.Theme.for(self).accent
         // One column: a line across it between two tiles.
         if foldedSide != nil {
             let above = index > 0 ? tiles[index - 1].frame : nil, below = index < tiles.count ? tiles[index].frame : nil
@@ -1238,8 +1240,9 @@ final class FavoriteTile: InteractiveView {
             dropHalf.frame = NSRect(x: splitSide == 1 ? bounds.midX : inset, y: inset, width: bounds.width / 2 - inset, height: bounds.height - inset * 2)
         }
         if splitSide != nil {
-            dropHalf.color = Tokens.Color.accent.withAlphaComponent(Tokens.Color.dropAlpha)
-            dropHalf.layer?.borderColor = cgColor(Tokens.Color.accent.withAlphaComponent(Tokens.Color.dropEdgeAlpha))
+            let accent = Brand.Theme.for(self).accent
+            dropHalf.color = accent.withAlphaComponent(Tokens.Color.dropAlpha)
+            dropHalf.layer?.borderColor = cgColor(accent.withAlphaComponent(Tokens.Color.dropEdgeAlpha))
         }
         layoutStackLines()
         let area = iconArea
@@ -1389,8 +1392,9 @@ final class FavoriteTile: InteractiveView {
         icon.developerBadge = inDeveloperMode ? Brand.Theme.for(self).badge : nil
         if isPlaceholder {
             // Where the first favorite will land: the drop target's look.
-            layer?.backgroundColor = cgColor(Tokens.Color.accent.withAlphaComponent(Tokens.Color.dropAlpha))
-            layer?.borderColor = cgColor(Tokens.Color.accent.withAlphaComponent(Tokens.Color.dropEdgeAlpha))
+            let accent = Brand.Theme.for(self).accent
+            layer?.backgroundColor = cgColor(accent.withAlphaComponent(Tokens.Color.dropAlpha))
+            layer?.borderColor = cgColor(accent.withAlphaComponent(Tokens.Color.dropEdgeAlpha))
             layer?.borderWidth = Tokens.Metric.dropEdge
             return
         }

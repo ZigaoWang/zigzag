@@ -292,7 +292,7 @@ final class AddressView: InteractiveView {
     private var pendingPins: (pins: [Pin], hidden: [Pin], animated: Bool)?
     /// Where a carried pin would go, between two others: the space icons' line, at the field's buttons' size.
     private let pinDropLine: ColorView = {
-        let line = ColorView(color: Tokens.Color.accent)
+        let line = ColorView()
         line.wantsLayer = true
         line.layer?.cornerRadius = 1
         line.isHidden = true
@@ -362,6 +362,7 @@ final class AddressView: InteractiveView {
         let x = slot < order.count ? order[slot].button.frame.minX - 1 : last.frame.maxX + 1
         let width: CGFloat = 2, height = max(Tokens.Space.x2, first.frame.height - 12)
         if pinDropLine.superview == nil { addSubview(pinDropLine) }
+        pinDropLine.color = Brand.Theme.for(self).accent
         Tokens.Motion.withoutAnimation {
             pinDropLine.frame = NSRect(x: x - width / 2, y: first.frame.midY - height / 2, width: width, height: height)
         }
@@ -2567,7 +2568,7 @@ final class SidebarView: NSView {
     private var spaceDrag: SpaceDrag?
     /// Where a carried dot would go, between two others: the favorites' bar, at the dots' size.
     private let spaceDropBar: ColorView = {
-        let bar = ColorView(color: Tokens.Color.accent)
+        let bar = ColorView()
         bar.wantsLayer = true
         bar.layer?.cornerRadius = 1
         bar.isHidden = true
@@ -2656,6 +2657,7 @@ final class SidebarView: NSView {
         let x = slot < dots.count ? dots[slot].frame.minX : last.frame.maxX
         let width: CGFloat = 2, height = max(Tokens.Space.x2, size - 12)
         if spaceDropBar.superview == nil { dotStrip.addSubview(spaceDropBar) }
+        spaceDropBar.color = Brand.Theme.for(self).accent
         let room = spaceDropBar.superview?.bounds.width ?? x
         Tokens.Motion.withoutAnimation {
             spaceDropBar.frame = NSRect(x: min(max(x - width / 2, 0), room - width), y: first.frame.midY - height / 2, width: width, height: height)
