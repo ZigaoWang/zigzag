@@ -1927,6 +1927,7 @@ struct MiniPlayerDockTests {
       const next = document.createElement('iframe'); next.src = '/next';
       next.style.cssText = 'display:block;border:0;width:640px;height:360px'; document.body.append(next);
       window.goOn = () => { v.pause(); next.contentWindow.postMessage('start', '*'); };
+      window.again = () => v.play();
       start();
     } else { addEventListener('message', start); }
     </script>
@@ -1947,6 +1948,16 @@ struct MiniPlayerDockTests {
                     !frame.isMain && frame.videos.contains { $0.isPlaying && $0.time > 2 }
                 }
             }
+
+            // The page's own video plays again beside it. The card stays with the frame's, so the page has nothing to
+            // tell four times a second any more: its time stands where it was as it began.
+            _ = try await webView.callAsyncJavaScript("again(); return true", arguments: [:], in: nil, contentWorld: .page)
+            try await wait("the page says its video plays") { mainFrames(in: webView).contains { $0.videos.contains(where: \.isPlaying) } }
+            try await Task.sleep(for: .milliseconds(400))
+            let began = mainFrames(in: webView).first?.videos.first?.time ?? 0
+            try await Task.sleep(for: .milliseconds(1500))
+            let now = mainFrames(in: webView).first?.videos.first?.time ?? 0
+            #expect(player.holds(tab) && now - began < 0.6, "it still reports: \(began) to \(now)")
         }
     }
 

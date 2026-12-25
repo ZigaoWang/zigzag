@@ -1235,6 +1235,8 @@ final class MiniPlayer {
                 frameID = found.frame.id
                 // Another frame, or the page loaded again, hasn't been told to report as it plays.
                 watchPage()
+                // The one it leaves stops, or it would report four times a second for as long as its page is open.
+                if let frame { Task { _ = await PageVideos.shared.run("watch", [("on", false)], in: frame, of: webView) } }
             }
             frameOrigin = .zero
             // Another frame's video: its own previous and next.
