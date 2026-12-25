@@ -518,6 +518,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - iCloud에 같은 스페이스나 프로필이 이미 있어도, iCloud 동기화를 켤 때 고정한 Split View와 나란히 둔 즐겨찾기가 그대로 유지됩니다. 이전에는 페이지는 남아도 서로 떨어졌습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 고정된 탭을 타일로 표시할 때, 다른 스페이스로 옮겨 그 스페이스의 타일 사이에 놓은 타일이 이제 그곳에 들어갑니다. 이전에는 원래 자리에 남거나 원래 스페이스 안에서 자리가 바뀔 수 있었습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 사이트 제어나 읽기 도우미의 텍스트 및 색상 설정을 연 채로 윈도우를 줄여도 이제 윈도우 안에 그대로 있습니다. macOS 27에서는 일부가 보이지 않았습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Mac이 라이트 모드일 때 개인 정보 보호 윈도우에서 페이지가 나타나기 전까지 페이지 위의 주소와 옆 버튼이 어두운 배경에 어둡게 보이던 문제를 고쳤습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

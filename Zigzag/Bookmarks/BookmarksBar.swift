@@ -114,10 +114,18 @@ final class BookmarksBarView: NSView {
     var ground: NSColor? {
         didSet {
             guard ground != oldValue else { return }
-            appearance = PageBar.inkAppearance(on: ground).flatMap(NSAppearance.init(named:))
+            appearance = PageBar.ink(on: ground, in: look)
             overflow.isOnPage = ground != nil
             overflow.ground = ground
             chips.forEach { $0.ground = ground }
+            refreshInk()
+        }
+    }
+    /// The window's light or dark, as `TopBarView.look`.
+    var look: NSAppearance? {
+        didSet {
+            guard look?.name != oldValue?.name else { return }
+            appearance = PageBar.ink(on: ground, in: look)
             refreshInk()
         }
     }

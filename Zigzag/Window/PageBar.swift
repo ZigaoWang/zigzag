@@ -39,6 +39,14 @@ enum PageBar {
         color.map { isDark($0) ? .darkAqua : .aqua }
     }
 
+    /// The same for a color that differs between light and dark (a card's, or an undrawn page's), as it is in `look`:
+    /// a private window is dark on a light Mac too.
+    static func ink(on color: NSColor?, in look: NSAppearance?) -> NSAppearance? {
+        var name: NSAppearance.Name?
+        (look ?? NSApp.effectiveAppearance).performAsCurrentDrawingAppearance { name = inkAppearance(on: color) }
+        return name.flatMap(NSAppearance.init(named:))
+    }
+
     /// The bar's color for a tab: its theme color, the given fallback, its page's color.
     static func color(for tab: Tab, fallback: NSColor? = nil) -> NSColor? {
         color(theme: tab.webView?.themeColor ?? tab.themeColor, fallback: fallback, page: tab.pageColor)

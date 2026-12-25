@@ -289,6 +289,24 @@ struct TopBarTests {
         #expect(topBar.appearance == nil)
     }
 
+    /// A page not drawn yet has WebKit's blank under it, white or dark with its window: a private window's is dark on
+    /// a light Mac, and the address was black on it.
+    @Test(arguments: [false, true]) func anUndrawnPagesBarReadsInItsWindowsLook(isDark: Bool) throws {
+        let look = try #require(NSAppearance(named: isDark ? .darkAqua : .aqua))
+        let blank = NSColor(name: nil) { $0.isDark ? .black : .white }
+        let topBar = TopBarView(), bookmarks = BookmarksBarView()
+        topBar.look = look
+        bookmarks.look = look
+        topBar.pageColor = blank
+        bookmarks.ground = blank
+        #expect(topBar.effectiveAppearance.isDark == isDark && bookmarks.effectiveAppearance.isDark == isDark)
+        // And as the window changes under it.
+        let other = try #require(NSAppearance(named: isDark ? .aqua : .darkAqua))
+        topBar.look = other
+        bookmarks.look = other
+        #expect(topBar.effectiveAppearance.isDark == !isDark && bookmarks.effectiveAppearance.isDark == !isDark)
+    }
+
     @Test func thePagesColorTakesTheNeutralFills() {
         let topBar = TopBarView()
         let back = SidebarView.chromeButton("chevron.left", toolTip: "")

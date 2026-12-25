@@ -518,6 +518,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Włączenie synchronizacji iCloud zachowuje przypięte Split View i ulubione ustawione obok siebie, nawet gdy iCloud ma już tę samą przestrzeń lub ten sam profil. Wcześniej strony zostawały, ale były rozdzielane. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Gdy przypięte karty są pokazywane jako kafelki, kafelek przeniesiony do innej przestrzeni i upuszczony między jej kafelkami trafia teraz tam. Wcześniej mógł zostać na miejscu albo zmienić miejsce we własnej przestrzeni. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Po zmniejszeniu okna z otwartymi Ustawieniami witryny albo wyborem tekstu i kolorów Czytnika pozostają one w jego obrębie. W macOS 27 część z nich znikała z widoku. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- W oknie prywatnym na Macu z jasnym wyglądem adres nad stroną i przyciski obok nie są już ciemne na ciemnym tle, zanim strona się pojawi. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

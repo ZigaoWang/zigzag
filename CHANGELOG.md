@@ -519,6 +519,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Turning on iCloud sync keeps your pinned Split Views, and favorites you keep side by side, when iCloud already has the same space or profile. Before, the pages stayed but came apart. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - With pinned tabs as tiles, a tile you carry to another space and drop between that space's tiles now goes there. Before, it could stay where it was, or change places back in its own space. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Make a window smaller with Site Controls or Reader’s text and color choices open, and they stay inside it. On macOS 27, they were left partly out of sight. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- In a private window on a Mac in the light look, the address above the page and the buttons beside it no longer show dark on dark until the page draws. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

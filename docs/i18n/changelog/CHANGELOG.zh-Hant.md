@@ -523,6 +523,7 @@
 - 開啟 iCloud 同步時，即使 iCloud 裡已經有同樣的空間或個人資料，固定的分割顯示和並排放著的收藏也會保留。以前網頁還在，但會被拆開。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 固定分頁顯示為方塊時，把一個方塊帶到另一個空間，放在那邊的方塊之間，現在會真的留在那裡。以前可能會留在原處，或者在原本的空間裡換了位置。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 開啟網站設定或閱讀器的文字和顏色選項時縮小視窗，它們現在會留在視窗裡。以前在 macOS 27 上，會有一部分看不到。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Mac 使用淺色外觀時，在私密瀏覽視窗裡開啟網頁，網頁出現之前，網頁上方的網址和旁邊的按鈕不再是深色底上的深色字。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

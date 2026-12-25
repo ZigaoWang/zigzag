@@ -63,9 +63,13 @@ final class TopBarView: NSView {
     var pageColor: NSColor? {
         didSet {
             guard pageColor != oldValue else { return }
-            appearance = PageBar.inkAppearance(on: pageColor).flatMap(NSAppearance.init(named:))
+            appearance = PageBar.ink(on: pageColor, in: look)
             refreshOnPage()
         }
+    }
+    /// The window's light or dark, which a color that differs between them is read in.
+    var look: NSAppearance? {
+        didSet { if look?.name != oldValue?.name { appearance = PageBar.ink(on: pageColor, in: look) } }
     }
 
     /// The bar is over one page, whose color it wears or, before the page shows, will (#1029): the address keeps one

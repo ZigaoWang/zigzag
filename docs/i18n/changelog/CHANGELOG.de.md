@@ -518,6 +518,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Wenn du die iCloud-Synchronisierung einschaltest, bleiben deine fixierten Split Views und nebeneinander gelegte Favoriten erhalten, auch wenn iCloud denselben Space oder dasselbe Profil schon hat. Vorher blieben die Seiten zwar da, wurden aber getrennt. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Sind fixierte Tabs als Kacheln zu sehen, landet eine Kachel, die du in einen anderen Space ziehst und zwischen dessen Kacheln ablegst, jetzt dort. Vorher blieb sie manchmal, wo sie war, oder wechselte in ihrem eigenen Space den Platz. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Verkleinerst du ein Fenster, während die Website-Einstellungen oder die Text- und Farbauswahl im Reader geöffnet sind, bleiben sie darin. Unter macOS 27 waren sie danach teilweise nicht mehr zu sehen. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- In einem privaten Fenster auf einem Mac im hellen Erscheinungsbild sind die Adresse über der Seite und die Tasten daneben nicht mehr dunkel auf dunkel, bis die Seite erscheint. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

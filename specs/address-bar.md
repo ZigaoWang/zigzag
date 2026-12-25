@@ -69,6 +69,9 @@
 - On hover → it shows while the pointer is on the address, or the keyboard's focus on the star. A pinned page's star
   always shows.
   Test: AddressOptionsTests.theStarComesWithThePointerAndStaysForAPinnedPage
+- A page not drawn yet, in a window darker or lighter than the Mac (a private window) → the address, the buttons beside
+  it and the bookmarks bar read in the window's own light or dark, never dark on dark.
+  Test: TopBarTests.anUndrawnPagesBarReadsInItsWindowsLook
 - A pinned page's star → filled, in the color of the space the page is in, as you switch or swipe between spaces and as
   that space's color changes.
   Test: SpaceSwitchLookTests.aPinnedPagesStarTakesItsSpacesColor

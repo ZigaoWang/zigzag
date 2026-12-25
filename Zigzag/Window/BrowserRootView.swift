@@ -2481,7 +2481,7 @@ final class BrowserRootView: SpaceFrameView {
         grabberLightsMaxX = lightsMinX.map { $0 + sidebar.trafficLightsWidth }
         grabber.onRight = sidebarOnRight
         // Light or dark as the page's top is, so it reads as that page's title bar.
-        grabber.appearance = PageBar.inkAppearance(on: pageColor).flatMap(NSAppearance.init(named:))
+        grabber.appearance = PageBar.ink(on: pageColor, in: effectiveAppearance)
     }
 
     /// Shows or hides the grabber as `TouchSidebarGrabber.shows` says: in the top strip, or with the lights while
@@ -2897,6 +2897,8 @@ final class BrowserRootView: SpaceFrameView {
     /// The bar's color for its ink and fills, and its own ground while it comes down over a page in The Whole Screen:
     /// the page's own color where it has a solid one, as Zigzag Mini's bar (`PageBar`), else the card's.
     private func refreshBarPaint() {
+        topBar.look = effectiveAppearance
+        bookmarksBar.look = effectiveAppearance
         if isImmersive {
             let ground = pageColor.flatMap { $0.alphaComponent > 0.99 ? $0 : nil } ?? Tokens.Color.cardBackground
             topBar.pageColor = ground

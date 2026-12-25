@@ -518,6 +518,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Al activar la sincronización de iCloud se conservan tus Split View fijadas y los favoritos que tienes lado a lado, aunque iCloud ya tenga el mismo espacio o perfil. Antes, las páginas se quedaban, pero separadas. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Con las pestañas fijadas como mosaicos, uno que llevas a otro espacio y sueltas entre los mosaicos de ese espacio ahora se queda allí. Antes podía quedarse donde estaba o cambiar de sitio en su propio espacio. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Si reduces una ventana con los Ajustes del sitio o las opciones de texto y colores del Lector abiertos, ahora se quedan dentro. En macOS 27 quedaban en parte fuera de la vista. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- En una ventana privada, en un Mac con el aspecto claro, la dirección sobre la página y los botones de al lado ya no se ven oscuros sobre oscuro hasta que aparece la página. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 
