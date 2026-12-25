@@ -899,7 +899,8 @@ final class GuidedTour: NSView {
         if !covers.isEmpty, let spot = Tutorial.cardSpot(frame, page: cardArea, window: seen.insetBy(dx: Tokens.Space.x4, dy: Tokens.Space.x4),
                                                           covers: covers, margin: Tokens.Space.x4, minWidth: Tokens.Tour.minCardWidth) {
             if spot.width < size.width { size = pillSize(d, room: spot.width) }
-            frame = NSRect(x: floor(spot.midX - size.width / 2), y: spot.minY, width: size.width, height: size.height)
+            // Narrower, it takes more lines and grows upward, its foot where it was.
+            frame = NSRect(x: floor(spot.midX - size.width / 2), y: spot.maxY - size.height, width: size.width, height: size.height)
         }
         // Whole, on the part of the window you can see.
         let room = seen.insetBy(dx: Tokens.Space.x4, dy: Tokens.Space.x4)
