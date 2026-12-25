@@ -472,7 +472,7 @@ enum DownloadsPanel {
 
     static func show(from anchor: NSView, in controller: BrowserWindowController, arrival: FloatingPanelView.Arrival = .pop) {
         // Open here: the click closes it. Left open in another window, it goes, and this window's opens.
-        if let current {
+        if let current, !current.dismissing {
             let here = current.window === controller.window
             current.close()
             if here { return }
@@ -486,7 +486,7 @@ enum DownloadsPanel {
     /// The same panel over the edge sidebar's lane, in the panel's own window, not the browser window behind it.
     static func show(from anchor: NSView, in controller: BrowserWindowController, host: NSView, lane: NSRect,
                      receding: [NSView]) {
-        if let current {
+        if let current, !current.dismissing {
             let here = current.window === host.window
             current.close()
             if here { return }
