@@ -218,6 +218,8 @@
   Test: FieldUndoTests.undoAndRedoInAPageGoThroughItsTypingAndTheSidebarInTurn
   Test: FieldUndoTests.typingLeavesNothingOfTheSidebarsToRedo
   Test: FieldUndoTests.anotherPageInTheTabHasNoTypingToUndo
+- Type in a page, go to another tab and come back → ⌘Z still takes back what you typed.
+  Test: FieldUndoTests.undoNeverReachesTypingInAnotherTab
 - A page's own script undoes → only typing in that page, never a step of yours in the sidebar.
   Test: FieldUndoTests.aPagesScriptNeverUndoesTheSidebar
 - Undo in a toast (“Closed 12 tabs”) → takes back the change it tells of, alone. Something changed since → it says it can't; taken back already with ⌘Z → it does nothing.

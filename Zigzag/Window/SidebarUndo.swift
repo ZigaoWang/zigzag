@@ -871,6 +871,20 @@ final class WindowUndoManager: UndoManager {
         (redo ? redoActionUserInfoValue(forKey: key) : undoActionUserInfoValue(forKey: key)) as? Int ?? 0
     }
 
+    private var keepsSteps = false
+
+    /// WebKit drops a page's steps as its view changes windows, as when you leave its tab, taking them for the
+    /// window's. Here they're the page's own, so a view's move keeps them.
+    func keepingSteps(_ move: () -> Void) {
+        keepsSteps = true
+        move()
+        keepsSteps = false
+    }
+
+    override func removeAllActions(withTarget target: Any) {
+        if !keepsSteps { super.removeAllActions(withTarget: target) }
+    }
+
     override func undo() {
         guard groupingLevel <= 1 else { skipped("Undo"); return }
         replayed = step(redo: false)

@@ -7,6 +7,9 @@ final class BrowserWebView: WKWebView, PageUndo {
 
     let typingUndo = WindowUndoManager()
     override var undoManager: UndoManager? { typingUndo }
+    override func viewWillMove(toWindow newWindow: NSWindow?) {
+        typingUndo.keepingSteps { super.viewWillMove(toWindow: newWindow) }
+    }
     @objc func undo(_ sender: Any?) { takeUndoStep(redo: false) }
     @objc func redo(_ sender: Any?) { takeUndoStep(redo: true) }
 
