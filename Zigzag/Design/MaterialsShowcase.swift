@@ -93,7 +93,7 @@ final class MaterialsHero: NSView {
     }
 
     required init?(coder: NSCoder) { fatalError() }
-    override var isFlipped: Bool { false }
+    nonisolated override var isFlipped: Bool { false }
     override var acceptsFirstResponder: Bool { true }
 
     private static let margin: CGFloat = 96
@@ -382,7 +382,7 @@ final class SpaceDeck: NSView {
     }
 
     required init?(coder: NSCoder) { fatalError() }
-    override var isFlipped: Bool { false }
+    nonisolated override var isFlipped: Bool { false }
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
     /// Whether a point (in this view) is over the deck.

@@ -43,7 +43,7 @@ final class ColorDots: NSView {
     }
 
     required init?(coder: NSCoder) { fatalError() }
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
 
     private func refresh() {
         for (dot, color) in zip(dots, Self.colors) { dot.isSelected = color == selected }

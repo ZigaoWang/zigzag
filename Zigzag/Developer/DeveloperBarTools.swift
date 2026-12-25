@@ -175,7 +175,7 @@ final class DeveloperBarTools: NSView, TopBarAccessory {
 
     required init?(coder: NSCoder) { fatalError() }
 
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
     /// Part of the bar: between its buttons a press moves the window, as anywhere on the bar.
     override var mouseDownCanMoveWindow: Bool { true }
     override func mouseDown(with event: NSEvent) { window?.titleBarMouseDown(event) }

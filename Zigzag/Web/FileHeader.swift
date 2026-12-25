@@ -109,7 +109,7 @@ final class FileHeaderView: NSView {
         return NSWorkspace.shared.icon(for: UTType(filenameExtension: ext.isEmpty ? "txt" : ext) ?? .plainText)
     }
 
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
     override var wantsUpdateLayer: Bool { true }
     override func updateLayer() { layer?.backgroundColor = cgColor(Tokens.Color.surface) }
     override var mouseDownCanMoveWindow: Bool { false }

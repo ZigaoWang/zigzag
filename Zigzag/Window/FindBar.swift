@@ -711,7 +711,7 @@ class FloatingPanelView: NSView {
     /// Back by what it opened from after its window resized, once that has moved too.
     func placeAgain() {}
 
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
     /// A panel is never a handle for the window (#216).
     override var mouseDownCanMoveWindow: Bool { false }
 

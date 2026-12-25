@@ -108,7 +108,7 @@ final class FormSheet: NSView, NSTextFieldDelegate {
     /// Clicks pass through while it fades out.
     private var isLeaving = false
     override func hitTest(_ point: NSPoint) -> NSView? { isLeaving ? nil : super.hitTest(point) }
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
 
     /// Shows the form over `host`. `canConfirm` is asked whenever something in it changes (call `revalidate` after
     /// changing a control that isn't a field). `completion` hears true for the main button, false for Cancel.

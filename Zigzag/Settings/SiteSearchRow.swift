@@ -80,7 +80,7 @@ final class SiteSearchRow: InteractiveView, FoldRow {
         return menu
     }
 
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
 
     var searchText: String { words }
 

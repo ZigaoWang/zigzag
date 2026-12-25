@@ -57,7 +57,7 @@ final class CertificatePage: NSView {
     }
 
     required init?(coder: NSCoder) { fatalError() }
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
 
     private static func wrapping(_ font: NSFont, color: NSColor) -> Label {
         let label = Label("", font: font, color: color)

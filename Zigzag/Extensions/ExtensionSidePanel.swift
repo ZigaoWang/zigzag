@@ -44,7 +44,7 @@ final class ExtensionSidePanelView: NSView, PageUndo, NSUserInterfaceValidations
     }
 
     required init?(coder: NSCoder) { fatalError() }
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
 
     /// Shows an extension's page in the panel, replacing whatever was there.
     func show(_ webView: WKWebView, extensionID: String, name: String, image: NSImage?, tabID: Int? = nil) {

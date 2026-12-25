@@ -28,7 +28,7 @@ final class FormGroup: NSView {
 
     required init?(coder: NSCoder) { fatalError() }
 
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
 
     func add(_ row: NSView) {
         if !rows.isEmpty {
@@ -283,7 +283,7 @@ final class FormRow: NSView, SettingsSearchable {
 
     required init?(coder: NSCoder) { fatalError() }
 
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
 
     /// The row's trash, in its control: shown on hover, with keyboard focus anywhere in the row, and to VoiceOver.
     /// The stack it's in keeps its room while it's hidden.
@@ -727,7 +727,7 @@ final class FoldBox: NSView, SettingsSizedRow, SettingsFilteredRow, SettingsSear
 
     required init?(coder: NSCoder) { fatalError() }
 
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
     override var wantsUpdateLayer: Bool { true }
     /// No card: the box's rows sit on the page like a group's, under a header that folds them (a long list under its
     /// own heading, as Zigzag's site searches).
@@ -875,7 +875,7 @@ final class HeadingTools: NSView {
     /// The search's width, narrower on a narrow page.
     var searchWidth: CGFloat = 180 { didSet { needsLayout = true } }
 
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
 
     private var shown: [NSView] { views.filter { !$0.isHidden } }
 
@@ -1283,7 +1283,7 @@ class SettingsItemRow: InteractiveView, FoldRow {
 
     required init?(coder: NSCoder) { fatalError() }
 
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
 
     /// Where the row's text starts, past the tile: the hairline over the next row starts there too.
     var textInset: CGFloat { pad + Self.tileSide + Tokens.Space.x3 }
@@ -2241,7 +2241,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         miniPlayerPlaceToken.map(NotificationCenter.default.removeObserver)
     }
 
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
     /// Covering the page, it takes the keyboard from the web view underneath, so typing goes nowhere unexpected.
     override var acceptsFirstResponder: Bool { true }
     override var wantsUpdateLayer: Bool { true }
@@ -7487,7 +7487,7 @@ final class KeyCaps: NSView {
     }
     private var caps: [KeyCap] = []
 
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
     override var intrinsicContentSize: NSSize {
         NSSize(width: caps.reduce(0) { $0 + $1.width } + Tokens.Space.x1 * CGFloat(max(0, caps.count - 1)), height: Tokens.Metric.keyCapHeight)
     }
@@ -7596,7 +7596,7 @@ final class ShortcutRow: InteractiveView, FoldRow {
     }
 
     required init?(coder: NSCoder) { fatalError() }
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
 
     private func setup(keys: [String]) {
         self.keys = keys
@@ -7859,7 +7859,7 @@ final class ShortcutRow: InteractiveView, FoldRow {
 }
 
 final class FlippedView: NSView {
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
 }
 
 enum DefaultBrowser {
@@ -7997,7 +7997,7 @@ final class SettingsEmptyBlock: NSView, SettingsSizedRow, SettingsSearchable {
     }
 
     required init?(coder: NSCoder) { fatalError() }
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
 
     private static let pad = Tokens.Space.x10
     private static let iconSide = Tokens.Space.x8

@@ -222,7 +222,7 @@ final class GuidedTour: NSView {
         }
     }
 
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
 
     /// Everything outside the pill goes straight to the browser, so you can do the step while the guide is up.
     override func hitTest(_ point: NSPoint) -> NSView? {

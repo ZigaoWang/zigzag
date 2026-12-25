@@ -214,7 +214,7 @@ final class SelectionCardView: NSView {
 
     required init?(coder: NSCoder) { fatalError() }
 
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
     override func layout() {
@@ -2616,7 +2616,7 @@ final class SeparatorRowView: NSView {
 
     required init?(coder: NSCoder) { fatalError() }
 
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
 
     /// `glides`: the hairline makes room for it, or takes it back, in motion.
     private func refreshClear(glides: Bool = true) {
@@ -2725,7 +2725,7 @@ final class InsertionLineView: NSView {
 
     required init?(coder: NSCoder) { fatalError() }
 
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
 
     override func layout() {
         super.layout()

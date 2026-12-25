@@ -471,7 +471,7 @@ final class WhatsNewSheet: NSView, NSTextViewDelegate {
     /// Answered and fading: clicks pass through immediately.
     private var isLeaving = false
     override func hitTest(_ point: NSPoint) -> NSView? { isLeaving ? nil : super.hitTest(point) }
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
 
     /// A point's words, wrapping, with links you can click: read-only, drawn on the panel.
     private static func textView(_ text: NSAttributedString) -> NSTextView {

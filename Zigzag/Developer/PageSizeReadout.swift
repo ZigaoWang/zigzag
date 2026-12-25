@@ -69,7 +69,7 @@ final class PageSizeReadout: InteractiveView, NSTextFieldDelegate {
 
     required init?(coder: NSCoder) { fatalError() }
 
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
 
     override func stateDidChange(animated: Bool) {
         let fill: NSColor? = isPressed ? (isOnPage ? Tokens.Color.pressedFill : Tokens.Chrome.pressed)

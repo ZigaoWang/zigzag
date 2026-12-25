@@ -294,6 +294,11 @@ struct FileViewerShots {
         @objc func ran(_ operation: NSPrintOperation, success: Bool, contextInfo: UnsafeMutableRawPointer?) { self.success = success }
     }
 
+    private static func redraw(_ view: NSView) {
+        view.needsDisplay = true
+        for each in view.subviews { redraw(each) }
+    }
+
     /// Print…, Export as PDF… and Find take the document you see, never the empty page under it.
     @Test func aDocumentPrintsAndIsSearchedAsItShows() async throws {
         let folder = try Self.scratch()
@@ -326,7 +331,12 @@ struct FileViewerShots {
             operation.showsProgressPanel = false
             let exported = Exported()
             operation.runModal(for: window, delegate: exported, didRun: #selector(Exported.ran(_:success:contextInfo:)), contextInfo: nil)
-            for _ in 0..<200 where exported.success == nil { try await Task.sleep(for: .milliseconds(50)) }
+            // WebKit prints on a thread of its own and draws the page's window from there when it needs drawing, asking
+            // the views around the page as it does.
+            for _ in 0..<2000 where exported.success == nil {
+                Self.redraw(controller.root)
+                try await Task.sleep(for: .milliseconds(5))
+            }
             #expect(exported.success == true, "\(file.lastPathComponent)")
             let saved = (PDFDocument(url: pdf)?.string ?? "").components(separatedBy: .whitespacesAndNewlines).joined(separator: " ")
             #expect(saved.contains("track for the launch"), "\(file.lastPathComponent): \(saved.prefix(200))")

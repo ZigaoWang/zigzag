@@ -1693,7 +1693,7 @@ final class SidebarView: NSView {
 
     required init?(coder: NSCoder) { fatalError() }
 
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
     override var mouseDownCanMoveWindow: Bool { true }
 
     /// What the + says it does, for its tooltip and VoiceOver.
@@ -4797,7 +4797,7 @@ final class BadgeView: NSView {
         needsDisplay = true
     }
 
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
     override func viewDidMoveToSuperview() {
@@ -4937,7 +4937,7 @@ private final class DotStrip: NSView {
 
     required init?(coder: NSCoder) { fatalError() }
 
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
     override var mouseDownCanMoveWindow: Bool { true }
     override func addSubview(_ view: NSView) { content.addSubview(view) }
 
@@ -5025,7 +5025,7 @@ extension SidebarView: HoverTrackingWhileInactive {}
 /// `inert`, go through to what's under it.
 private final class SlideClip: NSView {
     weak var inert: NSView?
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -5083,7 +5083,7 @@ final class FoldedControlRow: InteractiveView {
         return false
     }
 
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
 
     override func stateDidChange(animated: Bool) {
         super.stateDidChange(animated: animated)

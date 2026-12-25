@@ -184,7 +184,7 @@ final class ImportView: NSView {
     }
 
     required init?(coder: NSCoder) { fatalError() }
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
 
     /// Lists the browsers found now. Again later (a browser installed while it's open), it starts the choice over.
     func reloadSources() {
@@ -1098,7 +1098,7 @@ private final class SourceRow: InteractiveView, ImportListItem {
     }
 
     required init?(coder: NSCoder) { fatalError() }
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
 
     /// Measured at the width the row will really have, so nothing is cut off.
     func preferredHeight(for width: CGFloat) -> CGFloat {
@@ -1365,7 +1365,7 @@ private final class ImportHero: NSView {
     }
 
     required init?(coder: NSCoder) { fatalError() }
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
 
     private var theme: Brand.Theme { Brand.Theme.brand }
 
@@ -1496,7 +1496,7 @@ final class ImportEmptyState: NSView {
     }
 
     required init?(coder: NSCoder) { fatalError() }
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
     override var wantsUpdateLayer: Bool { true }
 
     override func updateLayer() {

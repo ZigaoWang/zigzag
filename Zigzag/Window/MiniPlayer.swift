@@ -2050,7 +2050,7 @@ final class MiniPlayerView: NSView {
 
     required init?(coder: NSCoder) { fatalError() }
 
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
     override var mouseDownCanMoveWindow: Bool { false }
 
     // MARK: The page inside
@@ -2966,7 +2966,7 @@ private final class MiniPlayerScrim: NSView {
 
     required init?(coder: NSCoder) { fatalError() }
 
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
     override func layout() {
@@ -3010,7 +3010,7 @@ private final class MiniPlayerPlaceholder: NSView {
 
     required init?(coder: NSCoder) { fatalError() }
 
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
     override func layout() {
@@ -3042,7 +3042,7 @@ private final class MiniPlayerMatte: NSView {
 
     required init?(coder: NSCoder) { fatalError() }
 
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
     override func layout() {
@@ -3077,7 +3077,7 @@ private final class MiniPlayerStill: NSView {
 
 /// A holder whose y runs down, for the card's controls.
 private final class MiniPlayerControls: NSView {
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
 }
 
 /// The card's rounded outline: drawn, never clicked.
@@ -3097,7 +3097,7 @@ private final class MiniPlayerShape: NSView {
 
 /// A view whose y runs down, as the page's does, so the part of the page that shows is placed from its top.
 private final class MiniPlayerPage: NSView {
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
     // The page inside never takes the pointer.
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
@@ -3267,5 +3267,5 @@ final class MiniPlayerPanel: NSPanel {
 
 /// The panel's view, running down as the card's places on screen do.
 private final class MiniPlayerPanelContent: NSView {
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
 }

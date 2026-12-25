@@ -439,7 +439,7 @@ final class RaisedTile: InteractiveView {
     }
 
     required init?(coder: NSCoder) { fatalError() }
-    override var isFlipped: Bool { false }
+    nonisolated override var isFlipped: Bool { false }
 
     override func layout() {
         super.layout()
@@ -521,7 +521,7 @@ final class GlassSurface: NSView {
     }
 
     required init?(coder: NSCoder) { fatalError() }
-    override var isFlipped: Bool { false }
+    nonisolated override var isFlipped: Bool { false }
 
     override func layout() {
         super.layout()
@@ -627,7 +627,7 @@ final class EmbossedWordmark: NSView {
     }
 
     required init?(coder: NSCoder) { fatalError() }
-    override var isFlipped: Bool { false }
+    nonisolated override var isFlipped: Bool { false }
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
     override func layout() {
@@ -731,7 +731,7 @@ final class TactileButton: InteractiveView {
     }
 
     required init?(coder: NSCoder) { fatalError() }
-    override var isFlipped: Bool { false }
+    nonisolated override var isFlipped: Bool { false }
 
     private var font: NSFont {
         NSFont.systemFont(ofSize: size == .large ? Tokens.Material.largeText : Tokens.TypeSize.row, weight: style == .primary ? .semibold : .medium)
@@ -901,7 +901,7 @@ final class TactileToggle: InteractiveView {
     }
 
     required init?(coder: NSCoder) { fatalError() }
-    override var isFlipped: Bool { false }
+    nonisolated override var isFlipped: Bool { false }
     override func accessibilityValue() -> Any? { isOn ? 1 : 0 }
 
     override var intrinsicContentSize: NSSize {
@@ -1045,7 +1045,7 @@ final class RecessedField: NSView {
     }
 
     required init?(coder: NSCoder) { fatalError() }
-    override var isFlipped: Bool { false }
+    nonisolated override var isFlipped: Bool { false }
 
     private var isEditing: Bool { field.currentEditor() != nil }
     @objc private func editingChanged() { refresh(animated: true) }
@@ -1137,7 +1137,7 @@ final class SkyBackdrop: NSView {
     }
 
     required init?(coder: NSCoder) { fatalError() }
-    override var isFlipped: Bool { false }
+    nonisolated override var isFlipped: Bool { false }
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
     private static func palette(dark: Bool, tint: NSColor?) -> Atmosphere.Palette {

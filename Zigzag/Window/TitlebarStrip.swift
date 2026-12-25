@@ -39,7 +39,7 @@ class TitlebarStrip: NSView {
         return button
     }
 
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
     override var mouseDownCanMoveWindow: Bool { true }
 
     /// Lays out `controls` in a row after the traffic lights, `size` square, `gap` apart, and returns the trailing

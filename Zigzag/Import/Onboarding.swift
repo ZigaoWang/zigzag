@@ -34,7 +34,7 @@ final class OnboardingView: NSView {
     }
 
     required init?(coder: NSCoder) { fatalError() }
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
 
     private var shell: StepPage?
     private var keyMonitor: Any?
@@ -197,7 +197,7 @@ class StepContent: NSView {
     var isQuestion: Bool { false }
     /// Called by a question once it's answered.
     var onAnswer: (() -> Void)?
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
 }
 
 /// Every step the same way: progress, a title and one line, the choice, and Back, Skip and Continue.
@@ -260,7 +260,7 @@ private final class StepPage: NSView {
     }
 
     required init?(coder: NSCoder) { fatalError() }
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
 
     #if DEBUG
     /// For the debug bridge: the step's own content.
@@ -546,7 +546,7 @@ private final class HelloPage: NSView {
     }
 
     required init?(coder: NSCoder) { fatalError() }
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
 
     /// Return: as a click on Get Started.
     func pressStart() -> Bool { start.accessibilityPerformPress() }
@@ -616,7 +616,7 @@ private final class DataToggle: InteractiveView {
     }
 
     required init?(coder: NSCoder) { fatalError() }
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
 
     var fittingWidth: CGFloat { ceil(Tokens.Space.x3 + 10 + Tokens.Space.x1 + label.inkWidth + Tokens.Space.x3) }
 
@@ -693,7 +693,7 @@ private final class OptionRow: InteractiveView {
     }
 
     required init?(coder: NSCoder) { fatalError() }
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
 
     private func refresh() {
         Onboard.tintCheckbox(box, on: isOn)
@@ -821,7 +821,7 @@ private final class BrowserRow: InteractiveView {
     }
 
     required init?(coder: NSCoder) { fatalError() }
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
 
     /// macOS keeps its files private: the row asks for the OK, whether that was found before importing or by it.
     func needAccess() {
@@ -1493,7 +1493,7 @@ private final class PickTile: InteractiveView {
     }
 
     required init?(coder: NSCoder) { fatalError() }
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
 
     private func refresh() {
         // Quiet at rest, a soft accent wash and a check when picked: the icon does the talking.
@@ -1786,5 +1786,5 @@ private final class ReadyPicker: StepContent {
 
 /// A clip view whose content starts at the top, so a scrolling list reads top-down.
 final class FlippedClipView: NSClipView {
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
 }

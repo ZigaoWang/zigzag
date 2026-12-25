@@ -753,7 +753,7 @@ final class FindMarksView: NSView {
 
     required init?(coder: NSCoder) { fatalError() }
 
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
     override var isOpaque: Bool { false }
 
     private var rects: [(index: Int, rect: CGRect)] {

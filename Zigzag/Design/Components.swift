@@ -504,7 +504,7 @@ final class SplitPillButton: NSView {
 
     required init?(coder: NSCoder) { fatalError() }
 
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
 
     private var current: String { choices.indices.contains(selectedIndex) ? choices[selectedIndex] : "" }
 
@@ -643,7 +643,7 @@ final class KeyCap: NSView {
     }
 
     required init?(coder: NSCoder) { fatalError() }
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
     var width: CGFloat { iconView.isHidden ? max(Tokens.Metric.keyCapHeight + 4, label.inkWidth + Tokens.Space.x2 + 2) : Tokens.Metric.keyCapHeight + 4 }
@@ -790,7 +790,7 @@ final class DialogHeader: NSView {
     }
 
     required init?(coder: NSCoder) { fatalError() }
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
 
     /// A picture of its own: a favicon, an app's or an extension's icon.
     func setImage(_ image: NSImage?) {
@@ -926,7 +926,7 @@ final class DialogButtons: NSView {
         needsLayout = true
     }
 
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
     static var height: CGFloat { Tokens.Page.controlHeight }
 
     private static func width(_ button: PillButton) -> CGFloat { max(button.fittingWidth, Tokens.Dialog.minButtonWidth) }

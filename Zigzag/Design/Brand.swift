@@ -484,7 +484,7 @@ class RibbonView: NSView {
         if let occlusionToken { NotificationCenter.default.removeObserver(occlusionToken) }
     }
 
-    override var isFlipped: Bool { false }
+    nonisolated override var isFlipped: Bool { false }
 
     private var rect: CGRect {
         let width = ribbonWidth ?? min(bounds.width, bounds.height / Brand.aspect) / (1 + Brand.weight * 1.05)
@@ -725,7 +725,7 @@ final class BrandSurface: NSView {
     }
 
     required init?(coder: NSCoder) { fatalError() }
-    override var isFlipped: Bool { false }
+    nonisolated override var isFlipped: Bool { false }
 
     /// Fine monochrome grain, made once. Also the texture a space can have.
     static let noise: NSImage = {
@@ -892,7 +892,7 @@ final class WordmarkView: NSView {
     }
 
     required init?(coder: NSCoder) { fatalError() }
-    override var isFlipped: Bool { false }
+    nonisolated override var isFlipped: Bool { false }
 
     override func layout() {
         super.layout()
@@ -990,7 +990,7 @@ final class BrandBanner: NSView {
     }
 
     required init?(coder: NSCoder) { fatalError() }
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
 
     private func applyTheme() {
         theme = fixedTheme ?? Brand.Theme.for(self)

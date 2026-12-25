@@ -96,7 +96,7 @@ final class NumberHintView: NSView {
     }
 
     required init?(coder: NSCoder) { fatalError() }
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
     /// "⌘1" as the menus write it; the digit alone when there's no room for both.

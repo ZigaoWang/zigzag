@@ -37,7 +37,7 @@ final class MiniPlayerDock: NSView {
 
     required init?(coder: NSCoder) { fatalError() }
 
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
 
     // Folded, nothing of it is there to press; the slot itself never takes a press, only the card in it.
     override func hitTest(_ point: NSPoint) -> NSView? {

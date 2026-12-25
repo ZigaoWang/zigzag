@@ -131,7 +131,7 @@ final class PaneHeaderView: NSView {
         onSiteControls?(tab, address.isHidden ? more : address)
     }
 
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
     override var mouseDownCanMoveWindow: Bool { isInBar }
 
     /// Pressed on the strip (not its buttons or address) and moved past `dragThreshold`: the pane is picked up, to be
@@ -499,7 +499,7 @@ final class StripPainter: NSView {
     }
 
     required init?(coder: NSCoder) { fatalError() }
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
     override func accessibilityChildren() -> [Any]? { [] }
     override var acceptsFirstResponder: Bool { false }

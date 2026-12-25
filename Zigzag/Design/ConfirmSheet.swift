@@ -83,7 +83,7 @@ final class ConfirmSheet: NSView {
     /// Clicks pass through while it fades out.
     private var isLeaving = false
     override func hitTest(_ point: NSPoint) -> NSView? { isLeaving ? nil : super.hitTest(point) }
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
 
     static func show(in host: NSView, title: String, message: String, confirmTitle: String, picture: NSImage? = nil, destructive: Bool = false,
                      completion: @escaping (Bool) -> Void) {

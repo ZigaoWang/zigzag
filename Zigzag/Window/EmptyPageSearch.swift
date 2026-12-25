@@ -316,7 +316,7 @@ final class EmptyPageSearch: NSView {
     }
 
     required init?(coder: NSCoder) { fatalError() }
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
     override func hitTest(_ point: NSPoint) -> NSView? {
         guard isShown, let hit = super.hitTest(point), hit !== self else { return nil }
         return hit

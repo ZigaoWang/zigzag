@@ -29,7 +29,7 @@ final class DeveloperAddressView: InteractiveView {
 
     required init?(coder: NSCoder) { fatalError() }
 
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
 
     /// The address as it's said: whole, its escapes read as the letters they are, without the slash a site's own
     /// page ends in ("https://example.com", "http://localhost:3000/admin?tab=2").

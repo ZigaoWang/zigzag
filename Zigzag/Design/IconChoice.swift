@@ -241,7 +241,7 @@ final class IconGrid: NSView, NSTextFieldDelegate {
     }
 
     required init?(coder: NSCoder) { fatalError() }
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
 
     /// Picks it, as a click on its cell does.
     func pick(_ icon: String?) {

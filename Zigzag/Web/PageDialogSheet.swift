@@ -155,7 +155,7 @@ final class PageDialogSheet: NSView {
     }
 
     required init?(coder: NSCoder) { fatalError() }
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
 
     /// Return, the main button or a double-click on a choice. A choice takes none in its first half second on screen:
     /// one meant for the page would send a certificate unread.
@@ -661,7 +661,7 @@ private final class ChoiceRow: InteractiveView {
     }
 
     required init?(coder: NSCoder) { fatalError() }
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
     override func accessibilityValue() -> Any? { isSelected ? 1 : 0 }
 
     override func layout() {

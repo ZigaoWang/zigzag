@@ -180,7 +180,7 @@ final class BookmarksBarView: NSView {
         if let shownObserver { NotificationCenter.default.removeObserver(shownObserver) }
     }
 
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
     override var mouseDownCanMoveWindow: Bool { true }
 
     private var isPrivate: Bool { controller?.tabManager.isPrivate ?? false }

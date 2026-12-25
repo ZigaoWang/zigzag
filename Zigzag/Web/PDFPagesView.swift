@@ -1533,7 +1533,7 @@ private final class PDFCanvas: NSView {
 
     required init?(coder: NSCoder) { fatalError() }
 
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
     override var wantsUpdateLayer: Bool { true }
     override func updateLayer() {}
     override var acceptsFirstResponder: Bool { false }
@@ -1590,7 +1590,7 @@ final class PDFThumbnailsView: NSView {
 
     required init?(coder: NSCoder) { fatalError() }
 
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
 
     func reload() {
         list.reload()
@@ -1662,7 +1662,7 @@ private final class ThumbnailList: NSView {
 
     required init?(coder: NSCoder) { fatalError() }
 
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
 
     override func accessibilityChildren() -> [Any]? {
         if elements.count != cells.count {

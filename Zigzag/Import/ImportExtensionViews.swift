@@ -38,7 +38,7 @@ final class ImportExtensionsRow: NSView, ImportListItem {
     }
 
     required init?(coder: NSCoder) { fatalError() }
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
 
     private var textX: CGFloat { Tokens.Space.x3 + Tokens.Space.x8 + Tokens.Space.x3 }
 
@@ -162,7 +162,7 @@ final class ImportExtensionsReview: NSView, ImportListItem {
     }
 
     required init?(coder: NSCoder) { fatalError() }
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
 
     func preferredHeight(for width: CGFloat) -> CGFloat { arrange(width: width, place: false) }
 

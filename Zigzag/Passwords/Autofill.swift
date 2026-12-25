@@ -1476,7 +1476,7 @@ final class AutofillRow: InteractiveView {
     }
 
     required init?(coder: NSCoder) { fatalError() }
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
 
     /// What VoiceOver says when the arrow keys reach it.
     var spoken: String { [name.stringValue, detail.stringValue].filter { !$0.isEmpty }.joined(separator: ", ") }

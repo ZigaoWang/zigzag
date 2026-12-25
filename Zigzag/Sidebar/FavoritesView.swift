@@ -367,7 +367,7 @@ final class FavoritesView: NSView {
 
     required init?(coder: NSCoder) { fatalError() }
 
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
 
     /// A favorite's × hangs past its tile's corner, and past this grid's edge in the top row or last column.
     override func hitTest(_ point: NSPoint) -> NSView? {

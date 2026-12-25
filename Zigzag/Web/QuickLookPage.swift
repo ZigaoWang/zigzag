@@ -247,7 +247,7 @@ final class QuickLookViewerView: NSView {
 
     required init?(coder: NSCoder) { fatalError() }
 
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
 
     /// Preview's gray around the pages, in light and dark.
     static let ground = Tokens.Color.dynamic(light: Tokens.Color.hex(0xECECEC), dark: Tokens.Color.hex(0x262628))

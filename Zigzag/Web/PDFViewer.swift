@@ -199,7 +199,7 @@ final class PDFViewerView: NSView {
         onShown?()
     }
 
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
 
     override func viewDidChangeEffectiveAppearance() {
         super.viewDidChangeEffectiveAppearance()
@@ -846,7 +846,7 @@ private final class PDFContentsView: NSView {
 
     required init?(coder: NSCoder) { fatalError() }
 
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
 
     /// The section you're reading: the first heading on this page, or the last one before it.
     func markCurrent(_ page: Int) {

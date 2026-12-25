@@ -1005,7 +1005,7 @@ final class PageCardView: NSView {
         surface.addSubview(page, positioned: .below, relativeTo: clip)
     }
 
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
 
     /// Around the surface, for the length of a move: the corners turning square or round again (`turnCorners`).
     private let turning = FlippedView()

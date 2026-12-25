@@ -41,7 +41,7 @@ final class BlankPageView: NSView {
     /// The blank page keeps nothing, so it shares no profile's website data.
     private static let store = WKWebsiteDataStore.nonPersistent()
 
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
 
     /// Nothing on the page is for clicking.
     override func hitTest(_ point: NSPoint) -> NSView? { nil }

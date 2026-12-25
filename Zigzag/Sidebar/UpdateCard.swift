@@ -294,7 +294,7 @@ final class UpdateBar: NSView {
 
     required init?(coder: NSCoder) { fatalError() }
 
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
 
     func tint(track trackInk: NSColor, fill fillInk: NSColor) {
         Tokens.Motion.withoutAnimation {

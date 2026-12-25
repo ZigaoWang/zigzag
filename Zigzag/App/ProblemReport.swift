@@ -453,7 +453,7 @@ final class ReportChannelList: NSView, FormSheetSizing {
     }
 
     required init?(coder: NSCoder) { fatalError() }
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
 
     override func viewDidChangeEffectiveAppearance() {
         super.viewDidChangeEffectiveAppearance()
@@ -528,7 +528,7 @@ final class ReportChannelRow: InteractiveView {
     }
 
     required init?(coder: NSCoder) { fatalError() }
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
 
     /// Where the words start: past the icon by the row's inset.
     var textX: CGFloat { CardRow.inset + Tokens.Symbol.row + CardRow.inset }
