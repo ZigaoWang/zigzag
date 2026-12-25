@@ -152,6 +152,7 @@ Settings › Sidebar › Sidebar from the screen edge (#363).
   Test: EdgeSidebarTests.thePageStaysWhileThePointerIsOnThePanel
 - Cross the panel slowly, rest below the rows, or reach for its Downloads, its + or a space's name → the page stays out. It shares the panel's lifetime: while the pointer is anywhere on the panel, the panel is not going anywhere, so neither is the page. Only leaving the panel lets it go.
   Test: EdgeSidebarTests.thePageStaysWhileThePointerIsOnThePanel
+  Test: EdgeSidebarTests.aHoverRestCheckStopsWhenThePointerLeavesThePanel
 - Switch spaces in the panel while a page is out → the page goes back to its tab at once, also one still folding back, and the sidebar stays out on the new space. A row of the space left never brings its page out again; resting on a row of the new space brings that row's page out.
   Test: EdgeSidebarTests.aSpaceSwitchPutsThePageAwayAndNeverShowsTheOldSpace
   Test: EdgeSidebarTests.aSpaceSwitchDuringTheFoldGivesThePageBackAtOnce
@@ -174,6 +175,7 @@ Settings › Sidebar › Sidebar from the screen edge (#363).
   No test yet.
 - The page clicked into, then Esc → the page folds back and the panel keeps the keyboard; the browser window stays where it was. The next Esc closes the panel and gives the keyboard back to the app that was in front before the panel came out.
   Test: EdgeSidebarTests.aPageFoldingBackGivesTheKeyboardToThePanel
+  Test: EdgeSidebarTests.aPreviewClosedDuringActivationGraceKeepsThePanelOut
   Test: EdgeSidebarTests.aPageFoldingBackUnclickedLeavesTheKeyboard
   Test: EdgeSidebarTests.escClosingThePanelGivesTheKeyboardBack
 - Keys pressed in the page clicked into → the page's own first: ⌘W puts it away, its tab still in the list, ⌘R reloads it and ⌘L edits its address. The browser's other keys do what they do in the panel.
@@ -193,7 +195,11 @@ Settings › Sidebar › Sidebar from the screen edge (#363).
   Test: EdgeSidebarTests.expandingTheEdgePreviewLeavesAnIndependentMini
 - The page of an open pinned tab or favorite → its strip has no Expand: the page stays with its pin or favorite.
   Test: EdgeSidebarTests.expandIsOfferedOnlyWhereThePageCanLeave
-- A page out beside the sidebar that asks to be shown by itself, like a video's Return or a close prompt, while nobody has clicked into it → nothing comes forward: the browser window and Zigzag stay as they were. Only a click or a chosen action brings the browser forward.
+- A page out beside the sidebar, or in the browser window behind it, that asks to be shown by itself, like a video's Return or a close prompt, while nobody has clicked into it → nothing comes forward: the browser window and Zigzag stay as they were. Only a click or a chosen action brings the browser forward.
   Test: EdgeSidebarTests.aPreviewedPageNeverBringsTheBrowserForwardByItself
+  Test: EdgeSidebarTests.aCardPreviewNeverBringsTheBrowserForwardByItself
+  Test: EdgeSidebarTests.aPictureInPictureCardNeverBringsTheBrowserForwardByItself
+  Test: EdgeSidebarTests.aBookmarkPreviewNeverBringsZigzagForwardByItself
+  Test: EdgeSidebarTests.aPageInTheBrowserWindowNeverBringsItForwardWhileTheEdgeSidebarIsOut
 - Extensions hear nothing of the preview: it is a tab the browser already has.
   Test: EdgeSidebarTests.thePreviewIsNoWindowForExtensions
