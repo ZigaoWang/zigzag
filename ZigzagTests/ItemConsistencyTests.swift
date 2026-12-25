@@ -354,7 +354,11 @@ import Testing
             let menus = [SidebarMenus.itemMenu(for: tab, controller: controller), SidebarMenus.itemMenu(for: pinned, controller: controller),
                          SidebarMenus.itemMenu(for: filed, controller: controller), SidebarMenus.groupMenu(for: group, controller: controller)]
             let items = try menus.map { try #require($0.items.first { $0.title == "Move to Space" }, "every one has Move to Space") }
-            let spaces = Library.shared.yourSpaces.filter { $0.id != space }.map(\.name)
+            // Under their profiles' names once there's more than one profile.
+            let headed = Library.shared.hasManyOfYourProfiles
+            let spaces = Library.shared.spaceGroups(excluding: space).flatMap { group in
+                (headed ? [group.profile.displayName] : []) + group.spaces.map(\.name)
+            }
             for item in items {
                 #expect(item.title == SidebarMenus.moveToSpaceTitle && item.image?.tiffRepresentation == items[0].image?.tiffRepresentation)
                 #expect(titles(try #require(item.submenu)).filter { $0 != "-" } == spaces, "the spaces but its own")
