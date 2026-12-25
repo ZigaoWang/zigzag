@@ -563,6 +563,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - O editor de espaço fica ao lado da barra lateral quando você estreita ou alarga a janela. Antes, ele ficava onde tinha sido aberto, sobre uma barra lateral à direita ou em parte fora da janela. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Uma janela do navegador aberta por uma extensão agora tem o tamanho e a posição que a extensão pede, como já acontecia com as janelas pequenas dela. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Quando ainda não há nada fixado, arrastar uma aba para cima de “Nova aba” mostra a linha onde ela será fixada. Antes, ela era fixada ali sem nenhum sinal. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- “Imprimir…” e “Exportar como PDF…” não fazem mais o Zigzag fechar inesperadamente quando a página termina de ser impressa ou salva. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

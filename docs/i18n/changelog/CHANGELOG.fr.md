@@ -563,6 +563,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - L’éditeur d’espace reste à côté de la barre latérale quand vous rétrécissez ou élargissez la fenêtre. Avant, il restait là où il s’était ouvert, par-dessus une barre latérale à droite ou en partie hors de la fenêtre. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Une fenêtre du navigateur ouverte par une extension a maintenant la taille et la position que l’extension demande, comme c’était déjà le cas de ses petites fenêtres. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Quand rien n’est encore épinglé, faire glisser un onglet au-dessus de « Nouvel onglet » affiche la ligne là où il sera épinglé. Avant, il y était épinglé sans aucun signe. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- « Imprimer… » et « Exporter au format PDF… » ne font plus quitter Zigzag de façon inattendue une fois la page imprimée ou enregistrée. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

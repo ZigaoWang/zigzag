@@ -1,4 +1,5 @@
 import AppKit
+import PDFKit
 import Testing
 import WebKit
 @testable import Zigzag
@@ -51,6 +52,35 @@ import WebKit
         let info = PagePrinting.info()
         #expect(info.horizontalPagination == .fit)
         #expect(info.topMargin == 36 && info.leftMargin == 36)
+    }
+
+    /// A page saved as a PDF says it's done on the main thread, though WebKit prints it on one of its own; a see-through
+    /// page has the window behind it drawn from there too.
+    @Test(arguments: [false, true]) func aPageSavesAsAPDFAndSaysSo(seeThrough: Bool) async throws {
+        let window = NSWindow(contentRect: NSRect(x: -6000, y: 200, width: 600, height: 400), styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        let webView = WKWebView(frame: NSRect(x: 0, y: 0, width: 600, height: 400)), holder = PageHolder(holding: webView)
+        holder.frame = webView.frame
+        window.contentView?.addSubview(holder)
+        window.orderBack(nil)
+        webView.loadHTMLString("<p>Everything is on track.</p>", baseURL: nil)
+        for _ in 0..<200 where webView.isLoading { try await Task.sleep(for: .milliseconds(25)) }
+        if seeThrough { WebKitPrivateAPI.setDrawsBackground(false, of: webView) }
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("print-\(UUID().uuidString).pdf")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let operation = webView.printOperation(with: PagePrinting.savingInfo(to: file))
+        operation.view?.frame = webView.bounds
+        operation.showsPrintPanel = false
+        operation.showsProgressPanel = false
+        var worked: Bool?
+        PagePrinting.run(operation, for: window) { worked = $0 }
+        for _ in 0..<2000 where worked == nil {
+            for view in [window.contentView, holder, webView] { view?.needsDisplay = true }
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        #expect(worked == true)
+        #expect(PDFDocument(url: file)?.string?.contains("on track") == true)
     }
 
     /// A page's print() in a background tab (its page has no window) never gets a sheet: it's finished at once.

@@ -563,6 +563,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - De space-editor blijft naast de navigatiekolom als je het venster smaller of breder maakt. Eerst bleef hij staan waar hij was geopend, over een navigatiekolom rechts of deels buiten het venster. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Een browservenster dat een extensie opent, heeft nu de grootte en plaats waar de extensie om vraagt, zoals haar kleine vensters al hadden. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Als er nog niets is vastgezet, toont de lijn waar een tabblad wordt vastgezet wanneer je het boven ‘Nieuw tabblad’ sleept. Eerst werd het daar zonder enig teken vastgezet. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- ‘Druk af…’ en ‘Exporteer als pdf…’ laten Zigzag niet meer onverwacht stoppen als de pagina klaar is met afdrukken of bewaren. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

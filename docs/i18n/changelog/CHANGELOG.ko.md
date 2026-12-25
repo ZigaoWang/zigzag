@@ -563,6 +563,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - 윈도우의 폭을 바꿔도 스페이스 편집기가 사이드바 옆에 그대로 있습니다. 이전에는 열린 자리에 남아 오른쪽 사이드바를 가리거나 윈도우 밖으로 일부 나갔습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 확장 프로그램이 여는 브라우저 윈도우도 이제 작은 윈도우처럼 확장 프로그램이 요청한 크기와 위치로 열립니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 아직 고정된 항목이 없을 때 탭을 ‘새로운 탭’ 위로 드래그하면 고정될 자리에 선이 나타납니다. 이전에는 아무 표시 없이 고정되었습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- ‘프린트…’나 ‘PDF로 내보내기…’에서 페이지 프린트나 저장이 끝날 때 Zigzag가 예기치 않게 종료되던 문제를 해결했습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

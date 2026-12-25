@@ -61,12 +61,17 @@ import WebKit
         operation.view?.frame = webView.bounds
         operation.showsPrintPanel = true
         operation.showsProgressPanel = true
-        let done = Done {
+        run(operation, for: window) { _ in
             release(id)
             completion()
         }
-        operation.runModal(for: window, delegate: done, didRun: #selector(Done.printOperationDidRun(_:success:contextInfo:)),
-                           contextInfo: Unmanaged.passRetained(done).toOpaque())
+    }
+
+    /// Prints or saves for `window`, then says whether it worked.
+    static func run(_ operation: NSPrintOperation, for window: NSWindow, then done: @escaping (_ success: Bool) -> Void) {
+        let ended = Done(done)
+        operation.runModal(for: window, delegate: ended, didRun: #selector(Done.printOperationDidRun(_:success:contextInfo:)),
+                           contextInfo: Unmanaged.passRetained(ended).toOpaque())
     }
 
     /// File › Print… for the tab's page: a PDF prints as itself, page for page, from WebKit's copy underneath Zigzag's
@@ -130,13 +135,18 @@ import WebKit
         return webView.printOperation(with: info())
     }
 
-    /// Hears the print sheet close, then lets itself go (it was kept by `contextInfo` until then).
+    /// Hears the print sheet close, then lets itself go (it was kept by `contextInfo` until then). WebKit prints a page
+    /// on a thread of its own, and AppKit says it ended from there.
     private final class Done: NSObject {
-        let action: () -> Void
-        init(_ action: @escaping () -> Void) { self.action = action }
-        @objc func printOperationDidRun(_ operation: NSPrintOperation, success: Bool, contextInfo: UnsafeMutableRawPointer?) {
-            action()
-            if let contextInfo { Unmanaged<Done>.fromOpaque(contextInfo).release() }
+        let action: (Bool) -> Void
+        init(_ action: @escaping (Bool) -> Void) { self.action = action }
+        @objc nonisolated func printOperationDidRun(_ operation: NSPrintOperation, success: Bool, contextInfo: UnsafeMutableRawPointer?) {
+            nonisolated(unsafe) let kept = contextInfo
+            let end: @MainActor @Sendable () -> Void = { [self] in
+                action(success)
+                if let kept { Unmanaged<Done>.fromOpaque(kept).release() }
+            }
+            if Thread.isMainThread { MainActor.assumeIsolated(end) } else { DispatchQueue.main.async { MainActor.assumeIsolated(end) } }
         }
     }
 }

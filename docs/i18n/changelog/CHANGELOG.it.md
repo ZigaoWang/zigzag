@@ -563,6 +563,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - L’editor dello spazio resta accanto alla barra laterale quando stringi o allarghi la finestra. Prima restava dove si era aperto, sopra una barra laterale a destra o in parte fuori dalla finestra. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Una finestra del browser aperta da un’estensione ora ha la dimensione e la posizione richieste dall’estensione, come già accadeva per le sue finestre piccole. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Se non c’è ancora nulla di fissato, trascinando un pannello sopra “Nuovo pannello” la linea mostra dove verrà fissato. Prima veniva fissato lì senza alcun segno. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- “Stampa…” ed “Esporta come PDF…” non chiudono più Zigzag in modo imprevisto quando la pagina ha finito di essere stampata o salvata. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

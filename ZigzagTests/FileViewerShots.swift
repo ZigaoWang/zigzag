@@ -288,12 +288,6 @@ struct FileViewerShots {
         #endif
     }
 
-    /// Hears an export end.
-    private final class Exported: NSObject {
-        var success: Bool?
-        @objc func ran(_ operation: NSPrintOperation, success: Bool, contextInfo: UnsafeMutableRawPointer?) { self.success = success }
-    }
-
     private static func redraw(_ view: NSView) {
         view.needsDisplay = true
         for each in view.subviews { redraw(each) }
@@ -329,15 +323,15 @@ struct FileViewerShots {
             let operation = try #require(PagePrinting.operation(for: tab, info: PagePrinting.savingInfo(to: pdf)))
             operation.showsPrintPanel = false
             operation.showsProgressPanel = false
-            let exported = Exported()
-            operation.runModal(for: window, delegate: exported, didRun: #selector(Exported.ran(_:success:contextInfo:)), contextInfo: nil)
+            var worked: Bool?
+            PagePrinting.run(operation, for: window) { worked = $0 }
             // WebKit prints on a thread of its own and draws the page's window from there when it needs drawing, asking
             // the views around the page as it does.
-            for _ in 0..<2000 where exported.success == nil {
+            for _ in 0..<2000 where worked == nil {
                 Self.redraw(controller.root)
                 try await Task.sleep(for: .milliseconds(5))
             }
-            #expect(exported.success == true, "\(file.lastPathComponent)")
+            #expect(worked == true, "\(file.lastPathComponent)")
             let saved = (PDFDocument(url: pdf)?.string ?? "").components(separatedBy: .whitespacesAndNewlines).joined(separator: " ")
             #expect(saved.contains("track for the launch"), "\(file.lastPathComponent): \(saved.prefix(200))")
             guard isPage else { continue }

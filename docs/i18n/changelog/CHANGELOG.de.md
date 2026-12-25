@@ -563,6 +563,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Der Space-Editor bleibt neben der Seitenleiste, wenn du das Fenster schmaler oder breiter machst. Bisher blieb er dort, wo er sich geöffnet hatte, über einer Seitenleiste rechts oder teils außerhalb des Fensters. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Ein Browserfenster, das eine Erweiterung öffnet, hat jetzt die Größe und Position, die sie verlangt, wie schon ihre kleinen Fenster. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Ist noch nichts angeheftet, zeigt eine Linie, wo ein Tab angeheftet wird, wenn du ihn über „Neuer Tab“ ziehst. Bisher wurde er dort ohne jeden Hinweis angeheftet. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- „Drucken …“ und „Als PDF exportieren …“ beenden Zigzag nicht mehr unerwartet, wenn die Seite fertig gedruckt oder gesichert ist. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

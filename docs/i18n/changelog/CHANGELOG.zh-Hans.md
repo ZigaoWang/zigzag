@@ -571,6 +571,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 调整窗口宽度时，空间编辑器会一直留在边栏旁边。以前它停在打开时的位置，会盖住右侧的边栏，或者有一部分跑到窗口外面。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 扩展打开的浏览器窗口现在会使用扩展要求的大小和位置，和它打开的小窗口一样。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 还没有固定任何内容时，把标签页拖到“新建标签页”上方会显示一条线，标出它将固定的位置。以前没有任何提示就固定了。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 使用“打印…”和“导出为 PDF…”时，页面打印或保存完成后 Zigzag 不会再意外退出。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

@@ -563,6 +563,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Edytor przestrzeni pozostaje obok paska bocznego, gdy zwężasz lub poszerzasz okno. Wcześniej zostawał tam, gdzie się otworzył, na pasku bocznym po prawej stronie albo częściowo poza oknem. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Okno przeglądarki otwierane przez rozszerzenie ma teraz rozmiar i położenie, o które prosi rozszerzenie, tak jak wcześniej jego małe okna. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Gdy nic nie jest jeszcze przypięte, przeciągnięcie karty nad „Nowa karta” pokazuje linię w miejscu, w którym zostanie przypięta. Wcześniej była tam przypinana bez żadnego znaku. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- „Drukuj…” i „Eksportuj jako PDF…” nie powodują już nieoczekiwanego zamknięcia Zigzag, gdy strona kończy się drukować lub zapisywać. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

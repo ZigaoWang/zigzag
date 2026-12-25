@@ -139,7 +139,7 @@ extension BrowserWindowController: NSMenuItemValidation {
             }
             operation.showsPrintPanel = false
             operation.showsProgressPanel = false
-            operation.runModal(for: window, delegate: self, didRun: #selector(self.exported(_:success:contextInfo:)), contextInfo: nil)
+            PagePrinting.run(operation, for: window) { [weak self] in self?.exported($0) }
         }
     }
 
@@ -148,7 +148,7 @@ extension BrowserWindowController: NSMenuItemValidation {
         capture.toggle()
     }
 
-    @objc private func exported(_ operation: NSPrintOperation, success: Bool, contextInfo: UnsafeMutableRawPointer?) {
+    private func exported(_ success: Bool) {
         Toast.show(success ? String(localized: "Exported as PDF", comment: "Toast after the page is exported as a PDF.") : String(localized: "Couldn’t export the PDF", comment: "Toast when exporting the page as a PDF fails."),
                     symbol: success ? "doc.richtext" : "exclamationmark.triangle", in: self)
     }

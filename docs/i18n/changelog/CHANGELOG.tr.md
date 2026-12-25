@@ -563,6 +563,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Pencereyi daralttığınızda veya genişlettiğinizde Space düzenleyicisi kenar çubuğunun yanında kalıyor. Önceden açıldığı yerde kalıyor, sağdaki kenar çubuğunun üzerine biniyor veya kısmen pencerenin dışına taşıyordu. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Bir uzantının açtığı tarayıcı penceresi artık uzantının istediği boyutta ve yerde açılıyor; küçük pencereleri zaten böyleydi. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Henüz sabitlenmiş bir şey yokken bir sekmeyi “Yeni Sekme”nin üzerine sürüklediğinizde çizgi, sabitleneceği yeri gösteriyor. Önceden hiçbir işaret olmadan oraya sabitleniyordu. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- “Yazdır…” ve “PDF Olarak Dışa Aktar…”, sayfanın yazdırılması veya kaydedilmesi bittiğinde artık Zigzag’in beklenmedik şekilde kapanmasına yol açmıyor. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

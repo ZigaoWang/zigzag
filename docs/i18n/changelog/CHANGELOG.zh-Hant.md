@@ -568,6 +568,7 @@
 - 調整視窗寬度時，空間編輯器會一直留在側邊欄旁邊。以前它停在打開時的位置，會蓋住右側的側邊欄，或者有一部分跑到視窗外面。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 延伸功能打開的瀏覽器視窗現在會使用延伸功能要求的大小和位置，和它打開的小視窗一樣。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 還沒有固定任何內容時，把分頁拖到「新增分頁」上方會顯示一條線，標出它將固定的位置。以前沒有任何提示就固定了。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 使用「列印…」和「匯出為 PDF…」時，頁面列印或儲存完成後 Zigzag 不會再意外結束。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 
