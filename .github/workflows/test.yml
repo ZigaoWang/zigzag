@@ -21,7 +21,7 @@ jobs:
     name: Build and test
     # GitHub's arm64 image with Xcode 27 on macOS 27: 3 cores, 7 GB of memory.
     runs-on: xcode-27
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
         with:
