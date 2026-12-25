@@ -5028,7 +5028,13 @@ extension Tab {
         // Not on a first open: a site that sends WebKit the document and the viewer a page would loop.
         viewer.onFetchFailed = { [weak self, weak viewer] in
             guard let self, let viewer, self.quickLookViewer === viewer else { return }
-            self.load(viewer.source, by: .zigzag)
+            // Once the blank page is here: begun before WebKit has decided on that one, this load puts the document's
+            // address back for a moment, and its viewer with it.
+            Task { [weak self, weak viewer] in
+                for _ in 0..<100 where self?.webView?.isLoading == true { try? await Task.sleep(for: .milliseconds(20)) }
+                guard let self, let viewer, self.quickLookViewer === viewer else { return }
+                self.load(viewer.source, by: .zigzag)
+            }
         }
     }
 
