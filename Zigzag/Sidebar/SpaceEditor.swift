@@ -1855,6 +1855,8 @@ final class SpaceEditorPanel: FloatingPanelView, NSTextFieldDelegate {
     private var monitor: Any?
     /// Hosted over the edge panel rather than the browser window: its close must not touch the window behind.
     private var hostedInPanel = false
+    /// The Edit button in Settings it opened from.
+    private weak var button: NSView?
     static let width: CGFloat = 300
 
     /// `controller` is the browser window it belongs to; Settings passes nil and hosts it in its own window.
@@ -2073,9 +2075,7 @@ final class SpaceEditorPanel: FloatingPanelView, NSTextFieldDelegate {
         }
         hostedInPanel = false
         let overlay = controller.root.overlay
-        // Beside the sidebar, over the page: right of it, or left of it on the right.
-        let beside = controller.root.besideSidebar(width: Self.width)
-        let x = min(max(Tokens.Space.x2, beside), overlay.bounds.width - Self.width - Tokens.Space.x2)
+        let x = Self.besideSidebar(of: controller.root)
         // What opened it, or the space's name when nothing on screen did (the menu bar, the command bar).
         var source = anchor?.window != nil ? anchor : nil
         if source == nil, let header = controller.sidebar.list.headerView, header.window != nil { source = header }
@@ -2109,6 +2109,25 @@ final class SpaceEditorPanel: FloatingPanelView, NSTextFieldDelegate {
                                                : NSRange(location: nameField.stringValue.utf16.count, length: 0)
         }
         startMonitoring()
+    }
+
+    /// Beside the sidebar, over the page: right of it, or left of it on the right.
+    private static func besideSidebar(of root: BrowserRootView) -> CGFloat {
+        min(max(Tokens.Space.x2, root.besideSidebar(width: width)), root.overlay.bounds.width - width - Tokens.Space.x2)
+    }
+
+    /// Still beside the sidebar, or by its button in Settings, in a window made narrower or wider.
+    override func placeAgain() {
+        guard !hostedInPanel, let superview else { return }
+        if let controller, superview === controller.root.overlay {
+            frame.origin.x = Self.besideSidebar(of: controller.root)
+        } else if let button, button.window === window {
+            frame.origin.x = Self.x(below: button, in: superview)
+        }
+    }
+
+    private static func x(below button: NSView, in host: NSView) -> CGFloat {
+        max(Tokens.Space.x2, min(button.convert(button.bounds, to: host).maxX - width, host.bounds.width - width - Tokens.Space.x2))
     }
 
     /// Over the edge panel: the panel is at the screen's edge, so the editor sits in it beside what opened it, its
@@ -2148,6 +2167,7 @@ final class SpaceEditorPanel: FloatingPanelView, NSTextFieldDelegate {
     /// In Settings: dropping from the Edit button that opened it, its right edge on the button's, inside that window.
     func show(in host: NSView, below anchor: NSView) {
         hostedInPanel = false
+        self.button = anchor
         let button = anchor.convert(anchor.bounds, to: host)
         fitWheel(in: host.bounds.height)
         let height = fittedHeight(in: host.bounds.height)
@@ -2157,8 +2177,7 @@ final class SpaceEditorPanel: FloatingPanelView, NSTextFieldDelegate {
         let above = host.isFlipped ? button.minY - Tokens.Space.x1 - height : button.maxY + Tokens.Space.x1
         // Never past the window's edges: if neither way fits, it slides to fit and sits left of the button.
         let y = Self.clampedTop(fits ? below : above, height: height, in: host.bounds.height)
-        let x = max(Tokens.Space.x2, min(button.maxX - Self.width, host.bounds.width - Self.width - Tokens.Space.x2))
-        frame = NSRect(x: x, y: y, width: Self.width, height: height)
+        frame = NSRect(x: Self.x(below: anchor, in: host), y: y, width: Self.width, height: height)
         anchoredBelow = fits
         host.addSubview(self)
         present(arrival: .instant)

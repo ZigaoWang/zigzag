@@ -560,6 +560,8 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Un gruppo di pannelli trascinato per il nome in un’altra finestra, o fuori da tutte, resta un gruppo invece di sciogliersi in pannelli separati. ⌘Z dopo aver spostato dei pannelli in un’altra finestra li rimette nel loro spazio, nel loro gruppo e nel loro annidamento, qualunque cosa mostri ormai quella finestra. Se le finestre condividono i pannelli, ⌘Z dopo aver trascinato fuori una riga chiude la nuova finestra, non la pagina. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Quando mostri, nascondi o riduci la barra laterale, o la sposti dall’altro lato, la barra dei segnalibri ora si muove in modo fluido insieme alla pagina. Prima i segnalibri restavano fermi e poi saltavano. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - In una finestra privata, su un Mac con l’aspetto chiaro, il campo dell’indirizzo nella barra laterale ora è scuro come il resto della finestra. Prima restava grigio chiaro e il testo si leggeva male. Anche la scheda di una vista divisa nella panoramica dei pannelli lì è scura. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- L’editor dello spazio resta accanto alla barra laterale quando stringi o allarghi la finestra. Prima restava dove si era aperto, sopra una barra laterale a destra o in parte fuori dalla finestra. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Una finestra del browser aperta da un’estensione ora ha la dimensione e la posizione richieste dall’estensione, come già accadeva per le sue finestre piccole. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

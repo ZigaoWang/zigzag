@@ -560,6 +560,8 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Um grupo de abas arrastado pelo nome para outra janela, ou para fora de todas, continua sendo um grupo lá, em vez de se desfazer em abas soltas. ⌘Z depois de mover abas para outra janela as devolve ao espaço, ao grupo e ao aninhamento delas, seja o que for que a janela mostre então. Quando as janelas compartilham abas, ⌘Z depois de arrastar uma linha para fora fecha a janela nova, não a página. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Ao mostrar, ocultar ou recolher a barra lateral, ou mudá-la de lado, a barra de marcadores agora se move suavemente junto com a página. Antes, os marcadores ficavam parados e depois pulavam. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Em uma janela privada, em um Mac com a aparência clara, o campo de endereço na barra lateral agora é tão escuro quanto o resto da janela. Antes, ele ficava cinza-claro e o texto era difícil de ler. O cartão de uma Split View na visão geral das abas também fica escuro ali. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- O editor de espaço fica ao lado da barra lateral quando você estreita ou alarga a janela. Antes, ele ficava onde tinha sido aberto, sobre uma barra lateral à direita ou em parte fora da janela. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Uma janela do navegador aberta por uma extensão agora tem o tamanho e a posição que a extensão pede, como já acontecia com as janelas pequenas dela. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

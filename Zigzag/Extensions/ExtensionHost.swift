@@ -1991,6 +1991,7 @@ extension ExtensionHost: WKWebExtensionControllerDelegate {
         let placement = Self.placement(minimized: configuration.windowState == .minimized, focused: configuration.shouldBeFocused)
         if !configuration.tabs.isEmpty {
             let window = configuration.shouldBePrivate ? nil : moveToNewWindow(configuration.tabs, placement: placement)
+            if let window { Self.place(window, asked: configuration.frame) }
             completionHandler(window, window == nil ? Self.notMovable : nil)
             return
         }
@@ -2020,6 +2021,7 @@ extension ExtensionHost: WKWebExtensionControllerDelegate {
             guard extensionContext.hasAccessToPrivateData else { completionHandler(nil, Self.notInPrivate); return }
             let space = WindowManager.shared.keyController?.tabManager.space(for: profile) ?? Library.shared.spaces(in: profile.id).first?.id
             let window = WindowManager.shared.newWindow(url: configuration.tabURLs.first, spaceID: space, showCommandBar: false, isPrivate: true)
+            Self.place(window, asked: configuration.frame)
             for url in configuration.tabURLs.dropFirst() { window.tabManager.newTab(url: url, spaceID: space, select: false) }
             completionHandler(window, nil)
             return
@@ -2030,7 +2032,9 @@ extension ExtensionHost: WKWebExtensionControllerDelegate {
             completionHandler(nil, Self.noSpace)
             return
         }
+        let open = WindowManager.shared.controllers
         let window = WindowManager.shared.newWindow(url: configuration.tabURLs.first, spaceID: space, showCommandBar: false, placement: placement)
+        if !open.contains(where: { $0 === window }) { Self.place(window, asked: configuration.frame) }
         for url in configuration.tabURLs.dropFirst() { window.tabManager.newTab(url: url, spaceID: space, select: false) }
         completionHandler(window, nil)
     }
@@ -2049,6 +2053,28 @@ extension ExtensionHost: WKWebExtensionControllerDelegate {
             if !leaving.isEmpty { home.move(leaving, to: target, at: target.tabManager.tabs(in: first.spaceID).count, alone: leaving.count == 1, placement: placement) }
         }
         return target
+    }
+
+    private static func place(_ controller: BrowserWindowController, asked: CGRect) {
+        guard let window = controller.window else { return }
+        var frame = frame(asked: asked, instead: window.frame, minSize: window.minSize)
+        guard frame != window.frame else { return }
+        // On a screen there is, as an extension's small windows are.
+        let center = NSPoint(x: frame.midX, y: frame.midY)
+        if let screen = NSScreen.screens.first(where: { $0.frame.contains(center) }) ?? window.screen ?? NSScreen.main {
+            frame = WindowPlace.fitted(frame, in: screen.visibleFrame)
+        }
+        window.setFrame(frame, display: false)
+    }
+
+    /// The frame `windows.create` asked for, over the one the window has. WebKit leaves NaN where the extension said
+    /// nothing, and for `top` unless it said a height too: the window's top stays then.
+    static func frame(asked: CGRect, instead: CGRect, minSize: CGSize) -> CGRect {
+        func length(_ asked: CGFloat, _ own: CGFloat, _ least: CGFloat) -> CGFloat { asked.isFinite && asked > 0 ? max(asked, least) : own }
+        let size = CGSize(width: length(asked.size.width, instead.width, minSize.width), height: length(asked.size.height, instead.height, minSize.height))
+        // One raised to the least height there is grows downward.
+        let top = asked.origin.y.isFinite && asked.size.height.isFinite ? asked.origin.y + asked.size.height : instead.maxY
+        return CGRect(origin: CGPoint(x: asked.origin.x.isFinite ? asked.origin.x : instead.minX, y: top - size.height), size: size)
     }
 
     /// Where `windows.create` puts a window, as Chrome does: `state: 'minimized'` in the Dock, `focused: false` behind.

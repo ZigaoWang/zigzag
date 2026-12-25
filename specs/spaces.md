@@ -82,6 +82,8 @@
 ## Colors and looks
 - The space editor in a window too short for all of it, or in Settings → it stays inside the window: the wheel shrinks first, then the colors, or the icons, scroll between the name and Profile.
   Test: SpaceEditorPlacementTests.everythingCanBeReachedInAShortWindow
+- The window made narrower or wider with the space editor open → it stays beside the sidebar, whichever side that's on, and in Settings by its Edit button.
+  Test: SpaceEditorTests.itStaysBesideTheSidebarAsTheWindowResizes
 - Use Default Colors in the space editor → the colors it was made with come back; its name, icon and pages stay.
   Test: SpaceDefaultColorsTests.useDefaultColorsPutsBackANewSpacesLook
 - Change a space in its editor, close it, then ⌘Z → everything done in it is back as it was, in one step; what changed elsewhere while it was open (a page pinned in another window, a space from iCloud) stays.

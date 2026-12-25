@@ -414,6 +414,8 @@
   Test: ExtensionWindowTests.aSmallWindowOpensWhereItWasAskedFor
 - `windows.create` with a `tabId` → that tab leaves its window for the new one, as in Chrome, and ⌘Z there sends it back; a pinned page, a favorite or a private tab stays, no window opens and the extension gets an error.
   Test: ExtensionWindowTests.anOpenTabMovesToTheWindowMadeForIt
+- `windows.create` with a size or a place, small window or not → the window has them, no smaller than a window can be and all on a screen; what isn't said is as in any new window, and a `top` counts only with a height.
+  Test: ExtensionWindowTests.aWindowHasTheSizeAndPlaceAskedFor
 - The window state and focus asked for → placed as Chrome places them; a minimized window stays minimized whatever `focused` says.
   Test: ExtensionWindowTests.aMinimizedOrUnfocusedWindowIsPlacedAsInChrome
 

@@ -695,6 +695,24 @@ struct SpaceEditorTests {
         }
     }
 
+    /// A window made narrower or wider: the editor stays beside the sidebar, on either side, and inside the window.
+    @Test(arguments: [false, true]) func itStaysBesideTheSidebarAsTheWindowResizes(onRight: Bool) async throws {
+        try await inWindow { controller, space in
+            let root = controller.root, window = try #require(controller.window)
+            root.setSidebarOnRight(onRight, animated: false)
+            root.layoutSubtreeIfNeeded()
+            SpaceEditorPanel.toggle(spaceID: space, in: controller)
+            let editor = try #require(SpaceEditorPanel.current)
+            for width in [1400.0, 720, 1000] {
+                window.setFrame(NSRect(x: -6000, y: 200, width: width, height: 780), display: false)
+                window.layoutIfNeeded()
+                let sidebar = root.sidebarContainer.frame, gap = onRight ? sidebar.minX - editor.frame.maxX : editor.frame.minX - sidebar.maxX
+                #expect(abs(gap - Tokens.Space.x2) < 0.5, "\(gap) at \(width)")
+                #expect(root.overlay.bounds.contains(editor.frame))
+            }
+        }
+    }
+
     /// A second click on the dot puts the editor away, and a double-click leaves it open (#1057).
     @Test func itsSpacesDotClosesIt() async throws {
         try await inWindow { controller, space in

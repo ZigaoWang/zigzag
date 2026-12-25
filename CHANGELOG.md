@@ -561,6 +561,8 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - A tab group dragged by its name to another window, or out of every window, stays one group there instead of falling apart into loose tabs. ⌘Z after moving tabs to another window puts them back in their own space, group and nesting, whatever that window shows by then. With windows sharing their tabs, ⌘Z after dragging a row out closes the new window, not the page. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Showing, hiding or folding the sidebar, or moving it to the other side, now moves the bookmarks bar smoothly with the page. Before, the bookmarks stayed put and then jumped. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - In a private window on a Mac in the light look, the address field in the sidebar is as dark as the rest of the window. Before, it stayed light gray and its text was hard to read. A split's card in the tab overview is dark there too. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- The space editor stays beside the sidebar when you make the window narrower or wider. Before, it stayed where it had opened, over a sidebar on the right or partly out of the window. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- A browser window an extension opens has the size and place the extension asks for, as its small windows already did. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

@@ -1973,6 +1973,22 @@ struct ExtensionWindowTests {
         #expect(ExtensionHost.placement(minimized: false, focused: true) == .front)
     }
 
+    /// `windows.create({ left, top, width, height })`, as WebKit hands it over: NaN where nothing was said, and for `top`
+    /// without a height.
+    @Test func aWindowHasTheSizeAndPlaceAskedFor() {
+        let own = CGRect(x: 100, y: 200, width: 1200, height: 800), least = CGSize(width: 480, height: 400), none = CGFloat.nan
+        func frame(_ x: CGFloat, _ y: CGFloat, _ width: CGFloat, _ height: CGFloat) -> CGRect {
+            ExtensionHost.frame(asked: CGRect(origin: CGPoint(x: x, y: y), size: CGSize(width: width, height: height)), instead: own, minSize: least)
+        }
+        #expect(frame(50, 300, 700, 500) == CGRect(x: 50, y: 300, width: 700, height: 500))
+        #expect(frame(none, none, none, none) == own)
+        // Its top stays where it was.
+        #expect(frame(none, none, 700, 500) == CGRect(x: 100, y: 500, width: 700, height: 500))
+        #expect(frame(50, none, 700, none) == CGRect(x: 50, y: 200, width: 700, height: 800))
+        // Smaller than a window gets: the least there is, from the same top.
+        #expect(frame(50, 300, 200, 100) == CGRect(x: 50, y: 0, width: 480, height: 400))
+    }
+
     @Test func aWindowOpenedBehindNeverTakesFocusOrTheFront() {
         let front = window(at: -6000), opened = window(at: -5000)
         defer { front.close(); opened.close() }
