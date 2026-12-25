@@ -34,6 +34,23 @@ struct PaneStripsTests {
         try body(controller, cards)
     }
 
+    /// The tab overview's card of a split in a private window is dark, as the window is, on a Mac in light mode too.
+    @Test func aPrivateSplitsCardInTheOverviewIsDark() throws {
+        let manager = TabManager(spaceID: Library.shared.spaces[0].id, isPrivate: true)
+        defer { manager.invalidate() }
+        let first = manager.newTab(url: URL(string: "about:blank"), select: true)
+        let second = manager.newTab(url: URL(string: "about:blank"), select: false)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 900, height: 600))
+        defer { controller.window?.close() }
+        manager.makeSplit(first, with: second)
+        controller.root.layoutSubtreeIfNeeded()
+        let shape = try #require(manager.split(for: first)?.shape)
+        let card = try #require(controller.root.restingPicture(of: first, split: ([first, second], shape), focused: first, order: [first, second]))
+        let dark = SwipePageView.ground(nil, in: try #require(NSAppearance(named: .darkAqua)))
+        #expect(card.panes.count == 2)
+        for pane in card.panes { #expect(CALayer.sameColor(pane.ground, dark), "\(String(describing: pane.ground))") }
+    }
+
     private func settle(_ controller: BrowserWindowController) {
         controller.root.layoutSubtreeIfNeeded()
         controller.root.paneCards.forEach { $0.layoutSubtreeIfNeeded() }

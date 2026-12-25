@@ -747,7 +747,8 @@ final class BrowserRootView: SpaceFrameView {
     func restingPicture(of tab: Tab, split: (panes: [Tab], shape: TileShape)?, focused: Tab?, order: [Tab], drawsStrips: Bool = true) -> PagePicture.Resting? {
         let area = cardFrame
         guard area.width > 0, area.height > 0 else { return nil }
-        let look = Library.shared.space(tab.spaceID)?.windowAppearance ?? effectiveAppearance
+        // A private window is dark whatever its space is.
+        let look = (tab.isPrivate ? nil : Library.shared.space(tab.spaceID)?.windowAppearance) ?? effectiveAppearance
         func local(_ r: NSRect) -> CGRect { r.offsetBy(dx: -area.minX, dy: -area.minY) }
         let panes = restingPanes(split, focused: focused)
         guard !panes.isEmpty else {

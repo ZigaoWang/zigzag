@@ -73,8 +73,10 @@
 - A page not drawn yet, in a window darker or lighter than the Mac (a private window) → the address, the buttons beside
   it and the bookmarks bar read in the window's own light or dark, never dark on dark.
   Test: TopBarTests.anUndrawnPagesBarReadsInItsWindowsLook
-- A private window on a Mac in light mode → its address field is as dark as the rest of the window.
+- A private window on a Mac in light mode → its address field is as dark as the rest of the window, and so is a split's
+  card in the tab overview.
   Test: TopBarTests.aPrivateWindowsAddressFieldIsDark
+  Test: PaneStripsTests.aPrivateSplitsCardInTheOverviewIsDark
 - A pinned page's star → filled, in the color of the space the page is in, as you switch or swipe between spaces and as
   that space's color changes.
   Test: SpaceSwitchLookTests.aPinnedPagesStarTakesItsSpacesColor

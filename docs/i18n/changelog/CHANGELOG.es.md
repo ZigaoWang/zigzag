@@ -559,7 +559,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Borrar un historial largo, o deshacerlo, ya no bloquea Zigzag por un momento. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Un grupo de pestañas que arrastras por su nombre a otra ventana, o fuera de todas, sigue siendo un grupo allí en lugar de deshacerse en pestañas sueltas. ⌘Z después de mover pestañas a otra ventana las devuelve a su espacio, su grupo y su anidamiento, muestre lo que muestre ya esa ventana. Si las ventanas comparten pestañas, ⌘Z después de sacar una fila cierra la ventana nueva, no la página. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Al mostrar, ocultar o plegar la barra lateral, o al pasarla al otro lado, la barra de marcadores ahora se mueve con suavidad junto con la página. Antes, los marcadores se quedaban quietos y luego saltaban. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
-- En una ventana privada, en un Mac con el aspecto claro, el campo de dirección de la barra lateral ahora es tan oscuro como el resto de la ventana. Antes se quedaba gris claro y costaba leer el texto. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- En una ventana privada, en un Mac con el aspecto claro, el campo de dirección de la barra lateral ahora es tan oscuro como el resto de la ventana. Antes se quedaba gris claro y costaba leer el texto. La tarjeta de una Split View en la vista general de pestañas también es oscura ahí. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

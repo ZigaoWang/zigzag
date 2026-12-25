@@ -467,13 +467,13 @@ final class SitePanel: FloatingPanelView {
         monitor = nil
         zoomTokens = []
         if Self.current === self { Self.current = nil }
-        giveKeyboardBack()
+        returnKeyboardToPage()
         dismiss()
         Self.closed.send()
     }
 
     /// Typing goes to the page again, unless you've put it somewhere else since.
-    private func giveKeyboardBack() {
+    private func returnKeyboardToPage() {
         let reader = controller?.tabManager.selectedTab === tab ? controller?.findableWebView : nil
         guard let window, window.isVisible, tab.pdfViewer == nil, let webView = reader ?? tab.webView, webView.window === window else { return }
         let focus = window.firstResponder
