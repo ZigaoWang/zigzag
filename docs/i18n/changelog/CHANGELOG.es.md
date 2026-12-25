@@ -4,6 +4,10 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ## [Unreleased]
 
+### Correcciones
+- Con la barra de direcciones en Ocultar automáticamente, la barra se mueve ahora como parte de la página: entra deslizándose al llegar arriba del todo en vez de aparecer de golpe, baja con la página si tiras de ella más allá de su inicio, y la página ya no salta al llegar al final. La barra de marcadores se desliza con ella. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
+- En Split View con la barra de direcciones en Ocultar automáticamente, una página que se carga en el otro panel vuelve a mostrar su barra. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+
 ## [1.1.0] - 2026-12-18
 
 ### Nuevo

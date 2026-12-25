@@ -4,6 +4,10 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ## [Unreleased]
 
+### Naprawiono
+- Gdy pasek adresu jest ustawiony na Ukrywaj automatycznie, pasek porusza się teraz jak część strony: na samej górze strony wsuwa się, zamiast wskakiwać, schodzi w dół ze stroną pociągniętą poza jej początek, a strona nie przeskakuje już na końcu. Pasek zakładek przesuwa się razem z nim. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
+- W Split View z paskiem adresu ustawionym na Ukrywaj automatycznie strona wczytana w drugim panelu znów ma swój pasek. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+
 ## [1.1.0] - 2026-12-18
 
 ### Nowe
