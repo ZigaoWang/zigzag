@@ -562,6 +562,8 @@ import WebKit
         try await inWindow(["A1", "A2"]) { controller, first in
             let manager = controller.tabManager
             let other = Library.shared.addSpace(name: "Other").id
+            // Right after the first, whatever spaces another suite left.
+            if let after = Library.shared.spaces.drop(while: { $0.id != space }).dropFirst().first?.id { Library.shared.moveSpace(other, before: after) }
             let second = ["B1", "B2"].map { title in Tab(url: nil, title: title, spaceID: other) }
             manager.adopt(second, in: other)
             manager.switchToSpace(other)
