@@ -83,6 +83,8 @@ struct DragTargetTests {
             } else if let section = list.debugDragSection(), section == "tabs" || list.debugDragDropIndex() != nil {
                 // Above the list it names the pinned rows with no place there: no line shows, and a drop changes nothing.
                 marks.append(Mark(region: section == "tabs" ? .tabs : .pinned, detail: "at \(list.debugDragDropIndex() ?? -1)"))
+            } else if list.debugDragSection() == nil, let folder = list.subviews.first(where: { ($0 as? FolderRowView)?.isDropTarget == true }) {
+                marks.append(Mark(region: .pinned, detail: "into \(Int(folder.frame.minY))"))
             } else if list.debugDragDropIndex() == nil, let line = list.lineScreenRect {
                 let boundary = newTabFrame?.midY ?? 0
                 let y = controller.window!.convertPoint(fromScreen: NSPoint(x: line.midX, y: line.midY)).y
@@ -410,6 +412,31 @@ struct DragTargetTests {
     private func sections(on stage: Stage) -> [Int] {
         [stage.sidebar.favorites.tileIDs.count, stage.sidebar.pinnedTiles.tileIDs.count, Library.shared.bookmarks(in: stage.space).count,
          stage.controller.tabManager.tabs(in: stage.space).count]
+    }
+
+    /// With no pinned row yet, the line shows where the first would be, under the space's name or at the top of the
+    /// folded column, for a tab as for a tile.
+    @Test(arguments: [Form.open, .foldedTopBar], [Pins.neither, .tiles])
+    func theLineShowsWhereTheFirstPinnedRowWouldBe(_ form: Form, _ pins: Pins) throws {
+        for carried in carried(in: pins) {
+            try staged(pins, form, favorites: 0) { stage in
+                let scroll = stage.list.enclosingScrollView ?? stage.list
+                let name = stage.list.subviews.first { $0 is SpaceHeaderView && !$0.isHidden }.map { $0.convert($0.bounds, to: nil) }
+                let top = name?.minY ?? scroll.convert(scroll.bounds, to: nil).maxY
+                let (finger, _) = try stage.grab(carried)
+                defer { finger.cancel() }
+                // In the folded column the grids over the list take its first points.
+                let x = stage.x(0.5), heights = name == nil ? (1...20).map { top - CGFloat($0) } : [top + 1]
+                let found = heights.map { NSPoint(x: x, y: $0) }.first { stage.move(finger, to: $0).region == .pinned }
+                if found == nil, name == nil, carried == .tab { return }
+                let point = try #require(found)
+                let window = try #require(stage.controller.window), line = try #require(stage.list.lineScreenRect)
+                #expect(abs(window.convertFromScreen(line).midY - top) <= 6, "\(carried): \(window.convertFromScreen(line)) under \(top)")
+                finger.release(at: point)
+                stage.layout()
+                #expect(place(of: carried, on: stage) == .pinned)
+            }
+        }
     }
 
     /// Let go at the first and last point of each part of the sidebar, going down and up: it's kept where the mark

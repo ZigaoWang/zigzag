@@ -163,6 +163,8 @@
   Test: FolderPeekTests.aPageWithTheKeyboardKeepsItUntilTheFilterIsClicked
 
 ## Nesting
+- Nothing pinned yet, or only as tiles, and a tab or a tile carried above New Tab → the line shows under the space's name, where the first row would be, and it's pinned there.
+  Test: DragTargetTests.theLineShowsWhereTheFirstPinnedRowWouldBe
 - Drag a pinned page or folder below a row → the line and the drop take the row's level. Moving the pointer right does not change the level, except at the boundary gap below.
 - A folder row's top strip is the gap above the folder. Its bottom strip is the top inside it, above its first child, at any sideways position. The gap after the folder's whole block is aimed at below its last row.
   Test: PinnedDropTests.aFolderRowsBottomStripIsTheTopInsideIt

@@ -562,6 +562,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - In una finestra privata, su un Mac con l’aspetto chiaro, il campo dell’indirizzo nella barra laterale ora è scuro come il resto della finestra. Prima restava grigio chiaro e il testo si leggeva male. Anche la scheda di una vista divisa nella panoramica dei pannelli lì è scura. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - L’editor dello spazio resta accanto alla barra laterale quando stringi o allarghi la finestra. Prima restava dove si era aperto, sopra una barra laterale a destra o in parte fuori dalla finestra. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Una finestra del browser aperta da un’estensione ora ha la dimensione e la posizione richieste dall’estensione, come già accadeva per le sue finestre piccole. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Se non c’è ancora nulla di fissato, trascinando un pannello sopra “Nuovo pannello” la linea mostra dove verrà fissato. Prima veniva fissato lì senza alcun segno. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

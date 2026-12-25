@@ -562,6 +562,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - En una ventana privada, en un Mac con el aspecto claro, el campo de dirección de la barra lateral ahora es tan oscuro como el resto de la ventana. Antes se quedaba gris claro y costaba leer el texto. La tarjeta de una Split View en la vista general de pestañas también es oscura ahí. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - El editor de espacios se queda junto a la barra lateral cuando estrechas o ensanchas la ventana. Antes se quedaba donde se había abierto, encima de una barra lateral a la derecha o en parte fuera de la ventana. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Una ventana del navegador que abre una extensión tiene ahora el tamaño y la posición que pide la extensión, como ya pasaba con sus ventanas pequeñas. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Si aún no hay nada fijado, al arrastrar una pestaña por encima de «Nueva pestaña» la línea muestra dónde se fijará. Antes se fijaba ahí sin ninguna señal. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

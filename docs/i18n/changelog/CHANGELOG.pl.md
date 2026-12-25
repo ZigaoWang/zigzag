@@ -562,6 +562,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - W oknie prywatnym na Macu z jasnym wyglądem pole adresu na pasku bocznym jest teraz tak ciemne jak reszta okna. Wcześniej pozostawało jasnoszare, a tekst był trudny do odczytania. Kafelek Split View w przeglądzie kart też jest tam ciemny. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Edytor przestrzeni pozostaje obok paska bocznego, gdy zwężasz lub poszerzasz okno. Wcześniej zostawał tam, gdzie się otworzył, na pasku bocznym po prawej stronie albo częściowo poza oknem. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Okno przeglądarki otwierane przez rozszerzenie ma teraz rozmiar i położenie, o które prosi rozszerzenie, tak jak wcześniej jego małe okna. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Gdy nic nie jest jeszcze przypięte, przeciągnięcie karty nad „Nowa karta” pokazuje linię w miejscu, w którym zostanie przypięta. Wcześniej była tam przypinana bez żadnego znaku. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

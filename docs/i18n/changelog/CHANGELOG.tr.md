@@ -562,6 +562,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Açık görünümdeki bir Mac’te özel penceredeyken kenar çubuğundaki adres alanı artık pencerenin geri kalanı kadar koyu. Önceden açık gri kalıyor ve metni zor okunuyordu. Sekme genel görünümündeki Bölünmüş Görünüm kartı da orada koyu. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Pencereyi daralttığınızda veya genişlettiğinizde Space düzenleyicisi kenar çubuğunun yanında kalıyor. Önceden açıldığı yerde kalıyor, sağdaki kenar çubuğunun üzerine biniyor veya kısmen pencerenin dışına taşıyordu. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Bir uzantının açtığı tarayıcı penceresi artık uzantının istediği boyutta ve yerde açılıyor; küçük pencereleri zaten böyleydi. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Henüz sabitlenmiş bir şey yokken bir sekmeyi “Yeni Sekme”nin üzerine sürüklediğinizde çizgi, sabitleneceği yeri gösteriyor. Önceden hiçbir işaret olmadan oraya sabitleniyordu. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

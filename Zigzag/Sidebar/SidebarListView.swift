@@ -3071,7 +3071,7 @@ final class SidebarListView: NSView {
         }
         // The pinned side reads the drop its snapshot resolved: the same value the drop itself uses.
         if drag.targetSection == .bookmarks {
-            guard let drop = drag.drop, let line = drag.snapshot.line(for: drop, rowGap: rowGap) else {
+            guard let drop = drag.drop, let line = pinnedLine(for: drop, in: drag.snapshot) else {
                 hideLine()
                 return
             }
@@ -3084,6 +3084,14 @@ final class SidebarListView: NSView {
             return
         }
         showLine(at: line.y, depth: line.depth)
+    }
+
+    /// The line of a drop among the pinned rows. With none there yet, it goes where the first would be: under the
+    /// space's name.
+    private func pinnedLine(for drop: SidebarDrop, in snapshot: DragSnapshot) -> DropLine? {
+        guard snapshot.rows.isEmpty else { return snapshot.line(for: drop, rowGap: rowGap) }
+        let top = shownFrames[.header]?.maxY ?? (shownFrames[.separator] ?? shownFrames[.newTab])?.minY
+        return top.map { DropLine(y: $0 + rowGap / 2, depth: 0) }
     }
 
     /// The tab line the drop draws, from the tab snapshot: the row at the drop's index, or below the last one. With no
@@ -3180,7 +3188,7 @@ final class SidebarListView: NSView {
                 return
             }
             showFolderTarget(nil)
-            if let line = snapshot.line(for: drop, rowGap: rowGap) {
+            if let line = pinnedLine(for: drop, in: snapshot) {
                 showLine(at: line.y, depth: line.depth)
             } else {
                 hideLine()

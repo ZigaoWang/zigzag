@@ -563,6 +563,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - In a private window on a Mac in the light look, the address field in the sidebar is as dark as the rest of the window. Before, it stayed light gray and its text was hard to read. A split's card in the tab overview is dark there too. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - The space editor stays beside the sidebar when you make the window narrower or wider. Before, it stayed where it had opened, over a sidebar on the right or partly out of the window. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - A browser window an extension opens has the size and place the extension asks for, as its small windows already did. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- With nothing pinned yet, dragging a tab above New Tab shows the line where it will be pinned. Before, it was pinned there with no sign of it. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

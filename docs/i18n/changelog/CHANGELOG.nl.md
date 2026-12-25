@@ -562,6 +562,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - In een privévenster op een Mac met de lichte weergave is het adresveld in de navigatiekolom nu even donker als de rest van het venster. Eerst bleef het lichtgrijs en was de tekst slecht leesbaar. De kaart van een Split View in het tabbladoverzicht is daar ook donker. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - De space-editor blijft naast de navigatiekolom als je het venster smaller of breder maakt. Eerst bleef hij staan waar hij was geopend, over een navigatiekolom rechts of deels buiten het venster. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Een browservenster dat een extensie opent, heeft nu de grootte en plaats waar de extensie om vraagt, zoals haar kleine vensters al hadden. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Als er nog niets is vastgezet, toont de lijn waar een tabblad wordt vastgezet wanneer je het boven ‘Nieuw tabblad’ sleept. Eerst werd het daar zonder enig teken vastgezet. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 
