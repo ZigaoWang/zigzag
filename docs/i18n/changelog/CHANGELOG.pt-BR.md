@@ -559,6 +559,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Limpar um histórico longo, ou desfazer isso, não trava mais o Zigzag por um instante. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Um grupo de abas arrastado pelo nome para outra janela, ou para fora de todas, continua sendo um grupo lá, em vez de se desfazer em abas soltas. ⌘Z depois de mover abas para outra janela as devolve ao espaço, ao grupo e ao aninhamento delas, seja o que for que a janela mostre então. Quando as janelas compartilham abas, ⌘Z depois de arrastar uma linha para fora fecha a janela nova, não a página. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Ao mostrar, ocultar ou recolher a barra lateral, ou mudá-la de lado, a barra de marcadores agora se move suavemente junto com a página. Antes, os marcadores ficavam parados e depois pulavam. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Em uma janela privada, em um Mac com a aparência clara, o campo de endereço na barra lateral agora é tão escuro quanto o resto da janela. Antes, ele ficava cinza-claro e o texto era difícil de ler. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

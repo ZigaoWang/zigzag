@@ -289,6 +289,22 @@ struct TopBarTests {
         #expect(topBar.appearance == nil)
     }
 
+    /// A private window on a Mac in light mode: its address field is a dark window's, not its space's light one.
+    @Test func aPrivateWindowsAddressFieldIsDark() async throws {
+        func field(isPrivate: Bool, dark: Bool) async throws -> CGColor {
+            let (controller, done) = BookmarkStoreTests.window(isPrivate: isPrivate)
+            defer { done() }
+            if !isPrivate { controller.window?.appearance = NSAppearance(named: dark ? .darkAqua : .aqua) }
+            controller.root.layoutSubtreeIfNeeded()
+            try await Task.sleep(for: .milliseconds(100))
+            return try #require(controller.sidebar.address.layer?.backgroundColor)
+        }
+        let isPrivate = try await field(isPrivate: true, dark: true), dark = try await field(isPrivate: false, dark: true)
+        let light = try await field(isPrivate: false, dark: false)
+        #expect(CALayer.sameColor(isPrivate, dark), "\(isPrivate), a dark window's is \(dark)")
+        #expect(!CALayer.sameColor(dark, light))
+    }
+
     /// A page not drawn yet has WebKit's blank under it, white or dark with its window: a private window's is dark on
     /// a light Mac, and the address was black on it.
     @Test(arguments: [false, true]) func anUndrawnPagesBarReadsInItsWindowsLook(isDark: Bool) throws {

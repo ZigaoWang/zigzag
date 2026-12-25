@@ -559,6 +559,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Een lange geschiedenis wissen, of dat ongedaan maken, laat Zigzag niet meer even vastlopen. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Een tabgroep die je aan de naam naar een ander venster of buiten alle vensters sleept, blijft daar één groep en valt niet meer uiteen in losse tabbladen. ⌘Z na het verplaatsen van tabbladen naar een ander venster zet ze terug in hun eigen space, groep en nesting, wat dat venster intussen ook toont. Delen vensters hun tabbladen, dan sluit ⌘Z na het uitslepen van een rij het nieuwe venster, niet de pagina. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Als je de navigatiekolom toont, verbergt, inklapt of naar de andere kant verplaatst, beweegt de bladwijzerbalk nu vloeiend met de pagina mee. Eerst bleven de bladwijzers staan en versprongen ze daarna. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- In een privévenster op een Mac met de lichte weergave is het adresveld in de navigatiekolom nu even donker als de rest van het venster. Eerst bleef het lichtgrijs en was de tekst slecht leesbaar. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

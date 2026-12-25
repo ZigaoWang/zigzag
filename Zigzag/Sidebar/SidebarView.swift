@@ -4607,7 +4607,8 @@ final class SidebarView: NSView {
             if oldValue != currentSpaceID, let id = currentSpaceID, let pick = selectedTab {
                 // In the new space's light or dark from now too: the window takes it a moment later in the same
                 // switch, and the field must not show the new page in the old space's look meanwhile (#649).
-                if let look = Library.shared.space(id)?.windowAppearance, look.isDark != effectiveAppearance.isDark {
+                // A private window is dark whatever its space is.
+                if !isPrivate, let look = Library.shared.space(id)?.windowAppearance, look.isDark != effectiveAppearance.isDark {
                     address.appearance = look
                     DispatchQueue.main.async { [weak self] in self?.address.appearance = nil }
                 }
