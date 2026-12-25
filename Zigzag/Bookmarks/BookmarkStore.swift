@@ -192,9 +192,11 @@ final class BookmarkStore {
     /// Waits for the writes already queued.
     func waitForWrites() { writer.sync {} }
 
-    #if DEBUG
-    /// Everything as it is, for a test to put back.
+    /// Every profile's bookmarks as they are.
     var snapshot: [UUID: BookmarkTree] { trees }
+
+    #if DEBUG
+    /// For a test to put back what `snapshot` gave.
     func restore(_ snapshot: [UUID: BookmarkTree]) {
         let profiles = Set(trees.keys).union(snapshot.keys)
         trees = snapshot
