@@ -159,6 +159,31 @@ import WebKit
         }
     }
 
+    /// Closed from the sidebar at the screen's edge, where a page asking to be shown on its own account waits: this
+    /// question doesn't.
+    @Test func aPageClosedFromTheEdgeSidebarAsksInSight() async throws {
+        try await inWindow(["/plain", "/draft"]) { controller, tabs in
+            let manager = controller.tabManager
+            try await use([tabs[1]], in: manager)
+            manager.select(tabs[0])
+            let screen = NSRect(x: 0, y: 0, width: 1440, height: 900)
+            EdgeSidebar.debugHoldsOpen = true
+            EdgeSidebar.debugPointer = NSPoint(x: -100_000, y: -100_000)
+            defer {
+                EdgeSidebar.debugHoldsOpen = false
+                EdgeSidebar.debugPointer = nil
+                EdgeSidebar.shared.hide(animated: false)
+            }
+            EdgeSidebar.shared.show(on: .init(frame: screen, visibleFrame: screen), for: controller)
+            controller.tabWantsToBeShown(tabs[1])
+            #expect(manager.selectedTab === tabs[0], "a page comes forward on its own account")
+            tabs[1].closeUnlessItStays {}
+            #expect(await until { asking(controller) })
+            #expect(manager.selectedTab === tabs[1], "it asks out of sight")
+            PageDialogSheet.debugCancel()
+        }
+    }
+
     /// WebKit gives a page 50 ms and then closes it: one that takes longer over its answer still asks, and Leave still
     /// closes it.
     @Test func aPageThatTakesLongerStillAsks() async throws {

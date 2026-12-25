@@ -296,9 +296,10 @@ final class EdgeSidebar {
         return (editor.delegate as? NSView)?.isDescendant(of: container) == true
     }
 
-    /// A page asking to be shown waits while the edge sidebar is out, unless its own window was clicked into.
-    func pageShowWaits(for window: NSWindow?) -> Bool {
-        isShowing && window?.isKeyWindow != true
+    /// A page asking to be shown waits while the edge sidebar is out, unless its own window was clicked into or it's
+    /// being closed and has a question first ("Leave this page?").
+    func pageShowWaits(_ tab: Tab, for window: NSWindow?) -> Bool {
+        isShowing && window?.isKeyWindow != true && !tab.comesForwardToAsk
     }
 
     /// Whether Zigzag is the app in front.

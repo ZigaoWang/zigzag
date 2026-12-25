@@ -1638,6 +1638,8 @@ final class Tab: NSObject {
     /// Its web view was made by WebKit for a page's new window, so that page (its opener) can script it: every
     /// address it goes to waits until it commits, Zigzag's own loads too.
     private var openedByPage = false
+    /// It's asking to be shown for the question it has as it closes, not on its own account.
+    private(set) var comesForwardToAsk = false
     /// Zigzag's own pending load (address bar, external link), so its address shows at once. `.you` for typed or chosen
     /// addresses, so app links open without asking. Never `.page`. Only the main-frame decision for this URL counts.
     private var ownLoadPending: OwnLoad?
@@ -4760,6 +4762,8 @@ extension Tab: WKUIDelegate {
     private func comeForwardToAsk() {
         guard !isUnattended else { return }
         ComingForward.asks("a page asking before it closes")
+        comesForwardToAsk = true
+        defer { comesForwardToAsk = false }
         host?.tabWantsToBeShown(self)
         (host as? BrowserWindowController)?.inPageMini.makeWay(for: self)
     }

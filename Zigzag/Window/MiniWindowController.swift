@@ -3623,7 +3623,7 @@ extension MiniWindowController: TabHost {
     func tabWantsToBeShown(_ tab: Tab) {
         // A page beside the screen-edge sidebar, or in a Mini behind it, that hasn't been clicked into has no business
         // bringing Zigzag forward.
-        if EdgeSidebar.shared.pageShowWaits(for: window) { return }
+        if EdgeSidebar.shared.pageShowWaits(tab, for: window) { return }
         NSApp.activate()
         window?.makeKeyAndOrderFront(nil)
     }
