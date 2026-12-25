@@ -4820,13 +4820,14 @@ extension Tab: WKUIDelegate {
         Autofill.shared.keyIconClicked(in: webView)
     }
 
-    /// Reported by our hover script: the link under the pointer, or nil.
-    func hoveredLinkChanged(_ url: URL?, text: String? = nil) {
+    /// Reported by our hover script: the link under the pointer, or nil. `quiet` keeps the readable text for a menu
+    /// without showing the link preview after the press that hid it.
+    func hoveredLinkChanged(_ url: URL?, text: String? = nil, quiet: Bool = false) {
         // The page is going: a hover from it is for a page that won't be here, and must not bring the preview back
         // after the click cleared it.
         guard !isLeavingPage else { return }
         if let url { lastHoveredLink = (url, text ?? "") }
-        host?.tab(self, hoveringLink: url)
+        if !quiet { host?.tab(self, hoveringLink: url) }
     }
 
     /// The floating video's Return button. WebKit puts the video back only once its page is on screen, and asks the

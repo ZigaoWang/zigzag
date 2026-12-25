@@ -780,6 +780,19 @@ struct PinLinkTests {
         }
     }
 
+    /// Hovering does not lay out every link for its text; opening the menu asks for the readable text once.
+    @Test func aHoverLeavesLayoutAloneUntilTheMenuIsOpened() async throws {
+        try await onAPage { controller, page, link in
+            let card = try #require(URL(string: "/card", relativeTo: link)?.absoluteURL)
+            let tab = try #require(controller.tabManager.selectedTab)
+            _ = try await page.runOwnScript("document.links[1].dispatchEvent(new MouseEvent('mousemove', { bubbles: true })); 1")
+            #expect(await until { tab.lastHoveredLink?.url == card })
+            #expect(tab.lastHoveredLink?.text == "Zigzag 1.1What is new, in full")
+            _ = try await page.runOwnScript("document.links[1].dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 2 })); 1")
+            #expect(await until { tab.lastHoveredLink?.text.split(whereSeparator: \.isWhitespace).joined(separator: " ") == "Zigzag 1.1 What is new" })
+        }
+    }
+
     /// From a picture straight onto the title beside it, both links to one address: the title is the name.
     @Test func aTitleBesideItsPictureNamesTheLink() async throws {
         try await onAPage { controller, page, link in

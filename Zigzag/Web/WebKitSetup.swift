@@ -335,26 +335,33 @@ enum PageScripts {
     /// Tells the browser which link the pointer is over, for the link preview in the corner.
     static let linkHover = """
     (() => {
-      let current = null, link = null;
+      let current = null, link = null, right = null;
+      const post = (body) => { try { window.webkit.messageHandlers.zigzagHover.postMessage(body); } catch (e) {} };
+      const linkAt = (e) => e.target && e.target.closest ? e.target.closest('a[href], area[href]') : null;
+      // The text a link reads as, laid out for the page: costly while the page's layout is dirty, so right-click
+      // asks for it, when Pin Link and Bookmark Link need the name, never on every link the pointer crosses.
+      const readable = (a) => ((a.getAttribute('aria-label') || a.innerText || a.textContent || '').trim().slice(0, 200));
+      const remember = (a) => {
+        if (a) post({ url: a.href, text: readable(a), quiet: true });
+      };
       const send = (a) => {
         const url = a ? a.href : null;
         // Two links to one address can touch, a picture and its title: each has its own text.
         if (url === current && a === link) return;
         current = url;
         link = a;
-        // As it reads on the page: textContent runs blocks together and has hidden text in it.
-        const text = a ? ((a.getAttribute('aria-label') || a.innerText || a.textContent || '').trim().slice(0, 200)) : '';
-        try { window.webkit.messageHandlers.zigzagHover.postMessage(url ? { url, text } : ''); } catch (e) {}
+        // The fast text is only for the preview and the rare menu that asks; right-click replaces it with the
+        // readable text once, before the menu is chosen.
+        const text = a ? ((a.getAttribute('aria-label') || a.textContent || '').trim().slice(0, 200)) : '';
+        post(url ? { url, text } : '');
       };
       document.addEventListener('mouseover', (e) => {
-        const a = e.target && e.target.closest ? e.target.closest('a[href], area[href]') : null;
-        send(a);
+        send(linkAt(e));
       }, true);
       // The pointer is the only thing that decides: every move shows the link under it, or nothing. A move that
       // lands anywhere but a link clears the preview, so it can't stay over a page that isn't a link.
       document.addEventListener('mousemove', (e) => {
-        const a = e.target && e.target.closest ? e.target.closest('a[href], area[href]') : null;
-        send(a);
+        send(linkAt(e));
       }, true);
       document.addEventListener('mouseout', (e) => {
         const to = e.relatedTarget;
@@ -363,7 +370,19 @@ enum PageScripts {
       }, true);
       // A click can start a navigation before the page reports a mouseout, and moving away during the load then
       // leaves the pill showing the old address. Hide it as soon as the button goes down, and on the click itself.
-      document.addEventListener('mousedown', () => send(null), true);
+      document.addEventListener('mousedown', (e) => {
+        if (e.button === 2) {
+          const a = linkAt(e);
+          right = a;
+          remember(a);
+          setTimeout(() => { if (right === a) right = null; }, 1000);
+        }
+        send(null);
+      }, true);
+      document.addEventListener('contextmenu', (e) => {
+        const a = linkAt(e);
+        if (a && a !== right) remember(a);
+      }, true);
       document.addEventListener('click', () => send(null), true);
       // The page can move under a still pointer, taking the link away without a mouse event.
       window.addEventListener('scroll', () => send(null), true);
@@ -520,7 +539,7 @@ final class PageMessages: NSObject, WKScriptMessageHandler {
         switch message.name {
         case "zigzagHover":
             if let body = message.body as? [String: Any], let url = (body["url"] as? String).flatMap(URL.init(string:)) {
-                tab.hoveredLinkChanged(url, text: body["text"] as? String)
+                tab.hoveredLinkChanged(url, text: body["text"] as? String, quiet: body["quiet"] as? Bool == true)
             } else {
                 let text = message.body as? String ?? ""
                 tab.hoveredLinkChanged(text.isEmpty ? nil : URL(string: text))
