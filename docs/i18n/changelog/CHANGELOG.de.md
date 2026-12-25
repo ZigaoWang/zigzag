@@ -7,6 +7,8 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 ### Behoben
 - Mit der Adressleiste auf „Automatisch ausblenden“ bewegt sich die Leiste jetzt wie ein Teil der Seite: Ganz oben auf der Seite gleitet sie herein, statt hereinzuspringen, geht mit nach unten, wenn du die Seite über ihren Anfang hinausziehst, und am Ende springt die Seite nicht mehr. Die Lesezeichenleiste gleitet mit. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
 - In Split View mit der Adressleiste auf „Automatisch ausblenden“ ist die Leiste wieder da, wenn im anderen Bereich eine Seite lädt. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Im Vollbildmodus beendet Esc, das eine Seite selbst nutzt, etwa um auf Reddit eine Vorschau zu schließen, nicht mehr auch den Vollbildmodus. Danke an [Lakeland97](https://github.com/Lakeland97). ([#1013](https://github.com/ZigaoWang/zigzag/issues/1013))
+- Die Seitenleiste vom Bildschirmrand holt das Browserfenster nicht mehr vor die App, in der du gerade bist. Das passiert nur noch bei einem Klick, bei etwas, das du auswählst, oder wenn eine dort geschlossene Seite fragt, ob du sie verlassen möchtest. Danke an [Lakeland97](https://github.com/Lakeland97). ([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))
 
 ## [1.1.0] - 2026-12-18
 
