@@ -14,7 +14,8 @@ jobs:
   test:
     name: Full suite ${{ matrix.shard }} of 4
     runs-on: xcode-27
-    timeout-minutes: 45
+    # The build alone can take half an hour there; at 45 minutes most nights ended with a part cut off.
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
@@ -40,12 +41,14 @@ jobs:
 
       # GitHub's runners are slower than our Macs: tests skip their timing limits there (ZIGZAG_CI).
       - name: Build and run this runner's share of the suites
+        # Ends before the job does, so a part that runs too long still uploads its logs.
+        timeout-minutes: 80
         env:
           TEST_RUNNER_ZIGZAG_CI: "1"
         run: scripts/test.sh -j 2 --shard ${{ matrix.shard }}/4
 
       - name: Upload the test logs
-        if: failure()
+        if: failure() || cancelled()
         uses: actions/upload-artifact@v7
         with:
           name: test-logs-${{ matrix.shard }}
