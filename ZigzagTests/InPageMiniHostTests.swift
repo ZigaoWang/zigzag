@@ -1070,22 +1070,21 @@ struct InPageMiniHostTests {
             #expect(try fold(unseen) == 0)
             #expect(await until { !unseen.isDockedInPage })
 
-            // Partway. A busy Mac can miss the moment, so it's tried a few times.
-            var caught = false
-            for _ in 0..<10 where !caught {
-                let mini = try open()
-                let full = mini.root.bounds.width
-                var shown: CGFloat = 0
-                while let mask = mini.root.layer?.mask, shown < 1 {
-                    shown = mask.presentation()?.bounds.width ?? 0
-                    if shown < 1 { try await Task.sleep(for: .milliseconds(2)) }
-                }
-                caught = shown >= 1 && shown < full * 0.9
-                let from = try fold(mini)
-                if caught { #expect(from >= shown && from < full) }
-                #expect(await until { !mini.isDockedInPage })
-            }
-            #expect(caught)
+            // Partway: its slide held halfway, as a busy Mac can miss the moment. The width it's going to is whole already.
+            let mini = try open()
+            let mask = try #require(mini.root.layer?.mask), full = mini.root.bounds.width
+            let held = CABasicAnimation(keyPath: "bounds.size.width")
+            held.fromValue = full / 2
+            held.toValue = full / 2
+            held.duration = 60
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            mask.add(held, forKey: "pageSlideIn")
+            mask.bounds.size.width = full
+            CATransaction.commit()
+            CATransaction.flush()
+            #expect(abs(try fold(mini) - full / 2) < 1)
+            #expect(await until { !mini.isDockedInPage })
             #expect(tab.host === browser)
         }
     }
