@@ -8,7 +8,7 @@ import WebKit
 /// The strip on a page an AI app is using (#631): what it says for each tool, where it sits on the card, Done and
 /// gone, Stop and Take Back from it, the card's edge and the sidebar row, with pictures to build/test-logs/shots.
 @MainActor
-@Suite(.serialized)
+@Suite(.serialized, .animationsOn)
 struct AIUseStripShots {
     private let app = MCPClient(key: "ai-strip-test", name: "Test App")
 
