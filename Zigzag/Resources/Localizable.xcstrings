@@ -21138,7 +21138,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Compressa"
+            "value" : "Ridotta"
           }
         },
         "en" : {
@@ -21180,7 +21180,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Свёрнута"
+            "value" : "Свёрнуто"
           }
         },
         "tr" : {
@@ -21270,7 +21270,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Скрыта"
+            "value" : "Скрыто"
           }
         },
         "tr" : {
@@ -21360,7 +21360,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Открыта"
+            "value" : "Открыто"
           }
         },
         "tr" : {
