@@ -306,12 +306,14 @@ struct SidebarSlideTests {
         try inWindow { controller in
             let root = controller.root, sidebar = controller.sidebar
             defer { DownloadsPanel.closeCurrent(); MiniListPanel.closeCurrent(); SpaceEditorPanel.current?.close(); IconPickerPanel.current?.close() }
+            /// One on its way out is no longer open, though it's still on screen.
+            @MainActor func downloads() -> Bool { root.overlay.subviews.contains { ($0 as? DownloadsPanelView)?.dismissing == false } }
             for form in [BrowserRootView.SidebarForm.folded, .hidden] {
                 root.setSidebarForm(.full, animated: false)
                 DownloadsPanel.show(from: sidebar.downloadsAnchor, in: controller)
-                try #require(DownloadsPanel.isOpen(in: controller.window))
+                try #require(downloads(), "\(form)")
                 root.setSidebarForm(form, animated: false)
-                #expect(!DownloadsPanel.isOpen, "\(form)")
+                #expect(!downloads(), "\(form)")
                 root.setSidebarForm(.full, animated: false)
                 SpaceEditorPanel.toggle(spaceID: controller.tabManager.currentSpaceID, in: controller)
                 try #require(SpaceEditorPanel.current != nil)
@@ -323,7 +325,7 @@ struct SidebarSlideTests {
             root.overlay.addSubview(standIn)
             DownloadsPanel.show(from: standIn, in: controller)
             root.setSidebarForm(.full, animated: false)
-            #expect(DownloadsPanel.isOpen(in: controller.window))
+            #expect(downloads())
         }
     }
 
@@ -339,13 +341,12 @@ struct SidebarSlideTests {
             controller.sidebar.list.reload(animated: false)
             controller.chooseIcon(for: extra)
             try #require(IconPickerPanel.current != nil)
-            manager.switchToSpace(other)
-            #expect(IconPickerPanel.current == nil)
-            manager.select(tab)
-            controller.sidebar.list.reload(animated: false)
-            controller.chooseIcon(for: extra)
-            try #require(IconPickerPanel.current != nil)
             manager.close([extra])
+            #expect(IconPickerPanel.current == nil)
+            controller.sidebar.list.reload(animated: false)
+            controller.chooseIcon(for: tab)
+            try #require(IconPickerPanel.current != nil)
+            manager.switchToSpace(other)
             #expect(IconPickerPanel.current == nil)
         }
     }

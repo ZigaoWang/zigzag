@@ -71,9 +71,15 @@ import Testing
     }
 
     /// An extension's own page has a copy with its address, never an empty tab.
-    @Test func aCopyOfAnExtensionsPageHasItsAddress() throws {
-        try inWindow(["A"]) { controller, _, space in
-            let manager = controller.tabManager, url = try #require(URL(string: "webkit-extension://9b1d1c1e-0000-4000-8000-000000000001/options.html"))
+    @Test func aCopyOfAnExtensionsPageHasItsAddress() async throws {
+        let work = try ExtensionFolderTests.Workspace(["action": [String: String]()], files: ["options.html": "<title>Options</title>"])
+        defer { work.cleanUp() }
+        let profile = await work.addProfile()
+        try #require(await ExtensionStore.loadUnpacked(work.package, in: profile) != nil)
+        let url = try #require(ExtensionOrigin.baseURL(for: work.id)).appending(path: "options.html")
+        try inWindow(["A"]) { controller, _, _ in
+            let manager = controller.tabManager, space = Library.shared.addSpace(name: "Options", profile: profile.id).id
+            manager.switchToSpace(space)
             let page = Tab(url: url, title: "Options", spaceID: space, interactionState: Data("state".utf8))
             manager.adopt([page], in: space)
             try #require(Tab.isExtensionPage(page.url))

@@ -210,8 +210,10 @@ import Testing
             #expect(panel.debugScroll.contentView.bounds.contains(place), "\(place)")
         }
         // Faded: the rows are gone and the list is one row high again.
-        for _ in 0..<250 where leaving.contains(where: { $0.superview != nil }) { try await Task.sleep(for: .milliseconds(20)) }
-        panel.layoutSubtreeIfNeeded()
+        for _ in 0..<250 where leaving.contains(where: { $0.superview != nil }) || panel.debugScroll.frame.height != DownloadRowView.height {
+            try await Task.sleep(for: .milliseconds(20))
+            panel.layoutSubtreeIfNeeded()
+        }
         #expect(leaving.allSatisfy { $0.superview == nil })
         #expect(panel.debugScroll.frame.height == DownloadRowView.height)
     }

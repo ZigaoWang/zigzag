@@ -2357,6 +2357,8 @@ struct ExtensionSidePanelTests {
         // An empty tab shows the glass through all of the window as it is.
         try await inWindow(on: URL(string: "about:blank")) { controller, bridge, id in
             let root = controller.root
+            // Liquid Glass keeps one shape, the whole window's.
+            root.setGlass(true)
             root.layoutSubtreeIfNeeded()
             let alone = root.glassFrame
             try #require(alone.width < root.bounds.width / 2)

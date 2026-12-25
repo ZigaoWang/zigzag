@@ -398,8 +398,8 @@ struct TutorialTests {
             #expect(tour.hitTest(middle) == nil)
             pump()
             #expect(GuidedTour.cardFrame(in: controller.root.overlay) == nil)
-            DownloadsPanel.closeCurrent()
-            pump()
+            // Gone at once: the end of its fade waits for the test to let go of the main thread.
+            controller.root.overlay.subviews.filter { $0 is DownloadsPanelView }.forEach { $0.removeFromSuperview() }
             tour.debugTick()
             pump()
             #expect(tour.hitTest(middle) != nil && GuidedTour.cardFrame(in: controller.root.overlay) != nil)
