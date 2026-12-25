@@ -379,6 +379,7 @@ struct SiteExtensionTilesTests {
         let panel = try #require(SitePanel.forTesting(tab: tab, controller: controller))
         defer { panel.close() }
         let section = try #require(panel.extensionsSection)
+        panel.layoutSubtreeIfNeeded()
         #expect(section.items.isEmpty && section.frame.height > 0)
         #expect(panel.frame.height > PanelLinkRow.height * 2)
     }

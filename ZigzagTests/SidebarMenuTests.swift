@@ -991,22 +991,28 @@ struct SidebarRowMenuTests {
 
     /// ⌘Z after deleting a space: its open pinned pages are open again at the page they were on, and you're on the one
     /// you were on.
-    @Test func aDeletedSpacesPinnedPagesComeBackOpen() throws {
+    @Test func aDeletedSpacesPinnedPagesComeBackOpen() async throws {
+        let server = try LocalPageServer { _, path in .html("<title>\(path)</title>") }
+        let site = try await server.start()
+        defer { server.stop() }
         let before = Library.shared.snapshot
         defer { Library.shared.restore(before) }
         let gone = Library.shared.addSpace(name: "Gone").id
         let controller = WindowManager.shared.newWindow(spaceID: gone, showCommandBar: false, placement: .behind)
         defer { controller.window?.close() }
         let manager = controller.tabManager, undo = controller.sidebarUndo
-        let home = try #require(URL(string: "http://127.0.0.1:9/pin")), deeper = home.appending(path: "deeper")
+        let home = site.appending(path: "pin"), deeper = home.appending(path: "deeper")
         let pin = try #require(Library.shared.addBookmark(url: home, title: "Pin", to: gone))
         let other = try #require(Library.shared.addBookmark(url: home.appending(path: "other"), title: "Other", to: gone))
         manager.adopt([Tab(url: home.appending(path: "tab"), title: "Tab", spaceID: gone)], in: gone)
         manager.openBookmark(other)
         manager.openBookmark(pin)
         let open = try #require(manager.bookmarkTab(for: pin.id))
-        open.debugShow(deeper)
-        #expect(manager.selectedTab === open)
+        for page in [home, deeper] {
+            if page != home { open.load(page) }
+            for _ in 0..<250 where open.webView?.title != page.path { try await Task.sleep(for: .milliseconds(20)) }
+        }
+        #expect(manager.selectedTab === open && open.url == deeper)
         oneStep(undo) { controller.removeSpaceWithUndo(gone) }
         #expect(Library.shared.space(gone) == nil && open.isClosed)
         undo.undo()
