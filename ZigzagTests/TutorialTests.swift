@@ -303,8 +303,10 @@ struct TutorialTests {
         }
     }
 
-    @Test func theCardIsBesideTheSpaceEditor() throws {
-        try inWindow { controller in
+    /// No bigger than the screen, where the card would stay on the part that shows.
+    @Test(arguments: [NSSize(width: 1470, height: 940), NSSize(width: 1000, height: 660)]) func theCardIsBesideTheSpaceEditor(size: NSSize) throws {
+        let area = (NSScreen.main ?? NSScreen.screens[0]).visibleFrame
+        try inWindow(size: NSSize(width: min(size.width, area.width), height: min(size.height, area.height))) { controller in
             let tour = try start(at: "space", in: controller)
             let home = tour.debugCardOnScreen
             SpaceEditorPanel.toggle(spaceID: controller.tabManager.currentSpaceID, anchor: controller.sidebar.newSpaceAnchor, in: controller)

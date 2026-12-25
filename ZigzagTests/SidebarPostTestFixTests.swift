@@ -765,8 +765,9 @@ struct SidebarPostTestFixTests {
         defer { source.window?.close(); target.window?.close() }
         let sourceWindow = try #require(source.window)
         let targetWindow = try #require(target.window)
-        targetWindow.orderFrontRegardless()
+        // The target in front: on a small screen the two are moved over each other, all but the row that's dragged.
         sourceWindow.orderFrontRegardless()
+        targetWindow.orderFrontRegardless()
         source.sidebar.reloadSpaces(current: personal)
         source.sidebar.layoutSubtreeIfNeeded()
         let sourceList = source.sidebar.list
