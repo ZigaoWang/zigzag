@@ -286,7 +286,9 @@ if [[ "${1:-}" == "--beta" ]]; then
   if gh release view "v$VERSION" >/dev/null 2>&1; then
     echo "GitHub release v$VERSION already exists; left as it is."
   else
-    again gh release create "v$VERSION" "$ZIP" --verify-tag --prerelease --title "Zigzag $VERSION" --notes-file "$OUT/notes.md"
+    # GitHub refuses notes over 125,000 characters.
+    python3 scripts/fit-notes.py "$OUT/notes.md" "https://github.com/ZigaoWang/zigzag/blob/v$VERSION/CHANGELOG.md" > "$OUT/github-notes.md"
+    again gh release create "v$VERSION" "$ZIP" --verify-tag --prerelease --title "Zigzag $VERSION" --notes-file "$OUT/github-notes.md"
     echo "Published the GitHub pre-release v$VERSION."
   fi
   echo "Done: $VERSION is on the beta feed."

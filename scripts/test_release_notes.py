@@ -133,5 +133,20 @@ class ReleaseNotes(unittest.TestCase):
         self.assertEqual({f.name[len("CHANGELOG."):-len(".md")] for f in files} | {"en"}, set(notes.WORDS))
 
 
+class FitNotes(unittest.TestCase):
+    def fit(self, *args):
+        spec = importlib.util.spec_from_file_location("fit_notes", HERE / "fit-notes.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module.fit(*args)
+
+    def test_notes_that_fit_are_left_alone(self):
+        self.assertEqual(self.fit("### New\n- One.\n", "URL", 100), "### New\n- One.\n")
+
+    def test_longer_notes_end_at_a_whole_point_and_link_to_the_rest(self):
+        short = self.fit("### New\n- One.\n- Two.\n\n### Fixed\n- A longer point.\n", "URL", 40)
+        self.assertEqual(short, "### New\n- One.\n- Two.\n\nThere's more than fits here: [the full changelog](URL) has every change.\n")
+
+
 if __name__ == "__main__":
     unittest.main()
