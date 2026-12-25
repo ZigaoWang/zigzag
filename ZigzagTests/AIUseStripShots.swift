@@ -94,6 +94,11 @@ struct AIUseStripShots {
         let strip = try #require(strip(controller, card: index))
         let frame = strip.convert(strip.bounds, to: card)
         #expect(frame.minX == 0 && frame.width == card.bounds.width)
+        // The bar's ink reads on what the card paints behind it, which the pictures leave out.
+        let bar = controller.root.topBar
+        if index == 0, bar.pageColor != nil, let painted = card.debugSurface.layer?.backgroundColor.flatMap(NSColor.init(cgColor:)) {
+            #expect(PageBar.isDark(painted) == (bar.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua), "\(painted)")
+        }
         #expect(abs(frame.minY - (card.pageTop - card.aiStripRoom)) < 0.01)
         #expect(frame.height == AIUseStripView.height && card.aiStripRoom == AIUseStripView.height)
         #expect(card.bounds.contains(frame))
