@@ -196,6 +196,115 @@ import Testing
         }
     }
 
+    /// Two windows on screen with tabs of their own, the second with one that stays. `step`: one ⌘Z of the second's.
+    private func onScreen(_ body: (_ from: BrowserWindowController, _ to: BrowserWindowController, _ step: (() -> Void) -> Void) throws -> Void) rethrows {
+        let a = TabManager(spaceID: space), b = TabManager(spaceID: space)
+        let from = BrowserWindowController(tabManager: a, frame: NSRect(x: 0, y: 0, width: 900, height: 700))
+        let to = BrowserWindowController(tabManager: b, frame: NSRect(x: 900, y: 0, width: 900, height: 700))
+        defer {
+            from.window?.close()
+            to.window?.close()
+            b.invalidate()
+            a.invalidate()
+        }
+        b.newTab(url: nil, spaceID: space)
+        let undo = to.sidebarUndo
+        undo.groupsByEvent = false
+        try body(from, to) { change in
+            undo.beginUndoGrouping()
+            change()
+            undo.endUndoGrouping()
+        }
+    }
+
+    /// A window's tabs in a space, each with what it's nested under and its group.
+    private func arranged(_ manager: TabManager, in space: UUID) -> [[UUID?]] { manager.tabs(in: space).map { [$0.id, $0.parentID, $0.groupID] } }
+
+    /// tabs.md: a tab group carried by its name to another window is still that group there, and here again after ⌘Z.
+    @Test func aGroupMovesWholeAndComesBackAsItWas() throws {
+        try onScreen { from, to, step in
+            let a = from.tabManager, b = to.tabManager
+            for _ in 0..<5 { a.newTab(url: nil, spaceID: space, select: false) }
+            let tabs = a.tabs(in: space)
+            let group = try #require(a.makeGroup(with: Array(tabs[1...3]), name: "Trip"))
+            a.move(tabs[2], to: 2, nesting: .under(tabs[1].id))
+            a.makeSplit(tabs[3], with: tabs[4])
+            let was = arranged(a, in: space), stays = ids(b)
+            let carried = a.tabs(inGroup: group).map(\.id)
+            #expect(carried.count == 4 && tabs[2].parentID == tabs[1].id)
+            step { from.move(a.tabs(inGroup: group), to: to, at: 0, whole: group) }
+            #expect(b.group(group)?.name == "Trip")
+            #expect(b.tabs(inGroup: group).map(\.id) == carried && ids(b) == carried + stays)
+            #expect(tabs[2].parentID == tabs[1].id && b.split(for: tabs[3])?.ids == [tabs[3].id, tabs[4].id])
+            #expect(ids(a) == [tabs[0].id] && a.group(group) == nil)
+            to.sidebarUndo.undo()
+            #expect(arranged(a, in: space) == was && a.group(group)?.name == "Trip")
+            #expect(a.split(for: tabs[3])?.ids == [tabs[3].id, tabs[4].id])
+            #expect(ids(b) == stays && b.group(group) == nil)
+        }
+    }
+
+    /// A tab carried out of its group is a tab on its own there. ⌘Z puts it back where it stood, whatever the window it
+    /// left shows by then: in its space, nested as it was with its own nested tabs, and in its group, its last tab too.
+    @Test func aMovedTabGoesBackToItsSpaceParentAndGroup() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let work = Library.shared.addSpace(name: "Between windows").id
+        try onScreen { from, to, step in
+            let a = from.tabManager, b = to.tabManager
+            for _ in 0..<4 { a.newTab(url: nil, spaceID: space, select: false) }
+            let away = a.newTab(url: nil, spaceID: work, select: false)
+            let tabs = a.tabs(in: space)
+            let group = try #require(a.makeGroup(with: [tabs[3]], name: "Alone"))
+            a.move(tabs[1], to: 1, nesting: .under(tabs[0].id))
+            a.move(tabs[2], to: 2, nesting: .under(tabs[1].id))
+            let was = arranged(a, in: space)
+            #expect(tabs[2].parentID == tabs[1].id && tabs[1].parentID == tabs[0].id && tabs[3].groupID == group)
+            for tab in tabs {
+                step { from.move([tab], to: to, at: 0) }
+                #expect(b.tabs(in: space).first === tab && tab.parentID == nil && tab.groupID == nil)
+                a.select(away)
+                to.sidebarUndo.undo()
+                #expect(arranged(a, in: space) == was, "\(tabs.firstIndex { $0 === tab } ?? -1)")
+                #expect(a.currentSpaceID == space && a.selectedTab === tab && b.tabs(in: space).count == 1)
+            }
+            #expect(a.group(group)?.name == "Alone")
+        }
+    }
+
+    /// Windows sharing their tabs: a row let go outside every window opens one more on it. ⌘Z there closes that window
+    /// and leaves the page open, an open pinned page's too, back in the window it came from.
+    @Test func withSharedTabsUndoClosesTheWindowAndNoPage() async throws {
+        let windows = WindowManager.shared, before = Library.shared.snapshot
+        let open = Set(windows.controllers.map(ObjectIdentifier.init))
+        TabStore.windowsShareTabs = true
+        defer {
+            windows.controllers.filter { !open.contains(ObjectIdentifier($0)) }.forEach { $0.window?.close() }
+            TabStore.windowsShareTabs = false
+            windows.forgetClosedForTesting()
+            Library.shared.restore(before)
+        }
+        let from = windows.newWindow(spaceID: space, showCommandBar: false, placement: .behind)
+        let manager = from.tabManager
+        let address = try #require(URL(string: "http://127.0.0.1:9/kept"))
+        let mark = try #require(Library.shared.addBookmark(url: address, title: "Kept", to: space))
+        manager.openBookmark(mark)
+        let kept = try #require(manager.bookmarkTab(for: mark.id))
+        let tab = manager.newTab(url: nil, spaceID: space)
+        for page in [kept, tab] {
+            manager.select(page)
+            let known = Set(windows.controllers.map(ObjectIdentifier.init))
+            #expect(from.openInNewWindow(page === kept ? .pinned(mark.id) : .tab(tab.id), at: NSPoint(x: 400, y: 400)))
+            let made = try #require(windows.controllers.first { !known.contains(ObjectIdentifier($0)) })
+            #expect(made.tabManager.store === manager.store && made.tabManager.selectedTab === page && manager.selectedTab !== page)
+            made.sidebarUndo.undo()
+            #expect(!page.isClosed && manager.selectedTab === page)
+            for _ in 0..<50 where windows.controllers.contains(where: { $0 === made }) { try await Task.sleep(for: .milliseconds(20)) }
+            #expect(!windows.controllers.contains { $0 === made })
+            #expect(!page.isClosed && manager.tab(with: page.id) === page)
+        }
+    }
+
     @Test func theTabsUnderAMovedTabStayAndMoveUp() {
         windows { a, b in
             let parent = a.newTab(url: nil, spaceID: space, select: false)

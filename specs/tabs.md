@@ -1307,6 +1307,12 @@
   Test: MiniPlayerDockTests.theVideoGoesAlongWhenItsTabMovesWithOthers
 - Drag a tab's row out of every window → it moves into a new browser window there, a split or tile group whole; one ⌘Z in that window sends it back where it was.
   Test: ItemConsistencyTests.everyActionComesOutTheSame
+- Drag a tab group by its name to another window's page, or out of every window → it's the same group there, its name, nested tabs and splits with it, and ⌘Z there brings it back as it was. A tab dragged out of a group goes alone.
+  Test: OwnWindowTabsTests.aGroupMovesWholeAndComesBackAsItWas
+- ⌘Z after a tab moved to another window → back in its own space, nested and grouped as it was, whatever the window it left shows by then.
+  Test: OwnWindowTabsTests.aMovedTabGoesBackToItsSpaceParentAndGroup
+- With windows sharing a space's tabs, a row dragged out of every window opens a window on that page; one ⌘Z there closes the window and no page, and the window it came from is on it again.
+  Test: OwnWindowTabsTests.withSharedTabsUndoClosesTheWindowAndNoPage
 - The new window opens around where you let go, moved in as far as it needs to be whole on that display.
   Test: WindowPlaceTests.newWindowsOpenWhole
 - A window that's minimized or on another desktop isn't in the way → a drop where it would be opens a new window.

@@ -65,7 +65,7 @@ protocol SidebarListDelegate: AnyObject {
     func listSwitchSpaceDuringDrag(_ spaceID: UUID)
     /// A row's item let go outside the window, with the tabs picked with it: tabs onto another window's page; anything
     /// outside every window opens in a new one (`BrowserWindowController.openInNewWindow`). Returns true if handled.
-    func listDropOutside(_ page: TabManager.RowPage, tabs: [Tab], at screenPoint: NSPoint) -> Bool
+    func listDropOutside(_ page: TabManager.RowPage, tabs: [Tab], group: UUID?, at screenPoint: NSPoint) -> Bool
     /// Tabs dropped into another window's sidebar at an index, in order. Returns true if handled.
     func listMoveToWindow(_ tabs: [Tab], controller: BrowserWindowController, index: Int, joining group: UUID?) -> Bool
     /// A pinned page dropped into another window's sidebar at a point on screen. Returns the row it landed as.
@@ -3988,7 +3988,7 @@ final class SidebarListView: NSView {
         // Onto another window's page, tabs go into that window; somewhere that isn't any Zigzag window, the item opens
         // in a new window there: tabs move to it, and a pinned page, carried alone, stays on its row.
         if let page = tab.map({ TabManager.RowPage.tab($0.id) }) ?? Self.rowPage(drag.item), tab != nil || picked.count == 1,
-           Self.window(at: mouse) !== window?.windowController, delegate?.listDropOutside(page, tabs: tabs, at: mouse) == true {
+           Self.window(at: mouse) !== window?.windowController, delegate?.listDropOutside(page, tabs: tabs, group: groupID, at: mouse) == true {
             return tab == nil ? rows[drag.item] : nil
         }
 

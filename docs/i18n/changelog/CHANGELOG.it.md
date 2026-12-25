@@ -557,6 +557,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - ⌘Z in una pagina annulla solo quello che vi hai scritto o la tua ultima modifica nella barra laterale, a seconda di cosa è più recente. Prima poteva annullare il testo scritto in un altro pannello che non vedevi, e uno script della pagina poteva annullare le tue modifiche nella barra laterale. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - “Annulla” in un messaggio come “12 pannelli chiusi” annulla esattamente quello. Se nel frattempo hai cambiato altro, ti avvisa che non è possibile; prima non succedeva nulla o veniva annullata una modifica precedente dello stesso tipo. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Cancellare una cronologia lunga, o annullare l’operazione, non blocca più Zigzag per un momento. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Un gruppo di pannelli trascinato per il nome in un’altra finestra, o fuori da tutte, resta un gruppo invece di sciogliersi in pannelli separati. ⌘Z dopo aver spostato dei pannelli in un’altra finestra li rimette nel loro spazio, nel loro gruppo e nel loro annidamento, qualunque cosa mostri ormai quella finestra. Se le finestre condividono i pannelli, ⌘Z dopo aver trascinato fuori una riga chiude la nuova finestra, non la pagina. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

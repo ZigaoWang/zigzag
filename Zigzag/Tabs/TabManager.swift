@@ -681,6 +681,14 @@ final class TabManager {
         var groupID: UUID? = nil
     }
 
+    /// Where tabs stood in the window they left for another (`take`): ⌘Z puts them back there (`takeBack`).
+    final class Left {
+        /// In the order they left, each place as the ones before it left the list.
+        fileprivate(set) var places: [(id: UUID, place: Place)] = []
+        /// The tab groups they were in.
+        fileprivate(set) var groups: [TabGroup] = []
+    }
+
     /// Takes a tab out of the list, its page still open, for Zigzag Mini or another window to show: as for a closed
     /// tab, the tabs under it move up a level, its split or tile group closes up, and the window goes on to another
     /// tab. Returns where it was. Not for a pinned page's or favorite's: those belong to the sidebar. `toWindow`: it's
@@ -715,6 +723,13 @@ final class TabManager {
     /// is still as it was), and shows.
     func putBack(_ tab: Tab, at place: Place) {
         guard !tab.isClosed, self.tab(with: tab.id) == nil else { return }
+        stand(tab, at: place, was: tab.id)
+        structureChanged()
+        select(tab)
+    }
+
+    /// `oldID`: the id it left with, another if it was closed and reopened since.
+    private func stand(_ tab: Tab, at place: Place, was oldID: UUID) {
         let space = Library.shared.space(place.spaceID) != nil ? place.spaceID : currentSpaceID
         tab.host = host
         tab.setSpace(space)
@@ -725,10 +740,8 @@ final class TabManager {
         tabsBySpace[space, default: []].insert(tab, at: at)
         applyTree(nodes, in: space)
         tab.groupID = space == place.spaceID ? place.groupID.flatMap(regroup) : nil
-        if let pair = place.split { rejoin(tab, was: tab.id, in: pair, space: space) }
+        if let pair = place.split { rejoin(tab, was: oldID, in: pair, space: space) }
         if #available(macOS 15.4, *) { ExtensionCenter.tabOpened(tab) }
-        structureChanged()
-        select(tab)
     }
 
     /// A pinned page's or favorite's open page out of this window, still loaded, so another window can adopt it.
@@ -776,40 +789,77 @@ final class TabManager {
     /// A tab from another window's list into this one at `index`, its page as it is, and shown (#167). Half of a
     /// split of two tabs brings the other half, and a page of a tile group the rest of it: they arrive as one, still
     /// side by side, so a group is never in two windows. A split with a pinned page stays there, and the tab leaves
-    /// it. `alone`: it leaves its split or group and comes by itself. `rejoining`: the split it left this window
-    /// for, which it's back in if the rest is still as it was. `group`: the tab group here it's let go in. Returns the
-    /// pages that came, each with its place among the other window's tabs as extensions count them.
+    /// it. `alone`: it leaves its split or group and comes by itself. `group`: the tab group here it's let go in.
+    /// `left` notes where it stood. Returns the pages that came, each with its place among the other window's tabs as
+    /// extensions count them.
     @discardableResult
-    func take(_ tab: Tab, from other: TabManager, at index: Int, alone: Bool = false, rejoining left: SplitPair? = nil,
-              joining group: UUID? = nil) -> [(tab: Tab, from: Int)] {
-        guard let lifted = lift(tab, from: other, alone: alone) else { return [] }
+    func take(_ tab: Tab, from other: TabManager, at index: Int, alone: Bool = false, joining group: UUID? = nil,
+              noting left: Left = Left()) -> [(tab: Tab, from: Int)] {
+        guard let lifted = lift(tab, from: other, alone: alone, noting: left) else { return [] }
         land(lifted, at: index, joining: group)
-        if let left {
-            rejoin(tab, was: tab.id, in: left, space: tab.spaceID)
-            structureChanged()
-            selectionChanged()
-        }
         return lifted.pages
     }
 
     /// Several tabs, one after another, each to its place as `take` brings one. The window they leave goes on to its
     /// next tab once they've all gone, and the last is shown here. Before it, the one whose video was in the other
     /// window's mini player (`playing`) and the page on screen there, if they're among them: left as when you switch
-    /// tabs, their videos follow you here. None of the others loads. `landed` hears each page as it's in, with the place
-    /// it had there.
-    func take(_ tabs: [(tab: Tab, at: Int)], from other: TabManager, playing: Tab? = nil, joining group: UUID? = nil, landed: (Tab, Int) -> Void) {
+    /// tabs, their videos follow you here. None of the others loads. `whole`: the tab group they are, name and all.
+    /// `landed` hears each page as it's in, with the place it had there.
+    func take(_ tabs: [(tab: Tab, at: Int)], from other: TabManager, playing: Tab? = nil, joining group: UUID? = nil, whole: TabGroup? = nil,
+              noting left: Left = Left(), landed: (Tab, Int) -> Void) {
         let onScreen = other.selectedTab
         var lifted: [(item: Lifted, at: Int)] = []
         other.leaveTogether {
-            for (tab, at) in tabs { if let item = lift(tab, from: other) { lifted.append((item, at)) } }
+            for (tab, at) in tabs { if let item = lift(tab, from: other, noting: left) { lifted.append((item, at)) } }
         }
         together {
+            if group == nil, let whole { groups[whole.id] = whole }
             for (item, at) in lifted {
                 land(item, at: at, joining: group, showing: false)
                 for (page, place) in item.pages { landed(page, place) }
             }
+            // One nested under another that came along still is.
+            for (id, place) in left.places {
+                guard let parent = place.parentID.flatMap({ self.tab(with: $0) }), let tab = self.tab(with: id), tab.spaceID == parent.spaceID else { continue }
+                tab.parentID = parent.id
+            }
+            repairTree(in: currentSpaceID)
         }
         for tab in [playing, onScreen, lifted.last?.item.pages.first?.tab].compactMap({ $0 })
+        where self.tab(with: tab.id) === tab && tab !== selectedTab { selectQuietly(tab) }
+    }
+
+    /// Whether any of the tabs that came is still a tab here.
+    func has(anyOf left: Left) -> Bool { left.places.contains { tabNow($0.id).map { $0.bookmarkID == nil } ?? false } }
+
+    /// ⌘Z after `take`, in the window the tabs left: each that's still a tab in `other` is back where it stood, in its
+    /// space, its group and its split, the last to leave first, so each finds the list as it left it. `playing` and
+    /// `landed`: as for `take`.
+    func takeBack(_ left: Left, from other: TabManager, playing: Tab? = nil, landed: (Tab, Int) -> Void) {
+        let onScreen = other.selectedTab
+        for group in left.groups where groups[group.id] == nil {
+            emptiedGroups[group.id] = other.group(group.id) ?? emptiedGroups[group.id] ?? group
+        }
+        // One closed and brought back there since is another tab now.
+        let now = Set(left.places.map { other.reopenedID($0.id) })
+        reopenedAs.merge(other.reopenedAs.filter { now.contains(other.reopenedID($0.key)) }) { _, new in new }
+        var back: [(tab: Tab, was: UUID, place: Place, from: Int)] = []
+        other.leaveTogether {
+            for (id, place) in left.places.reversed() {
+                guard let tab = other.tabNow(id), !tab.isClosed, tab.bookmarkID == nil else { continue }
+                let from = other.tabsForExtensions.firstIndex { $0 === tab } ?? 0
+                if other.release(tab, toWindow: true) != nil { back.append((tab, id, place, from)) }
+            }
+        }
+        together {
+            for item in back {
+                stand(item.tab, at: item.place, was: item.was)
+                if item.tab.opener != nil { openedSinceSwitch.insert(item.tab.id) }
+                recentTabIDs.insert(item.tab.id, at: selectedTab == nil ? 0 : min(1, recentTabIDs.count))
+                landed(item.tab, item.from)
+            }
+        }
+        for tab in [playing, onScreen, back.last?.tab].compactMap({ $0 })
         where self.tab(with: tab.id) === tab && tab !== selectedTab { selectQuietly(tab) }
     }
 
@@ -820,7 +870,7 @@ final class TabManager {
         let split: SplitPair?
     }
 
-    private func lift(_ tab: Tab, from other: TabManager, alone: Bool = false) -> Lifted? {
+    private func lift(_ tab: Tab, from other: TabManager, alone: Bool = false, noting left: Left) -> Lifted? {
         guard other !== self, other.store !== store, !tab.isClosed, tab.bookmarkID == nil, other.tab(with: tab.id) === tab else { return nil }
         let pair = other.split(for: tab)
         let panes = other.panes(of: tab)
@@ -830,7 +880,12 @@ final class TabManager {
         // Closed and reopened there, one has a new id: ⌘Z here still finds it by the id it left with.
         let ids = Set(pages.map(\.id))
         reopenedAs.merge(other.reopenedAs.filter { ids.contains(other.reopenedID($0.key)) }) { _, new in new }
-        pages.forEach { other.release($0, toWindow: true) }
+        for page in pages {
+            let group = page.groupID.flatMap(other.group)
+            guard let place = other.release(page, toWindow: true) else { continue }
+            left.places.append((page.id, place))
+            if let group, !left.groups.contains(where: { $0.id == group.id }) { left.groups.append(group) }
+        }
         return Lifted(pages: Array(zip(pages, places)), split: together ? pair : nil)
     }
 
