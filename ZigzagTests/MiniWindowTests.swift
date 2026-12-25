@@ -683,11 +683,12 @@ struct MiniFromPageTests {
     /// that size, and never changes the site's own zoom.
     @Test func theZoomRowSizesPartOfAPage() async throws {
         let server = try LocalPageServer { _, _ in
-            .html("<title>Part</title><style>body{margin:0}#section{width:300px;height:200px;background:#eee}</style><div id='section'>Section</div>")
+            .html("<title>Part</title><style>body{margin:0}#section{width:600px;height:400px;background:#eee}</style><div id='section'>Section</div>")
         }
-        let site = try await server.start()
+        let site = try await server.start().appendingPathComponent("part")
         defer { server.stop() }
-        let section = MiniSection(selector: "#section", size: CGSize(width: 300, height: 200), viewport: CGSize(width: 800, height: 600))
+        // Wide enough to go smaller: a part opens no narrower than a Mini can be.
+        let section = MiniSection(selector: "#section", size: CGSize(width: 600, height: 400), viewport: CGSize(width: 800, height: 600))
         let saved = ZoomLevels.count
         try await inWindow { controller, source in
             try await loadSourcePage(site, in: controller, source: source)

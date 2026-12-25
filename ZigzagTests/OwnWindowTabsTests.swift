@@ -296,7 +296,9 @@ import Testing
             let known = Set(windows.controllers.map(ObjectIdentifier.init))
             #expect(from.openInNewWindow(page === kept ? .pinned(mark.id) : .tab(tab.id), at: NSPoint(x: 400, y: 400)))
             let made = try #require(windows.controllers.first { !known.contains(ObjectIdentifier($0)) })
-            #expect(made.tabManager.store === manager.store && made.tabManager.selectedTab === page && manager.selectedTab !== page)
+            #expect(made.tabManager.store === manager.store && made.tabManager.selectedTab === page)
+            // A tab leaves the window it came from on another one; a pinned page stays its choice, shown in the new window.
+            #expect((manager.selectedTab === page) == (page === kept))
             made.sidebarUndo.undo()
             #expect(!page.isClosed && manager.selectedTab === page)
             for _ in 0..<50 where windows.controllers.contains(where: { $0 === made }) { try await Task.sleep(for: .milliseconds(20)) }

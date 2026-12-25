@@ -972,7 +972,7 @@ final class SitePanel: FloatingPanelView {
     /// ("1 Open in").
     func debugChooseRow(_ arg: String) {
         let f = arg.split(separator: " ", maxSplits: 1).map(String.init)
-        guard f.count == 2, let index = Int(f[0]), let row = allRows.first(where: { $0.debugTitle.hasPrefix(f[1] + ":") }) else { return }
+        guard f.count == 2, let index = Int(f[0]), let row = (allRows + permissionsGroup.rows).first(where: { $0.debugTitle.hasPrefix(f[1] + ":") }) else { return }
         row.debugChoose(index)
     }
 

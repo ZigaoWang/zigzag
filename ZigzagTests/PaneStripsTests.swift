@@ -185,7 +185,7 @@ struct PaneStripsTests {
             let shown = try #require(controller.tabManager.selectedTab)
             let settings = try #require(controller.tabManager.panes(of: shown).last)
             settings.ensureWebView()
-            settings.debugShow(SettingsPage.url)
+            settings.load(SettingsPage.url)
             controller.root.layoutSubtreeIfNeeded()
             let view = try #require(settings.settingsView), pane = try #require(cards.first { $0.webView === settings.webView })
             #expect(view.isDescendant(of: pane) && view.superview !== pane.header.superview)
