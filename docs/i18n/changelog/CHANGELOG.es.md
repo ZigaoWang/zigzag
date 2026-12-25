@@ -558,6 +558,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - «Deshacer» en un mensaje como «12 pestañas cerradas» deshace exactamente eso. Si has cambiado algo después, avisa de que no se puede; antes no hacía nada o deshacía un cambio anterior del mismo tipo. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Borrar un historial largo, o deshacerlo, ya no bloquea Zigzag por un momento. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Un grupo de pestañas que arrastras por su nombre a otra ventana, o fuera de todas, sigue siendo un grupo allí en lugar de deshacerse en pestañas sueltas. ⌘Z después de mover pestañas a otra ventana las devuelve a su espacio, su grupo y su anidamiento, muestre lo que muestre ya esa ventana. Si las ventanas comparten pestañas, ⌘Z después de sacar una fila cierra la ventana nueva, no la página. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Al mostrar, ocultar o plegar la barra lateral, o al pasarla al otro lado, la barra de marcadores ahora se mueve con suavidad junto con la página. Antes, los marcadores se quedaban quietos y luego saltaban. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

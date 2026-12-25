@@ -558,6 +558,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - “12 sekme kapatıldı” gibi bir mesajdaki Geri Al artık tam olarak onu geri alıyor. O zamandan beri bir şey değiştirdiyseniz geri alınamayacağını söylüyor; önceden hiçbir şey olmuyor veya aynı türden daha eski bir değişiklik geri alınıyordu. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Uzun bir geçmişi temizlemek veya bunu geri almak artık Zigzag’ı bir an dondurmuyor. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Adından tutulup başka bir pencereye veya tüm pencerelerin dışına sürüklenen sekme grubu, tek tek sekmelere dağılmak yerine orada da grup olarak kalıyor. Sekmeleri başka bir pencereye taşıdıktan sonra ⌘Z, o pencere o sırada ne gösterirse göstersin onları kendi Space’lerine, gruplarına ve iç içe yerlerine geri koyuyor. Pencereler sekmeleri paylaşıyorsa bir satırı dışarı sürükledikten sonra ⌘Z sayfayı değil, yeni pencereyi kapatıyor. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Kenar çubuğunu gösterdiğinizde, gizlediğinizde, daralttığınızda veya diğer tarafa aldığınızda yer işaretleri çubuğu artık sayfayla birlikte akıcı biçimde hareket ediyor. Önceden yer işaretleri yerinde kalıp sonra atlıyordu. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

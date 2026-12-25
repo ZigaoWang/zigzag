@@ -272,6 +272,25 @@ final class BookmarksBarView: NSView {
         empty.frame = NSRect(x: iconStart - Label.inset, y: round(mid - h / 2) + empty.centeredY(in: h), width: max(0, room - iconStart), height: empty.lineHeight)
     }
 
+    /// What it shows and where, in the window's view: from where `slide` starts.
+    var places: [ObjectIdentifier: NSRect] {
+        Dictionary(uniqueKeysWithValues: shownViews.map { (ObjectIdentifier($0), $0.frame.offsetBy(dx: frame.minX, dy: frame.minY)) })
+    }
+    private var shownViews: [NSView] { (chips as [NSView] + [overflow, empty]).filter { !$0.isHidden } }
+
+    /// With the bar at its new place, each bookmark glides from where it was (`old`, from `places`), as the controls in
+    /// the row above do (`TopBarView.slideControls`). One there's room for only now comes along behind the others.
+    func slide(from old: [ObjectIdentifier: NSRect], curve: Tokens.Motion.Curve) {
+        layoutSubtreeIfNeeded()
+        var shift: CGFloat = 0
+        for view in shownViews {
+            let place = view.frame
+            if let was = old[ObjectIdentifier(view)] { shift = was.minX - frame.minX - place.minX } else if !(view is BookmarkChip) { shift = 0 }
+            Tokens.Motion.withoutAnimation { view.frame.origin.x = place.minX + shift }
+            Tokens.Motion.glide(view, to: place, duration: curve.duration, timing: curve.timing)
+        }
+    }
+
     // MARK: Opening
 
     private func wire(_ chip: BookmarkChip) {

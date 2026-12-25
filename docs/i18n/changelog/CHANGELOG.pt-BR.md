@@ -558,6 +558,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - “Desfazer” em uma mensagem como “12 abas fechadas” desfaz exatamente aquilo. Se você mudou algo depois, o Zigzag avisa que não é possível; antes nada acontecia ou uma mudança mais antiga do mesmo tipo era desfeita. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Limpar um histórico longo, ou desfazer isso, não trava mais o Zigzag por um instante. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Um grupo de abas arrastado pelo nome para outra janela, ou para fora de todas, continua sendo um grupo lá, em vez de se desfazer em abas soltas. ⌘Z depois de mover abas para outra janela as devolve ao espaço, ao grupo e ao aninhamento delas, seja o que for que a janela mostre então. Quando as janelas compartilham abas, ⌘Z depois de arrastar uma linha para fora fecha a janela nova, não a página. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Ao mostrar, ocultar ou recolher a barra lateral, ou mudá-la de lado, a barra de marcadores agora se move suavemente junto com a página. Antes, os marcadores ficavam parados e depois pulavam. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

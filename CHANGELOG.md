@@ -559,6 +559,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Undo in a message like “Closed 12 tabs” takes back exactly that. If you've changed something since, it says it can't, where it did nothing before or took back an older change of the same kind. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Clearing a long history, or taking that back, no longer freezes Zigzag for a moment. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - A tab group dragged by its name to another window, or out of every window, stays one group there instead of falling apart into loose tabs. ⌘Z after moving tabs to another window puts them back in their own space, group and nesting, whatever that window shows by then. With windows sharing their tabs, ⌘Z after dragging a row out closes the new window, not the page. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Showing, hiding or folding the sidebar, or moving it to the other side, now moves the bookmarks bar smoothly with the page. Before, the bookmarks stayed put and then jumped. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

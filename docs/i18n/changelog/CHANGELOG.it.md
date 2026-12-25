@@ -558,6 +558,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - “Annulla” in un messaggio come “12 pannelli chiusi” annulla esattamente quello. Se nel frattempo hai cambiato altro, ti avvisa che non è possibile; prima non succedeva nulla o veniva annullata una modifica precedente dello stesso tipo. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Cancellare una cronologia lunga, o annullare l’operazione, non blocca più Zigzag per un momento. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Un gruppo di pannelli trascinato per il nome in un’altra finestra, o fuori da tutte, resta un gruppo invece di sciogliersi in pannelli separati. ⌘Z dopo aver spostato dei pannelli in un’altra finestra li rimette nel loro spazio, nel loro gruppo e nel loro annidamento, qualunque cosa mostri ormai quella finestra. Se le finestre condividono i pannelli, ⌘Z dopo aver trascinato fuori una riga chiude la nuova finestra, non la pagina. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Quando mostri, nascondi o riduci la barra laterale, o la sposti dall’altro lato, la barra dei segnalibri ora si muove in modo fluido insieme alla pagina. Prima i segnalibri restavano fermi e poi saltavano. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

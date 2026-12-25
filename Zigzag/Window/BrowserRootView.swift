@@ -2809,13 +2809,21 @@ final class BrowserRootView: SpaceFrameView {
         if underBar, topBar.trafficLightsWidth > 0 || lightsLead {
             bookmarksBar.iconStart = lightsX - frame.minX
         } else if underBar, let mid = topBar.leadingControlMidX {
-            bookmarksBar.iconStart = topBarFrame.minX + mid - icon / 2 - frame.minX
+            bookmarksBar.iconStart = topBar.frame.minX + mid - icon / 2 - frame.minX
         } else if lightsLead {
             bookmarksBar.iconStart = lightsX - frame.minX
         } else {
             bookmarksBar.iconStart = insets.leading + button / 2 - icon / 2
         }
-        bookmarksBar.trailingInset = underBar ? max(0, topBar.trailingInset - (topBarFrame.maxX - frame.maxX)) : insets.trailing
+        bookmarksBar.trailingInset = underBar ? max(0, topBar.trailingInset - (topBar.frame.maxX - frame.maxX)) : insets.trailing
+    }
+
+    /// The bookmarks go with the page under them as the sidebar comes, goes or changes sides, from where they were
+    /// (`BookmarksBarView.places`).
+    private func slideBookmarks(from old: [ObjectIdentifier: NSRect], curve: Tokens.Motion.Curve) {
+        guard bookmarksBarShown else { return }
+        Tokens.Motion.withoutAnimation { placeBookmarksBar() }
+        bookmarksBar.slide(from: old, curve: curve)
     }
 
     /// The Bookmarks Bar's row: across the page's width, from the window's top (or the bar's foot) to the page.
@@ -3842,7 +3850,7 @@ final class BrowserRootView: SpaceFrameView {
             refreshGlassOcclusion()
             return
         }
-        let oldBar = topBar.frame, oldControls = topBar.controlPositions
+        let oldBar = topBar.frame, oldControls = topBar.controlPositions, oldBookmarks = bookmarksBar.places
         topBarSlides += 1
         let slide = topBarSlides
         let curve = folds ? Tokens.Motion.edgeTuck : Tokens.Motion.edgeSlide
@@ -3857,6 +3865,7 @@ final class BrowserRootView: SpaceFrameView {
         refreshGlassFrame()
         refreshGlassOcclusion()
         if topBarSlideFrame != nil { topBar.slideControls(from: oldControls, curve: curve) }
+        slideBookmarks(from: oldBookmarks, curve: curve)
         Tokens.Motion.animate(curve, evenFromKeyboard: true, moves: true, {
             if self.topBarSlideFrame == nil, self.barOnScreen { self.topBar.animator().frame = self.topBarFrame }
             let frames = self.tileFrames
@@ -3864,6 +3873,7 @@ final class BrowserRootView: SpaceFrameView {
             self.emptyHint.animator().frame = Self.markFrame(in: frames[0])
             self.placeEmptySearch(over: frames[0], gliding: true)
             for i in frames.indices.dropFirst() { self.paneCards[i].animator().frame = self.cardViewFrame(frames[i], at: i) }
+            if self.showsSidePanel { self.sidePanel.animator().frame = self.sidePanelFrame }
         }, completion: {
             if self.topBarSlideFrame != nil, self.topBarSlides == slide { self.topBarSlideFrame = nil }
             self.needsLayout = true
@@ -3873,7 +3883,7 @@ final class BrowserRootView: SpaceFrameView {
     /// The column slides out past the window's edge as the page's edge goes to it, or in as the page makes room.
     private func slideColumn(in shows: Bool, animated: Bool) {
         let oldSidebar = sidebarContainer.frame
-        let oldBar = topBar.frame, oldControls = topBar.controlPositions
+        let oldBar = topBar.frame, oldControls = topBar.controlPositions, oldBookmarks = bookmarksBar.places
         topBarSlides += 1
         let slide = topBarSlides
         sidebarVisible = shows
@@ -3914,6 +3924,7 @@ final class BrowserRootView: SpaceFrameView {
         if shows { refreshGlassFrame() }
         refreshGlassOcclusion()
         if topBarSlideFrame != nil { topBar.slideControls(from: oldControls, curve: curve) }
+        slideBookmarks(from: oldBookmarks, curve: curve)
         Tokens.Motion.animate(curve, evenFromKeyboard: true, moves: true, {
             if self.topBarSlideFrame == nil, self.barOnScreen { self.topBar.animator().frame = self.topBarFrame }
             let frames = self.tileFrames
@@ -3921,6 +3932,7 @@ final class BrowserRootView: SpaceFrameView {
             self.emptyHint.animator().frame = Self.markFrame(in: frames[0])
             self.placeEmptySearch(over: frames[0], gliding: true)
             for i in frames.indices.dropFirst() { self.paneCards[i].animator().frame = self.cardViewFrame(frames[i], at: i) }
+            if self.showsSidePanel { self.sidePanel.animator().frame = self.sidePanelFrame }
         }, completion: {
             // Not if another slide took over meanwhile: that one ends it.
             guard self.topBarSlides == slide else { return }
@@ -3954,7 +3966,7 @@ final class BrowserRootView: SpaceFrameView {
         // An Autohide bar comes back with the sidebar, so the lights have their line while it slides (#359).
         if barOffset > 0 || paneBarOffsets.contains(where: { $0 > 0.01 }) { setBarPutAway(false, animated: false) }
         let oldSidebar = sidebarContainer.frame
-        let oldBar = topBar.frame, oldControls = topBar.controlPositions
+        let oldBar = topBar.frame, oldControls = topBar.controlPositions, oldBookmarks = bookmarksBar.places
         topBarSlides += 1
         let slide = topBarSlides
         sidebarVisible = visible
@@ -3995,6 +4007,7 @@ final class BrowserRootView: SpaceFrameView {
         refreshGlassOcclusion()
         // The bar's controls and the page move as one: nothing in the bar jumps to its new place.
         if topBarSlideFrame != nil { topBar.slideControls(from: oldControls, curve: curve) }
+        slideBookmarks(from: oldBookmarks, curve: curve)
         Tokens.Motion.animate(curve, evenFromKeyboard: true, moves: true, {
             if self.topBarSlideFrame == nil, self.barOnScreen { self.topBar.animator().frame = self.topBarFrame }
             let frames = self.tileFrames
@@ -4002,6 +4015,7 @@ final class BrowserRootView: SpaceFrameView {
             self.emptyHint.animator().frame = Self.markFrame(in: frames[0])
             self.placeEmptySearch(over: frames[0], gliding: true)
             for i in frames.indices.dropFirst() { self.paneCards[i].animator().frame = self.cardViewFrame(frames[i], at: i) }
+            if self.showsSidePanel { self.sidePanel.animator().frame = self.sidePanelFrame }
         }, completion: {
             self.leavesDocked = false
             // Not if another slide took over meanwhile: that one ends it.
@@ -4017,8 +4031,8 @@ final class BrowserRootView: SpaceFrameView {
         guard onRight != sidebarOnRight else { return }
         if sidebarRevealed { reveal(false) }
         let oldSidebar = sidebarContainer.frame
-        let oldCards = paneCards.map(\.frame), oldHint = emptyHint.frame, oldSearch = emptySearch.places
-        let oldBar = topBar.frame, oldControls = topBar.controlPositions
+        let oldCards = paneCards.map(\.frame), oldHint = emptyHint.frame, oldSearch = emptySearch.places, oldPanel = sidePanel.frame
+        let oldBar = topBar.frame, oldControls = topBar.controlPositions, oldBookmarks = bookmarksBar.places
         topBarSlides += 1
         let slide = topBarSlides
         sidebarOnRight = onRight
@@ -4036,16 +4050,19 @@ final class BrowserRootView: SpaceFrameView {
             placeTopBar()
             topBar.slideControls(from: oldControls, curve: curve)
         }
-        let cards = paneCards, frames = cards.map(\.frame), hint = emptyHint.frame, search = emptySearch.places
+        slideBookmarks(from: oldBookmarks, curve: curve)
+        let cards = paneCards, frames = cards.map(\.frame), hint = emptyHint.frame, search = emptySearch.places, panel = sidePanel.frame
         Tokens.Motion.withoutAnimation {
             for (card, old) in zip(cards, oldCards) where !card.isHidden && !old.isEmpty { card.frame = old }
             emptyHint.frame = oldHint
             emptySearch.put(oldSearch)
+            if showsSidePanel { sidePanel.frame = oldPanel }
         }
         Tokens.Motion.animate(curve, evenFromKeyboard: true, moves: true, {
             for (card, frame) in zip(cards, frames) where !card.isHidden { card.animator().frame = frame }
             self.emptyHint.animator().frame = hint
             self.emptySearch.put(search, gliding: true)
+            if self.showsSidePanel { self.sidePanel.animator().frame = panel }
         }, completion: {
             if self.topBarSlideFrame != nil, self.topBarSlides == slide { self.topBarSlideFrame = nil }
             self.needsLayout = true

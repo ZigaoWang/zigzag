@@ -418,6 +418,47 @@ struct BookmarksBarTests {
         #expect(!root.bookmarksBar.isHidden)
     }
 
+    /// The sidebar comes, goes, folds or changes sides: the bookmarks travel with the page, from where they were.
+    @Test(.animationsOn, arguments: [AddressBarPlace.off, .always]) func theBookmarksGlideWithThePage(place: AddressBarPlace) async throws {
+        await BookmarkStoreTests.loaded()
+        let restore = Self.showing(true)
+        defer { restore() }
+        let before = BrowserRootView.addressBarPlace
+        defer { BrowserRootView.addressBarPlace = before }
+        BrowserRootView.addressBarPlace = place
+        let (controller, done) = BookmarkStoreTests.window()
+        defer { done() }
+        Self.fill(controller, 3)
+        controller.placeAddress()
+        let root = controller.root, bar = root.bookmarksBar
+        func x(_ chip: BookmarkChip) -> CGFloat { bar.frame.minX + chip.frame.minX }
+        func settle() {
+            root.needsLayout = true
+            root.layoutSubtreeIfNeeded()
+            bar.chips.forEach { $0.layer?.removeAllAnimations() }
+        }
+        let changes: [(String, () -> Void)] = [
+            ("folds", { root.setSidebarForm(.folded, animated: true) }), ("goes", { root.setSidebarForm(.hidden, animated: true) }),
+            ("comes folded", { root.setSidebarForm(.folded, animated: true) }), ("unfolds", { root.setSidebarForm(.full, animated: true) }),
+            ("goes whole", { root.setSidebarForm(.hidden, animated: true) }), ("comes whole", { root.setSidebarForm(.full, animated: true) }),
+            ("goes right", { root.setSidebarOnRight(true, animated: true) }), ("goes left", { root.setSidebarOnRight(false, animated: true) }),
+        ]
+        settle()
+        for (name, change) in changes {
+            let old = bar.chips.map(x)
+            change()
+            let new = bar.chips.map(x)
+            for (i, chip) in bar.chips.enumerated() where abs(old[i] - new[i]) > 0.5 {
+                let glide = try #require(chip.layer?.animation(forKey: "glide") as? CABasicAnimation, "\(name): bookmark \(i) jumps")
+                let from = try #require(glide.fromValue as? CATransform3D)
+                #expect(abs(from.m41 - (old[i] - new[i])) < 0.5, "\(name): bookmark \(i) starts \(from.m41) off, not \(old[i] - new[i])")
+            }
+            settle()
+            #expect(bar.chips.map(x) == new, "\(name): the bookmarks move again once it's over")
+        }
+        #expect(!root.isFolded && !root.sidebarOnRight)
+    }
+
     @Test func everyWindowsBarFollowsAChange() async throws {
         await BookmarkStoreTests.loaded()
         let restore = Self.showing(true)

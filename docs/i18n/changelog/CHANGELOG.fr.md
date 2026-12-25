@@ -558,6 +558,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - « Annuler » dans un message comme « 12 onglets fermés » annule exactement cela. Si vous avez modifié autre chose depuis, Zigzag indique que c’est impossible, alors qu’avant il ne se passait rien ou une modification plus ancienne du même type était annulée. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Effacer un long historique, ou annuler cette action, ne fige plus Zigzag un instant. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Un groupe d’onglets glissé par son nom vers une autre fenêtre, ou hors de toutes les fenêtres, y reste un groupe au lieu de se défaire en onglets isolés. ⌘Z après avoir déplacé des onglets vers une autre fenêtre les remet dans leur espace, leur groupe et leur imbrication, quoi que cette fenêtre affiche entre-temps. Quand les fenêtres partagent leurs onglets, ⌘Z après avoir sorti une ligne ferme la nouvelle fenêtre, pas la page. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Quand vous affichez, masquez ou repliez la barre latérale, ou la changez de côté, la barre de signets suit maintenant la page en douceur. Avant, les signets restaient en place, puis sautaient. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

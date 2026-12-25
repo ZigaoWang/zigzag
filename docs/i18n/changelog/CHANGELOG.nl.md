@@ -558,6 +558,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - ‘Maak ongedaan’ in een melding zoals ‘12 tabbladen gesloten’ maakt precies dat ongedaan. Als je sindsdien iets anders hebt gewijzigd, meldt Zigzag dat het niet kan. Voorheen gebeurde er niets of werd een oudere wijziging van dezelfde soort ongedaan gemaakt. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Een lange geschiedenis wissen, of dat ongedaan maken, laat Zigzag niet meer even vastlopen. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Een tabgroep die je aan de naam naar een ander venster of buiten alle vensters sleept, blijft daar één groep en valt niet meer uiteen in losse tabbladen. ⌘Z na het verplaatsen van tabbladen naar een ander venster zet ze terug in hun eigen space, groep en nesting, wat dat venster intussen ook toont. Delen vensters hun tabbladen, dan sluit ⌘Z na het uitslepen van een rij het nieuwe venster, niet de pagina. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Als je de navigatiekolom toont, verbergt, inklapt of naar de andere kant verplaatst, beweegt de bladwijzerbalk nu vloeiend met de pagina mee. Eerst bleven de bladwijzers staan en versprongen ze daarna. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

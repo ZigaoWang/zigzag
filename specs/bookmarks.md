@@ -110,6 +110,10 @@ bookmarks and folders in your order.
   Test: BookmarksBarTests.aRowCarriedFromTheSidebarIsBookmarked
 - A bookmark's right-click → Open in New Tab, Open in New Window, Open in Split View, Copy Link, Edit…, Delete; a folder's → Open All in Tabs, Rename…, Delete; the bar's empty space → Bookmark Page…, Show Bookmarks, Hide Bookmarks Bar.
   Test: BookmarksBarTests.itsMenusOfferWhatTheyCanDo
+- The sidebar shown, hidden, folded or moved to the other side with the bar on → the bookmarks glide with the page under
+  them, from where they were to where they end; none jumps, and one there's room for now comes along behind the rest. An
+  extension's side panel beside the page glides with them.
+  Test: BookmarksBarTests.theBookmarksGlideWithThePage
 - The Bookmarks Bar with nothing in it → one quiet line saying bookmarks put there show here.
   Test: BookmarksBarTests.anEmptyBarSaysWhatItsFor
 - A page taking The Whole Screen → no bar; it's back after.
