@@ -268,6 +268,32 @@ import WebKit
         _ = try await page.callAsyncJavaScript("location.href = address", arguments: ["address": url.absoluteString], contentWorld: .page)
     }
 
+    /// An extension's page needs a web view of its own, so WebKit hears of no load: Zigzag asks.
+    @Test func goingToAnExtensionsPageAsksAndStayKeepsThePage() async throws {
+        try await inWindow(["/draft", "/plain"]) { controller, tabs in
+            let tab = tabs[0], page = try #require(tab.webView), draft = try #require(page.url)
+            let next = try #require(URL(string: "chrome-extension://\(String(repeating: "a", count: 32))/page.html"))
+            try await use([tab], in: controller.tabManager)
+            tab.load(next, by: .you)
+            #expect(await until { asking(controller) })
+            PageDialogSheet.debugCancel()
+            #expect(await until { !asking(controller) })
+            #expect(tab.webView === page && tab.url == draft && page.title == "draft")
+            try await Task.sleep(for: .seconds(1.2))
+            tab.load(next, by: .you)
+            #expect(await until { asking(controller) })
+            PageDialogSheet.debugConfirm()
+            #expect(await until { tab.webView !== page })
+            // The page saying that extension isn't here has no address.
+            #expect(tab.url != draft && !asking(controller))
+            // One with nothing to lose goes at once.
+            let plain = tabs[1], was = plain.webView
+            controller.tabManager.select(plain)
+            plain.load(next, by: .you)
+            #expect(plain.webView !== was && !asking(controller))
+        }
+    }
+
     /// WebKit doesn't ask for a load that goes to another site, so Zigzag does: for a link, an address you type and Back.
     @Test(arguments: ["link", "address", "back"]) func goingToAnotherSiteAsksAndStayKeepsThePage(by way: String) async throws {
         try await inWindow(["/draft"]) { controller, tabs in

@@ -54,8 +54,9 @@
 - A page with changes it may lose (a beforeunload handler, after you've clicked or typed in it) → a link, a reload or ⌘W asks “Leave this page?”; Stay keeps the page and its tab as they were, Leave goes on.
   Test: LeavePageTests.aLinkAsksAndStayKeepsThePageLeaveFollowsIt
   Test: LeavePageTests.commandWAsksAndStayKeepsTheTab
-- A link, an address you type or Back from such a page to another site, in a pop-up too → it asks the same, once, also where the link opens a document or is sent on from there; Stay puts the page's own address back.
+- A link, an address you type or Back from such a page to another site or an extension's page, in a pop-up too → it asks the same, once, also where the link opens a document or is sent on from there; Stay puts the page's own address back.
   Test: LeavePageTests.goingToAnotherSiteAsksAndStayKeepsThePage
+  Test: LeavePageTests.goingToAnExtensionsPageAsksAndStayKeepsThePage
   Test: LeavePageTests.aDocumentOnAnotherSiteAsksOnce
   Test: LeavePageTests.goingToAnotherSiteAsksOnlyForAUsedPageWithChanges
   Test: LeavePageTests.loadsWaitForTheQuestionAlreadyUp

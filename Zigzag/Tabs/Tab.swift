@@ -1488,18 +1488,18 @@ final class Tab: NSObject {
             ensureWebView()
             return nil
         }
-        if let webView { dropSessionScript(from: webView) }
-        leavePage(for: url)
         // Extension pages and websites need differently set up web views; crossing over swaps it.
         if let webView, Self.isExtensionPage(url) != showsExtensionPage {
-            self.url = url
-            changed.send(.url)
-            tearDown(webView)
-            // The new web view loads it first, with this sender.
-            firstLoad = FirstLoad(sender: sender, httpFallback: httpFallback)
-            ensureWebView()
+            guard !isUnattended else { crossOver(from: webView, to: url, by: sender, httpFallback: httpFallback); return nil }
+            // WebKit hears of no load, so a page with changes it may lose is asked here.
+            leaving.ask(webView, forLoad: true, show: {}) { [weak self, weak webView] leaves in
+                guard leaves, let self, let webView, self.webView === webView else { return }
+                crossOver(from: webView, to: url, by: sender, httpFallback: httpFallback)
+            }
             return nil
         }
+        if let webView { dropSessionScript(from: webView) }
+        leavePage(for: url)
         // The page that opened this tab can still write into the one showing: the address waits for the new page.
         // So does one a page asked for: it shows once it arrives, as any page's own navigation does.
         pendingLoadWaits = webView != nil && (openedByPage || sender.isPage)
@@ -1516,6 +1516,17 @@ final class Tab: NSObject {
         refreshQuickLook(fresh: showedDocument && url == self.url)
         refreshFileHeader()
         return navigation
+    }
+
+    /// Goes from a site to an extension's page, or back, in a new web view, which loads it first, as `sender`'s.
+    private func crossOver(from webView: BrowserWebView, to url: URL, by sender: LoadSender, httpFallback: Bool) {
+        dropSessionScript(from: webView)
+        leavePage(for: url)
+        self.url = url
+        changed.send(.url)
+        tearDown(webView)
+        firstLoad = FirstLoad(sender: sender, httpFallback: httpFallback)
+        ensureWebView()
     }
 
     /// Who sent a tab to an address. Only you can let a link open another app without asking, and only Zigzag (you
