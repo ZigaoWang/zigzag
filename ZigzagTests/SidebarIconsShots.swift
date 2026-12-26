@@ -742,6 +742,42 @@ struct SidebarIconsShots {
         }
     }
 
+    /// New Split View's empty pane with the command bar in it (#1055), light and dark: the sidebar left, right, folded
+    /// and hidden, the address bar above, a split of two there already, and a narrow window:
+    /// icons-newsplit-<case>-<light|dark>.
+    @Test func newSplitShots() async throws {
+        let cases: [(name: String, width: CGFloat, form: BrowserRootView.SidebarForm, arguments: [String: Any], split: Bool)] = [
+            ("left", 1240, .full, [:], false), ("right", 1240, .full, ["sidebarOnRight": true], false), ("folded", 1240, .folded, [:], false),
+            ("bar", 1240, .full, ["addressBarPlace": "always"], false), ("bar-hidden", 1240, .hidden, ["addressBarPlace": "always"], false),
+            ("split", 1240, .full, [:], true), ("narrow", 760, .full, [:], false),
+        ]
+        for dark in [false, true] {
+            for item in cases {
+                try await stateWindow(dark: dark, width: item.width, height: 760, arguments: item.arguments) { controller, shot in
+                    let root = controller.root, manager = controller.tabManager
+                    root.setSidebarForm(item.form, animated: false)
+                    if item.split { manager.select(try #require(manager.currentTabs.first { manager.split(for: $0) != nil })) }
+                    try await drawPage(in: controller, dark: dark)
+                    controller.newSplitView(nil)
+                    root.layoutSubtreeIfNeeded()
+                    let bar = controller.commandBar.debugPanelFrame, pane = try #require(controller.commandBarPane)
+                    if item.name != "narrow" { #expect(abs(bar.midX - pane.midX) <= 1, "\(item.name): \(bar) in \(pane)") }
+                    #expect(root.cardFrame.contains(bar), "\(item.name): \(bar) in \(root.cardFrame)")
+                    // Drawn by WebKit out of process: the page's picture stands in for it.
+                    try await Task.sleep(for: .milliseconds(400))
+                    let web = try #require(manager.selectedTab?.webView), page = try await web.takeSnapshot(configuration: nil)
+                    let stand = NSImageView(image: page)
+                    stand.imageScaling = .scaleAxesIndependently
+                    stand.frame = web.frame
+                    web.superview?.addSubview(stand, positioned: .above, relativeTo: web)
+                    _ = try shot("newsplit-\(item.name)-\(dark ? "dark" : "light")")
+                    stand.removeFromSuperview()
+                    controller.commandBar.dismiss()
+                }
+            }
+        }
+    }
+
     private func until(_ seconds: Double = 10, _ condition: () -> Bool) async throws {
         let start = Date()
         while !condition(), Date().timeIntervalSince(start) < seconds { try await Task.sleep(for: .milliseconds(20)) }
