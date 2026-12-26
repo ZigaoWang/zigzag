@@ -335,6 +335,13 @@ nonisolated final class DebugRecording: @unchecked Sendable {
         return Metadata(url: destination, date: startedWall, duration: duration, size: data.count)
     }
 
+    /// Share the writer's queue so cleanup cannot remove a file being saved.
+    func pruneAtLaunch() {
+        writeQueue.async { [base, wall] in
+            Self.prune(in: Self.folder(in: base), now: wall())
+        }
+    }
+
     /// Latest 3 recordings, and nothing older than 7 days. Also drops leftover hidden temp files from a crash mid-write.
     nonisolated static func prune(in folder: URL = DebugRecording.folder, now: Date = Date(),
                                   keep: Int = maxRecordings, maxAge: TimeInterval = keepFor) {

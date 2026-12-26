@@ -58,6 +58,7 @@
   Test: DebugRecordingTests.writeIsAtomicPrivateAndSuffixesNameCollisions
   Test: DebugRecordingTests.pruneKeepsTheNewestThreeWithinSevenDaysAndRemovesTemps
   Test: DebugRecordingTests.anExpiredRecordingIsOmittedEvenWithoutAnotherSave
+  Test: DebugRecordingTests.launchRemovesAnExpiredRecordingWithoutAnotherSave
   Test: DebugRecordingTests.cancelDiscardsTheTraceWithoutWritingOrFolderAccess
 - A saved recording → a Debug recording saved toast offers Show in Finder and Report a Problem…, with a close button and no overlap.
   Test: DebugRecordingToastTests.primaryAndSecondaryActionsAndCloseButtonDoNotOverlap

@@ -193,6 +193,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         MemoryPressure.shared.start()
         // Crash and freeze reports from macOS, kept here for Help › Report a Problem.
         CrashReports.shared.start()
+        DebugRecording.shared.pruneAtLaunch()
         // What goes wrong from now on, kept for the same report, and whether the last run ended badly.
         Diagnostics.start()
         // HTTP/3 kept from another network can go around a VPN or proxy: forgotten now and whenever the network changes.

@@ -393,6 +393,20 @@ struct DebugRecordingTests {
         #expect(ProblemReport.emailAttachments(report: report, crashes: [], recording: latest, now: later) == [report])
     }
 
+    @Test func launchRemovesAnExpiredRecordingWithoutAnotherSave() async throws {
+        let base = makeDebugRecordingTestBase()
+        defer { removeDebugRecordingTestBase(base) }
+        let folder = Paths.privateDirectory("Debug Recordings", in: base)
+        let clock = DebugTestClock()
+        let saved = try DebugRecording.write(Data("trace".utf8), folder: folder, startedWall: clock.wallNow, duration: 10, now: clock.wallNow)
+        clock.advance(DebugRecording.keepFor + 1)
+        let queue = DispatchQueue(label: "test.debug-recording.launch")
+        let recording = DebugRecording(base: base, wall: { clock.wallNow }, writeQueue: queue)
+        recording.pruneAtLaunch()
+        await withCheckedContinuation { done in queue.async { done.resume() } }
+        #expect(!FileManager.default.fileExists(atPath: saved.url.path))
+    }
+
     @Test func pruneKeepsTheNewestThreeWithinSevenDaysAndRemovesTemps() throws {
         let base = makeDebugRecordingTestBase()
         defer { removeDebugRecordingTestBase(base) }
