@@ -1,6 +1,32 @@
 import AppKit
 import WebKit
 
+/// A page can share a process with other pages or move to a new one during a load. A reading belongs to
+/// this web view in this process only. No addresses or tab titles are needed to divide up the footprint.
+nonisolated struct PreviewProcess: Hashable, Sendable {
+    let view: ObjectIdentifier
+    let pid: Int32
+
+    @MainActor static func current(_ view: WKWebView) -> Self? {
+        guard let pid = EnergyWatch.processID(of: view), pid > 0 else { return nil }
+        return Self(view: ObjectIdentifier(view), pid: pid)
+    }
+
+    @concurrent static func estimates(for pages: Set<Self>, among others: Set<Self>,
+                                      footprint: @Sendable (Int32) -> UInt64? = ProcessMemory.footprint) async -> [Self: String] {
+        var counts: [Int32: Int] = [:]
+        for page in others.union(pages) { counts[page.pid, default: 0] += 1 }
+        var notes: [Self: String] = [:]
+        for pid in Set(pages.map(\.pid)) {
+            guard !Task.isCancelled, let bytes = SleepMemory.share(footprint: footprint(pid), tabsSharing: counts[pid] ?? 1) else { continue }
+            let size = SleepMemory.formatted(bytes)
+            let note = String(localized: "About \(size) of memory", comment: "Approximate memory use of a running page in its sidebar preview. The size includes the unit, for example 180 MB. Pages sharing a process split its memory evenly.")
+            for page in pages where page.pid == pid { notes[page] = note }
+        }
+        return notes
+    }
+}
+
 /// The glass card that shows a tab's page when you hover it in the sidebar: the picture inset a little, its corners
 /// running with the panel's, and the title and address under it. A split is one card, as in desk view: both pages
 /// where they sit on screen, and each one's title under its own side.
@@ -11,16 +37,14 @@ final class TabPreviewView: FloatingPanelView {
     private let detail = Label("", font: Tokens.Font.small(), color: Tokens.Color.textTertiary)
     private let title2 = Label("", font: Tokens.Font.body(), color: Tokens.Color.textPrimary)
     private let detail2 = Label("", font: Tokens.Font.small(), color: Tokens.Color.textTertiary)
-    /// A page's line under its address: Developer Mode, if it's in it; and if its page isn't running, why (asleep, and
-    /// about how much memory that freed, or not loaded since Zigzag reopened).
+    /// Under the address: Developer Mode, an estimate of memory in use, or why the page isn't running.
     private let note = Label("", font: Tokens.Font.small(), color: Tokens.Color.textSecondary)
     private let note2 = Label("", font: Tokens.Font.small(), color: Tokens.Color.textSecondary)
     private let imageClip = NSView()
     /// How a split's or tile group's pages share the picture; nil for one page.
     private var shape: TileShape?
     static let footerHeight = Tokens.Metric.previewCaptionHeight
-    /// The caption's height in a card this wide: taller by its note while a page in it is in Developer Mode or sleeps
-    /// (three lines at most, when it's half of a split).
+    /// Both captions have room for the taller note, up to three lines.
     func footerHeight(width: CGFloat) -> CGFloat {
         let textX = Self.textX, first = firstCaptionWidth(width)
         func height(_ label: Label, _ room: CGFloat) -> CGFloat {
@@ -61,8 +85,10 @@ final class TabPreviewView: FloatingPanelView {
     required init?(coder: NSCoder) { fatalError() }
 
     /// A page, or with `partners`, a split's or tile group's pages, sharing the picture as `shape` says. A split's
-    /// two each have their title under their side; a group's first page names the card.
-    func show(tab: Tab?, bookmark: Bookmark?, partners: [Tab] = [], shape: TileShape? = nil) {
+    /// two each have their title under their side; a group's first page names the card. Returns the row's VoiceOver help.
+    @discardableResult
+    func show(tab: Tab?, bookmark: Bookmark?, partners: [Tab] = [], shape: TileShape? = nil,
+              memory: [PreviewProcess: String] = [:]) -> String? {
         self.shape = partners.isEmpty ? nil : shape.flatMap { $0.regions.count == partners.count + 1 ? $0 : nil }
         let partner = partners.count == 1 && self.shape != nil ? partners[0] : nil
         title.stringValue = bookmark?.title ?? tab?.displayTitle ?? ""
@@ -72,19 +98,23 @@ final class TabPreviewView: FloatingPanelView {
         detail2.stringValue = partner?.url.map(CommandRanker.displayURL) ?? ""
         title2.isHidden = partner == nil
         detail2.isHidden = partner == nil
-        note.stringValue = Self.note(for: tab)
+        let usage = tab?.webView.flatMap(PreviewProcess.current).flatMap { memory[$0] }
+        let usage2 = partner?.webView.flatMap(PreviewProcess.current).flatMap { memory[$0] }
+        note.stringValue = Self.note(for: tab, usage: usage)
         note.isHidden = note.stringValue.isEmpty
-        note2.stringValue = Self.note(for: partner)
+        note2.stringValue = Self.note(for: partner, usage: usage2)
         note2.isHidden = note2.stringValue.isEmpty
         placeholder.image = tab?.displayIcon ?? bookmark?.displayIcon
         setImages([tab?.snapshot] + partners.map(\.snapshot))
         needsLayout = true
+        guard partner != nil else { return usage }
+        let help = [usage.map { "\(title.stringValue), \($0)" }, usage2.map { "\(title2.stringValue), \($0)" }].compactMap { $0 }
+        return help.isEmpty ? nil : Words.list(help)
     }
 
-    /// The line under a page's address: that it's in Developer Mode (#141), and why its page isn't running: asleep,
-    /// or not loaded since Zigzag reopened (#205).
-    private static func note(for tab: Tab?) -> String {
-        [tab?.isDevelopment == true ? DeveloperTool.modeName : nil, tab?.notLoadedNote].compactMap { $0 }.joined(separator: "\n")
+    private static func note(for tab: Tab?, usage: String?) -> String {
+        guard let tab else { return "" }
+        return [tab.isDevelopment ? DeveloperTool.modeName : nil, tab.notLoadedNote ?? usage].compactMap { $0 }.joined(separator: "\n")
     }
 
     /// Each page's picture, in order.
@@ -148,6 +178,10 @@ final class TabPreviewController {
     private var showWork: DispatchWorkItem?
     private var hideWork: DispatchWorkItem?
     private var refreshTimer: Timer?
+    private var memoryTask: Task<Void, Never>?
+    /// Moving across several rows shares one count of the running pages. A reading still checks its own PID.
+    private var processes: Set<PreviewProcess> = []
+    private var countedAt = -TimeInterval.infinity
     private weak var tab: Tab?
     private weak var row: NSView?
     private var snapshotTokens: [SignalToken] = []
@@ -182,6 +216,8 @@ final class TabPreviewController {
     }
 
     isolated deinit {
+        row?.setAccessibilityHelp(nil)
+        memoryTask?.cancel()
         watchTimer?.invalidate()
         refreshTimer?.invalidate()
         menuTokens.forEach(NotificationCenter.default.removeObserver)
@@ -197,6 +233,7 @@ final class TabPreviewController {
             return
         }
         hideWork?.cancel()
+        memoryTask?.cancel()
         // No preview for the page you're already looking at, or the split it's in.
         if let tab, let selected = controller?.tabManager.selectedTab,
            controller?.tabManager.panes(of: tab).contains(where: { $0 === selected }) == true {
@@ -228,23 +265,53 @@ final class TabPreviewController {
 
     private func present(_ tab: Tab?, bookmark: Bookmark?, row: NSView) {
         guard let controller else { return }
-        let overlay = controller.root.overlay
-        let isNew = panel == nil
-        let panel = self.panel ?? TabPreviewView()
-        self.panel = panel
-        self.row = row
+        memoryTask?.cancel()
         // A split's row is one card: its first page, then the other, laid out as they share the window.
         let manager = controller.tabManager
         let pair = tab.flatMap { manager.split(for: $0) }
         let grouped = tab.map { manager.panes(of: $0) } ?? []
         let pages = pair != nil && grouped.count == pair?.count ? grouped : [tab].compactMap { $0 }
+        // Only pages with captions need a measurement. Size the card once, with the caption already in it.
+        let captions = pages.prefix(pages.count == 2 ? 2 : 1)
+        let targets = Set(captions.compactMap { $0.webView.flatMap(PreviewProcess.current) })
+        guard !targets.isEmpty else {
+            display(tab, bookmark: bookmark, row: row, pages: pages, shape: pair?.shape, memory: [:])
+            return
+        }
+        let now = ProcessInfo.processInfo.systemUptime
+        if now - countedAt >= 1 {
+            let tabs = WindowManager.shared.everyOpenTab + MiniWindowController.all.map(\.tab) + WebAppWindowController.all.map(\.tab)
+            let views: [WKWebView] = tabs.compactMap(\.webView) + PopupWindowController.all.map(\.webView)
+            processes = Set(views.compactMap(PreviewProcess.current))
+            countedAt = now
+        }
+        memoryTask = Task { [weak self, weak row, processes] in
+            let memory = await PreviewProcess.estimates(for: targets, among: processes)
+            guard !Task.isCancelled, let self, let row, let owner = self.controller,
+                  isPointer(over: row), !menuOpen, MenuPanel.current == nil, !owner.hasFloatingPanel,
+                  !owner.miniPlayer.isUnderPointer, SidebarView.pressedButtons() == 0,
+                  !pages.contains(where: { $0.isClosed || $0 === owner.tabManager.selectedTab }) else { return }
+            display(tab, bookmark: bookmark, row: row, pages: pages, shape: pair?.shape, memory: memory)
+        }
+    }
+
+    private func display(_ tab: Tab?, bookmark: Bookmark?, row: NSView, pages: [Tab], shape: TileShape?,
+                         memory: [PreviewProcess: String]) {
+        guard let controller else { return }
+        let overlay = controller.root.overlay
+        let isNew = panel == nil
+        let panel = self.panel ?? TabPreviewView()
+        self.panel = panel
+        if row !== self.row { self.row?.setAccessibilityHelp(nil) }
+        self.row = row
         let first = pages.first ?? tab
         let partners = Array(pages.dropFirst())
         let refs = pages.map { WeakPage(tab: $0) }
         self.tab = first
         // The name it's pinned under is for that page alone: not one it moved on to, nor a tab that leads its split.
-        let named = first === tab && bookmark.map { manager.isAway($0.id) } != true
-        panel.show(tab: first, bookmark: named ? bookmark : nil, partners: partners, shape: pages.count > 1 ? pair?.shape : nil)
+        let named = first === tab && bookmark.map { controller.tabManager.isAway($0.id) } != true
+        let help = panel.show(tab: first, bookmark: named ? bookmark : nil, partners: partners, shape: shape, memory: memory)
+        row.setAccessibilityHelp(help)
         if watchTimer == nil {
             watchTimer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in
                 MainActor.assumeIsolated { self?.checkStillHovering() }
@@ -252,9 +319,13 @@ final class TabPreviewController {
             watchTimer?.tolerance = 0.1
         }
         snapshotTokens = pages.map { page in
-            page.changed.observe { [weak self, weak first] change in
-                guard change == .snapshot, let self, let first, first === self.tab else { return }
-                self.panel?.setImages(refs.map { $0.tab?.snapshot })
+            page.changed.observe { [weak self, weak first, weak tab, weak row] change in
+                guard let self, let first, first === self.tab else { return }
+                if change == .snapshot {
+                    self.panel?.setImages(refs.map { $0.tab?.snapshot })
+                } else if change == .webView || change == .document, let row, self.isPointer(over: row) {
+                    self.present(tab, bookmark: bookmark, row: row)
+                }
             }
         }
 
@@ -306,6 +377,7 @@ final class TabPreviewController {
     }
 
     private func scheduleHide(immediately: Bool = false) {
+        memoryTask?.cancel()
         showWork?.cancel()
         hideWork?.cancel()
         let work = DispatchWorkItem { [weak self] in MainActor.assumeIsolated { self?.hide() } }
@@ -332,6 +404,12 @@ final class TabPreviewController {
     }
 
     func hide() {
+        row?.setAccessibilityHelp(nil)
+        row = nil
+        memoryTask?.cancel()
+        memoryTask = nil
+        processes = []
+        countedAt = -.infinity
         showWork?.cancel()
         watchTimer?.invalidate()
         watchTimer = nil

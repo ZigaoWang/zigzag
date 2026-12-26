@@ -267,6 +267,9 @@
   Test: SidebarRowMenuTests.aPinnedPageThatWanderedOffLeadsWithGoingBackOrKeepingIt
 - Rest on it, or on a pinned tab split with a tab that leads → the page preview names each page it shows: the pinned name is only for the pinned page.
   Test: SidebarIconsTests.thePreviewIsNamedForThePageItShows
+- Rest on a running tab → its preview shows about how much memory its page uses, also in VoiceOver help. Pages sharing a process split its footprint evenly. A split shows each page’s estimate under its address. No figure when unavailable. Sleeping and restored tabs keep their own notes without waking.
+  Test: AsleepMarkTests.aPreviewCountsEachPageOnceAndSamplesOnlyItsOwnProcesses
+  Test: SidebarIconsTests.aPreviewOnlyShowsMemoryForTheCurrentPageProcess
 - Separate from Pinned Tab, or Separate from Favorite → the page it wandered to becomes a tab of its own and the pinned page or favorite stays, unloaded; one ⌘Z puts the page back in it, and in its split.
   Test: ItemConsistencyTests.everyActionComesOutTheSame
 - The × on a pinned tab that wandered off → it says Back to Pinned Page and goes back; a middle-click still unloads.

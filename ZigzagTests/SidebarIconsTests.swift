@@ -1,4 +1,5 @@
 import AppKit
+import WebKit
 import Testing
 @testable import Zigzag
 
@@ -3655,6 +3656,41 @@ struct SidebarIconsTests {
             try #require(previews.isShowing)
             #expect(row.showContextMenu())
             #expect(!previews.isShowing && !previews.isTicking)
+        }
+    }
+
+    @Test func aPreviewOnlyShowsMemoryForTheCurrentPageProcess() async throws {
+        try await withPreviews { controller, tabs in
+            let tab = tabs[0], view = tab.ensureWebView()
+            view.loadHTMLString("<title>Reading</title>", baseURL: nil)
+            try #require(await until { view.title == "Reading" && !view.isLoading })
+            let card = TabPreviewView(), width = Tokens.Metric.previewWidth
+            let words = "About 180 MB of memory"
+            if let page = PreviewProcess.current(view) {
+                let old = PreviewProcess(view: page.view, pid: page.pid + 1)
+                #expect(card.show(tab: tab, bookmark: nil, memory: [old: words]) == nil)
+                #expect(card.footerHeight(width: width) == TabPreviewView.footerHeight)
+                #expect(card.show(tab: tab, bookmark: nil, memory: [page: words]) == words)
+                #expect(card.footerHeight(width: width) > TabPreviewView.footerHeight)
+                let row = try #require(controller.sidebar.list.row(for: tab))
+                try await rest(on: row, tab, in: controller)
+                if ProcessMemory.footprint(page.pid) != nil {
+                    #expect(row.accessibilityHelp()?.contains("of memory") == true)
+                }
+                // A result still on its way mustn't reopen a dismissed card or put the old help back.
+                controller.previews.hover(tab, row: row, bookmark: nil)
+                controller.previews.hide()
+                try await Task.sleep(for: .milliseconds(100))
+                #expect(!controller.previews.isShowing && !controller.previews.isTicking)
+                #expect(row.accessibilityHelp()?.contains("of memory") != true)
+            }
+            let restored = Tab(url: tab.url, spaceID: tab.spaceID)
+            restored.isRestored = true
+            #expect(card.show(tab: restored, bookmark: nil) == nil)
+            #expect(restored.webView == nil && restored.notLoadedNote != nil)
+            #expect(card.footerHeight(width: width) > TabPreviewView.footerHeight)
+            #expect(card.show(tab: nil, bookmark: nil) == nil)
+            #expect(card.footerHeight(width: width) == TabPreviewView.footerHeight)
         }
     }
 
