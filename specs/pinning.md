@@ -78,6 +78,10 @@
   Test: SidebarRowMenuTests.unpinGroupKeepsTheSelectedPage
   Test: SidebarRowMenuTests.onlyASinglePinnedGroupOffersUnpinGroup
   Test: SidebarRowMenuTests.privateWindowsLeavePinnedGroupsAlone
+- Undo Unpin Group or redo Pin and Close Group → ask before closing pages with unsaved changes. Stay keeps the group and the same Undo or Redo available. A delayed answer never undoes another change.
+  Test: LeavePageTests.undoingUnpinGroupAsksBeforeClosingAPageItOpened
+  Test: LeavePageTests.redoingPinAndCloseGroupKeepsRedoWhenAPageStays
+  Test: FolderBulkTests.anAnswerToAnEarlierUndoNeverUndoesANewerStep
 - Pin Split View on a page of a split → both pages are pinned and stay a split.
   Test: SavePathTests.aSplitViewMovesAsOne
 - Pin Tab or Pin Split View from a tab's menu, or ⌘D → the Edit menu says Undo Pin Tab; after Unpin Tab, Undo Unpin Tab.

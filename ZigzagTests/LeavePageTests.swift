@@ -632,6 +632,43 @@ import WebKit
         }
     }
 
+    @Test func redoingPinAndCloseGroupKeepsRedoWhenAPageStays() async throws {
+        try await inWindow(["/plain", "/plain", "/plain"]) { controller, tabs in
+            let manager = controller.tabManager, undo = controller.sidebarUndo
+            let group = try #require(manager.makeGroup(with: Array(tabs.dropFirst()), name: "Writing"))
+            let url = tabs[1].keptURL.deletingLastPathComponent().appendingPathComponent("draft")
+            undo.removeAllActions()
+            controller.pinAndCloseGroup(group)
+            try #require(await until { tabs[1].isClosed })
+            undo.undo()
+            let pages = manager.tabs(inGroup: group)
+            let draft = try #require(pages.first)
+            manager.select(draft)
+            try #require(await until { draft.webView?.isLoading == false && draft.webView?.title == "draft" })
+            _ = draft.load(url)
+            try #require(await until { draft.webView?.isLoading == false && draft.webView?.url == url })
+            try await use([draft], in: manager)
+            manager.select(tabs[0])
+
+            let turn = undo.turn(redo: true)
+            undo.redo()
+            try #require(await until { asking(controller) })
+            PageDialogSheet.debugCancel()
+            try #require(await until { !asking(controller) })
+            try await use([draft], in: manager)
+            manager.select(tabs[0])
+            #expect(undo.turn(redo: true) == turn)
+            #expect(pages.allSatisfy { !$0.isClosed })
+            undo.redo()
+            try #require(await until { asking(controller) })
+            PageDialogSheet.debugConfirm()
+            try #require(await until { pages.allSatisfy { $0.isClosed } })
+            #expect(undo.undoActionName == BrowserWindowController.pinAndCloseGroupTitle)
+            undo.undo()
+            #expect(manager.tabs(inGroup: group).count == pages.count)
+        }
+    }
+
     /// Called off as its process ends, a question for a close still brings WebKit's close; one for a link brings none.
     @Test func aCloseAfterAQuestionIsCalledOffIsWebKitsOwn() {
         let page = WKWebView(), leaving = LeaveAsk()

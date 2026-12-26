@@ -697,28 +697,47 @@ extension BrowserWindowController {
         guard canPinAndCloseGroup(id) else { return }
         let pages = tabManager.tabs(inGroup: id)
         askToLeave(pages) { [weak self] in
-            guard let self, canPinAndCloseGroup(id),
-                  tabManager.tabs(inGroup: id).elementsEqual(pages, by: { $0 === $1 }) else { return }
-            let before = (library: Library.shared.snapshot, tabs: tabManager.arrangement)
-            guard tabManager.pinGroup(id) != nil else { return }
-            let pinned = tabManager.arrangement
-            let closed = tabManager.close(pages)
-            let after = (library: Library.shared.snapshot, tabs: tabManager.arrangement)
-            // Reopen the saved pages before undoing the pin, so their history and selection come back too.
-            sidebarUndo.registerUndo(withTarget: self) { controller in
-                let manager = controller.tabManager
-                guard controller.libraryUnchanged(since: after.library), controller.tabsUnchanged(since: after.tabs) else { return }
-                guard Set(closed).isSubset(of: manager.store.closedTabs.map(\.id)) else { controller.sayTabsChanged(); return }
-                manager.together {
-                    for page in closed.reversed() { manager.reopenClosedTab(page, select: false) }
-                    Library.shared.restore(before.library, undoing: after.library)
-                    manager.restore(before.tabs, undoing: pinned)
-                }
-                controller.sidebarUndo.registerUndo(withTarget: controller) { $0.pinAndCloseGroup(id) }
-                controller.sidebarUndo.setActionName(Self.pinAndCloseGroupTitle)
-            }
-            sidebarUndo.setActionName(Self.pinAndCloseGroupTitle)
+            self?.saveAndCloseGroup(id, pages: pages)
         }
+    }
+
+    private func saveAndCloseGroup(_ id: UUID, pages: [Tab]) {
+        guard canPinAndCloseGroup(id),
+              tabManager.tabs(inGroup: id).elementsEqual(pages, by: { $0 === $1 }) else { return }
+        let before = (library: Library.shared.snapshot, tabs: tabManager.arrangement)
+        guard tabManager.pinGroup(id) != nil else { return }
+        let pinned = tabManager.arrangement
+        let closed = tabManager.close(pages)
+        let after = (library: Library.shared.snapshot, tabs: tabManager.arrangement)
+        // Reopen the saved pages before undoing the pin, so their history and selection come back too.
+        sidebarUndo.registerUndo(withTarget: self) { controller in
+            let manager = controller.tabManager
+            guard controller.libraryUnchanged(since: after.library), controller.tabsUnchanged(since: after.tabs) else { return }
+            guard Set(closed).isSubset(of: manager.store.closedTabs.map(\.id)) else { controller.sayTabsChanged(); return }
+            manager.together {
+                for page in closed.reversed() { manager.reopenClosedTab(page, select: false) }
+                Library.shared.restore(before.library, undoing: after.library)
+                manager.restore(before.tabs, undoing: pinned)
+            }
+            let restored = manager.tabs(inGroup: id)
+            controller.sidebarUndo.registerUndo(withTarget: controller) { $0.saveAndCloseGroup(id, pages: restored) }
+            controller.sidebarUndo.setActionName(Self.pinAndCloseGroupTitle)
+            // Ask before consuming Redo. The group may be in another space or have different members now.
+            controller.sidebarUndo.confirmBeforeReplay { [weak controller] proceed in
+                guard let controller else { return }
+                guard controller.canPinAndCloseGroup(id),
+                      controller.tabManager.tabs(inGroup: id).elementsEqual(restored, by: { $0 === $1 }) else {
+                    controller.sayTabsChanged()
+                    return
+                }
+                controller.askToLeave(restored) { [weak controller] in
+                    guard let controller, controller.canPinAndCloseGroup(id),
+                          controller.tabManager.tabs(inGroup: id).elementsEqual(restored, by: { $0 === $1 }) else { return }
+                    proceed()
+                }
+            }
+        }
+        sidebarUndo.setActionName(Self.pinAndCloseGroupTitle)
     }
 
     func canUnpinGroup(_ folder: BookmarkFolder) -> Bool {
@@ -942,6 +961,8 @@ final class WindowUndoManager: UndoManager {
         let allows: () -> Bool
     }
     private struct Confirmation {
+        // AppKit copies action metadata to the inverse step. Opening the pages again needs no leave prompt.
+        let forRedo: Bool
         let ask: (@escaping () -> Void) -> Void
     }
     private static let confirmationKey = UserInfoKey(rawValue: "confirmBeforeReplay")
@@ -978,7 +999,7 @@ final class WindowUndoManager: UndoManager {
 
     /// Leave the action on its stack until every page agrees. Stay leaves it available for another try.
     func confirmBeforeReplay(_ ask: @escaping (@escaping () -> Void) -> Void) {
-        setActionUserInfoValue(Confirmation(ask: ask), forKey: Self.confirmationKey)
+        setActionUserInfoValue(Confirmation(forRedo: isUndoing, ask: ask), forKey: Self.confirmationKey)
     }
 
     private func allowsReplay(redo: Bool) -> Bool {
@@ -1018,7 +1039,7 @@ final class WindowUndoManager: UndoManager {
     private func requestReplay(redo: Bool) {
         guard allowsReplay(redo: redo) else { return }
         let value = redo ? redoActionUserInfoValue(forKey: Self.confirmationKey) : undoActionUserInfoValue(forKey: Self.confirmationKey)
-        guard let confirmation = value as? Confirmation else { replay(redo: redo); return }
+        guard let confirmation = value as? Confirmation, confirmation.forRedo == redo else { replay(redo: redo); return }
         let requested = turn(redo: redo)
         confirmation.ask { [weak self] in
             // An answer can arrive after another edit or even after the original step was undone and redone.
