@@ -9,6 +9,7 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 - 「設定 › タブ」で「⌘1–⌘9で開いているタブだけを数える」をオンにすると、開いていないお気に入りや固定ページを飛ばせます。([#1073](https://github.com/ZigaoWang/zigzag/issues/1073))
 - 「新規Split View」（⌃⇧=）で、次のページが表示される位置にコマンドバーが開くようになりました。 ([#1055](https://github.com/ZigaoWang/zigzag/issues/1055))
 - 「グループを固定して閉じる」でタブグループをフォルダとして固定し、タブを閉じます。フォルダのメニューで「グループの固定を解除」を選ぶとタブが戻ります。 ([#1074](https://github.com/ZigaoWang/zigzag/issues/1074))
+- 「ヘルプ › 診断データの記録を開始（10秒間）」で、問題が起きたときのZigzagの動作を短時間記録できます。記録は自分で共有するまでMacの中だけに保存されます。報告に添付するには、FinderからメールやGitHubのIssueにファイルをドラッグしてください。[Lakeland97](https://github.com/Lakeland97)さん、ありがとうございます。([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
 
 ### 修正
 - ピクチャ・イン・ピクチャでビデオを再生中にデスクトップを切り替えても、フルスクリーンのZigzagウインドウが一緒に移動しなくなりました。[Lakeland97](https://github.com/Lakeland97)さん、ありがとうございます。([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))

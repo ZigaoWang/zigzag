@@ -9,6 +9,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - 설정 › 탭에서 ‘⌘1–⌘9로 열린 탭만 세기’를 켜면 열려 있지 않은 즐겨찾기와 고정된 페이지를 건너뜁니다. ([#1073](https://github.com/ZigaoWang/zigzag/issues/1073))
 - 이제 ‘새로운 Split View’(⌃⇧=)를 선택하면 다음 페이지가 표시될 자리에 명령 막대가 열립니다. ([#1055](https://github.com/ZigaoWang/zigzag/issues/1055))
 - ‘그룹 고정 후 닫기’를 선택하면 탭 그룹이 폴더로 고정되고 그룹의 탭이 닫힙니다. 폴더 메뉴에서 ‘그룹 고정 해제’를 선택하면 탭이 다시 열립니다. ([#1074](https://github.com/ZigaoWang/zigzag/issues/1074))
+- 도움말 메뉴에서 ‘진단 기록 시작(10초)’을 선택하면 문제가 발생했을 때 Zigzag가 어떤 작업을 하고 있었는지 잠시 기록합니다. 직접 공유하기 전까지 기록은 Mac에만 저장됩니다. 보고서에 첨부하려면 Finder에서 이메일이나 GitHub 이슈로 파일을 끌어다 놓으세요. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
 
 ### 수정 사항
 - PIP 모드로 비디오를 재생하면서 데스크탑을 전환해도 Zigzag의 전체 화면 윈도우가 더 이상 따라오지 않습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))

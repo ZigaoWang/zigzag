@@ -9,6 +9,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Aktiviere unter Einstellungen › Tabs „⌘1–⌘9 zählen nur offene Tabs“, um ungeöffnete Favoriten und fixierte Seiten zu überspringen. ([#1073](https://github.com/ZigaoWang/zigzag/issues/1073))
 - „Neue Split View“ (⌃⇧=) öffnet die Befehlsleiste jetzt genau dort, wo die nächste Seite erscheint. ([#1055](https://github.com/ZigaoWang/zigzag/issues/1055))
 - „Gruppe fixieren und schließen“ speichert eine Tabgruppe als fixierten Ordner und schließt ihre Tabs. Mit „Gruppe lösen“ im Ordnermenü holst du sie zurück. ([#1074](https://github.com/ZigaoWang/zigzag/issues/1074))
+- Mit Hilfe › Diagnoseaufzeichnung starten (10 Sekunden) zeichnest du kurz auf, was Zigzag beim Auftreten eines Problems gemacht hat. Die Datei bleibt auf deinem Mac, bis du sie teilst. Zieh sie dazu aus dem Finder in deine E-Mail oder dein GitHub-Issue. Danke an [Lakeland97](https://github.com/Lakeland97). ([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
 
 ### Behoben
 - Wenn du bei laufendem Bild-in-Bild-Video den Schreibtisch wechselst, bleibt das Vollbildfenster von Zigzag jetzt auf dem ursprünglichen Schreibtisch. Danke an [Lakeland97](https://github.com/Lakeland97). ([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))

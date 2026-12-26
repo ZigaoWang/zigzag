@@ -9,6 +9,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Em Ajustes › Abas, ative “⌘1–⌘9 contam apenas as abas abertas” para pular os favoritos e as páginas fixadas que não estão abertos. ([#1073](https://github.com/ZigaoWang/zigzag/issues/1073))
 - “Nova Split View” (⌃⇧=) agora abre a barra de comandos no lugar onde a próxima página vai aparecer. ([#1055](https://github.com/ZigaoWang/zigzag/issues/1055))
 - “Fixar e fechar grupo” salva o grupo como uma pasta fixada e fecha as abas. Para reabri-las, escolha “Desafixar grupo” no menu da pasta. ([#1074](https://github.com/ZigaoWang/zigzag/issues/1074))
+- Com Ajuda › Iniciar registro de diagnóstico (10 segundos), você pode salvar um breve registro do que o Zigzag fazia quando ocorreu um problema. O arquivo fica no Mac até você compartilhá-lo. Para anexá-lo ao relatório, arraste-o do Finder para o e-mail ou para a issue no GitHub. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
 
 ### Corrigido
 - Ao trocar de mesa com um vídeo em Picture in Picture, a janela do Zigzag em tela cheia permanece na mesa original. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))

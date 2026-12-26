@@ -9,6 +9,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Activa «⌘1–⌘9 solo cuentan las pestañas abiertas» en Ajustes › Pestañas para omitir los favoritos y las páginas fijadas que no estén abiertos. ([#1073](https://github.com/ZigaoWang/zigzag/issues/1073))
 - «Nuevo Split View» (⌃⇧=) ahora abre la barra de comandos justo donde aparecerá la siguiente página. ([#1055](https://github.com/ZigaoWang/zigzag/issues/1055))
 - «Fijar y cerrar grupo» guarda el grupo como una carpeta fijada y cierra sus pestañas. Para recuperarlas, elige «Dejar de fijar grupo» en el menú de la carpeta. ([#1074](https://github.com/ZigaoWang/zigzag/issues/1074))
+- Con Ayuda › Iniciar el registro de diagnóstico (10 segundos) puedes guardar un breve registro de lo que hacía Zigzag cuando surgió un problema. El archivo se queda en tu Mac hasta que lo compartas. Para adjuntarlo al informe, arrástralo desde el Finder al correo o a la incidencia de GitHub. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
 
 ### Correcciones
 - Al cambiar de escritorio con un vídeo en imagen dentro de imagen, la ventana de Zigzag a pantalla completa ya no se mueve al nuevo escritorio. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))

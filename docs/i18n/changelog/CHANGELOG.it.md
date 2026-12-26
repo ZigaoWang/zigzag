@@ -9,6 +9,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - In Impostazioni › Pannelli, attiva “⌘1–⌘9 contano solo i pannelli aperti” per saltare i preferiti e le pagine fissate che non hai aperto. ([#1073](https://github.com/ZigaoWang/zigzag/issues/1073))
 - «Nuova vista divisa» (⌃⇧=) ora apre la barra dei comandi proprio dove apparirà la prossima pagina. ([#1055](https://github.com/ZigaoWang/zigzag/issues/1055))
 - «Fissa e chiudi gruppo» salva il gruppo come cartella fissata e chiude i pannelli. Per riaprirli, scegli «Non fissare gruppo» dal menu della cartella. ([#1074](https://github.com/ZigaoWang/zigzag/issues/1074))
+- Con Aiuto › Avvia registrazione diagnostica (10 secondi) puoi registrare per qualche secondo cosa stava facendo Zigzag quando si è verificato un problema. Il file resta sul Mac finché non lo condividi. Per condividerlo, trascinalo dal Finder nell’email o nella segnalazione su GitHub. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
 
 ### Correzioni
 - Se cambi scrivania mentre guardi un video in Picture in Picture, la finestra di Zigzag a tutto schermo rimane sulla scrivania di partenza. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))

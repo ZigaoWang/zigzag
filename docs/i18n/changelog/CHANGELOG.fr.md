@@ -9,6 +9,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Dans Réglages › Onglets, activez « ⌘1–⌘9 ne comptent que les onglets ouverts » pour ignorer les favoris et les pages épinglées qui ne sont pas ouverts. ([#1073](https://github.com/ZigaoWang/zigzag/issues/1073))
 - « Nouvelle Split View » (⌃⇧=) ouvre désormais la barre de commandes là où s’affichera la prochaine page. ([#1055](https://github.com/ZigaoWang/zigzag/issues/1055))
 - « Épingler et fermer le groupe » enregistre le groupe dans un dossier épinglé et ferme ses onglets. Pour les retrouver, choisissez « Désépingler le groupe » dans le menu du dossier. ([#1074](https://github.com/ZigaoWang/zigzag/issues/1074))
+- Avec Aide › Démarrer l’enregistrement de diagnostic (10 secondes), vous pouvez enregistrer brièvement l’activité de Zigzag au moment où un problème survient. Le fichier reste sur votre Mac tant que vous ne le partagez pas. Pour le joindre à votre rapport, faites-le glisser du Finder vers votre e-mail ou votre ticket GitHub. Merci à [Lakeland97](https://github.com/Lakeland97). ([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
 
 ### Corrections
 - Quand vous changez de bureau avec une vidéo en mode Image dans l’image, la fenêtre de Zigzag en plein écran reste désormais sur le bureau d’origine. Merci à [Lakeland97](https://github.com/Lakeland97). ([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))
