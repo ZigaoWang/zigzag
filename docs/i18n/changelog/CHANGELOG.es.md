@@ -4,6 +4,9 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ## [Unreleased]
 
+### Nuevo
+- Con ⌘-clic y Mayús-clic ahora puedes seleccionar grupos de pestañas junto con pestañas sueltas en la barra lateral. Al arrastrar un grupo a otra ventana, se conservan su nombre, el orden de las pestañas y su anidamiento. Gracias a [datarip](https://github.com/datarip). ([#1071](https://github.com/ZigaoWang/zigzag/pull/1071))
+
 ### Correcciones
 - Con la barra de direcciones en Ocultar automáticamente, la barra se mueve ahora como parte de la página: entra deslizándose al llegar arriba del todo en vez de aparecer de golpe, baja con la página si tiras de ella más allá de su inicio, y la página ya no salta al llegar al final. La barra de marcadores se desliza con ella. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
 - En Split View con la barra de direcciones en Ocultar automáticamente, una página que se carga en el otro panel vuelve a mostrar su barra. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))

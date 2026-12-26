@@ -4,6 +4,9 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ## [Unreleased]
 
+### Nieuw
+- Met ⌘-klik en ⇧-klik kun je nu tabbladgroepen en losse tabbladen samen selecteren in de navigatiekolom. Sleep een groep naar een ander venster en de naam, de volgorde van de tabbladen en de indeling in hoofd- en onderliggende tabbladen blijven behouden. Met dank aan [datarip](https://github.com/datarip). ([#1071](https://github.com/ZigaoWang/zigzag/pull/1071))
+
 ### Opgelost
 - Met de adresbalk op Automatisch verbergen beweegt de balk nu als deel van de pagina: helemaal bovenaan schuift hij in beeld in plaats van te verspringen, hij gaat mee omlaag als je de pagina voorbij het begin trekt, en de pagina verspringt niet meer aan het eind. De bladwijzerbalk schuift mee. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
 - In Split View met de adresbalk op Automatisch verbergen heeft een pagina die in het andere deel laadt haar balk weer terug. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))

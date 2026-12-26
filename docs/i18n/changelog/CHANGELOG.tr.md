@@ -4,6 +4,9 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ## [Unreleased]
 
+### Yeni Özellikler
+- Artık kenar çubuğunda ⌘-tık ve ⇧-tık ile sekme gruplarını tek tek sekmelerle birlikte seçebilirsiniz. Bir grubu başka bir pencereye sürüklediğinizde grubun adı, sekmelerin sırası ve iç içe düzeni korunur. [datarip](https://github.com/datarip)’ye teşekkürler. ([#1071](https://github.com/ZigaoWang/zigzag/pull/1071))
+
 ### Düzeltmeler
 - Adres çubuğu Otomatik Gizle’deyken çubuk artık sayfanın bir parçası gibi hareket ediyor: sayfanın en üstünde birden belirmek yerine kayarak geliyor, sayfayı üst sınırının ötesine çektiğinizde onunla birlikte iniyor ve sayfa sonunda artık sıçramıyor. Yer İşaretleri Çubuğu da onunla birlikte kayıyor. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
 - Bölünmüş görünümde adres çubuğu Otomatik Gizle’deyken, diğer bölmede yüklenen bir sayfanın çubuğu geri geliyor. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))

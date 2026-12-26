@@ -9,6 +9,9 @@
 
 ## [Unreleased]
 
+### 新功能
+- 在側邊欄中，⌘-點擊和 ⇧-點擊現在可以同時選取分頁群組和個別分頁。將群組拖曳到另一個視窗時，群組名稱、分頁順序和巢狀結構都會保留。感謝 [datarip](https://github.com/datarip)。([#1071](https://github.com/ZigaoWang/zigzag/pull/1071))
+
 ### 修正
 - 網址列設為「自動隱藏」時，現在會像頁面的一部分一樣移動：到頁面最頂端時滑入，不再突然跳出；把頁面往下拉過頂端時跟著一起下移；到頁面底部時內容也不再跳動。書籤列會一起滑動。 ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
 - 在分割顯示中將網址列設為「自動隱藏」時，另一側載入新頁面後，它的網址列會重新出現。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))

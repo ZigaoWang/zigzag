@@ -5,6 +5,9 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ## [Unreleased]
 
+### New
+- ⌘-click and ⇧-click now pick tab groups along with individual tabs in the sidebar. Drag a group to another window and it keeps its name, tab order and nesting. Thanks to [datarip](https://github.com/datarip). ([#1071](https://github.com/ZigaoWang/zigzag/pull/1071))
+
 ### Fixed
 - With the address bar on Autohide, the bar now moves as part of the page: it slides in at the page's very top instead of jumping in, goes down with a page you pull past its top, and the page no longer jumps at its end. The Bookmarks Bar slides along with it. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
 - In Split View with the address bar on Autohide, a page that loads in the pane you aren't in has its bar back. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))

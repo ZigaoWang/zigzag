@@ -12,6 +12,9 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 
 ## [Unreleased]
 
+### 新功能
+- 在侧边栏中，⌘-点击和 ⇧-点击现在可以同时选中分组和单个标签页。把分组拖到另一个窗口时，分组名称、标签页顺序和嵌套关系都会保留。感谢 [datarip](https://github.com/datarip)。([#1071](https://github.com/ZigaoWang/zigzag/pull/1071))
+
 ### 修复
 - 地址栏设为“自动隐藏”时，现在会像页面的一部分一样移动：到页面最顶部时滑入，不再突然跳出；把页面往下拉过顶部时跟着一起下移；到页面底部时内容也不再跳动。书签栏会一起滑动。 ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
 - 在分屏浏览中将地址栏设为“自动隐藏”时，另一侧加载新页面后，它的地址栏会重新出现。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))

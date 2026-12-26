@@ -4,6 +4,9 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ## [Unreleased]
 
+### Novo
+- Com ⌘-clique e ⇧-clique, agora você pode selecionar grupos de abas junto com abas individuais na barra lateral. Ao arrastar um grupo para outra janela, o nome do grupo, a ordem e o aninhamento das abas são mantidos. Obrigado a [datarip](https://github.com/datarip). ([#1071](https://github.com/ZigaoWang/zigzag/pull/1071))
+
 ### Corrigido
 - Com a barra de endereço em Ocultar automaticamente, a barra agora se move como parte da página: no topo da página ela entra deslizando em vez de aparecer de repente, desce com a página puxada além do início, e a página não salta mais no final. A barra de marcadores desliza junto. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
 - No Split View com a barra de endereço em Ocultar automaticamente, uma página que carrega no outro painel volta a ter sua barra. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))

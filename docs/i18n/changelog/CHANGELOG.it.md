@@ -4,6 +4,9 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ## [Unreleased]
 
+### Novità
+- Con ⌘-clic e ⇧-clic ora puoi selezionare gruppi di pannelli insieme a singoli pannelli nella barra laterale. Se trascini un gruppo in un’altra finestra, il gruppo mantiene il nome, l’ordine e l’annidamento dei pannelli. Grazie a [datarip](https://github.com/datarip). ([#1071](https://github.com/ZigaoWang/zigzag/pull/1071))
+
 ### Correzioni
 - Con la barra degli indirizzi su Nascondi automaticamente, la barra ora si muove come parte della pagina: in cima alla pagina entra scorrendo invece di comparire di colpo, scende con la pagina se la tiri oltre l’inizio, e la pagina non salta più alla fine. La barra dei segnalibri scorre insieme. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
 - Nella vista divisa con la barra degli indirizzi su Nascondi automaticamente, una pagina che si carica nell’altro riquadro ha di nuovo la sua barra. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
