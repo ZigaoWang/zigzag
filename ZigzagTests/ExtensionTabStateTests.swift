@@ -164,6 +164,33 @@ struct ExtensionTabStateTests {
         }
     }
 
+    /// A worker gets the package overlay, while the extension page gets the document-start script.
+    /// With only autoDiscardable in the update, WebKit receives an empty set of native changes.
+    @Test func aWorkerCanUpdateOnlyAutoDiscardable() async throws {
+        guard #available(macOS 15.4, *) else { return }
+        try await world(.chromium, permissions: ["storage"], background: """
+            chrome.runtime.onMessage.addListener((message, sender, reply) => {
+              if (!message || message.protect === undefined) return;
+              const id = message.protect;
+              (async () => {
+                const tab = await chrome.tabs.update(id, { autoDiscardable: false });
+                return [tab.id === id, tab.autoDiscardable, tab.active];
+              })().then(reply, error => reply(error.message));
+              return true;
+            });
+            """) { page, manager, tabs, context, _ in
+            try await context.loadBackgroundContent()
+            let result = try await run("""
+                const { id } = (await chrome.tabs.query({}))[1];
+                const answer = await chrome.runtime.sendMessage({ protect: id });
+                return [answer, (await chrome.tabs.get(id)).autoDiscardable];
+                """, in: page)
+            #expect(result == "[[true,false,false],false]")
+            #expect(tabs.map(\.autoDiscardable) == [true, false, true, true])
+            #expect(manager.selectedTab === tabs[3])
+        }
+    }
+
     @Test func automaticSleepProtectionStaysInTheSameProfileAndPrivateStore() {
         let library = Library.shared
         let before = library.snapshot

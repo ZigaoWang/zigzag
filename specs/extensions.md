@@ -301,6 +301,7 @@
   Test: ExtensionTabStateTests.aDiscardedTabSleepsAndSaysSo
 - An extension sets `autoDiscardable` to false with `tabs.update` → the tab stays out of idle and low-memory sleep, and `tabs.discard()` picks another tab. An explicit discard by ID still works. Extension pages see the same choice in `tabs.get` and `tabs.query` until the tab closes or changes profile.
   Test: ExtensionTabStateTests.anExtensionCanKeepOneTabOutOfAutomaticSleep
+  Test: ExtensionTabStateTests.aWorkerCanUpdateOnlyAutoDiscardable
   Test: ExtensionTabStateTests.aProtectedTabCanStillBeDiscardedByName
   Test: ExtensionTabStateTests.automaticSleepProtectionStaysInTheSameProfileAndPrivateStore
   Test: TabSleepTests.automaticSleepSkipsAnExtensionProtectedTab
