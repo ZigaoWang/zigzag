@@ -632,7 +632,7 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
     /// Whether a request for `subjects` brings up a question: one has no kept answer, and none is kept as a no, which
     /// answers for them all.
     static func willAsk(_ subjects: [String], key: String?, profile: UUID) -> Bool {
-        let kept = subjects.map { subject in key.flatMap { SitePermissions.action(subject, origin: $0, profile: profile) } }
+        let kept = subjects.map { subject in key.flatMap { SitePermissions.effectiveAction(subject, origin: $0, profile: profile) } }
         return kept.contains(nil) && !kept.contains("deny")
     }
 

@@ -6,6 +6,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 ## [Unreleased]
 
 ### New
+- You can give a site access to your camera, microphone, location, notifications or screen for one day. Revoke access early in Site Controls or Settings › Privacy › Site Permissions. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#1018](https://github.com/ZigaoWang/zigzag/issues/1018))
 - ⌘-click and ⇧-click now pick tab groups along with individual tabs in the sidebar. Drag a group to another window and it keeps its name, tab order and nesting. Thanks to [datarip](https://github.com/datarip). ([#1071](https://github.com/ZigaoWang/zigzag/pull/1071))
 
 ### Fixed

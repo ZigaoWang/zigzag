@@ -67,6 +67,11 @@ struct PagePermissionAnswers {
         }
     }
 
+    /// Forgets the exact answer for `kind` under `key`, leaving the host page and other embedded frames alone.
+    mutating func forget(kind: String, key: String) {
+        answers["\(key)|\(kind)"] = nil
+    }
+
     var isEmpty: Bool { answers.isEmpty }
 }
 
@@ -82,23 +87,38 @@ enum SitePermissions {
     /// Non-Bool answers (pop-up destination, handoff choice, screen picker), kept apart so old builds never read a
     /// string as a Bool.
     private static func actionsKey(in profile: UUID) -> String { ProfileKey.sitePermissionActions.name(in: profile) }
+    /// One-day grants, kept apart so older builds ignore them and never read one as a permanent Allow.
+    private static func temporaryKey(in profile: UUID) -> String { ProfileKey.sitePermissionTemporary.name(in: profile) }
     /// Where the answers are kept; tests use their own.
     static var defaults: UserDefaults = .standard
+    /// The current time; tests inject a fixed clock.
+    static var now: () -> Date = Date.init
+    /// How long a one-day grant lasts.
+    static let temporaryLifetime: TimeInterval = 24 * 60 * 60
     /// A site's kept answer changed, from Site Controls, a question or Settings.
     static let changed = Signal<Void>()
     /// The same change, saying what and where, for the open pages a change has to reach at once (#545). Sent after
     /// every write that can change what a page is allowed: a kept choice, a forgotten one, or a site reset.
     static let choiceChanged = Signal<(SitePermission, String)>()
+    /// A temporary grant ended by expiry, revoke or removal: its permission, exact key origin, and profile. Sent once
+    /// per removed active key that has no permanent answer left for that exact key.
+    static let temporaryEnded = Signal<(SitePermission, String, UUID)>()
 
     /// Each profile's store as read once for a pass over every tab (`reading`), instead of again for each.
     private static var held: [UUID: [String: String]]?
+    /// Temporary grants read once for a pass over every tab, like `held`.
+    private static var heldTemporary: [UUID: [String: TemporaryGrant]]?
 
     /// Runs `body` with each profile's store read once, for a pass that asks about every tab: with hundreds of tabs
     /// and answers, reading it for each one took the main thread tens of milliseconds.
     static func reading<Result>(_ body: () -> Result) -> Result {
         guard held == nil else { return body() }
         held = [:]
-        defer { held = nil }
+        heldTemporary = [:]
+        defer {
+            held = nil
+            heldTemporary = nil
+        }
         return body()
     }
 
@@ -108,6 +128,7 @@ enum SitePermissions {
         forName: UserDefaults.didChangeNotification, object: nil, queue: nil) { _ in SitePermissions.generation.withLock { $0 += 1 } }
     /// Each profile's merged store as last read, for the defaults and generation it was read at.
     private static var cached: [UUID: (defaults: UserDefaults, generation: Int, store: [String: String])] = [:]
+    private static var cachedTemporary: [UUID: (defaults: UserDefaults, generation: Int, store: [String: TemporaryGrant])] = [:]
 
     private static func stored(in profile: UUID) -> [String: String] {
         if let held, let store = held[profile] { return store }
@@ -133,6 +154,12 @@ enum SitePermissions {
     }
 
     private static func setStored(_ store: [String: String], in profile: UUID) {
+        writeStored(store, in: profile)
+        changed.send()
+    }
+
+    /// Writes the permanent store without sending `changed`, for callers that make several writes at once.
+    private static func writeStored(_ store: [String: String], in profile: UUID) {
         held?[profile] = store
         cached[profile] = nil
         // Yes/no goes in the Bool store, everything else in the actions store. Rebuilding both on every write
@@ -150,7 +177,337 @@ enum SitePermissions {
         defaults.set(simple, forKey: key(in: profile))
         if rich.isEmpty { defaults.removeObject(forKey: actionsKey(in: profile)) }
         else { defaults.set(rich, forKey: actionsKey(in: profile)) }
+    }
+
+    /// Splits a temporary key at its last bar, so an embedded origin's `|embed:` stays in the origin.
+    private static func splitTemporaryKey(_ key: String) -> (origin: String, subject: String)? {
+        guard let bar = key.lastIndex(of: "|") else { return nil }
+        let origin = String(key[..<bar]), subject = String(key[key.index(after: bar)...])
+        guard !origin.isEmpty, !subject.isEmpty else { return nil }
+        return (origin, subject)
+    }
+
+    private static func validTemporaryAction(_ action: String, for permission: SitePermission) -> Bool {
+        permission == .screen ? action == "allow" || action == "screen" : action == "allow"
+    }
+
+    /// Parses a profile's temporary store, ignoring malformed entries and unsupported permissions.
+    private static func parseTemporaryStore(_ raw: [String: Any]) -> [String: TemporaryGrant] {
+        var grants: [String: TemporaryGrant] = [:]
+        for (entry, value) in raw {
+            guard let dictionary = value as? [String: Any],
+                  let grant = TemporaryGrant(dictionary: dictionary),
+                  let (origin, subject) = splitTemporaryKey(entry),
+                  let permission = SitePermission(rawValue: subject), permission.supportsOneDay,
+                  validTemporaryAction(grant.action, for: permission) else { continue }
+            grants[entry] = grant
+        }
+        return grants
+    }
+
+    private static func temporaryStored(in profile: UUID) -> [String: TemporaryGrant] {
+        if let heldTemporary, let store = heldTemporary[profile] { return store }
+        _ = generationWatch
+        // Read before the defaults, so a write landing in between makes the next read start over.
+        let now = generation.withLock { $0 }
+        if let cached = cachedTemporary[profile], cached.defaults === defaults, cached.generation == now {
+            heldTemporary?[profile] = cached.store
+            return cached.store
+        }
+        let store = parseTemporaryStore(defaults.dictionary(forKey: temporaryKey(in: profile)) ?? [:])
+        cachedTemporary[profile] = (defaults, now, store)
+        heldTemporary?[profile] = store
+        return store
+    }
+
+    private static func writeTemporaryStore(_ store: [String: TemporaryGrant], in profile: UUID) {
+        heldTemporary?[profile] = store
+        cachedTemporary[profile] = nil
+        if store.isEmpty { defaults.removeObject(forKey: temporaryKey(in: profile)) }
+        else { defaults.set(store.mapValues(\.dictionary), forKey: temporaryKey(in: profile)) }
+    }
+
+    private static func setTemporaryStored(_ store: [String: TemporaryGrant], in profile: UUID,
+                                           notify: Bool = true, reschedule: Bool = true, now: Date? = nil) {
+        writeTemporaryStore(store, in: profile)
+        if reschedule { rescheduleTemporaryExpiry(now: now) }
+        if notify { changed.send() }
+    }
+
+    /// Profiles with a temporary store key, from the keys themselves, so a removed profile's leftovers are found too.
+    private static func temporaryProfiles() -> Set<UUID> {
+        let family = ProfileKey.sitePermissionTemporary.rawValue
+        return Set(defaults.dictionaryRepresentation().keys.compactMap { name -> UUID? in
+            if name == family { return Profile.defaultID }
+            let prefix = family + "."
+            if name.hasPrefix(prefix) { return UUID(uuidString: String(name.dropFirst(prefix.count))) }
+            return nil
+        })
+    }
+
+    /// AI Apps/headless profiles ignore kept answers (`kept`), so temporary grants are ignored for them too.
+    private static func ignoresTemporary(_ profile: UUID) -> Bool {
+        Profiles.shared.profile(profile).getsYourData == false
+    }
+
+    // MARK: One-day grants
+
+    private static func hasPermanentAnswer(forTempKey key: String, profile: UUID) -> Bool {
+        guard let (origin, subject) = splitTemporaryKey(key) else { return false }
+        return stored(in: profile)["\(origin)|\(subject)"] != nil
+    }
+
+    private static func temporaryEndSignals(for keys: [String], grants: [String: TemporaryGrant], profile: UUID,
+                                            activeAt now: Date? = nil) -> [(SitePermission, String, UUID)] {
+        keys.sorted().compactMap { key in
+            guard let grant = grants[key] else { return nil }
+            if let now, !grant.isActive(at: now) { return nil }
+            guard !hasPermanentAnswer(forTempKey: key, profile: profile),
+                  let (origin, subject) = splitTemporaryKey(key),
+                  let permission = SitePermission(rawValue: subject), permission.supportsOneDay else { return nil }
+            return (permission, origin, profile)
+        }
+    }
+
+    /// The active temporary grant keys for `permission` on a site's page, its own and embedded frames' keys.
+    static func temporaryKeys(for permission: SitePermission, on origin: String, profile: UUID,
+                              includeExpired: Bool = false, now: Date? = nil) -> [String] {
+        guard permission.supportsOneDay, !ignoresTemporary(profile) else { return [] }
+        let at = now ?? SitePermissions.now()
+        let store = temporaryStored(in: profile)
+        let kinds = Set(permission.kinds)
+        return store.keys.filter { key in
+            guard let (originKey, subject) = splitTemporaryKey(key), kinds.contains(subject),
+                  originKey == origin || originKey.hasPrefix(origin + "|embed:"),
+                  let grant = store[key] else { return false }
+            return includeExpired || grant.isActive(at: at)
+        }.sorted()
+    }
+
+    /// The earliest-expiring active temporary grant for `permission` on a site's page, site and embedded keys included.
+    static func temporaryGrant(for permission: SitePermission, origin: String, profile: UUID, now: Date? = nil) -> TemporaryGrant? {
+        guard permission.supportsOneDay, !ignoresTemporary(profile) else { return nil }
+        let store = temporaryStored(in: profile)
+        let keys = temporaryKeys(for: permission, on: origin, profile: profile, now: now)
+        return keys.min { a, b in
+            guard let ga = store[a], let gb = store[b] else { return a < b }
+            return ga.expiresAt == gb.expiresAt ? a < b : ga.expiresAt < gb.expiresAt
+        }.flatMap { store[$0] }
+    }
+
+    /// The active temporary grant's action for this exact key, or nil when none or the profile ignores it.
+    static func temporaryAction(_ subject: String, origin: String, profile: UUID, now: Date? = nil) -> String? {
+        guard !ignoresTemporary(profile),
+              let permission = SitePermission(rawValue: subject), permission.supportsOneDay else { return nil }
+        let at = now ?? SitePermissions.now()
+        let key = "\(origin)|\(subject)"
+        guard let grant = temporaryStored(in: profile)[key], grant.isActive(at: at) else { return nil }
+        return grant.action
+    }
+
+    /// The permanent answer if one exists for this exact key, else an active temporary grant's action.
+    static func effectiveAction(_ subject: String, origin: String, profile: UUID, now: Date? = nil) -> String? {
+        if let permanent = action(subject, origin: origin, profile: profile) { return permanent }
+        return temporaryAction(subject, origin: origin, profile: profile, now: now)
+    }
+
+    /// Stores a temporary grant for this exact asking key. Refuses unsupported kinds, AI Apps profiles and a kept
+    /// answer for the same key; a recheck keeps an active grant's expiry.
+    @discardableResult
+    static func rememberTemporary(_ action: String, subject: String, origin: String, profile: UUID, now: Date? = nil) -> Bool {
+        guard let permission = SitePermission(rawValue: subject), permission.supportsOneDay,
+              validTemporaryAction(action, for: permission), !ignoresTemporary(profile) else { return false }
+        let at = now ?? SitePermissions.now()
+        let key = "\(origin)|\(subject)"
+        guard !hasPermanentAnswer(forTempKey: key, profile: profile) else { return false }
+        var store = temporaryStored(in: profile)
+        let expiry: Date
+        if let existing = store[key], existing.isActive(at: at) { expiry = existing.expiresAt }
+        else { expiry = at.addingTimeInterval(temporaryLifetime) }
+        store[key] = TemporaryGrant(action: action, expiresAt: expiry)
+        setTemporaryStored(store, in: profile, notify: false, reschedule: true, now: at)
         changed.send()
+        if !origin.contains("|embed:") { choiceChanged.send((permission, origin)) }
+        return true
+    }
+
+    /// Explicitly gives `permission` a one-day grant from Site Controls or Settings. Clears the permission's kept
+    /// answers over the site and embedded set and keeps each target key's active expiry and action.
+    static func setTemporaryGrant(for permission: SitePermission, origin: String, profile: UUID, action: String? = nil,
+                                  now: Date? = nil) {
+        guard permission.supportsOneDay, !ignoresTemporary(profile) else { return }
+        let at = now ?? SitePermissions.now()
+        let previous = temporaryStored(in: profile)
+        var permanent = stored(in: profile)
+        let permanentKeys = keys(for: permission, on: origin, profile: profile)
+        let oldKeys = temporaryKeys(for: permission, on: origin, profile: profile, includeExpired: true, now: at)
+        var targets: Set<String> = [origin]
+        for key in permanentKeys + oldKeys {
+            if let (originKey, _) = splitTemporaryKey(key), originKey.hasPrefix(origin + "|embed:") {
+                targets.insert(originKey)
+            }
+        }
+        for key in permanentKeys { permanent[key] = nil }
+        var store = previous
+        for key in oldKeys { store[key] = nil }
+        for target in targets.sorted() {
+            let key = "\(target)|\(permission.primaryKind)"
+            let old = previous[key]
+            let expiry = old?.isActive(at: at) == true ? old!.expiresAt : at.addingTimeInterval(temporaryLifetime)
+            let wanted = action ?? old?.action ?? "allow"
+            let resolved = validTemporaryAction(wanted, for: permission) ? wanted : "allow"
+            store[key] = TemporaryGrant(action: resolved, expiresAt: expiry)
+        }
+        writeStored(permanent, in: profile)
+        writeTemporaryStore(store, in: profile)
+        changed.send()
+        choiceChanged.send((permission, origin))
+        rescheduleTemporaryExpiry(now: at)
+    }
+
+    /// Revokes every one-day grant for `permission` on the site's page, site and embedded keys included.
+    static func revokeTemporaryGrant(for permission: SitePermission, origin: String, profile: UUID, now: Date? = nil) {
+        let at = now ?? SitePermissions.now()
+        let previous = temporaryStored(in: profile)
+        let removed = temporaryKeys(for: permission, on: origin, profile: profile, includeExpired: true, now: at)
+        guard !removed.isEmpty else { return }
+        var store = previous
+        for key in removed { store[key] = nil }
+        writeTemporaryStore(store, in: profile)
+        changed.send()
+        rescheduleTemporaryExpiry(now: at)
+        for signal in temporaryEndSignals(for: removed, grants: previous, profile: profile, activeAt: at) {
+            temporaryEnded.send(signal)
+        }
+    }
+
+    /// Removes expired and malformed temporary grants everywhere, then tells the pages whose active grant has no kept
+    /// answer for that exact key.
+    static func expireTemporaryGrants(now: Date? = nil) {
+        let at = now ?? SitePermissions.now()
+        var changedAny = false
+        var expired: [(profile: UUID, key: String, grant: TemporaryGrant)] = []
+        for profile in temporaryProfiles().sorted(by: { $0.uuidString < $1.uuidString }) {
+            guard let raw = defaults.dictionary(forKey: temporaryKey(in: profile)) else { continue }
+            let parsed = parseTemporaryStore(raw)
+            var remaining: [String: TemporaryGrant] = [:]
+            for (key, grant) in parsed {
+                if grant.isActive(at: at) { remaining[key] = grant }
+                else if !ignoresTemporary(profile) { expired.append((profile, key, grant)) }
+            }
+            if Set(raw.keys) != Set(remaining.keys) {
+                writeTemporaryStore(remaining, in: profile)
+                changedAny = true
+            }
+        }
+        if changedAny { changed.send() }
+        scheduleTemporaryExpiry(now: at)
+        for (profile, key, grant) in expired.sorted(by: { ($0.profile.uuidString, $0.key) < ($1.profile.uuidString, $1.key) }) {
+            for signal in temporaryEndSignals(for: [key], grants: [key: grant], profile: profile) {
+                temporaryEnded.send(signal)
+            }
+        }
+    }
+
+    /// The earliest active temporary expiry across every profile, if any.
+    static func nextTemporaryExpiry(now: Date? = nil) -> Date? {
+        let at = now ?? SitePermissions.now()
+        var earliest: Date?
+        for profile in temporaryProfiles() {
+            for grant in temporaryStored(in: profile).values where grant.isActive(at: at) {
+                if earliest == nil || grant.expiresAt < earliest! { earliest = grant.expiresAt }
+            }
+        }
+        return earliest
+    }
+
+    /// One timer for the earliest active grant anywhere; rescheduled after every temporary change and on wake.
+    static var temporaryExpiryScheduler: (Date, TimeInterval) -> (() -> Void) = { date, tolerance in
+        let timer = Timer(fire: date, interval: 0, repeats: false) { _ in
+            MainActor.assumeIsolated { SitePermissions.expireTemporaryGrants() }
+        }
+        timer.tolerance = tolerance
+        RunLoop.main.add(timer, forMode: .common)
+        return { timer.invalidate() }
+    }
+
+    private static var temporaryExpiryStarted = false
+    private static var temporaryExpiryCancel: (() -> Void)?
+    private static var temporaryExpiryObservers: [NSObjectProtocol] = []
+
+    static func startTemporaryGrantExpiry() {
+        guard !temporaryExpiryStarted else { return }
+        temporaryExpiryStarted = true
+        temporaryExpiryObservers = [
+            NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { _ in
+                MainActor.assumeIsolated { SitePermissions.handleTemporaryExpiryWakeOrClockChange() }
+            },
+            NotificationCenter.default.addObserver(forName: Notification.Name.NSSystemClockDidChange, object: nil, queue: .main) { _ in
+                MainActor.assumeIsolated { SitePermissions.handleTemporaryExpiryWakeOrClockChange() }
+            },
+        ]
+        expireTemporaryGrants()
+    }
+
+    /// Waking or the system clock changing: expire what came due (which reschedules) so cuts aren't delayed.
+    static func handleTemporaryExpiryWakeOrClockChange() {
+        expireTemporaryGrants()
+    }
+
+    /// Reschedules the one timer after a temporary change or on wake. A grant that has already come due is expired
+    /// first, so editing another site on the same turn can't drop the first site's cutoff or its end signal.
+    static func rescheduleTemporaryExpiry(now: Date? = nil) {
+        let at = now ?? SitePermissions.now()
+        if temporaryExpiryStarted, hasDueTemporaryGrant(at: at) {
+            expireTemporaryGrants(now: at)
+            return
+        }
+        scheduleTemporaryExpiry(now: at)
+    }
+
+    /// Whether any stored temporary grant is at or past its cutoff.
+    private static func hasDueTemporaryGrant(at now: Date) -> Bool {
+        temporaryProfiles().contains { profile in
+            temporaryStored(in: profile).values.contains { !$0.isActive(at: now) }
+        }
+    }
+
+    /// Replaces the timer for the earliest still-active grant after any due grants have been removed.
+    private static func scheduleTemporaryExpiry(now: Date) {
+        temporaryExpiryCancel?()
+        temporaryExpiryCancel = nil
+        guard temporaryExpiryStarted, let next = nextTemporaryExpiry(now: now) else { return }
+        let interval = max(0, next.timeIntervalSince(now))
+        let tolerance = min(0.5, max(0.05, interval * 0.1))
+        temporaryExpiryCancel = temporaryExpiryScheduler(next, tolerance)
+    }
+
+    static func rowChoice(_ permission: SitePermission, origin: String, profile: UUID, now: Date? = nil) -> PermissionRowChoice {
+        if permission == .webRTC { return PermissionRowChoice(choice: WebRTCProtection.choice(origin: origin, in: nil, profile: profile)) }
+        let permanent = keys(for: permission, on: origin, profile: profile)
+        if !permanent.isEmpty {
+            let store = stored(in: profile)
+            return PermissionRowChoice(choice: PermissionChoice(answers: permanent.compactMap { allowed(store[$0]) }))
+        }
+        if !temporaryKeys(for: permission, on: origin, profile: profile, now: now).isEmpty { return .oneDay }
+        return .ask
+    }
+
+    static func setRowChoice(_ choice: PermissionRowChoice, for permission: SitePermission, origin: String, profile: UUID,
+                             isPrivate: Bool = false, now: Date? = nil) {
+        if choice == .oneDay {
+            guard permission.supportsOneDay, !isPrivate, !ignoresTemporary(profile) else { return }
+            setTemporaryGrant(for: permission, origin: origin, profile: profile, now: now)
+            return
+        }
+        guard let permissionChoice = choice.permissionChoice else { return }
+        setChoice(permissionChoice, for: permission, origin: origin, profile: profile, now: now)
+    }
+
+    /// One localized status string, used alone under a row or detail; the dropdown supplies `For One Day`.
+    static func expiryText(_ date: Date, now: Date? = nil) -> String {
+        let formatted = date.formatted(date: .abbreviated, time: .shortened)
+        return String(localized: "Allowed until \(formatted)", comment: "Status under a site permission in Site Controls or Settings: the permission is allowed until the date and time shown.")
     }
 
     /// Camera and microphone are separate permissions, asked in this order.
@@ -209,9 +566,26 @@ enum SitePermissions {
     }
 
     static func remember(_ action: String?, subject: String, origin: String, profile: UUID) {
+        let at = SitePermissions.now()
         var now = stored(in: profile)
         now["\(origin)|\(subject)"] = action
-        setStored(now, in: profile)
+        writeStored(now, in: profile)
+        var removed: [String] = []
+        var beforeTemp: [String: TemporaryGrant] = [:]
+        if let permission = SitePermission(rawValue: subject), permission.supportsOneDay {
+            beforeTemp = temporaryStored(in: profile)
+            removed = temporaryKeys(for: permission, on: origin, profile: profile, includeExpired: true, now: at)
+            if !removed.isEmpty {
+                var temp = beforeTemp
+                for key in removed { temp[key] = nil }
+                writeTemporaryStore(temp, in: profile)
+                rescheduleTemporaryExpiry(now: at)
+            }
+        }
+        changed.send()
+        for signal in temporaryEndSignals(for: removed, grants: beforeTemp, profile: profile, activeAt: at) {
+            temporaryEnded.send(signal)
+        }
     }
 
     /// Questions whose Remember starts checked, as in Chrome, which keeps these answers for the site.
@@ -227,19 +601,26 @@ enum SitePermissions {
                                tab: Tab?, isPrivate: Bool, profile: UUID) -> Bool {
         // Don't trust callers to pass privacy; check the tab too.
         let keepsNothing = isPrivate || (tab?.isPrivate ?? false)
-        if answer.remember, !keepsNothing {
+        let scope = keepsNothing ? .page : (answer.scope ?? (answer.remember ? .site : .page))
+        if scope == .site, !keepsNothing {
             remember(answer.action, subject: subject, origin: origin, profile: profile)
             // The site's other open pages hear it, as from Site Controls. An embedded frame's own answer ends nothing
             // live: the cut is the whole page's, and would end the page's own call.
             if !origin.contains("|embed:"), let permission = permission(of: subject) {
                 choiceChanged.send((permission, origin))
             }
+        } else if scope == .oneDay, !keepsNothing, answer.action != "deny",
+                  let permission = SitePermission(rawValue: subject), permission.supportsOneDay,
+                  !ignoresTemporary(profile),
+                  rememberTemporary(answer.action, subject: subject, origin: origin, profile: profile) {
+            // Kept as a temporary grant; the grant's expiry clears the page answers when it lapses.
         } else if let tab {
             tab.permissionAnswers.note(answer.action, key: origin, kind: pageSubject ?? subject)
         }
         // Allowed: say where to take it back (#545). Blocking needs no note; the page simply doesn't get it.
         if answer.action != "deny" {
-            PermissionToast.show(subject, remembered: answer.remember && !keepsNothing, origin: origin, tab: tab)
+            PermissionToast.show(subject, remembered: scope == .site && !keepsNothing, temporary: scope == .oneDay && !keepsNothing,
+                                 origin: origin, tab: tab)
         }
         return answer.action != "deny"
     }
@@ -360,10 +741,11 @@ enum SitePermissions {
 
     private static func action(for allowed: Bool?) -> String? { allowed.map { $0 ? "allow" : "deny" } }
 
-    /// A site's kept answer wins over a page's one-time answer.
-    static func knownAnswer(site: Bool?, page: Bool?) -> PermissionAnswer? {
-        if let site { return PermissionAnswer(action: site ? "allow" : "deny", remember: true) }
-        return page.map { PermissionAnswer(action: $0 ? "allow" : "deny", remember: false) }
+    /// A site's kept answer wins over an active one-day grant, which wins over a page's one-time answer.
+    static func knownAnswer(site: Bool?, page: Bool?, temporary: Bool = false) -> PermissionAnswer? {
+        if let site { return PermissionAnswer(action: site ? "allow" : "deny", remember: true, scope: .site) }
+        if temporary { return PermissionAnswer(action: "allow", remember: false, scope: .oneDay) }
+        return page.map { PermissionAnswer(action: $0 ? "allow" : "deny", remember: false, scope: .page) }
     }
 
     /// The keys for these kinds on a site's own page: its own answers and those of frames from elsewhere on it.
@@ -376,18 +758,41 @@ enum SitePermissions {
 
     /// Camera and microphone answers given on a site's page: its own, and those of frames from elsewhere on it.
     static func mediaDecisions(origin: String, profile: UUID) -> [Bool] {
-        let now = stored(in: profile)
-        return keys(["camera", "microphone"], on: origin, profile: profile).sorted().compactMap { allowed(now[$0]) }
+        let at = SitePermissions.now()
+        let store = stored(in: profile)
+        let temp = ignoresTemporary(profile) ? [:] : temporaryStored(in: profile).filter { $0.value.isActive(at: at) }
+        let kinds = ["camera", "microphone"]
+        let permanent = Set(keys(kinds, on: origin, profile: profile))
+        let temporary = Set(temp.keys.filter { key in
+            guard let (originKey, subject) = splitTemporaryKey(key), kinds.contains(subject) else { return false }
+            return originKey == origin || originKey.hasPrefix(origin + "|embed:")
+        })
+        return permanent.union(temporary).sorted().compactMap { key in
+            if let action = store[key] { return allowed(action) }
+            return temp[key] != nil ? true : nil
+        }
     }
 
     /// Location answers given on a site's page, its frames' included.
     static func locationDecisions(origin: String, profile: UUID) -> [Bool] {
-        let now = stored(in: profile)
-        return keys(["location"], on: origin, profile: profile).compactMap { allowed(now[$0]) }
+        let at = SitePermissions.now()
+        let store = stored(in: profile)
+        let temp = ignoresTemporary(profile) ? [:] : temporaryStored(in: profile).filter { $0.value.isActive(at: at) }
+        let kinds = ["location"]
+        let permanent = Set(keys(kinds, on: origin, profile: profile))
+        let temporary = Set(temp.keys.filter { key in
+            guard let (originKey, subject) = splitTemporaryKey(key), kinds.contains(subject) else { return false }
+            return originKey == origin || originKey.hasPrefix(origin + "|embed:")
+        })
+        return permanent.union(temporary).sorted().compactMap { key in
+            if let action = store[key] { return allowed(action) }
+            return temp[key] != nil ? true : nil
+        }
     }
 
     /// A combined camera-and-microphone request is answered only when both are kept; a no in either is a no.
-    static func decision(origin: String, type: WKMediaCaptureType, profile: UUID) -> Bool? {
+    /// A site's kept answer about the camera or microphone, ignoring temporary grants.
+    static func permanentDecision(origin: String, type: WKMediaCaptureType, profile: UUID) -> Bool? {
         let now = stored(in: profile)
         let types = mediaTypes(for: type)
         let answers = types.compactMap { allowed(now["\(origin)|\(kind($0))"]) }
@@ -395,10 +800,48 @@ enum SitePermissions {
         return answers.allSatisfy { $0 }
     }
 
+    /// A site's kept screen-sharing action, ignoring temporary grants.
+    static func permanentScreenAction(origin: String, profile: UUID) -> String? {
+        action(PermissionSubject.screen, origin: origin, profile: profile)
+    }
+
+    /// A site's kept answer about the camera or microphone, ignoring temporary grants.
+    static func decision(origin: String, type: WKMediaCaptureType, profile: UUID) -> Bool? {
+        let types = mediaTypes(for: type)
+        let store = stored(in: profile)
+        let at = SitePermissions.now()
+        let temporary = ignoresTemporary(profile) ? [:] : temporaryStored(in: profile)
+        let answers = types.compactMap { type -> Bool? in
+            let kind = kind(type)
+            if let action = store["\(origin)|\(kind)"] { return allowed(action) }
+            if let grant = temporary["\(origin)|\(kind)"], grant.isActive(at: at) { return true }
+            return nil
+        }
+        guard answers.count == types.count else { return nil }
+        return answers.allSatisfy { $0 }
+    }
+
     static func remember(_ allowed: Bool, origin: String, type: WKMediaCaptureType, profile: UUID) {
+        let at = SitePermissions.now()
         var now = stored(in: profile)
         for type in mediaTypes(for: type) { now["\(origin)|\(kind(type))"] = action(for: allowed) }
-        setStored(now, in: profile)
+        writeStored(now, in: profile)
+        let beforeTemp = temporaryStored(in: profile)
+        let removed = Set(mediaTypes(for: type).flatMap { type in
+            SitePermission(rawValue: kind(type)).map {
+                temporaryKeys(for: $0, on: origin, profile: profile, includeExpired: true, now: at)
+            } ?? []
+        }).sorted()
+        if !removed.isEmpty {
+            var temp = beforeTemp
+            for key in removed { temp[key] = nil }
+            writeTemporaryStore(temp, in: profile)
+            rescheduleTemporaryExpiry(now: at)
+        }
+        changed.send()
+        for signal in temporaryEndSignals(for: removed, grants: beforeTemp, profile: profile, activeAt: at) {
+            temporaryEnded.send(signal)
+        }
     }
 
     /// Every remembered answer for one site: kind ("camera", "location", "notifications"…) to allowed or not.
@@ -410,10 +853,23 @@ enum SitePermissions {
 
     /// Forgets everything about a site, notifications included.
     static func forgetEverything(origin: String, profile: UUID) {
+        let at = SitePermissions.now()
         var now = stored(in: profile)
         for k in now.keys where k.hasPrefix(origin + "|") { now[k] = nil }
-        setStored(now, in: profile)
+        writeStored(now, in: profile)
+        let beforeTemp = temporaryStored(in: profile)
+        let removed = beforeTemp.keys.filter { $0.hasPrefix(origin + "|") }.sorted()
+        if !removed.isEmpty {
+            var temp = beforeTemp
+            for k in removed { temp[k] = nil }
+            writeTemporaryStore(temp, in: profile)
+            rescheduleTemporaryExpiry(now: at)
+        }
         asked[profile] = asked[profile]?.filter { !$0.hasPrefix(origin + "|") }
+        changed.send()
+        for signal in temporaryEndSignals(for: removed, grants: beforeTemp, profile: profile, activeAt: at) {
+            temporaryEnded.send(signal)
+        }
         tellPages(of: origin)
     }
 
@@ -453,46 +909,103 @@ enum SitePermissions {
         for change in changes { tellChange(change.permission, origin: change.origin, profile: change.profile) }
     }
 
-    /// Sites (origins) with a remembered choice of any kind.
+    /// Sites (origins) with a remembered choice of any kind, or an active one-day grant.
     static func sites(profile: UUID) -> Set<String> {
-        Set(stored(in: profile).keys.compactMap { $0.split(separator: "|").first.map(String.init) })
+        let at = SitePermissions.now()
+        var origins = Set(stored(in: profile).keys.compactMap { $0.split(separator: "|").first.map(String.init) })
+        if !ignoresTemporary(profile) {
+            for (key, grant) in temporaryStored(in: profile) where grant.isActive(at: at) {
+                if let origin = key.split(separator: "|").first { origins.insert(String(origin)) }
+            }
+        }
+        return origins
     }
 
     static func forgetAll(profile: UUID) {
+        let at = SitePermissions.now()
         let origins = sites(profile: profile)
+        let beforeTemp = temporaryStored(in: profile)
+        let removed = beforeTemp.keys.sorted()
         defaults.removeObject(forKey: key(in: profile))
         defaults.removeObject(forKey: actionsKey(in: profile))
+        defaults.removeObject(forKey: temporaryKey(in: profile))
         cached[profile] = nil
+        cachedTemporary[profile] = nil
         held?[profile] = nil
+        heldTemporary?[profile] = nil
         asked[profile] = nil
         changed.send()
+        for signal in temporaryEndSignals(for: removed, grants: beforeTemp, profile: profile, activeAt: at) {
+            temporaryEnded.send(signal)
+        }
         origins.forEach(tellPages)
     }
 
+    /// A site's kept location answer, ignoring temporary grants.
+    static func permanentLocation(origin: String, profile: UUID) -> Bool? {
+        allowed(action(PermissionSubject.location, origin: origin, profile: profile))
+    }
+
     /// A site's answer about your location, if it ever asked.
-    static func location(origin: String, profile: UUID) -> Bool? { allowed(action(PermissionSubject.location, origin: origin, profile: profile)) }
+    static func location(origin: String, profile: UUID) -> Bool? {
+        allowed(effectiveAction(PermissionSubject.location, origin: origin, profile: profile))
+    }
 
     /// Frames from elsewhere on the site's page forget theirs too.
     static func forgetLocation(origin: String, profile: UUID) {
+        let at = SitePermissions.now()
         var now = stored(in: profile)
         for k in keys(["location"], on: origin, profile: profile) { now[k] = nil }
-        setStored(now, in: profile)
+        writeStored(now, in: profile)
+        let beforeTemp = temporaryStored(in: profile)
+        let removed = temporaryKeys(for: .location, on: origin, profile: profile, includeExpired: true, now: at)
+        if !removed.isEmpty {
+            var temp = beforeTemp
+            for key in removed { temp[key] = nil }
+            writeTemporaryStore(temp, in: profile)
+            rescheduleTemporaryExpiry(now: at)
+        }
+        changed.send()
+        for signal in temporaryEndSignals(for: removed, grants: beforeTemp, profile: profile, activeAt: at) {
+            temporaryEnded.send(signal)
+        }
         choiceChanged.send((.location, origin))
     }
 
     /// "Ask again" for the camera and microphone only: location, notifications and apps to open each have their own
     /// row, and stay as they are. Frames from elsewhere on the site's page forget theirs too.
     static func forget(origin: String, profile: UUID) {
+        let at = SitePermissions.now()
         var now = stored(in: profile)
         for k in keys(["camera", "microphone", "cameraAndMicrophone"], on: origin, profile: profile) { now[k] = nil }
-        setStored(now, in: profile)
+        writeStored(now, in: profile)
+        let beforeTemp = temporaryStored(in: profile)
+        let removed = Set(
+            temporaryKeys(for: .camera, on: origin, profile: profile, includeExpired: true, now: at)
+            + temporaryKeys(for: .microphone, on: origin, profile: profile, includeExpired: true, now: at)
+        ).sorted()
+        if !removed.isEmpty {
+            var temp = beforeTemp
+            for key in removed { temp[key] = nil }
+            writeTemporaryStore(temp, in: profile)
+            rescheduleTemporaryExpiry(now: at)
+        }
+        changed.send()
+        for signal in temporaryEndSignals(for: removed, grants: beforeTemp, profile: profile, activeAt: at) {
+            temporaryEnded.send(signal)
+        }
         choiceChanged.send((.camera, origin))
         choiceChanged.send((.microphone, origin))
     }
 
+    /// A site's kept notifications answer, ignoring temporary grants.
+    static func permanentNotifications(origin: String, profile: UUID) -> Bool? {
+        allowed(action(PermissionSubject.notifications, origin: origin, profile: profile))
+    }
+
     /// Notifications: nil until the site has asked and you've answered.
     static func notifications(origin: String, profile: UUID) -> Bool? {
-        allowed(action(PermissionSubject.notifications, origin: origin, profile: profile))
+        allowed(effectiveAction(PermissionSubject.notifications, origin: origin, profile: profile))
     }
 
     static func setNotifications(_ allowed: Bool?, origin: String, profile: UUID) {
@@ -596,9 +1109,17 @@ enum SitePermissions {
 
     /// Every site's notification choice by origin, for the page script: it knows the answer before the page asks.
     static func notificationDecisions(profile: UUID) -> [String: Bool] {
+        let at = SitePermissions.now()
+        let store = stored(in: profile)
+        var keys = Set(store.keys.filter { $0.hasSuffix("|notifications") })
+        let temp = ignoresTemporary(profile) ? [:] : temporaryStored(in: profile).filter { $0.value.isActive(at: at) }
+        for key in temp.keys {
+            if let (_, subject) = splitTemporaryKey(key), subject == PermissionSubject.notifications { keys.insert(key) }
+        }
         var out: [String: Bool] = [:]
-        for (key, action) in stored(in: profile) where key.hasSuffix("|notifications") {
-            out[String(key.dropLast("|notifications".count))] = allowed(action)
+        for key in keys {
+            if let action = store[key] { out[String(key.dropLast("|notifications".count))] = allowed(action) }
+            else if temp[key] != nil { out[String(key.dropLast("|notifications".count))] = true }
         }
         return out
     }
@@ -637,35 +1158,66 @@ enum SitePermissions {
         return own + stored(in: profile).keys.filter { $0.hasPrefix(origin + "|app:") }
     }
 
-    /// Whether anything is kept for `permission` on the site's page.
+    /// Whether anything is kept for `permission` on the site's page, including an active one-day grant.
     static func hasDecision(_ permission: SitePermission, origin: String, profile: UUID) -> Bool {
         !keys(for: permission, on: origin, profile: profile).isEmpty
+            || !temporaryKeys(for: permission, on: origin, profile: profile).isEmpty
     }
 
     /// Site Controls state: Ask with nothing kept, Allow when every kept answer is yes, else Block. WebRTC reads its
     /// own kept answer, and Ask when the protection is on with nothing kept.
     static func choice(_ permission: SitePermission, origin: String, profile: UUID) -> PermissionChoice {
         if permission == .webRTC { return WebRTCProtection.choice(origin: origin, in: nil, profile: profile) }
-        let now = stored(in: profile)
-        return PermissionChoice(answers: keys(for: permission, on: origin, profile: profile).compactMap { allowed(now[$0]) })
+        let at = SitePermissions.now()
+        let store = stored(in: profile)
+        let permanent = Set(keys(for: permission, on: origin, profile: profile))
+        let temp = ignoresTemporary(profile) ? [:] : temporaryStored(in: profile).filter { $0.value.isActive(at: at) }
+        let kinds = Set(permission.kinds)
+        let temporary = Set(temp.keys.filter { key in
+            guard let (originKey, subject) = splitTemporaryKey(key), kinds.contains(subject) else { return false }
+            return originKey == origin || originKey.hasPrefix(origin + "|embed:")
+        })
+        return PermissionChoice(answers: permanent.union(temporary).sorted().compactMap { key in
+            if let action = store[key] { return allowed(action) }
+            return temp[key] != nil ? true : nil
+        })
     }
 
     /// Ask forgets every answer kept for it on the site's page, its frames' too. Allow or Block is kept for the site,
     /// for both camera and microphone at once, and for every frame from elsewhere that answered there before.
-    static func setChoice(_ choice: PermissionChoice, for permission: SitePermission, origin: String, profile: UUID) {
-        var now = stored(in: profile)
+    static func setChoice(_ choice: PermissionChoice, for permission: SitePermission, origin: String, profile: UUID,
+                          now: Date? = nil) {
+        let at = now ?? SitePermissions.now()
+        let previousTemp = temporaryStored(in: profile)
+        let oldTempKeys = temporaryKeys(for: permission, on: origin, profile: profile, includeExpired: true, now: at)
+        var store = stored(in: profile)
         let existing = keys(for: permission, on: origin, profile: profile)
-        for k in existing { now[k] = nil }
-        if let allowed = choice.allowed {
-            let action = allowed && permission == .popups ? "automatic" : action(for: allowed)
-            // Frames from elsewhere keep a key of their own; the site's own answer is one key for the permission.
-            for k in existing where k.hasPrefix(origin + "|embed:") { now[k] = action }
-            now["\(origin)|\(permission.primaryKind)"] = action
+        var embeddedOrigins = Set<String>()
+        for k in existing where k.hasPrefix(origin + "|embed:") {
+            if let (originKey, _) = splitTemporaryKey(k), originKey.contains("|embed:") { embeddedOrigins.insert(originKey) }
         }
-        setStored(now, in: profile)
+        for k in oldTempKeys {
+            if let (originKey, _) = splitTemporaryKey(k), originKey.contains("|embed:") { embeddedOrigins.insert(originKey) }
+        }
+        for k in existing { store[k] = nil }
+        if let allowed = choice.allowed {
+            let permanentAction = allowed && permission == .popups ? "automatic" : action(for: allowed)
+            // Frames from elsewhere keep a key of their own; the site's own answer is one key for the permission.
+            for embedded in embeddedOrigins { store["\(embedded)|\(permission.primaryKind)"] = permanentAction }
+            store["\(origin)|\(permission.primaryKind)"] = permanentAction
+        }
+        writeStored(store, in: profile)
+        var temp = previousTemp
+        for k in oldTempKeys { temp[k] = nil }
+        if Set(temp.keys) != Set(previousTemp.keys) { writeTemporaryStore(temp, in: profile) }
+        let removed = oldTempKeys.sorted()
+        let signals = temporaryEndSignals(for: removed, grants: previousTemp, profile: profile, activeAt: at)
+        changed.send()
+        if !removed.isEmpty { rescheduleTemporaryExpiry(now: at) }
         if choice == .ask, permission == .webRTC { WebRTCProtection.forgetPutAway(origin: origin) }
         if choice == .ask, permission == .notifications { WebNotifications.shared.forgetPutOff(origin: origin) }
         tellChange(permission, origin: origin, profile: profile)
+        for signal in signals { temporaryEnded.send(signal) }
     }
 
     /// A site's choice changed: its notifications go unless they're allowed, its apps are asked about again, and its
@@ -739,7 +1291,8 @@ enum SitePermissions {
         tab?.profile.getsYourData == false ? nil : answer()
     }
 
-    /// Asked like the camera, Remember checked to start. A private window never shows them anyway.
+    /// Asked like the camera, with This time, For One Day or Always on this site to start. A private window never shows
+    /// them anyway.
     static func requestNotifications(origin: String, window: NSWindow?, isPrivate: Bool, tab: Tab? = nil,
                                      profile: UUID) async -> Bool? {
         if let known = notifications(origin: origin, tab: tab, profile: profile) { return known }
@@ -748,9 +1301,11 @@ enum SitePermissions {
                                                 title: String(localized: "Show notifications", comment: "A site's permission question, without its question mark. The site wants to show notifications."),
                                                 actions: [.deny, .allow], canRemember: true,
                                                 remembersByDefault: remembersByDefault(PermissionSubject.notifications),
+                                                scopes: [.page, .oneDay, .site], defaultScope: .site,
                                                 answered: {
-                                                    knownAnswer(site: kept(notifications(origin: origin, profile: profile), for: tab),
-                                                                page: tab?.permissionAnswers.answer(key: origin, kind: "notifications"))
+                                                    knownAnswer(site: kept(permanentNotifications(origin: origin, profile: profile), for: tab),
+                                                                page: tab?.permissionAnswers.answer(key: origin, kind: "notifications"),
+                                                                temporary: kept(temporaryAction(PermissionSubject.notifications, origin: origin, profile: profile), for: tab) != nil)
                                                 })
         guard let answer else { return nil }
         return rememberAnswer(answer, subject: PermissionSubject.notifications, origin: origin, tab: tab, isPrivate: isPrivate,
@@ -798,10 +1353,12 @@ enum SitePermissions {
                                                 title: String(localized: "Use your location", comment: "A site's permission question, without its question mark."),
                                                 actions: [.deny, .allow], canRemember: key != nil,
                                                 remembersByDefault: remembersByDefault(PermissionSubject.location),
+                                                scopes: key != nil ? [.page, .oneDay, .site] : nil, defaultScope: .site,
                                                 answered: {
                                                     key.flatMap { key in
-                                                        knownAnswer(site: kept(location(origin: key, profile: profile), for: tab),
-                                                                    page: tab?.permissionAnswers.answer(key: key, kind: "location"))
+                                                        knownAnswer(site: kept(permanentLocation(origin: key, profile: profile), for: tab),
+                                                                    page: tab?.permissionAnswers.answer(key: key, kind: "location"),
+                                                                    temporary: kept(temporaryAction(PermissionSubject.location, origin: key, profile: profile), for: tab) != nil)
                                                     }
                                                 })
         guard let answer else { return .deny }
@@ -863,10 +1420,12 @@ enum SitePermissions {
                                                     symbol: type == .microphone ? "mic.fill" : "video.fill", in: controller, tab: tab, title: title,
                                                     actions: [.deny, .allow], canRemember: key != nil,
                                                     remembersByDefault: remembersByDefault(PermissionSubject.media(type)),
+                                                    scopes: key != nil ? [.page, .oneDay, .site] : nil, defaultScope: .site,
                                                     answered: {
                                                         key.flatMap { key in
-                                                            knownAnswer(site: kept(decision(origin: key, type: type, profile: profile), for: tab),
-                                                                        page: tab?.permissionAnswers.answer(key: key, kind: kind(type)))
+                                                            knownAnswer(site: kept(permanentDecision(origin: key, type: type, profile: profile), for: tab),
+                                                                        page: tab?.permissionAnswers.answer(key: key, kind: kind(type)),
+                                                                        temporary: kept(temporaryAction(PermissionSubject.media(type), origin: key, profile: profile), for: tab) != nil)
                                                         }
                                                     })
             // Esc or a closed window means "not now".
@@ -887,7 +1446,14 @@ enum SitePermissions {
     static func requestDisplayCapture(origin securityOrigin: WKSecurityOrigin, window: NSWindow?, tab: Tab?,
                                       isPrivate inPrivate: Bool = false, pageSite: String? = nil,
                                       profile: UUID) async -> DisplayCaptureChoice {
-        let frame = SiteOrigin.of(securityOrigin), page = pageSite ?? page(of: tab, frame: frame)
+        let frame = SiteOrigin.of(securityOrigin)
+        return await displayCapture(frame: frame, page: pageSite ?? page(of: tab, frame: frame), window: window,
+                                    tab: tab, isPrivate: inPrivate, profile: profile)
+    }
+
+    private static func displayCapture(frame: String?, page: String?, window: NSWindow?, tab: Tab?,
+                                       isPrivate inPrivate: Bool, profile: UUID,
+                                       allowDelay: TimeInterval = 0.5) async -> DisplayCaptureChoice {
         // Same key as other questions: the page's site, or a cross-site frame scoped to that page.
         let key = answerKey(frame: frame, page: page)
         let isPrivate = inPrivate || tab?.isPrivate == true
@@ -905,27 +1471,44 @@ enum SitePermissions {
         let answer = await PermissionPrompt.ask(host: askerName(frame: frame, page: page), origin: page, answerKey: key, what: "your screen", symbol: "rectangle.on.rectangle",
                                                 in: controller, tab: tab, title: DisplayCaptureChoice.title,
                                                 actions: DisplayCaptureChoice.actions, canRemember: canRemember,
+                                                allowDelay: allowDelay,
+                                                scopes: canRemember ? [.page, .oneDay, .site] : nil, defaultScope: .page,
                                                 answered: {
                                                     key.flatMap { screenAnswer(key: $0, tab: tab, profile: profile) }
                                                 })
         guard let answer else { return .deny }
         let choice = DisplayCaptureChoice(answer)
         if let key {
-            _ = SitePermissions.rememberAnswer(PermissionAnswer(action: choice.action, remember: answer.remember),
+            let scope: PermissionScope = (isPrivate || !canRemember) ? .page : (answer.scope ?? (answer.remember ? .site : .page))
+            _ = SitePermissions.rememberAnswer(PermissionAnswer(action: choice.action, remember: answer.remember && !isPrivate && canRemember,
+                                                               scopeIndex: answer.scopeIndex, choice: answer.choice, scope: scope),
                                               subject: PermissionSubject.screen, origin: key, tab: tab,
                                               isPrivate: isPrivate, profile: profile)
         }
         return choice
     }
 
-    /// The site's kept choice, then the page's.
+    #if DEBUG
+    static func debugRequestDisplayCapture(frame: String?, page: String? = nil, window: NSWindow?, tab: Tab?,
+                                           isPrivate: Bool = false, pageSite: String? = nil,
+                                           profile: UUID, allowDelay: TimeInterval = 0.5) async -> DisplayCaptureChoice {
+        await displayCapture(frame: frame, page: pageSite ?? page, window: window, tab: tab, isPrivate: isPrivate,
+                             profile: profile, allowDelay: allowDelay)
+    }
+    #endif
+
+    /// The site's kept choice, then an active one-day grant, then the page's.
     private static func screenAnswer(key: String, tab: Tab?, profile: UUID) -> PermissionAnswer? {
-        if let site = kept(DisplayCaptureChoice(action: SitePermissions.action(PermissionSubject.screen, origin: key, profile: profile)), for: tab) {
-            return PermissionAnswer(action: site.action, remember: true)
+        if let site = kept(DisplayCaptureChoice(action: permanentScreenAction(origin: key, profile: profile)), for: tab) {
+            return PermissionAnswer(action: site.action, remember: true, scope: .site)
+        }
+        if let temporary = kept(temporaryAction(PermissionSubject.screen, origin: key, profile: profile), for: tab),
+           let action = DisplayCaptureChoice(action: temporary) {
+            return PermissionAnswer(action: action.action, remember: false, scope: .oneDay)
         }
         if let page = tab?.permissionAnswers.action(key: key, kind: PermissionSubject.screen),
            let kept = DisplayCaptureChoice(action: page) {
-            return PermissionAnswer(action: kept.action, remember: false)
+            return PermissionAnswer(action: kept.action, remember: false, scope: .page)
         }
         return nil
     }
@@ -982,6 +1565,71 @@ enum DisplayCaptureChoice: Int, CaseIterable {
     }
 }
 
+/// A one-day permission grant: the chosen action and when it lapses.
+struct TemporaryGrant: Equatable {
+    let action: String
+    let expiresAt: Date
+
+    func isActive(at now: Date) -> Bool { expiresAt > now }
+
+    init(action: String, expiresAt: Date) {
+        self.action = action
+        self.expiresAt = expiresAt
+    }
+
+    /// Reads a stored grant. `expiresAt` accepts NSNumber (not a Bool), Int or Double, finite and positive.
+    init?(dictionary: [String: Any]) {
+        guard let action = dictionary["action"] as? String, !action.isEmpty else { return nil }
+        guard let raw = dictionary["expiresAt"], !(raw is Bool) else { return nil }
+        let seconds: Double
+        if let number = raw as? NSNumber {
+            guard CFGetTypeID(number) != CFBooleanGetTypeID() else { return nil }
+            seconds = number.doubleValue
+        } else if let value = raw as? Int {
+            seconds = Double(value)
+        } else if let value = raw as? Double {
+            seconds = value
+        } else {
+            return nil
+        }
+        guard seconds.isFinite, seconds > 0 else { return nil }
+        self.init(action: action, expiresAt: Date(timeIntervalSince1970: seconds))
+    }
+
+    var dictionary: [String: Any] { ["action": action, "expiresAt": expiresAt.timeIntervalSince1970] }
+}
+
+/// A choice in a permission's Site Controls or Settings dropdown, including the one-day grant.
+enum PermissionRowChoice: Equatable {
+    case ask, oneDay, allow, block
+
+    init(choice: PermissionChoice) {
+        switch choice {
+        case .ask: self = .ask
+        case .allow: self = .allow
+        case .block: self = .block
+        }
+    }
+
+    var permissionChoice: PermissionChoice? {
+        switch self {
+        case .ask: .ask
+        case .oneDay: nil
+        case .allow: .allow
+        case .block: .block
+        }
+    }
+
+    var title: String {
+        switch self {
+        case .ask: PermissionChoice.ask.title
+        case .oneDay: String(localized: "For One Day", comment: "Duration choice on a site's permission question: the answer holds for this site for 24 hours, then asks again.")
+        case .allow: PermissionChoice.allow.title
+        case .block: PermissionChoice.block.title
+        }
+    }
+}
+
 /// Site Controls rows. Camera and microphone are separate.
 enum SitePermission: String, CaseIterable {
     case camera, microphone, location, notifications, popups, downloads, apps, webRTC, screen
@@ -1024,6 +1672,18 @@ enum SitePermission: String, CaseIterable {
         case .webRTC: String(localized: "WebRTC", comment: "Row in the site panel's This Site group: whether the site may use WebRTC, which calls need, and which can show sites your real IP address. A name: keep it as it is.")
         case .screen: String(localized: "Screen sharing", comment: "Row in the site panel's This Site group: whether the site may share the screen. macOS still asks which window or display.")
         }
+    }
+}
+
+extension SitePermission {
+    /// The permissions that can be granted for one day, then ask again.
+    var supportsOneDay: Bool {
+        self == .camera || self == .microphone || self == .location || self == .notifications || self == .screen
+    }
+
+    /// The choices a permission row offers; private windows never offer a one-day grant.
+    func rowChoices(isPrivate: Bool = false) -> [PermissionRowChoice] {
+        supportsOneDay && !isPrivate ? [.ask, .oneDay, .allow, .block] : [.ask, .allow, .block]
     }
 }
 
@@ -1108,6 +1768,13 @@ final class PermissionPrompt: FloatingPanelView {
     /// Keeps the answer for the site; hidden where nothing can be kept.
     private let remember = Checkbox()
     private var remembers = false
+    /// How long the answer holds when a question offers This time, For One Day or Always on this site.
+    private let scopePicker = DropdownButton()
+    private var scopeOptions: [PermissionScope] = []
+    private var offersScopes = false
+    private var selectedScope: PermissionScope {
+        scopeOptions.indices.contains(scopePicker.selectedIndex) ? scopeOptions[scopePicker.selectedIndex] : .page
+    }
     private let closeButton = IconButton(symbol: "xmark", toolTip: String(localized: "Not Now", comment: "Tooltip of the × on a site's permission question."))
     /// Only for a caller's own durations (a download rule's): one dropdown under the question.
     private let duration = DropdownButton()
@@ -1220,11 +1887,14 @@ final class PermissionPrompt: FloatingPanelView {
                     durations: [String]? = nil,
                     canRemember: Bool = true, remembersByDefault: Bool = false, rememberTitle: String? = nil, detail: String? = nil,
                     showsEveryLine: Bool = false, cancellation: QuestionCancellation? = nil, hasDefault: Bool = true, allowDelay: TimeInterval = 0.5,
+                    scopes: [PermissionScope]? = nil, defaultScope: PermissionScope = .page,
                     answered: @escaping () -> PermissionAnswer? = { nil },
                     onAnswer: @escaping (PermissionAnswer) -> Void = { _ in }) async -> PermissionAnswer? {
         let remembers = canRemember && !controller.promptIsPrivate
         if let known = answered() {
-            return PermissionAnswer(action: known.action, remember: known.remember && remembers, scopeIndex: known.scopeIndex, choice: known.choice)
+            let scope = Self.resolvedScope(known.scope, remember: known.remember, scopes: scopes, remembers: remembers)
+            return PermissionAnswer(action: known.action, remember: scope == .site, scopeIndex: known.scopeIndex,
+                                    choice: known.choice, scope: scope)
         }
         let request = title ?? String(localized: "Use \(what)", comment: "A site's permission question, without its question mark. Only for a request no caller words itself; the placeholder is in English.")
         let asking = tab ?? controller.promptFrontTab
@@ -1235,7 +1905,11 @@ final class PermissionPrompt: FloatingPanelView {
         if let before = inFlight[sharedKey] {
             let known = await before.task.value
             guard cancellation?.isCancelled != true else { return nil }
-            return known.map { PermissionAnswer(action: $0.action, remember: $0.remember && remembers, scopeIndex: $0.scopeIndex, choice: $0.choice) }
+            return known.map {
+                let scope = Self.resolvedScope($0.scope, remember: $0.remember, scopes: scopes, remembers: remembers)
+                return PermissionAnswer(action: $0.action, remember: scope == .site, scopeIndex: $0.scopeIndex,
+                                        choice: $0.choice, scope: scope)
+            }
         }
         // Counts as waiting from the moment it's asked, so the tab marker and the card's count include it. Cards take
         // turns in `PageQuestions`.
@@ -1249,7 +1923,7 @@ final class PermissionPrompt: FloatingPanelView {
             let answer = await show(host: host, request: request,
                                   symbol: symbol, icon: icon, actions: actions, menu: menu, chooser: chooser,
                                   canRemember: remembers, remembersByDefault: remembersByDefault, rememberTitle: rememberTitle, detail: detail,
-                                  showsEveryLine: showsEveryLine, durations: durations,
+                                  showsEveryLine: showsEveryLine, durations: durations, scopes: scopes, defaultScope: defaultScope,
                                   origin: origin, in: controller, tab: tab, cancellation: cancellation,
                                   hasDefault: hasDefault, allowDelay: allowDelay, answered: answered, onAnswer: onAnswer)
             PendingQuestions.answer(questionID)
@@ -1276,7 +1950,7 @@ final class PermissionPrompt: FloatingPanelView {
     private static func show(host: String, request: String, symbol: String, icon: NSImage?, actions: [PermissionAction],
                              menu: [PermissionAction], chooser: [PermissionAction], canRemember: Bool, remembersByDefault: Bool = false,
                              rememberTitle: String?, detail: String?, showsEveryLine: Bool,
-                             durations: [String]? = nil,
+                             durations: [String]? = nil, scopes: [PermissionScope]? = nil, defaultScope: PermissionScope = .page,
                              origin: String?, in controller: PromptHost, tab: Tab?,
                              cancellation: QuestionCancellation? = nil, hasDefault: Bool = true, allowDelay: TimeInterval = 0.5,
                              answered: @escaping () -> PermissionAnswer? = { nil },
@@ -1323,7 +1997,18 @@ final class PermissionPrompt: FloatingPanelView {
                 prompt.picture.contentTintColor = Tokens.Color.textPrimary
             }
             prompt.remembers = canRemember && durations == nil
-            prompt.remember.isHidden = !prompt.remembers
+            if canRemember, let scopes, !scopes.isEmpty, durations == nil {
+                prompt.scopeOptions = scopes
+                prompt.offersScopes = true
+                prompt.scopePicker.options = scopes.map { DropdownButton.Option(title: $0.title) }
+                prompt.scopePicker.selectedIndex = scopes.firstIndex(of: defaultScope) ?? 0
+                prompt.scopePicker.isHidden = false
+            } else {
+                prompt.scopeOptions = []
+                prompt.offersScopes = false
+                prompt.scopePicker.isHidden = true
+            }
+            prompt.remember.isHidden = !prompt.remembers || prompt.offersScopes
             prompt.remember.isOn = prompt.remembers && remembersByDefault
             prompt.remember.title = rememberTitle ?? String(localized: "Remember for this site", comment: "Checkbox on a site's permission question: keeps the answer for the site instead of only this page.")
             prompt.remember.tint = accent
@@ -1342,7 +2027,7 @@ final class PermissionPrompt: FloatingPanelView {
             let row = ordered.map { action -> PillButton in
                 let button = PillButton(title: action.title, style: action.isProminent ? .prominent : .plain)
                 if action.isProminent { button.tint = accent }
-                button.onClick = { [weak prompt] _ in prompt?.press(action) }
+                button.onClick = { [weak prompt] _ in _ = prompt?.press(action) }
                 return button
             }
             prompt.orderedActions = ordered
@@ -1496,11 +2181,14 @@ final class PermissionPrompt: FloatingPanelView {
         request.usesSingleLineMode = false
         request.maximumNumberOfLines = 2
         closeButton.onClick = { [weak self] _ in self?.finish(nil) }
+        scopePicker.isHidden = true
+        scopePicker.menuTakesOwnLook = true
+        scopePicker.setAccessibilityLabel(String(localized: "Allow for", comment: "VoiceOver label of the duration choice on a site's permission question: how long the answer holds."))
         duration.isHidden = true
         duration.menuTakesOwnLook = true
         answerMenu.menuTakesOwnLook = true
         answerSplit.menuTakesOwnLook = true
-        [picture, request, asker, closeButton, remember, duration].forEach { addSubview($0) }
+        [picture, request, asker, closeButton, remember, scopePicker, duration].forEach { addSubview($0) }
         onLayout = { [weak self] in self?.layoutContent() }
     }
 
@@ -1523,7 +2211,29 @@ final class PermissionPrompt: FloatingPanelView {
     static func answer(for action: PermissionAction, rememberChecked: Bool, canRemember: Bool,
                        scopeIndex: Int = 0, choice: String? = nil) -> PermissionAnswer? {
         guard !action.isCancel else { return nil }
-        return PermissionAnswer(action: action.id, remember: canRemember && rememberChecked, scopeIndex: scopeIndex, choice: choice)
+        let scope: PermissionScope = canRemember && rememberChecked ? .site : .page
+        return PermissionAnswer(action: action.id, remember: canRemember && rememberChecked, scopeIndex: scopeIndex,
+                                choice: choice, scope: scope)
+    }
+
+    /// What a button's press answers when the question offers This time, For One Day or Always on this site; nowhere
+    /// the site can't remember, the answer is only for this page.
+    static func answer(for action: PermissionAction, scope: PermissionScope, canRemember: Bool,
+                       scopeIndex: Int = 0, choice: String? = nil) -> PermissionAnswer? {
+        guard !action.isCancel else { return nil }
+        let resolved: PermissionScope = canRemember ? scope : .page
+        return PermissionAnswer(action: action.id, remember: resolved == .site, scopeIndex: scopeIndex,
+                                choice: choice, scope: resolved)
+    }
+
+    /// Keeps an answer's scope when the prompt still offers it and can remember; clamps private/unrememberable
+    /// answers to this page and preserves Remember-based unsupported prompts.
+    static func resolvedScope(_ scope: PermissionScope?, remember: Bool, scopes: [PermissionScope]?,
+                              remembers: Bool) -> PermissionScope {
+        guard remembers else { return .page }
+        guard let scopes else { return scope == .site || remember ? .site : .page }
+        if let scope, scopes.contains(scope) { return scope }
+        return remember && scopes.contains(.site) ? .site : .page
     }
 
     enum KeyAction: Equatable {
@@ -1588,10 +2298,27 @@ final class PermissionPrompt: FloatingPanelView {
         }
     }
 
-    private func press(_ action: PermissionAction) {
-        guard action.isDeny || acceptsAllow else { return }
-        finish(Self.answer(for: action, rememberChecked: remember.isOn, canRemember: remembers,
-                           scopeIndex: duration.isHidden ? 0 : duration.selectedIndex, choice: chosenChoice))
+    private func normalizedAnswer(_ answer: PermissionAnswer) -> PermissionAnswer {
+        let scope = Self.resolvedScope(answer.scope, remember: answer.remember,
+                                       scopes: offersScopes ? scopeOptions : nil, remembers: remembers)
+        return PermissionAnswer(action: answer.action, remember: scope == .site, scopeIndex: answer.scopeIndex,
+                                choice: answer.choice, scope: scope)
+    }
+
+    @discardableResult
+    private func press(_ action: PermissionAction) -> PermissionAnswer? {
+        guard action.isDeny || acceptsAllow else { return nil }
+        let scopeIndex = duration.isHidden ? 0 : duration.selectedIndex
+        let answer: PermissionAnswer?
+        if offersScopes {
+            answer = Self.answer(for: action, scope: selectedScope, canRemember: remembers,
+                                 scopeIndex: scopeIndex, choice: chosenChoice)
+        } else {
+            answer = Self.answer(for: action, rememberChecked: remember.isOn, canRemember: remembers,
+                                 scopeIndex: scopeIndex, choice: chosenChoice)
+        }
+        finish(answer)
+        return answer.map(normalizedAnswer)
     }
 
     /// What choice `index` of the answering split says: nil in the first half second or for no such choice.
@@ -1605,7 +2332,7 @@ final class PermissionPrompt: FloatingPanelView {
         guard hasDefault else { return }
         if answersMenu { answerSplit.chooseShown(); return }
         if let index = orderedActions.lastIndex(where: \.isProminent) {
-            press(orderedActions[index])
+            _ = press(orderedActions[index])
         }
     }
 
@@ -1614,7 +2341,7 @@ final class PermissionPrompt: FloatingPanelView {
 
     /// Tab order: Remember, the duration, the answers, the menu that only picks.
     private var focusable: [InteractiveView] {
-        ([remember, duration] + answers + (hasChooser ? [answerMenu] : [])).filter { !$0.isHidden && $0.isDescendant(of: self) }
+        ([remember, scopePicker, duration] + answers + (hasChooser ? [answerMenu] : [])).filter { !$0.isHidden && $0.isDescendant(of: self) }
     }
 
     private func moveFocus(back: Bool) {
@@ -1633,8 +2360,7 @@ final class PermissionPrompt: FloatingPanelView {
 
     private func finish(_ choice: PermissionAnswer?) {
         // A private or one-time question never returns Always, debug answers included.
-        let choice = choice.map { PermissionAnswer(action: $0.action, remember: $0.remember && (remembers || !duration.isHidden),
-                                                   scopeIndex: $0.scopeIndex, choice: $0.choice) }
+        let choice = choice.map(normalizedAnswer)
         // The keyboard goes back to the page.
         if hasFocus, let window { window.makeFirstResponder(askingTab?.webView ?? controller?.promptFrontTab?.webView) }
         stopListening()
@@ -1699,6 +2425,56 @@ final class PermissionPrompt: FloatingPanelView {
         prompt.remember.isOn = on
     }
 
+    /// Debug bridge: the scope dropdown's choices.
+    static func debugScopeTitles(in host: PromptHost) -> [String] {
+        guard let prompt = shown[ObjectIdentifier(host)], !prompt.isHidden, prompt.offersScopes else { return [] }
+        return prompt.scopeOptions.map(\.title)
+    }
+
+    /// Debug bridge: the selected scope.
+    static func debugSelectedScope(in host: PromptHost) -> PermissionScope? {
+        guard let prompt = shown[ObjectIdentifier(host)], !prompt.isHidden, prompt.offersScopes else { return nil }
+        return prompt.selectedScope
+    }
+
+    /// Debug bridge: selects a scope, as the menu would.
+    @discardableResult
+    static func debugSelectScope(_ scope: PermissionScope, in host: PromptHost) -> Bool {
+        guard let prompt = shown[ObjectIdentifier(host)], !prompt.isHidden, prompt.offersScopes,
+              let index = prompt.scopeOptions.firstIndex(of: scope) else { return false }
+        prompt.scopePicker.selectedIndex = index
+        return true
+    }
+
+    /// Debug bridge: whether the scope dropdown is hidden.
+    static func debugScopeHidden(in host: PromptHost) -> Bool {
+        guard let prompt = shown[ObjectIdentifier(host)], !prompt.isHidden else { return true }
+        return !prompt.offersScopes || prompt.scopePicker.isHidden
+    }
+
+    /// Debug bridge: whether Remember is shown.
+    static func debugRememberVisible(in host: PromptHost) -> Bool {
+        guard let prompt = shown[ObjectIdentifier(host)], !prompt.isHidden else { return false }
+        return !prompt.remember.isHidden
+    }
+
+    /// Debug bridge: presses the matching answer, as a click would.
+    @discardableResult
+    static func debugPress(_ title: String, in host: PromptHost) -> PermissionAnswer? {
+        guard let prompt = shown[ObjectIdentifier(host)], !prompt.isHidden,
+              let action = prompt.orderedActions.first(where: { $0.title == title || $0.id == title }) else { return nil }
+        return prompt.press(action)
+    }
+
+    /// Debug bridge: finishes with a prepared answer (or nil to put it off).
+    @discardableResult
+    static func debugFinish(_ answer: PermissionAnswer?, in host: PromptHost) -> PermissionAnswer? {
+        guard let prompt = shown[ObjectIdentifier(host)], !prompt.isHidden else { return nil }
+        let normalized = answer.map(prompt.normalizedAnswer)
+        prompt.finish(normalized)
+        return normalized
+    }
+
     /// Debug bridge: a key as the card's key monitor takes it (`focused`: as after a click in it).
     static func debugKey(_ keyCode: UInt16, focused: Bool, in host: PromptHost) {
         guard let prompt = shown[ObjectIdentifier(host)], !prompt.isHidden else { return }
@@ -1715,6 +2491,7 @@ final class PermissionPrompt: FloatingPanelView {
     static func debugFrames(in host: PromptHost) -> [String: String] {
         guard let prompt = shown[ObjectIdentifier(host)], !prompt.isHidden else { return [:] }
         var out = ["card": NSStringFromRect(prompt.frame), "remember": NSStringFromRect(prompt.remember.frame),
+                   "scope": prompt.scopePicker.isHidden ? "hidden" : NSStringFromRect(prompt.scopePicker.frame),
                    "close": prompt.closeButton.isHidden ? "hidden" : NSStringFromRect(prompt.closeButton.frame),
                    "title": NSStringFromRect(prompt.request.frame), "detail": NSStringFromRect(prompt.asker.frame)]
         for (i, b) in prompt.buttons.enumerated() { out["button\(i)"] = NSStringFromRect(b.button.frame) }
@@ -1753,9 +2530,10 @@ final class PermissionPrompt: FloatingPanelView {
         wrappedHeight(request, width: textWidth(for: width)) + 2 + wrappedHeight(asker, width: textWidth(for: width))
     }
 
-    /// Under the text, at its edge: Remember, or the pick-only dropdown and the caller's durations.
+    /// Under the text, at its edge: Remember, or the scope, pick-only dropdown and the caller's durations.
     private var pickers: [InteractiveView] {
-        [hasChooser ? answerMenu : nil, duration.isHidden ? nil : duration].compactMap { $0 }
+        [hasChooser ? answerMenu : nil, scopePicker.isHidden ? nil : scopePicker,
+         duration.isHidden ? nil : duration].compactMap { $0 }
     }
 
     private func optionWidth(for width: CGFloat) -> CGFloat { width - textX - Self.pad }

@@ -123,16 +123,20 @@ enum LivePermissions {
 
     static var openTabs: [Tab] { openPages.compactMap(\.tab) }
 
-    /// Observes kept answers changing, for the life of the app: the one place that turns a stored change into a cut
-    /// on the pages that are open. Called once at launch (`AppDelegate`), and by tests that need it.
+    /// Observes kept answers and temporary grants changing, for the life of the app: the one place that turns a stored
+    /// change into a cut on the pages that are open. Called once at launch (`AppDelegate`), and by tests that need it.
     static func start() {
         guard token == nil else { return }
         token = SitePermissions.choiceChanged.observe { permission, origin in
             MainActor.assumeIsolated { keptAnswerChanged(permission, origin: origin) }
         }
+        temporaryToken = SitePermissions.temporaryEnded.observe { signal in
+            MainActor.assumeIsolated { temporaryEnded(signal.0, origin: signal.1, profile: signal.2) }
+        }
     }
 
     private static var token: SignalToken?
+    private static var temporaryToken: SignalToken?
 
     /// The stored answer changing: cut the open pages of that site on a Block, hand the right back on an Allow, let
     /// them ask again on Ask, each page by its own profile's answer (#802), so a Block in one profile leaves the same
@@ -144,12 +148,34 @@ enum LivePermissions {
         }
     }
 
-    /// What the site is allowed now in `profile`, as the page would see it on its next use: its own kept answer, never
-    /// an embedded frame's, whose No ends nothing. Nil for Ask, which ends nothing either: the page keeps what it holds
-    /// and is asked on its next request, as after Reset Permissions.
+    /// A temporary grant ended or was revoked: a site key cuts the open pages of that origin in the same profile, while
+    /// an embedded key (`page|embed:frame`) clears only that embedded permission's page-only answer on its host page.
+    /// Screen sharing stops applying to new requests only, and an embedded key cuts nothing live: the embedded frame's
+    /// own active capture, location and notifications use continues after expiry.
+    static func temporaryEnded(_ permission: SitePermission, origin: String, profile: UUID, pages: [Page]? = nil) {
+        let all = pages ?? openPages
+        if origin.contains("|embed:") {
+            let host = SitePermissions.pageOrigin(ofKey: origin)
+            for page in Self.pages(of: host, in: all) where page.profileID == profile {
+                page.tab?.permissionAnswers.forget(kind: permission.primaryKind, key: origin)
+            }
+            return
+        }
+        for page in Self.pages(of: origin, in: all) where page.profileID == profile {
+            page.tab?.permissionAnswers.forget(permission.primaryKind, on: origin)
+            if cutsLive(permission) {
+                apply(permission, origin: origin, to: page, allowed: false)
+                apply(permission, origin: origin, to: page, allowed: nil)
+            }
+        }
+    }
+
+    /// What the site is allowed now in `profile`, as the page would see it on its next use: its own kept answer or an
+    /// active one-day grant, never an embedded frame's, whose No ends nothing. Nil for Ask, which ends nothing either:
+    /// the page keeps what it holds and is asked on its next request, as after Reset Permissions.
     static func isAllowedNow(_ permission: SitePermission, origin: String, profile: UUID) -> Bool? {
         if permission == .webRTC { return WebRTCProtection.choice(origin: origin, in: nil, profile: profile).allowed }
-        return SitePermissions.action(permission.primaryKind, origin: origin, profile: profile).map { $0 != "deny" }
+        return SitePermissions.effectiveAction(permission.primaryKind, origin: origin, profile: profile).map { $0 != "deny" }
     }
 }
 

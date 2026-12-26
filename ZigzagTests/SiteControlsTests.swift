@@ -2,6 +2,7 @@ import AppKit
 import Foundation
 import Security
 import Testing
+import WebKit
 @testable import Zigzag
 
 /// Site Controls (#174): a permission's Ask, Allow or Block, its row only once the site asked; the zoom stepper; the
@@ -396,6 +397,150 @@ struct SiteControlsPermissionTests {
             #expect(SitePermissions.choices(origin: site, profile: Profile.defaultID).isEmpty)
             // Only that site.
             #expect(SitePermissions.shown(origin: other, isPrivate: false, profile: Profile.defaultID) == [.location, .notifications])
+        }
+    }
+
+    @Test func oneDayIsOfferedOnlyForSupportedPermissions() {
+        for permission in [SitePermission.camera, .microphone, .location, .notifications, .screen] {
+            #expect(permission.rowChoices() == [.ask, .oneDay, .allow, .block])
+        }
+        for permission in [SitePermission.downloads, .apps, .popups, .webRTC] {
+            #expect(permission.rowChoices() == [.ask, .allow, .block])
+        }
+    }
+
+    @Test func aOneDayChoiceIsKeptAndExpiresToAsk() async throws {
+        try await withIsolatedSitePermissions {
+            try withDefaults {
+                let start = Date(timeIntervalSince1970: 1_800_000_000)
+                SitePermissions.now = { start }
+                SitePermissions.setRowChoice(.oneDay, for: .camera, origin: site, profile: Profile.defaultID)
+                #expect(SitePermissions.choice(.camera, origin: site, profile: Profile.defaultID) == .allow)
+                #expect(SitePermissions.rowChoice(.camera, origin: site, profile: Profile.defaultID) == .oneDay)
+                #expect(SitePermissions.temporaryGrant(for: .camera, origin: site, profile: Profile.defaultID)?.expiresAt
+                        == start.addingTimeInterval(SitePermissions.temporaryLifetime))
+                SitePermissions.now = { start.addingTimeInterval(SitePermissions.temporaryLifetime) }
+                SitePermissions.expireTemporaryGrants()
+                #expect(SitePermissions.choice(.camera, origin: site, profile: Profile.defaultID) == .ask)
+                #expect(SitePermissions.rowChoice(.camera, origin: site, profile: Profile.defaultID) == .ask)
+            }
+        }
+    }
+
+    @Test func aOneDayChoiceNeverOverridesAKepBlock() async throws {
+        try await withIsolatedSitePermissions {
+            try withDefaults {
+                let start = Date(timeIntervalSince1970: 1_800_000_000)
+                SitePermissions.now = { start }
+                SitePermissions.setRowChoice(.block, for: .camera, origin: site, profile: Profile.defaultID)
+                let tab = Tab(url: URL(string: site), spaceID: UUID())
+                _ = SitePermissions.rememberAnswer(PermissionAnswer(action: "allow", remember: false, scope: .oneDay),
+                                                   subject: PermissionSubject.media(.camera), origin: site, tab: tab,
+                                                   isPrivate: false, profile: Profile.defaultID)
+                #expect(SitePermissions.temporaryGrant(for: .camera, origin: site, profile: Profile.defaultID) == nil)
+                #expect(SitePermissions.rowChoice(.camera, origin: site, profile: Profile.defaultID) == .block)
+                SitePermissions.setRowChoice(.oneDay, for: .camera, origin: site, profile: Profile.defaultID)
+                SitePermissions.setRowChoice(.block, for: .camera, origin: site, profile: Profile.defaultID)
+                #expect(SitePermissions.temporaryGrant(for: .camera, origin: site, profile: Profile.defaultID) == nil)
+                #expect(SitePermissions.rowChoice(.camera, origin: site, profile: Profile.defaultID) == .block)
+            }
+        }
+    }
+
+    @Test func aExplicitOneDayRowReplacesAKeptBlockWhilePromptRefuses() async throws {
+        try await withIsolatedSitePermissions {
+            try withDefaults {
+                let start = Date(timeIntervalSince1970: 1_800_000_000)
+                SitePermissions.now = { start }
+                SitePermissions.setChoice(.block, for: .camera, origin: site, profile: Profile.defaultID)
+                let tab = Tab(url: URL(string: site), spaceID: UUID())
+                _ = SitePermissions.rememberAnswer(PermissionAnswer(action: "allow", remember: false, scope: .oneDay),
+                                                   subject: PermissionSubject.media(.camera), origin: site, tab: tab,
+                                                   isPrivate: false, profile: Profile.defaultID)
+                #expect(SitePermissions.temporaryGrant(for: .camera, origin: site, profile: Profile.defaultID) == nil)
+                #expect(SitePermissions.rowChoice(.camera, origin: site, profile: Profile.defaultID) == .block)
+                SitePermissions.setRowChoice(.oneDay, for: .camera, origin: site, profile: Profile.defaultID)
+                #expect(SitePermissions.temporaryGrant(for: .camera, origin: site, profile: Profile.defaultID)?.expiresAt
+                        == start.addingTimeInterval(SitePermissions.temporaryLifetime))
+                #expect(SitePermissions.rowChoice(.camera, origin: site, profile: Profile.defaultID) == .oneDay)
+                #expect(SitePermissions.choice(.camera, origin: site, profile: Profile.defaultID) == .allow)
+                #expect(SitePermissions.action(PermissionSubject.media(.camera), origin: site, profile: Profile.defaultID) == nil)
+            }
+        }
+    }
+
+    @Test func aPrivateWindowOffersNoOneDayChoice() {
+        for permission in [SitePermission.camera, .microphone, .location, .notifications, .screen] {
+            #expect(permission.rowChoices(isPrivate: true) == [.ask, .allow, .block])
+        }
+    }
+
+    @Test func aPrivateWindowCannotWriteTemp() async throws {
+        try await withIsolatedSitePermissions {
+            try withDefaults {
+                let start = Date(timeIntervalSince1970: 1_800_000_000)
+                SitePermissions.now = { start }
+                SitePermissions.setRowChoice(.oneDay, for: .camera, origin: site, profile: Profile.defaultID, isPrivate: true)
+                #expect(SitePermissions.temporaryGrant(for: .camera, origin: site, profile: Profile.defaultID) == nil)
+                let privateTab = Tab(url: URL(string: site), spaceID: UUID())
+                privateTab.privateStore = WKWebsiteDataStore.nonPersistent()
+                #expect(privateTab.isPrivate)
+                _ = SitePermissions.rememberAnswer(PermissionAnswer(action: "allow", remember: false, scope: .oneDay),
+                                                   subject: PermissionSubject.media(.camera), origin: site, tab: privateTab,
+                                                   isPrivate: false, profile: Profile.defaultID)
+                #expect(SitePermissions.temporaryGrant(for: .camera, origin: site, profile: Profile.defaultID) == nil)
+                #expect(privateTab.permissionAnswers.answer(key: site, kind: "camera") == true)
+            }
+        }
+    }
+
+    @Test func aPrivateRowFollowsProfileTempUntilExpiry() async throws {
+        try await withIsolatedSitePermissions {
+            try withDefaults {
+                let start = Date(timeIntervalSince1970: 1_800_000_000)
+                SitePermissions.now = { start }
+                SitePermissions.setRowChoice(.oneDay, for: .camera, origin: site, profile: Profile.defaultID)
+                #expect(SitePermissions.rowChoice(.camera, origin: site, profile: Profile.defaultID) == .oneDay)
+                #expect(SitePermissions.choice(.camera, origin: site, profile: Profile.defaultID) == .allow)
+                #expect(SitePermissions.temporaryGrant(for: .camera, origin: site, profile: Profile.defaultID)?.expiresAt
+                        == start.addingTimeInterval(SitePermissions.temporaryLifetime))
+                SitePermissions.now = { start.addingTimeInterval(SitePermissions.temporaryLifetime) }
+                SitePermissions.expireTemporaryGrants()
+                #expect(SitePermissions.rowChoice(.camera, origin: site, profile: Profile.defaultID) == .ask)
+                // A kept Block still wins over any temporary grant for the row.
+                SitePermissions.setRowChoice(.block, for: .camera, origin: site, profile: Profile.defaultID)
+                #expect(SitePermissions.rowChoice(.camera, origin: site, profile: Profile.defaultID) == .block)
+            }
+        }
+    }
+
+    @Test func aOneDayChoiceIsRevocable() async throws {
+        try await withIsolatedSitePermissions {
+            try withDefaults {
+                let start = Date(timeIntervalSince1970: 1_800_000_000)
+                SitePermissions.now = { start }
+                var ended: [(SitePermission, String, UUID)] = []
+                let token = SitePermissions.temporaryEnded.observe { signal in ended.append((signal.0, signal.1, signal.2)) }
+                defer { token.cancel() }
+                SitePermissions.setRowChoice(.oneDay, for: .camera, origin: site, profile: Profile.defaultID)
+                SitePermissions.setRowChoice(.ask, for: .camera, origin: site, profile: Profile.defaultID)
+                #expect(SitePermissions.temporaryGrant(for: .camera, origin: site, profile: Profile.defaultID) == nil)
+                #expect(SitePermissions.choice(.camera, origin: site, profile: Profile.defaultID) == .ask)
+                #expect(ended.map(\.0) == [.camera])
+            }
+        }
+    }
+
+    @Test func aOneDayScreenChoiceUsesShareWindow() async throws {
+        try await withIsolatedSitePermissions {
+            try withDefaults {
+                let start = Date(timeIntervalSince1970: 1_800_000_000)
+                SitePermissions.now = { start }
+                SitePermissions.setRowChoice(.oneDay, for: .screen, origin: site, profile: Profile.defaultID)
+                #expect(SitePermissions.temporaryGrant(for: .screen, origin: site, profile: Profile.defaultID)?.action == "allow")
+                #expect(DisplayCaptureChoice(action: SitePermissions.effectiveAction(PermissionSubject.screen, origin: site,
+                                                                                    profile: Profile.defaultID)) == .window)
+            }
         }
     }
 }
