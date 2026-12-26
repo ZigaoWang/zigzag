@@ -1026,13 +1026,20 @@ final class Tab: NSObject {
         return nil
     }
 
+    /// Playback or a call can start while the page answers or its snapshot is taken. Check again just before
+    /// releasing it. Suspend Page can still put a paused tab kept only for its sound to sleep.
+    private func canSuspend(chosen: Bool, refused: ((StaysAwake) -> Void)?) -> Bool {
+        guard chosen else { return !isPlayingAudio && !isInUse }
+        guard let why = staysAwake else { return true }
+        refused?(why)
+        return false
+    }
+
     /// Releases the web view but keeps everything needed to bring it back. Not while something you typed is in it.
     /// `because`: why, for Help › Report a Problem. `chosen`: you asked (Suspend Page): a page still loading sleeps
     /// too, and `refused` hears what kept it awake.
     func suspend(because reason: String? = nil, chosen: Bool = false, refused: ((StaysAwake) -> Void)? = nil) {
-        guard let webView else { return }
-        if chosen, let why = staysAwake { refused?(why); return }
-        guard chosen || (!isPlayingAudio && !isInMiniPlayer) else { return }
+        guard let webView, canSuspend(chosen: chosen, refused: refused) else { return }
         sleepTicket += 1
         let ticket = sleepTicket
         readPageState(includingSession: true) { [weak self] state in
@@ -1102,7 +1109,8 @@ final class Tab: NSObject {
         let sleep = { [weak self] (whole: Data?) in
             guard let self, self.webView === webView else { return }
             self.captureSnapshot { [weak self] in
-                guard let self, self.webView === webView, TabManager.mayStillSleep(self) else { return }
+                guard let self, self.webView === webView, TabManager.mayStillSleep(self),
+                      self.canSuspend(chosen: chosen, refused: refused) else { return }
                 self.goToSleep(webView, state: state, whole: whole, because: reason, chosen: chosen)
             }
         }
