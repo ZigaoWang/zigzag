@@ -785,6 +785,26 @@ struct TabGroupCrossWindowTests {
         }
     }
 
+    @Test func groupUndoLeavesTabsAddedInTheOtherWindowThere() throws {
+        try withLibrary {
+            let space = Library.shared.spaces[0].id
+            let sourceManager = TabManager(spaceID: space), targetManager = TabManager(spaceID: space)
+            defer { sourceManager.invalidate(); targetManager.invalidate() }
+            let group = try #require(makeGroup(sourceManager, in: space, name: "Reading"))
+            let source = window(sourceManager, x: 0), target = window(targetManager, x: 950)
+            defer { source.window?.close(); target.window?.close() }
+            let drop = SidebarDrop(section: .tabs, index: 0, folder: nil, place: .gap(above: nil, below: nil, depth: 0))
+            target.takeGroup(group, from: source, to: drop, at: .zero)
+            let later = targetManager.newTab(url: URL(string: "https://example.com/later")!, spaceID: space, select: false)
+            targetManager.setGroup(of: later, to: group)
+            #expect(targetManager.tabs(inGroup: group).count == 3)
+            source.sidebarUndo.undo()
+            #expect(sourceManager.tabs(inGroup: group).isEmpty)
+            #expect(targetManager.tabs(inGroup: group).count == 3)
+            #expect(targetManager.tab(with: later.id) === later)
+        }
+    }
+
     /// A folded group moved to another window leaves that window on the tab it was showing. It does not select the
     /// group's first tab, which would peek out under the closed row.
     @Test func aFoldedGroupLeavesTheTargetWindowsTabSelected() throws {

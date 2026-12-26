@@ -6938,6 +6938,14 @@ extension BrowserWindowController {
                            collapsed: Set(members.filter(\.isCollapsed).map(\.id)))
     }
 
+    /// Undo transfers the whole group, so it must still contain exactly the tabs that arrived.
+    private func canReturnGroup(_ origin: GroupOrigin, in space: UUID) -> Bool {
+        let id = origin.group.id
+        let tabs = tabManager.tabs(inGroup: id)
+        return tabManager.group(id)?.name == origin.group.name && tabs.first?.spaceID == space
+            && Set(tabs.map(\.id)) == origin.members
+    }
+
     /// One cross-window group move undone once from either window that took part, as `CrossWindowPinnedUndo` does for
     /// the pinned rows.
     private final class CrossWindowGroupUndo {
@@ -7027,6 +7035,7 @@ extension BrowserWindowController {
         }
         let undo = { [weak self, weak source] in
             guard let self, let source else { return }
+            if folderID == nil, !self.canReturnGroup(origin, in: space) { self.sayTabsChanged(); return }
             if let folderID, let page = Library.shared.allBookmarkIDs(inFolder: folderID).first {
                 _ = self.tabManager.unbookmark(page, toIndex: 0, in: space)
             }
@@ -7152,6 +7161,7 @@ extension BrowserWindowController {
         let undo = { [weak self, weak source] in
             guard let self, let source, self.libraryUnchanged(since: after) else { return }
             guard source.tabManager.isUnchanged(since: sourceTabsAfter) else { source.sayTabsChanged(); return }
+            guard groups.allSatisfy({ self.canReturnGroup($0, in: space) }) else { self.sayTabsChanged(); return }
             for origin in groups {
                 _ = source.tabManager.takeGroup(origin.group, from: self.tabManager, at: origin.index,
                                                 in: origin.space, parents: origin.parents,
