@@ -392,6 +392,57 @@ struct DebugRecordingTests {
         #expect(!latest.isCurrent(at: later))
     }
 
+    @Test func clearingHistoryRemovesOverlappingRecordingsAndCancelsCapture() throws {
+        let base = makeDebugRecordingTestBase()
+        defer { removeDebugRecordingTestBase(base) }
+        let folder = Paths.privateDirectory("Debug Recordings", in: base)
+        let now = Date()
+        func save(ago: TimeInterval) throws -> URL {
+            try DebugRecording.write(Data("trace".utf8), folder: folder, startedWall: now.addingTimeInterval(-ago),
+                                     duration: 10, now: now).url
+        }
+        let older = try save(ago: 80), overlapping = try save(ago: 65), newer = try save(ago: 20)
+        let unrelated = folder.appendingPathComponent("notes.txt")
+        try Data().write(to: unrelated)
+        let scheduler = DebugTestDeadlineScheduler()
+        let recording = DebugRecording(base: base, scheduler: scheduler)
+        #expect(recording.start())
+        recording.forget(since: now.addingTimeInterval(-60))
+        scheduler.fire(at: 0, ignoringCancel: true)
+        recording.finishWriting()
+        #expect(!recording.isRecording)
+        #expect(!FileManager.default.fileExists(atPath: overlapping.path))
+        #expect(!FileManager.default.fileExists(atPath: newer.path))
+        #expect(FileManager.default.fileExists(atPath: older.path))
+        #expect(DebugRecording.recordings(in: base).count == 1)
+
+        recording.forget(since: nil)
+        recording.finishWriting()
+        #expect(!FileManager.default.fileExists(atPath: older.path))
+        #expect(FileManager.default.fileExists(atPath: unrelated.path))
+    }
+
+    @Test func clearingHistoryInvalidatesQueuedSavesButAllowsFreshRecordings() async throws {
+        let base = makeDebugRecordingTestBase()
+        defer { removeDebugRecordingTestBase(base) }
+        let queue = DispatchQueue(label: "test.debug-recording.clear")
+        let recording = DebugRecording(base: base, writeQueue: queue)
+        let saved = DebugCompletionProbe()
+        try #require(recording.start())
+        queue.suspend()
+        let stopped = recording.stop { saved.finish($0) }
+        recording.forget(since: nil)
+        queue.resume()
+        try #require(stopped)
+        #expect(await saved.wait() == nil)
+        recording.finishWriting()
+        #expect(DebugRecording.recordings(in: base).isEmpty)
+
+        try #require(recording.start())
+        #expect(await recording.stopAndWait() != nil)
+        #expect(DebugRecording.recordings(in: base).count == 1)
+    }
+
     @Test func launchRemovesAnExpiredRecordingWithoutAnotherSave() async throws {
         let base = makeDebugRecordingTestBase()
         defer { removeDebugRecordingTestBase(base) }

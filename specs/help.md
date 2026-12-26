@@ -60,6 +60,9 @@
   Test: DebugRecordingTests.anExpiredRecordingIsOmittedEvenWithoutAnotherSave
   Test: DebugRecordingTests.launchRemovesAnExpiredRecordingWithoutAnotherSave
   Test: DebugRecordingTests.cancelDiscardsTheTraceWithoutWritingOrFolderAccess
+- Clearing history discards a recording in progress, drops pending saves and removes recordings that overlap the cleared period, across profiles because a recording can include sites from more than one.
+  Test: DebugRecordingTests.clearingHistoryRemovesOverlappingRecordingsAndCancelsCapture
+  Test: DebugRecordingTests.clearingHistoryInvalidatesQueuedSavesButAllowsFreshRecordings
 - A saved recording → a Debug recording saved toast offers Show in Finder and Report a Problem…, with a close button and no overlap.
   Test: DebugRecordingToastTests.primaryAndSecondaryActionsAndCloseButtonDoNotOverlap
   Test: DebugRecordingToastTests.secondaryActionAloneShowsACloseButtonAndClearsWhenShownAgain

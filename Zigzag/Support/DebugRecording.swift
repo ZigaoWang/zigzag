@@ -100,6 +100,7 @@ nonisolated final class DebugRecording: @unchecked Sendable {
 
     private struct Active {
         let id: UUID
+        let historyGeneration: UInt64
         let recorder: DebugTrace.Recorder
         let startedMonotonic: TimeInterval
         let startedWall: Date
@@ -110,6 +111,7 @@ nonisolated final class DebugRecording: @unchecked Sendable {
 
     private struct State {
         var active: Active?
+        var historyGeneration: UInt64 = 0
     }
 
     private let base: URL
@@ -184,16 +186,17 @@ nonisolated final class DebugRecording: @unchecked Sendable {
     /// Starts immediately: no sheet, no disk access. Returns false while already recording.
     @discardableResult
     func start() -> Bool {
+        let generation = state.withLock { $0.historyGeneration }
         let now = monotonic()
         let startedWall = wall()
         let id = UUID()
         let deadlineAt = now + duration
         let recorder = DebugTrace.Recorder(limits: limits, deadline: deadlineAt, monotonic: monotonic, wall: wall)
         let cancel = DeadlineCancelBox()
-        let active = Active(id: id, recorder: recorder, startedMonotonic: now, startedWall: startedWall,
+        let active = Active(id: id, historyGeneration: generation, recorder: recorder, startedMonotonic: now, startedWall: startedWall,
                             deadlineAt: deadlineAt, duration: duration, cancel: cancel)
         let accepted = state.withLock { s -> Bool in
-            guard s.active == nil else { return false }
+            guard s.active == nil, s.historyGeneration == generation else { return false }
             s.active = active
             return true
         }
@@ -241,6 +244,36 @@ nonisolated final class DebugRecording: @unchecked Sendable {
         }
     }
 
+    /// Recordings can name sites from any profile. A trace spanning the cutoff goes too.
+    /// Invalidate pending saves before queuing removal behind any write already in progress.
+    func forget(since date: Date?) {
+        if let date, date > wall() { return }
+        let active = state.withLock { s -> Active? in
+            s.historyGeneration &+= 1
+            writeQueue.async { [base] in Self.removeRecordings(in: Self.folder(in: base), since: date) }
+            defer { s.active = nil }
+            return s.active
+        }
+        if let active {
+            active.cancel.cancel()
+            deliverOnMain { [onStop] in onStop?(nil) }
+        }
+    }
+
+    /// On quit, let any pending history removals finish.
+    func finishWriting() { writeQueue.sync {} }
+
+    private static func removeRecordings(in folder: URL, since date: Date?) {
+        let fm = FileManager.default
+        let files = (try? fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.isRegularFileKey])) ?? []
+        for file in files {
+            guard let recording = parse(file),
+                  (try? file.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true else { continue }
+            if let date, recording.date.addingTimeInterval(recording.duration) < date { continue }
+            try? fm.removeItem(at: file)
+        }
+    }
+
     /// For tests: waits until the off-main write and main-actor completion are done.
     func stopAndWait(reason: DebugTrace.StopReason = .manual) async -> Metadata? {
         await withCheckedContinuation { continuation in
@@ -268,20 +301,19 @@ nonisolated final class DebugRecording: @unchecked Sendable {
         let base = base
         let build = DebugTrace.build
         let onStop = onStop
-        writeQueue.async {
-            let text = active.recorder.render(duration: duration, stopReason: reason, build: build)
+        let generation = active.historyGeneration
+        writeQueue.async { [state] in
             var metadata: Metadata?
-            do {
+            if state.withLock({ $0.historyGeneration == generation }) {
+                let text = active.recorder.render(duration: duration, stopReason: reason, build: build)
                 let folder = Paths.privateDirectory("Debug Recordings", in: base)
-                metadata = try Self.write(Data(text.utf8), folder: folder, startedWall: active.startedWall,
-                                          duration: duration, now: stoppedWall)
-                Self.prune(in: folder, now: stoppedWall)
-            } catch {
-                metadata = nil
+                metadata = try? Self.write(Data(text.utf8), folder: folder, startedWall: active.startedWall,
+                                           duration: duration, now: stoppedWall)
+                if metadata != nil { Self.prune(in: folder, now: stoppedWall) }
             }
-            let result = metadata
-            DispatchQueue.main.async {
+            DispatchQueue.main.async { [metadata] in
                 MainActor.assumeIsolated {
+                    let result = state.withLock { $0.historyGeneration == generation } ? metadata : nil
                     onStop?(result)
                     completion?(result)
                 }
