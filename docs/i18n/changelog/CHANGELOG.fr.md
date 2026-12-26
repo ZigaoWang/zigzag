@@ -10,6 +10,8 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - En plein écran, Échap utilisé par la page elle-même, par exemple pour fermer un aperçu sur Reddit, ne quitte plus aussi le plein écran. Merci à [Lakeland97](https://github.com/Lakeland97). ([#1013](https://github.com/ZigaoWang/zigzag/issues/1013))
 - Le pointeur se déplace plus facilement sur les liens des pages chargées comme YouTube. Merci à [Lakeland97](https://github.com/Lakeland97). ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - La barre latérale du bord de l’écran ne fait plus passer la fenêtre du navigateur devant l’app que vous utilisez. Seuls un clic, une action choisie ou une page fermée depuis là qui demande si vous voulez la quitter le font. Merci à [Lakeland97](https://github.com/Lakeland97). ([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))
+- La carte de chargement reste masquée jusqu’à la disparition complète de la boîte de dialogue de la page. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Quand un profil utilise le mode Direct, les requêtes de suggestions de recherche et les autres requêtes du profil ne passent plus par le proxy du Mac. Si Zigzag ne peut pas ouvrir le tunnel local, ces requêtes échouent. ([#1025](https://github.com/ZigaoWang/zigzag/issues/1025))
 
 ## [1.1.0] - 2026-12-18
 

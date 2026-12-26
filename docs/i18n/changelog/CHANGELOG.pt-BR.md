@@ -10,6 +10,8 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Em tela cheia, o Esc usado pela própria página, como para fechar uma prévia no Reddit, não sai mais da tela cheia. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#1013](https://github.com/ZigaoWang/zigzag/issues/1013))
 - O ponteiro se move com mais fluidez sobre links em páginas com muito conteúdo, como o YouTube. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - A barra lateral da borda da tela não traz mais a janela do navegador para a frente do app que você está usando. Só um clique, algo que você escolhe ou uma página fechada ali que pergunta se você quer sair fazem isso. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))
+- O cartão de carregamento fica oculto até a caixa de diálogo da página desaparecer por completo. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Quando um perfil usa o modo Direto, as solicitações de sugestões de busca e as demais solicitações do perfil não passam mais pelo proxy do Mac. Se o Zigzag não conseguir iniciar o túnel local, essas solicitações falham. ([#1025](https://github.com/ZigaoWang/zigzag/issues/1025))
 
 ## [1.1.0] - 2026-12-18
 

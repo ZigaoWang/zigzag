@@ -10,6 +10,8 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - En pantalla completa, Esc usado por la propia página, como para cerrar una vista previa en Reddit, ya no sale también de pantalla completa. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#1013](https://github.com/ZigaoWang/zigzag/issues/1013))
 - El puntero se mueve con más fluidez sobre los enlaces de páginas con mucho contenido, como YouTube. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - La barra lateral del borde de la pantalla ya no trae la ventana del navegador delante de la app que usas. Solo lo hace un clic, algo que elijas o una página que cierres ahí y pregunte si quieres salir de ella. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))
+- La tarjeta de carga ya no aparece hasta que el cuadro de diálogo de la página desaparece por completo. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Cuando un perfil usa Directo, las solicitudes de sugerencias de búsqueda y las demás solicitudes del perfil ya no pasan por el proxy del Mac. Si Zigzag no puede iniciar el túnel local, esas solicitudes fallan. ([#1025](https://github.com/ZigaoWang/zigzag/issues/1025))
 
 ## [1.1.0] - 2026-12-18
 

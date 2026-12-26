@@ -10,6 +10,8 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Im Vollbildmodus beendet Esc, das eine Seite selbst nutzt, etwa um auf Reddit eine Vorschau zu schließen, nicht mehr auch den Vollbildmodus. Danke an [Lakeland97](https://github.com/Lakeland97). ([#1013](https://github.com/ZigaoWang/zigzag/issues/1013))
 - Auf umfangreichen Seiten wie YouTube bewegt sich der Zeiger flüssiger über Links. Danke an [Lakeland97](https://github.com/Lakeland97). ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - Die Seitenleiste vom Bildschirmrand holt das Browserfenster nicht mehr vor die App, in der du gerade bist. Das passiert nur noch bei einem Klick, bei etwas, das du auswählst, oder wenn eine dort geschlossene Seite fragt, ob du sie verlassen möchtest. Danke an [Lakeland97](https://github.com/Lakeland97). ([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))
+- Die Ladekarte bleibt jetzt verborgen, bis der Dialog der Seite vollständig ausgeblendet ist. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Verwendet ein Profil „Direkt“, umgehen Anfragen für Suchvorschläge und andere Anfragen des Profils jetzt den Proxy deines Mac. Kann Zigzag den lokalen Tunnel nicht starten, schlagen diese Anfragen fehl. ([#1025](https://github.com/ZigaoWang/zigzag/issues/1025))
 
 ## [1.1.0] - 2026-12-18
 

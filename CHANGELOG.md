@@ -11,6 +11,8 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - In full screen, Esc that a page uses for itself, like closing a preview on Reddit, no longer also leaves full screen. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#1013](https://github.com/ZigaoWang/zigzag/issues/1013))
 - Moving the pointer over links on busy pages like YouTube is smoother. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - The sidebar from the screen edge no longer brings the browser window forward over the app you're in. Only a click or something you choose does, or a page you close there that asks “Leave this page?”. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))
+- The loading card now stays hidden until the page’s dialog has faded out. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- With Direct selected, search suggestions and other profile requests now bypass your Mac’s proxy. If Zigzag can’t start its local tunnel, those requests fail. ([#1025](https://github.com/ZigaoWang/zigzag/issues/1025))
 
 ## [1.1.0] - 2026-12-18
 

@@ -18,6 +18,8 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 全屏时，如果网页自己用到了 Esc，例如关闭 Reddit 的预览，不会再同时退出全屏。感谢 [Lakeland97](https://github.com/Lakeland97)。([#1013](https://github.com/ZigaoWang/zigzag/issues/1013))
 - 在 YouTube 等内容较多的网页上，鼠标移过链接时更流畅了。感谢 [Lakeland97](https://github.com/Lakeland97)。([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - 屏幕边缘的边栏不再把浏览器窗口带到你正在使用的 App 前面。只有点按、你选择的操作，或在那里关闭的网页询问是否离开时，窗口才会到前面来。感谢 [Lakeland97](https://github.com/Lakeland97)。([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))
+- 页面对话框完全淡出后，加载卡片才会出现，不会再遮住对话框。([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 个人资料设为“直连”后，获取搜索建议等请求不再经过 Mac 的代理。如果 Zigzag 无法启动本地隧道，这些请求会失败。([#1025](https://github.com/ZigaoWang/zigzag/issues/1025))
 
 ## [1.1.0] - 2026-12-18
 

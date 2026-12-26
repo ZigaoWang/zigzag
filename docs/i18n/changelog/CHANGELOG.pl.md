@@ -10,6 +10,8 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Na pełnym ekranie Esc użyty przez samą stronę, na przykład do zamknięcia podglądu na Reddicie, nie wyłącza już pełnego ekranu. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#1013](https://github.com/ZigaoWang/zigzag/issues/1013))
 - Na stronach z dużą ilością treści, takich jak YouTube, wskaźnik przesuwa się płynniej nad linkami. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - Pasek boczny z krawędzi ekranu nie wysuwa już okna przeglądarki przed aplikację, z której korzystasz. Robi to tylko kliknięcie, wybrana przez ciebie czynność albo zamykana tam strona, która pyta, czy ją opuścić. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))
+- Karta ładowania pozostaje ukryta, aż okno dialogowe strony całkowicie zniknie. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Gdy profil korzysta z opcji „Bezpośrednio”, zapytania o podpowiedzi wyszukiwania i inne żądania tego profilu omijają teraz serwer proxy Maca. Jeśli Zigzag nie może otworzyć lokalnego tunelu, te żądania kończą się niepowodzeniem. ([#1025](https://github.com/ZigaoWang/zigzag/issues/1025))
 
 ## [1.1.0] - 2026-12-18
 

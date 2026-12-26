@@ -15,6 +15,8 @@
 - 全螢幕時，如果網頁自己用到了 Esc，例如關閉 Reddit 的預覽，不會再同時退出全螢幕。感謝 [Lakeland97](https://github.com/Lakeland97)。([#1013](https://github.com/ZigaoWang/zigzag/issues/1013))
 - 在 YouTube 等內容較多的網頁上，游標移過連結時更順暢了。感謝 [Lakeland97](https://github.com/Lakeland97)。([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - 螢幕邊緣的側邊欄不再把瀏覽器視窗帶到你正在使用的 App 前面。只有點按、你選擇的操作，或在那裡關閉的網頁詢問是否離開時，視窗才會到前面來。感謝 [Lakeland97](https://github.com/Lakeland97)。([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))
+- 網頁對話框完全淡出後，載入卡片才會出現，不再遮住對話框。([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 個人資料設為「直接連線」後，取得搜尋建議等要求不再經過 Mac 的代理。如果 Zigzag 無法啟動本機通道，這些要求會失敗。([#1025](https://github.com/ZigaoWang/zigzag/issues/1025))
 
 ## [1.1.0] - 2026-12-18
 
