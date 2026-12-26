@@ -268,9 +268,18 @@ extension DragScrollTests {
     /// A row held over a space on another profile opens it with that profile's favorites, so it's dropped among the
     /// ones you see.
     @Test func aSpaceOpenedWhileCarryingShowsItsOwnFavorites() throws {
-        let before = Library.shared.snapshot
-        defer { Library.shared.restore(before) }
-        let home = Library.shared.addSpace(name: "Home", ownProfile: true).id, work = Library.shared.addSpace(name: "Work", ownProfile: true).id
+        let library = Library.shared
+        let before = library.snapshot
+        let home = library.addSpace(name: "Home", ownProfile: true).id
+        let work = library.addSpace(name: "Work", ownProfile: true).id
+        let profiles = [home, work].map { library.profileID(ofSpace: $0) }
+        defer {
+            // A library snapshot restores space assignments but leaves the new profiles behind.
+            library.restore(before)
+            for id in profiles where library.removeProfile(id) {
+                library.finishedRemovingProfile(id)
+            }
+        }
         let manager = TabManager(spaceID: home)
         defer { manager.invalidate() }
         let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 900, height: 520))
