@@ -62,19 +62,10 @@ enum SiteCookiePolicy {
     static var clearStatistics: (WKWebsiteDataStore) async -> Void = { store in
         await WebKitPrivateAPI.clearResourceLoadStatistics(in: store)
     }
-    /// Pages open in the profile, whose top sites are told again after statistics are cleared; tests use their own.
-    static var openTopSites: (UUID) -> [URL] = { profile in
-        topSites(of: WindowManager.shared.everyOpenTab, profile: profile)
-    }
-
-    /// Ordinary http and https pages open in `profile`, whose top sites WebKit needs to hear about again.
-    static func topSites(of tabs: [Tab], profile: UUID) -> [URL] {
-        tabs.filter { tab in
-            guard !tab.isPrivate, !tab.isClosed, tab.profile.id == profile, let url = tab.url,
-                  let scheme = url.scheme?.lowercased() else { return false }
-            return scheme == "http" || scheme == "https"
-        }.compactMap(\.url)
-    }
+#if DEBUG
+    /// Tests use their own to make a replacement rule list fail to compile.
+    static var debugCompileRuleList: (@MainActor (WKContentRuleListStore, String, String) async -> WKContentRuleList?)?
+#endif
 
     /// A profile's choices changed, from Site Controls or Settings.
     static let changed = Signal<UUID>()
@@ -233,19 +224,18 @@ enum SiteCookiePolicy {
     }
 
     /// WebKit keeps user interaction in its tracking statistics and has no per-domain clear. Removing an exception
-    /// therefore clears those statistics and tells WebKit again about the profile's remaining exceptions and the
-    /// sites open in it, so other sites' tracking prevention goes on uninterrupted.
+    /// therefore clears those statistics; WebKit then hears only the profile's remaining explicit exceptions again.
+    /// Open pages and the site whose exception was removed are not logged, so the removed site stays revoked even
+    /// while its page remains open.
     private static func revokeAllowance(in profile: UUID) {
         guard let store = storeForRevoke(profile) else { return }
         let remaining = allowSites(in: profile).sorted()
-        let open = openTopSites(profile)
         enqueueEffect(profile) {
             await clearStatistics(store)
             refreshRules(for: profile)
             for site in remaining {
                 if let url = url(forSite: site) { await waitForLog(url, in: store) }
             }
-            for url in open { await waitForLog(url, in: store) }
         }
     }
 
@@ -272,21 +262,33 @@ enum SiteCookiePolicy {
 
     // MARK: Strict rules and script
 
-    /// JSON for the content blocker's cookie rules: third-party cookies are blocked under each strict site except
-    /// where a more specific allow exception sits beneath it. Nil when no site is strict.
+    /// JSON for the content blocker's cookie rules: third-party cookies are blocked under each strict site, with a
+    /// more specific allow exception after it as `ignore-previous-rules`, and any stricter site beneath that exception
+    /// after the exception so it still blocks. Separate rules are needed because WebKit rejects a trigger carrying both
+    /// `if-top-url` and `unless-top-url`. Nil when no site is strict.
     static func rulesJSON(for choices: [String: Choice]) -> String? {
-        let strict = choices.filter { $0.value == .blockThirdParty }.keys.sorted()
-        guard !strict.isEmpty else { return nil }
         var rules: [[String: Any]] = []
-        for site in strict {
-            guard let top = PageImages.topURL(for: site) else { continue }
-            var trigger: [String: Any] = ["url-filter": ".*", "load-type": ["third-party"], "if-top-url": [top]]
-            let allowedBelow = choices.compactMap { name, choice -> String? in
-                guard choice == .allowSignIn, name.hasSuffix("." + site) else { return nil }
-                return PageImages.topURL(for: name)
-            }.sorted()
-            if !allowedBelow.isEmpty { trigger["unless-top-url"] = allowedBelow }
-            rules.append(["trigger": trigger, "action": ["type": "block-cookies"]])
+        let ordered = choices.keys.sorted { a, b in
+            let depthA = a.split(separator: ".").count, depthB = b.split(separator: ".").count
+            return depthA == depthB ? a < b : depthA < depthB
+        }
+        for site in ordered {
+            guard let choice = choices[site], let top = PageImages.topURL(for: site) else { continue }
+            switch choice {
+            case .blockThirdParty:
+                rules.append([
+                    "trigger": ["url-filter": ".*", "load-type": ["third-party"], "if-top-url": [top]],
+                    "action": ["type": "block-cookies"],
+                ])
+            case .allowSignIn:
+                guard choices.contains(where: { name, choice in
+                    choice == .blockThirdParty && site.hasSuffix("." + name)
+                }) else { continue }
+                rules.append([
+                    "trigger": ["url-filter": ".*", "load-type": ["third-party"], "if-top-url": [top]],
+                    "action": ["type": "ignore-previous-rules"],
+                ])
+            }
         }
         guard !rules.isEmpty, let data = try? JSONSerialization.data(withJSONObject: rules, options: [.sortedKeys]) else { return nil }
         return String(decoding: data, as: UTF8.self)
@@ -395,13 +397,23 @@ enum SiteCookiePolicy {
             if let found = try? await store.contentRuleList(forIdentifier: id) {
                 list = found
             } else {
+                #if DEBUG
+                if let compile = debugCompileRuleList {
+                    list = await compile(store, id, rules)
+                } else {
+                    list = try? await store.compileContentRuleList(forIdentifier: id, encodedContentRuleList: rules)
+                }
+                #else
                 list = try? await store.compileContentRuleList(forIdentifier: id, encodedContentRuleList: rules)
+                #endif
             }
             guard !Task.isCancelled, wantedRules[profile] == rules, compilingRules[profile] == rules else { return }
             compilingRules[profile] = nil
-            compiled[profile] = list.map { Compiled(rules: rules, list: $0) }
+            if let list {
+                compiled[profile] = Compiled(rules: rules, list: list)
+                rulesChanged.send(profile)
+            }
             ruleTasks[profile] = nil
-            rulesChanged.send(profile)
             guard list != nil else { return }
             let prefix = "zigzag-site-cookies-\(profile.uuidString)-"
             store.getAvailableContentRuleListIdentifiers { identifiers in
@@ -443,7 +455,8 @@ enum SiteCookiePolicy {
     }
 
     private static func syncRules(on controller: WKUserContentController, profile: UUID) {
-        let want: WKContentRuleList? = compiled[profile].flatMap { $0.rules == wantedRules[profile] ? $0.list : nil }
+        // The last list that compiled stays installed while its replacement is being compiled, and if it fails.
+        let want: WKContentRuleList? = compiled[profile]?.list
         let have = installed.object(forKey: controller)
         guard have !== want else { return }
         if let have { controller.remove(have) }

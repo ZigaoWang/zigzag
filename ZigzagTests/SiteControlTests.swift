@@ -46,7 +46,6 @@ struct SiteControlTests {
         let policyDefaults = SiteCookiePolicy.defaults, ruleStore = SiteCookiePolicy.ruleStore
         let storeIfMade = SiteCookiePolicy.storeIfMade, storeForRevoke = SiteCookiePolicy.storeForRevoke
         let logInteraction = SiteCookiePolicy.logInteraction, clearStatistics = SiteCookiePolicy.clearStatistics
-        let openTopSites = SiteCookiePolicy.openTopSites
         let blocking = ContentBlocker.isEnabled, allowed = ContentBlocker.allowedSites
         let tabs = SiteControl.openTabs, reload = SiteControl.reload
         DarkPages.defaults = defaults
@@ -56,7 +55,6 @@ struct SiteControlTests {
         SiteCookiePolicy.storeForRevoke = { _ in nil }
         SiteCookiePolicy.logInteraction = { _, _, done in done() }
         SiteCookiePolicy.clearStatistics = { _ in }
-        SiteCookiePolicy.openTopSites = { _ in [] }
         KeepAwake.defaults = defaults
         PageFullScreen.defaults = defaults
         SiteUserAgents.defaults = defaults
@@ -81,7 +79,6 @@ struct SiteControlTests {
             SiteCookiePolicy.storeForRevoke = storeForRevoke
             SiteCookiePolicy.logInteraction = logInteraction
             SiteCookiePolicy.clearStatistics = clearStatistics
-            SiteCookiePolicy.openTopSites = openTopSites
             ContentBlocker.isEnabled = blocking
             ContentBlocker.allowedSites = allowed
             defaults.removeScratchSuite(suite)
@@ -352,7 +349,6 @@ struct SiteControlTests {
         let savedPolicyDefaults = SiteCookiePolicy.defaults, savedRuleStore = SiteCookiePolicy.ruleStore
         let savedIfMade = SiteCookiePolicy.storeIfMade, savedRevoke = SiteCookiePolicy.storeForRevoke
         let savedLog = SiteCookiePolicy.logInteraction, savedClear = SiteCookiePolicy.clearStatistics
-        let savedOpen = SiteCookiePolicy.openTopSites
         let savedTabs = SiteControl.openTabs, savedReload = SiteControl.reload
         let storeID = UUID()
         let store = WKWebsiteDataStore(forIdentifier: storeID)
@@ -364,7 +360,6 @@ struct SiteControlTests {
         SiteCookiePolicy.storeForRevoke = { _ in store }
         SiteCookiePolicy.logInteraction = { url, _, done in pendingLogs.append((url, done)) }
         SiteCookiePolicy.clearStatistics = { _ in await clearGate.wait() }
-        SiteCookiePolicy.openTopSites = { _ in [] }
         defer {
             SiteCookiePolicy.defaults = savedPolicyDefaults
             SiteCookiePolicy.ruleStore = savedRuleStore
@@ -372,7 +367,6 @@ struct SiteControlTests {
             SiteCookiePolicy.storeForRevoke = savedRevoke
             SiteCookiePolicy.logInteraction = savedLog
             SiteCookiePolicy.clearStatistics = savedClear
-            SiteCookiePolicy.openTopSites = savedOpen
             SiteControl.openTabs = savedTabs
             SiteControl.reload = savedReload
             defaults.removeScratchSuite(suite)
@@ -586,7 +580,6 @@ struct SiteCookiePromptTests {
         let savedDefaults = SiteCookiePolicy.defaults, savedRuleStore = SiteCookiePolicy.ruleStore
         let savedIfMade = SiteCookiePolicy.storeIfMade, savedRevoke = SiteCookiePolicy.storeForRevoke
         let savedLog = SiteCookiePolicy.logInteraction, savedClear = SiteCookiePolicy.clearStatistics
-        let savedOpen = SiteCookiePolicy.openTopSites
         let savedTabs = SiteControl.openTabs, savedReload = SiteControl.reload
         let savedToast = SiteCookiePrompt.presentToast
         let storeID = UUID()
@@ -597,7 +590,6 @@ struct SiteCookiePromptTests {
         SiteCookiePolicy.storeForRevoke = { _ in nil }
         SiteCookiePolicy.logInteraction = { _, _, done in done() }
         SiteCookiePolicy.clearStatistics = { _ in }
-        SiteCookiePolicy.openTopSites = { _ in [] }
         SiteControl.openTabs = { [] }
         SiteControl.reload = { _ in }
         SiteCookiePrompt.presentToast = { _, _, _ in }
@@ -608,7 +600,6 @@ struct SiteCookiePromptTests {
             SiteCookiePolicy.storeForRevoke = savedRevoke
             SiteCookiePolicy.logInteraction = savedLog
             SiteCookiePolicy.clearStatistics = savedClear
-            SiteCookiePolicy.openTopSites = savedOpen
             SiteControl.openTabs = savedTabs
             SiteControl.reload = savedReload
             SiteCookiePrompt.presentToast = savedToast
@@ -714,7 +705,6 @@ struct SiteCookiePromptTests {
             SiteCookiePolicy.storeForRevoke = { _ in store }
             SiteCookiePolicy.logInteraction = { _, _, done in done() }
             SiteCookiePolicy.clearStatistics = { _ in await cleared.bump() }
-            SiteCookiePolicy.openTopSites = { _ in [] }
             var reloaded: [Tab] = []
             SiteControl.reload = { reloaded.append($0) }
             var toasts: [SiteCookiePolicy.Choice] = []

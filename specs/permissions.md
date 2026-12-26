@@ -278,7 +278,7 @@
 - Allow embedded sign-in → logs the site's user interaction, so third-party frame HTTP and script cookies work on it, including in nested frames; other sites are unaffected.
   Test: CrossSiteCookiesTests.allowSignInLetsNestedFramesAndLeavesOtherSitesAlone
   Test: CrossSiteCookiesTests.exceptionsLogInteractionAndRemovalRelogsWhatRemains
-- Block all → blocks third-party HTTP and script cookies under the site even after you've used it and for sites WebKit never classified as trackers; first-party and same-site cookies still work, and a more-specific Allow under it still works.
+- Block all → blocks third-party HTTP and script cookies under the site even after you've used it and for sites WebKit never classified as trackers; first-party and same-site cookies still work, a more-specific Allow under it still works, and a stricter Block site below that Allow still blocks.
   Test: CrossSiteCookiesTests.perSiteChoicesBlockAndAllowRealFrameCookies
   Test: CrossSiteCookiesTests.moreSpecificAllowBeneathStrictParentWorks
 - Choices → kept per profile and carried by backups, never by iCloud sync; changing or removing one, Forget or Reset All… reloads the affected open tabs after what was queued for the site is applied, never private tabs or other profiles; private windows keep no choices and leave their own store untouched.

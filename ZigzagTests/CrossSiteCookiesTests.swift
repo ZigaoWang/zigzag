@@ -80,23 +80,27 @@ extension CrossSiteCookiesTests {
         let defaults = try #require(UserDefaults(suiteName: suite))
         let savedDefaults = SiteCookiePolicy.defaults, savedRuleStore = SiteCookiePolicy.ruleStore
         let savedLog = SiteCookiePolicy.logInteraction, savedClear = SiteCookiePolicy.clearStatistics
-        let savedOpen = SiteCookiePolicy.openTopSites, savedStoreIfMade = SiteCookiePolicy.storeIfMade
-        let savedRevoke = SiteCookiePolicy.storeForRevoke
+        let savedStoreIfMade = SiteCookiePolicy.storeIfMade, savedRevoke = SiteCookiePolicy.storeForRevoke
+#if DEBUG
+        let savedCompile = SiteCookiePolicy.debugCompileRuleList
+        SiteCookiePolicy.debugCompileRuleList = nil
+#endif
         SiteCookiePolicy.defaults = defaults
         SiteCookiePolicy.ruleStore = nil
         SiteCookiePolicy.storeIfMade = { _ in nil }
         SiteCookiePolicy.storeForRevoke = { _ in nil }
         SiteCookiePolicy.logInteraction = { _, _, done in done() }
         SiteCookiePolicy.clearStatistics = { _ in }
-        SiteCookiePolicy.openTopSites = { _ in [] }
         defer {
             SiteCookiePolicy.defaults = savedDefaults
             SiteCookiePolicy.ruleStore = savedRuleStore
             SiteCookiePolicy.logInteraction = savedLog
             SiteCookiePolicy.clearStatistics = savedClear
-            SiteCookiePolicy.openTopSites = savedOpen
             SiteCookiePolicy.storeIfMade = savedStoreIfMade
             SiteCookiePolicy.storeForRevoke = savedRevoke
+#if DEBUG
+            SiteCookiePolicy.debugCompileRuleList = savedCompile
+#endif
             defaults.removeScratchSuite(suite)
         }
         try await body(UUID())
@@ -237,18 +241,6 @@ extension CrossSiteCookiesTests {
         }
     }
 
-    @Test func topSitesKeepsOnlyHTTPPagesOfTheProfile() throws {
-        let space = UUID()
-        let example = Tab(url: URL(string: "https://example.com/")!, title: "Example", spaceID: space)
-        let sub = Tab(url: URL(string: "http://sub.example.com/")!, title: "Sub", spaceID: space)
-        let settings = Tab(url: URL(string: "zigzag://settings")!, title: "Settings", spaceID: space)
-        let privateTab = Tab(url: URL(string: "https://example.com/")!, title: "Private", spaceID: space)
-        privateTab.privateStore = .nonPersistent()
-        defer { [example, sub, settings, privateTab].forEach { $0.close() } }
-        let sites = SiteCookiePolicy.topSites(of: [example, sub, settings, privateTab], profile: Profile.defaultID)
-        #expect(sites.map(\.absoluteString) == ["https://example.com/", "http://sub.example.com/"])
-    }
-
     @Test func settingTheSameChoiceDoesNothing() async throws {
         try await withScratchPolicy { profile in
             let store = WKWebsiteDataStore.nonPersistent()
@@ -347,7 +339,6 @@ extension CrossSiteCookiesTests {
             SiteCookiePolicy.storeForRevoke = { _ in store }
             SiteCookiePolicy.logInteraction = { url, _, done in logged.append(url.absoluteString); done() }
             SiteCookiePolicy.clearStatistics = { _ in cleared += 1 }
-            SiteCookiePolicy.openTopSites = { _ in [] }
             #expect(SiteCookiePolicy.set(.allowSignIn, forSite: "::1", in: profile))
             await SiteCookiePolicy.waitUntilApplied(profile: profile)
             #expect(SiteCookiePolicy.set(.allowSignIn, forSite: "2001:db8::1", in: profile))
@@ -401,27 +392,53 @@ extension CrossSiteCookiesTests {
         #expect(!SiteCookiePolicy.set(.allowSignIn, forSite: "", in: work))
     }
 
-    @Test func strictRulesCarryAllowExceptionsAndScriptReadsPolicies() throws {
+    @Test func strictRulesCarryAllowExceptionsAndScriptReadsPolicies() async throws {
         let choices: [String: SiteCookiePolicy.Choice] = [
             "example.com": .blockThirdParty,
             "app.example.com": .allowSignIn,
+            "inner.app.example.com": .blockThirdParty,
             "teams.microsoft.com": .blockThirdParty,
         ]
         let json = try #require(SiteCookiePolicy.rulesJSON(for: choices))
         let rules = try #require(try JSONSerialization.jsonObject(with: Data(json.utf8)) as? [[String: Any]])
-        #expect(rules.count == 2)
+        #expect(rules.count == 4)
         let examplePattern = try #require(PageImages.topURL(for: "example.com"))
         let appPattern = try #require(PageImages.topURL(for: "app.example.com"))
+        let innerPattern = try #require(PageImages.topURL(for: "inner.app.example.com"))
         let teamsPattern = try #require(PageImages.topURL(for: "teams.microsoft.com"))
-        let example = try #require(rules.first { ($0["trigger"] as? [String: Any])?["if-top-url"] as? [String] == [examplePattern] })
+        func rule(_ pattern: String) throws -> [String: Any] {
+            try #require(rules.first { ($0["trigger"] as? [String: Any])?["if-top-url"] as? [String] == [pattern] })
+        }
+        let example = try rule(examplePattern)
         let exampleTrigger = try #require(example["trigger"] as? [String: Any])
-        #expect(exampleTrigger["unless-top-url"] as? [String] == [appPattern])
+        #expect(exampleTrigger["unless-top-url"] == nil)
         #expect(exampleTrigger["load-type"] as? [String] == ["third-party"])
         #expect(exampleTrigger["url-filter"] as? String == ".*")
         #expect((example["action"] as? [String: Any])?["type"] as? String == "block-cookies")
-        let teams = try #require(rules.first { ($0["trigger"] as? [String: Any])?["if-top-url"] as? [String] == [teamsPattern] })
+        let app = try rule(appPattern)
+        #expect((app["action"] as? [String: Any])?["type"] as? String == "ignore-previous-rules")
+        let inner = try rule(innerPattern)
+        #expect((inner["action"] as? [String: Any])?["type"] as? String == "block-cookies")
+        let teams = try rule(teamsPattern)
         #expect((teams["trigger"] as? [String: Any])?["unless-top-url"] == nil)
+        #expect((teams["action"] as? [String: Any])?["type"] as? String == "block-cookies")
+        // Rules apply in order: parent block, its allow exception, then a stricter block beneath the exception.
+        #expect(try rules.firstIndex { ($0["trigger"] as? [String: Any])?["if-top-url"] as? [String] == [examplePattern] }!
+            < rules.firstIndex { ($0["trigger"] as? [String: Any])?["if-top-url"] as? [String] == [appPattern] }!)
+        #expect(try rules.firstIndex { ($0["trigger"] as? [String: Any])?["if-top-url"] as? [String] == [appPattern] }!
+            < rules.firstIndex { ($0["trigger"] as? [String: Any])?["if-top-url"] as? [String] == [innerPattern] }!)
+        for rule in rules {
+            let trigger = try #require(rule["trigger"] as? [String: Any])
+            #expect(!(trigger["if-top-url"] != nil && trigger["unless-top-url"] != nil))
+        }
         #expect(SiteCookiePolicy.rulesJSON(for: ["example.com": .allowSignIn]) == nil)
+
+        // WebKit accepts the separate rules for a nested hierarchy.
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("CrossSiteCookiesTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let store = try #require(WKContentRuleListStore(url: folder))
+        let list = try? await store.compileContentRuleList(forIdentifier: "nested-rules", encodedContentRuleList: json)
+        #expect(list != nil)
 
         let script = try #require(SiteCookiePolicy.scriptSource(for: choices))
         #expect(script.hasPrefix(SiteCookiePolicy.scriptMarker))
@@ -431,13 +448,54 @@ extension CrossSiteCookiesTests {
         #expect(SiteCookiePolicy.scriptSource(for: ["example.com": .allowSignIn]) == nil)
     }
 
+    @Test func aFailedReplacementKeepsTheLastWorkingRules() async throws {
+        try await withScratchPolicy { profile in
+            let folder = FileManager.default.temporaryDirectory.appendingPathComponent("CrossSiteCookiesTests-\(UUID().uuidString)")
+            defer { try? FileManager.default.removeItem(at: folder) }
+            let store = try #require(WKContentRuleListStore(url: folder))
+            SiteCookiePolicy.ruleStore = store
+            var compiles = 0
+            SiteCookiePolicy.debugCompileRuleList = { store, id, rules in
+                compiles += 1
+                return try? await store.compileContentRuleList(forIdentifier: id, encodedContentRuleList: rules)
+            }
+            #expect(SiteCookiePolicy.set(.blockThirdParty, forSite: "example.com", in: profile))
+            await SiteCookiePolicy.waitUntilApplied(profile: profile)
+            #expect(compiles == 1)
+            let configuration = WKWebViewConfiguration()
+            configuration.websiteDataStore = .nonPersistent()
+            SiteCookiePolicy.attach(to: configuration, profile: profile)
+            let webView = WKWebView(frame: NSRect(x: 0, y: 0, width: 100, height: 100), configuration: configuration)
+            let controller = configuration.userContentController
+            #expect(SiteCookiePolicy.debugRuleInstalled(on: controller))
+
+            // A replacement that fails to compile leaves the previous list installed.
+            SiteCookiePolicy.debugCompileRuleList = { _, _, _ in nil }
+            #expect(SiteCookiePolicy.set(.allowSignIn, forSite: "app.example.com", in: profile))
+            await SiteCookiePolicy.waitUntilApplied(profile: profile)
+            SiteCookiePolicy.apply(to: webView, profile: profile)
+            #expect(compiles == 1)
+            #expect(SiteCookiePolicy.debugRuleInstalled(on: controller))
+
+            // Once compiling works again, the replacement replaces it.
+            SiteCookiePolicy.debugCompileRuleList = { store, id, rules in
+                compiles += 1
+                return try? await store.compileContentRuleList(forIdentifier: id, encodedContentRuleList: rules)
+            }
+            SiteCookiePolicy.refreshRules(for: profile)
+            await SiteCookiePolicy.waitUntilApplied(profile: profile)
+            SiteCookiePolicy.apply(to: webView, profile: profile)
+            #expect(compiles == 2)
+            #expect(SiteCookiePolicy.debugRuleInstalled(on: controller))
+        }
+    }
+
     @Test func exceptionsLogInteractionAndRemovalRelogsWhatRemains() async throws {
         let suite = "CrossSiteCookiesTests-\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))
         let saved = SiteCookiePolicy.defaults
         let oldLog = SiteCookiePolicy.logInteraction, oldClear = SiteCookiePolicy.clearStatistics
-        let oldOpen = SiteCookiePolicy.openTopSites, oldStoreIfMade = SiteCookiePolicy.storeIfMade
-        let oldRevoke = SiteCookiePolicy.storeForRevoke
+        let oldStoreIfMade = SiteCookiePolicy.storeIfMade, oldRevoke = SiteCookiePolicy.storeForRevoke
         let store = WKWebsiteDataStore.nonPersistent()
         var logged: [String] = [], cleared = 0
         SiteCookiePolicy.defaults = defaults
@@ -445,14 +503,12 @@ extension CrossSiteCookiesTests {
         SiteCookiePolicy.storeForRevoke = { _ in store }
         SiteCookiePolicy.logInteraction = { url, _, done in logged.append(url.host ?? url.absoluteString); done() }
         SiteCookiePolicy.clearStatistics = { _ in cleared += 1 }
-        SiteCookiePolicy.openTopSites = { _ in [URL(string: "https://open.example/")!] }
         defer {
             SiteCookiePolicy.defaults = saved
             SiteCookiePolicy.storeIfMade = oldStoreIfMade
             SiteCookiePolicy.storeForRevoke = oldRevoke
             SiteCookiePolicy.logInteraction = oldLog
             SiteCookiePolicy.clearStatistics = oldClear
-            SiteCookiePolicy.openTopSites = oldOpen
             defaults.removeScratchSuite(suite)
         }
 
@@ -467,12 +523,13 @@ extension CrossSiteCookiesTests {
         SiteCookiePolicy.set(.blockThirdParty, forSite: "login.example.com", in: profile)
         await SiteCookiePolicy.waitUntilApplied(profile: profile)
         #expect(cleared == 1)
-        #expect(logged == ["auth.other.com", "open.example"])
+        // Only the remaining exception is logged again: not the removed site, and no open pages.
+        #expect(logged == ["auth.other.com"])
         logged.removeAll()
         SiteCookiePolicy.forgetAll(in: profile)
         await SiteCookiePolicy.waitUntilApplied(profile: profile)
         #expect(cleared == 2)
-        #expect(logged == ["open.example"])
+        #expect(logged.isEmpty)
     }
 
     /// The whole path: default blocks a third-party frame; Allow embedded sign-in lets its HTTP and script cookies
@@ -520,13 +577,11 @@ extension CrossSiteCookiesTests {
         let rulesStore = try #require(WKContentRuleListStore(url: folder))
         let savedDefaults = SiteCookiePolicy.defaults, savedRuleStore = SiteCookiePolicy.ruleStore
         let savedLog = SiteCookiePolicy.logInteraction, savedClear = SiteCookiePolicy.clearStatistics
-        let savedOpen = SiteCookiePolicy.openTopSites, savedStoreIfMade = SiteCookiePolicy.storeIfMade
-        let savedRevoke = SiteCookiePolicy.storeForRevoke
+        let savedStoreIfMade = SiteCookiePolicy.storeIfMade, savedRevoke = SiteCookiePolicy.storeForRevoke
         SiteCookiePolicy.defaults = defaults
         SiteCookiePolicy.ruleStore = rulesStore
         SiteCookiePolicy.logInteraction = { url, store, done in WebKitPrivateAPI.logUserInteraction(for: url, in: store, completion: done) }
         SiteCookiePolicy.clearStatistics = { store in await WebKitPrivateAPI.clearResourceLoadStatistics(in: store) }
-        SiteCookiePolicy.openTopSites = { _ in [] }
         SiteCookiePolicy.storeIfMade = { _ in store }
         SiteCookiePolicy.storeForRevoke = { _ in store }
         defer {
@@ -534,7 +589,6 @@ extension CrossSiteCookiesTests {
             SiteCookiePolicy.ruleStore = savedRuleStore
             SiteCookiePolicy.logInteraction = savedLog
             SiteCookiePolicy.clearStatistics = savedClear
-            SiteCookiePolicy.openTopSites = savedOpen
             SiteCookiePolicy.storeIfMade = savedStoreIfMade
             SiteCookiePolicy.storeForRevoke = savedRevoke
             defaults.removeScratchSuite(suite)
@@ -690,7 +744,6 @@ extension CrossSiteCookiesTests {
             SiteCookiePolicy.logInteraction = { url, store, done in
                 WebKitPrivateAPI.logUserInteraction(for: url, in: store, completion: done)
             }
-            SiteCookiePolicy.openTopSites = { _ in [] }
             WebKitSetup.scopeCrossSiteCookies(in: store)
             try? await Task.sleep(for: .milliseconds(300))
             let (server, number) = try await startRuntimePages()
@@ -715,6 +768,12 @@ extension CrossSiteCookiesTests {
             await clearCookies(in: store)
             let allowed = try await loadNames(host: "sub.localhost", frames: 3, expected: all)
             #expect(Set(allowed) == all, "\(allowed)")
+            await clearCookies(in: store)
+            // A stricter Block site beneath the Allow exception still blocks, leaving only its own first-party cookies.
+            #expect(SiteCookiePolicy.set(.blockThirdParty, forSite: "deep.sub.localhost", in: profile))
+            await SiteCookiePolicy.waitUntilApplied(profile: profile)
+            let strictBelow = try await loadNames(host: "deep.sub.localhost", frames: 3, expected: ["top", "topjs"])
+            #expect(Set(strictBelow) == ["top", "topjs"], "\(strictBelow)")
         }
     }
 
@@ -760,7 +819,6 @@ extension CrossSiteCookiesTests {
             SiteCookiePolicy.logInteraction = { url, store, done in
                 WebKitPrivateAPI.logUserInteraction(for: url, in: store, completion: done)
             }
-            SiteCookiePolicy.openTopSites = { _ in [] }
             WebKitSetup.scopeCrossSiteCookies(in: store)
             try? await Task.sleep(for: .milliseconds(300))
             let (server, number) = try await startRuntimePages()

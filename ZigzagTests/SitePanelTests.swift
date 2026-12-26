@@ -104,7 +104,6 @@ struct SitePanelLayoutTests {
         let savedRuleStore = SiteCookiePolicy.ruleStore
         let savedIfMade = SiteCookiePolicy.storeIfMade, savedRevoke = SiteCookiePolicy.storeForRevoke
         let savedLog = SiteCookiePolicy.logInteraction, savedClear = SiteCookiePolicy.clearStatistics
-        let savedOpen = SiteCookiePolicy.openTopSites
         let savedTabs = SiteControl.openTabs, savedReload = SiteControl.reload
         let savedToast = SiteCookiePrompt.presentToast
         SitePermissions.defaults = defaults
@@ -116,7 +115,6 @@ struct SitePanelLayoutTests {
         SiteCookiePolicy.storeForRevoke = { _ in nil }
         SiteCookiePolicy.logInteraction = { _, _, done in done() }
         SiteCookiePolicy.clearStatistics = { _ in }
-        SiteCookiePolicy.openTopSites = { _ in [] }
         SiteControl.openTabs = { [] }
         SiteControl.reload = { _ in }
         SiteCookiePrompt.presentToast = { _, _, _ in }
@@ -128,7 +126,6 @@ struct SitePanelLayoutTests {
             SiteCookiePolicy.storeForRevoke = savedRevoke
             SiteCookiePolicy.logInteraction = savedLog
             SiteCookiePolicy.clearStatistics = savedClear
-            SiteCookiePolicy.openTopSites = savedOpen
             SiteControl.openTabs = savedTabs
             SiteControl.reload = savedReload
             SiteCookiePrompt.presentToast = savedToast
