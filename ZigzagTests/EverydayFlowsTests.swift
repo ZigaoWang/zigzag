@@ -875,6 +875,10 @@ import WebKit
     /// A press and release on `view`, at the middle of `place`: the `count`th click in a row there.
     private func click(_ view: InteractiveView, over place: NSView, count: Int, at time: TimeInterval) throws {
         let point = place.convert(NSPoint(x: place.bounds.midX, y: place.bounds.midY), to: nil)
+        try click(view, point: point, count: count, at: time)
+    }
+
+    private func click(_ view: InteractiveView, point: NSPoint, count: Int, at time: TimeInterval) throws {
         func event(_ type: NSEvent.EventType) throws -> NSEvent {
             try #require(NSEvent.mouseEvent(with: type, location: point, modifierFlags: [], timestamp: time, windowNumber: view.window?.windowNumber ?? 0,
                                             context: nil, eventNumber: 0, clickCount: count, pressure: type == .leftMouseDown ? 1 : 0))
@@ -947,6 +951,48 @@ import WebKit
             try click(row.closeButton, over: row.closeButton, count: 1, at: start + 60)
             let unloaded = await until { manager.bookmarkTab(for: pin) == nil }
             #expect(unloaded)
+        }
+    }
+
+    @Test func successiveCloseClicksReachTheNextRowWithoutMovingThePointer() async throws {
+        try await inWindow(["Keep", "B", "C", "D", "Left", "Right"]) { controller, tabs in
+            let manager = controller.tabManager, list = controller.sidebar.list
+            manager.move(tabs[2], to: 2, nesting: .under(tabs[1].id))
+            manager.makeSplit(tabs[4], with: tabs[5])
+            manager.select(tabs[0])
+            await settle()
+            controller.window?.orderFront(nil)
+            controller.sidebar.layoutSubtreeIfNeeded()
+            let row = try #require(list.row(for: tabs[1]) as? TabRowView)
+            row.isHovered = true
+            row.layoutSubtreeIfNeeded()
+            let button = row.closeButton
+            let point = button.convert(NSPoint(x: button.bounds.midX, y: button.bounds.midY), to: nil)
+            let pointer = InteractiveView.debugPointerInWindow, active = SidebarView.appIsActive
+            let held = InteractiveView.heldButtons
+            InteractiveView.debugPointerInWindow = { point }
+            InteractiveView.heldButtons = { 0 }
+            SidebarView.appIsActive = { true }
+            defer {
+                InteractiveView.debugPointerInWindow = pointer
+                InteractiveView.heldButtons = held
+                SidebarView.appIsActive = active
+            }
+
+            let parent = try #require(list.superview)
+            let start = ProcessInfo.processInfo.systemUptime
+            for i in 1...3 {
+                let next = try #require(list.row(for: tabs[i]) as? TabRowView)
+                let hit = try #require(list.hitTest(parent.convert(point, from: nil)) as? InteractiveView)
+                try #require(hit === next.closeButton)
+                try click(hit, point: point, count: i, at: start + Double(i) * 0.04)
+                #expect(tabs[i].isClosed)
+                #expect(manager.tabs(in: space).count == tabs.count - i)
+            }
+            let split = try #require(list.row(for: tabs[4]) as? TabRowView)
+            #expect(list.hitTest(parent.convert(point, from: nil)) === split.closeButton)
+            #expect(split.closingPage === tabs[5])
+            #expect(manager.selectedTab === tabs[0])
         }
     }
 

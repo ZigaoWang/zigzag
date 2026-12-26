@@ -4791,6 +4791,7 @@ extension BrowserWindowController: SidebarDelegate {
         }
         tabManager.close(tab)
         registerReopenUndo(id)
+        if tab.bookmarkID == nil { bothSidebars { $0.list.refreshAfterClose() } }
     }
 
     /// ⌘Z after closing a tab, pinned page or favorite: it comes back where it was, beside its partner in a split.

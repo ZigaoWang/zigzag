@@ -1480,6 +1480,18 @@ final class SidebarListView: NSView {
     /// Clear is offered under the pointer, never while something is being dragged past it, nor again right after it.
     private var showsClear: Bool { isPointerInside && drag == nil }
 
+    /// The next press can arrive before AppKit updates tracking areas for the rows sliding up.
+    /// Use the row at its new frame, including the part of a split now under the pointer.
+    func refreshAfterClose() {
+        guard drag == nil, let window, window.isVisible, let superview else { return }
+        let point = InteractiveView.pointer(in: window)
+        guard visibleRect.contains(convert(point, from: nil)),
+              let hit = hitTest(superview.convert(point, from: nil)),
+              let row = (hit as? TabRowView) ?? (hit.superview as? TabRowView) else { return }
+        HoverHold.refresh(in: row)
+        row.layoutSubtreeIfNeeded()
+    }
+
     /// Hover follows where the pointer really is, once rows have moved under it during a drag.
     private func syncHover() {
         guard let window else { return }

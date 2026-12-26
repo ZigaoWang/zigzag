@@ -29,6 +29,8 @@
 - ⌘W on a favorite that's open in another space too → you stay in the space you're in.
   Test: TabCloseSelectionTests.aFavoriteUsedInTwoSpacesClosesInTheSpaceYouAreIn
   Test: TabCloseSelectionTests.undoLeavesTheFavoriteYouAreOnInTheSpace
+- Click × several times without moving the pointer → each click closes the tab now in that spot, even while the rows are sliding up.
+  Test: EverydayFlowsTests.successiveCloseClicksReachTheNextRowWithoutMovingThePointer
 - Double-click the × of the last tab in the list → only that tab closes: no new tab opens and the window isn't zoomed.
   Test: EverydayFlowsTests.aDoubleClickOnTheLastTabsCloseButtonOnlyClosesIt
 - ⌘W on the last tab of a space → the space's most recent page, else the space shows empty.
