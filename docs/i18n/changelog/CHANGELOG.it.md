@@ -25,6 +25,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Quando un profilo usa la modalità Diretto, le richieste di suggerimenti di ricerca e le altre richieste del profilo non passano più dal proxy del Mac. Se Zigzag non riesce ad avviare il tunnel locale, queste richieste non vanno a buon fine. ([#1025](https://github.com/ZigaoWang/zigzag/issues/1025))
 - Quando ripristini un backup della sola cronologia nei profili esistenti, la barra laterale non viene più ricaricata. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Gli elenchi lunghi nella pagina dei segnalibri non si spostano più durante il caricamento delle icone dei siti. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Se chiudendo un pannello si riattiverebbe un pannello vicino sospeso, Zigzag torna, quando possibile, a un pannello recente ancora in esecuzione nello stesso spazio. ([#1076](https://github.com/ZigaoWang/zigzag/issues/1076))
 
 ## [1.1.0] - 2026-12-18
 

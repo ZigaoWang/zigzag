@@ -25,6 +25,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Gdy profil korzysta z opcji „Bezpośrednio”, zapytania o podpowiedzi wyszukiwania i inne żądania tego profilu omijają teraz serwer proxy Maca. Jeśli Zigzag nie może otworzyć lokalnego tunelu, te żądania kończą się niepowodzeniem. ([#1025](https://github.com/ZigaoWang/zigzag/issues/1025))
 - Przywracanie kopii zapasowej zawierającej tylko historię do istniejących profili nie odświeża już paska bocznego. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Długie listy na stronie zakładek nie przeskakują już podczas wczytywania ikon witryn. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Jeśli zamknięcie karty wybudziłoby sąsiednią kartę, Zigzag w miarę możliwości wraca do ostatnio używanej karty, która nadal działa w tej samej przestrzeni. ([#1076](https://github.com/ZigaoWang/zigzag/issues/1076))
 
 ## [1.1.0] - 2026-12-18
 

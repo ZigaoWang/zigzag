@@ -25,6 +25,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Verwendet ein Profil „Direkt“, umgehen Anfragen für Suchvorschläge und andere Anfragen des Profils jetzt den Proxy deines Mac. Kann Zigzag den lokalen Tunnel nicht starten, schlagen diese Anfragen fehl. ([#1025](https://github.com/ZigaoWang/zigzag/issues/1025))
 - Wenn du für bestehende Profile ein Backup wiederherstellst, das nur den Verlauf enthält, wird die Seitenleiste nicht mehr neu geladen. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Lange Listen auf der Lesezeichenseite springen nicht mehr, wenn Website-Symbole geladen werden. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Wenn beim Schließen eines Tabs ein ruhender Nachbartab aufwachen würde, kehrt Zigzag nach Möglichkeit zu einem kürzlich verwendeten Tab zurück, der im selben Space noch läuft. ([#1076](https://github.com/ZigaoWang/zigzag/issues/1076))
 
 ## [1.1.0] - 2026-12-18
 

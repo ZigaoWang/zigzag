@@ -25,6 +25,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Profilde Doğrudan seçildiğinde arama önerisi istekleri ve profilin diğer istekleri artık Mac’inizin proxy’sinden geçmiyor. Zigzag yerel tüneli açamazsa bu istekler başarısız oluyor. ([#1025](https://github.com/ZigaoWang/zigzag/issues/1025))
 - Yalnızca geçmişi içeren bir yedeği mevcut profillere geri yüklediğinizde kenar çubuğu artık yenilenmiyor. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Yer imleri sayfasındaki uzun listeler artık site simgeleri yüklenirken kaymıyor. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Bir sekmeyi kapatmak yanındaki uyuyan sekmeyi uyandıracaksa Zigzag mümkün olduğunda aynı Space’te hâlâ çalışan ve yakın zamanda kullandığınız bir sekmeye döner. ([#1076](https://github.com/ZigaoWang/zigzag/issues/1076))
 
 ## [1.1.0] - 2026-12-18
 
