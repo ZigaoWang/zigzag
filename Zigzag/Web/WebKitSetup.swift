@@ -335,7 +335,7 @@ enum PageScripts {
     /// Tells the browser which link the pointer is over, for the link preview in the corner.
     static let linkHover = """
     (() => {
-      let current = null, link = null, right = null;
+      let current = null, link = null, pressed = null;
       const post = (body) => { try { window.webkit.messageHandlers.zigzagHover.postMessage(body); } catch (e) {} };
       const linkAt = (e) => e.target && e.target.closest ? e.target.closest('a[href], area[href]') : null;
       // The text a link reads as, laid out for the page: costly while the page's layout is dirty, so right-click
@@ -371,22 +371,21 @@ enum PageScripts {
       // A click can start a navigation before the page reports a mouseout, and moving away during the load then
       // leaves the pill showing the old address. Hide it as soon as the button goes down, and on the click itself.
       document.addEventListener('mousedown', (e) => {
-        if (e.button === 2) {
-          const a = linkAt(e);
-          right = a;
-          remember(a);
-          setTimeout(() => { if (right === a) right = null; }, 1000);
-        }
+        pressed = e.button === 2 || (e.button === 0 && e.ctrlKey) ? linkAt(e) : null;
+        remember(pressed);
         send(null);
       }, true);
+      // Only the menu from this press already has the readable title.
       document.addEventListener('contextmenu', (e) => {
         const a = linkAt(e);
-        if (a && a !== right) remember(a);
+        if (a !== pressed) remember(a);
+        pressed = null;
       }, true);
+      document.addEventListener('mouseup', () => { pressed = null; }, true);
       document.addEventListener('click', () => send(null), true);
       // The page can move under a still pointer, taking the link away without a mouse event.
       window.addEventListener('scroll', () => send(null), true);
-      window.addEventListener('blur', () => send(null));
+      window.addEventListener('blur', () => { pressed = null; send(null); });
       window.addEventListener('pagehide', () => send(null));
     })();
     """

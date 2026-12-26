@@ -793,6 +793,23 @@ struct PinLinkTests {
         }
     }
 
+    @Test func reopeningTheMenuOnTheSameLinkReadsItsNewTitle() async throws {
+        try await onAPage { controller, page, _ in
+            let tab = try #require(controller.tabManager.selectedTab)
+            _ = try await page.runOwnScript("""
+            (() => {
+              const card = document.links[1];
+              card.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 2 }));
+              card.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, button: 2 }));
+              card.setAttribute('aria-label', 'Updated title');
+              card.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true }));
+              return 1;
+            })()
+            """)
+            #expect(await until { tab.lastHoveredLink?.text == "Updated title" })
+        }
+    }
+
     /// From a picture straight onto the title beside it, both links to one address: the title is the name.
     @Test func aTitleBesideItsPictureNamesTheLink() async throws {
         try await onAPage { controller, page, link in
