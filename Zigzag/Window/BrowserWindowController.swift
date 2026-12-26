@@ -6938,6 +6938,28 @@ extension BrowserWindowController {
                            collapsed: Set(members.filter(\.isCollapsed).map(\.id)))
     }
 
+    private func receiveRows(_ tabs: [Tab], from source: BrowserWindowController, at index: Int, in space: UUID,
+                             group: GroupOrigin? = nil) {
+        let landing = TabManager.RowLanding(space: space, parents: group?.parents, collapsed: group?.collapsed ?? [])
+        tabManager.take(tabs.reversed().map { ($0, index) }, from: source.tabManager, playing: source.playingUnfolded,
+                        whole: group?.group, landing: landing, landed: source.landed)
+        miniPlayer.soundChanged()
+    }
+
+    @discardableResult
+    private func receiveGroup(_ origin: GroupOrigin, from source: BrowserWindowController, at index: Int, in space: UUID) -> Bool {
+        let id = origin.group.id
+        let members = source.tabManager.tabs(inGroup: id)
+        guard source !== self, !members.isEmpty else { return false }
+        if tabManager.store === source.tabManager.store {
+            tabManager.moveGroup(id, to: index, in: space)
+            if origin.group.isOpen, let first = members.first { tabManager.select(first) }
+        } else {
+            receiveRows(members, from: source, at: index, in: space, group: origin)
+        }
+        return true
+    }
+
     /// Undo transfers the whole group, so it must still contain exactly the tabs that arrived.
     private func canReturnGroup(_ origin: GroupOrigin, in space: UUID) -> Bool {
         let id = origin.group.id
@@ -6997,15 +7019,11 @@ extension BrowserWindowController {
         if drop.section == .bookmarks {
             // The tabs come over first, then pin as one folder at the place the line showed.
             if separate {
-                guard tabManager.takeGroup(origin.group, from: source.tabManager,
-                                           at: tabManager.tabs(in: space).count, in: space,
-                                           parents: origin.parents, collapsed: origin.collapsed) else { return }
+                guard receiveGroup(origin, from: source, at: tabManager.tabs(in: space).count, in: space) else { return }
             }
             guard let folder = tabManager.pinGroup(id, at: drop.index, in: space) else {
                 if separate {
-                    _ = source.tabManager.takeGroup(origin.group, from: tabManager, at: origin.index,
-                                                    in: origin.space, parents: origin.parents,
-                                                    collapsed: origin.collapsed)
+                    source.receiveGroup(origin, from: self, at: origin.index, in: origin.space)
                 }
                 return
             }
@@ -7014,8 +7032,7 @@ extension BrowserWindowController {
             Library.shared.movePinned(.folder(folder.id), to: drop, in: space)
             folderID = folder.id
         } else {
-            guard tabManager.takeGroup(origin.group, from: source.tabManager, at: drop.index, in: space,
-                                       parents: origin.parents, collapsed: origin.collapsed) else { return }
+            guard receiveGroup(origin, from: source, at: drop.index, in: space) else { return }
         }
         let name = drop.section == .bookmarks
             ? Self.pinGroupUndoName
@@ -7040,9 +7057,7 @@ extension BrowserWindowController {
                 _ = self.tabManager.unbookmark(page, toIndex: 0, in: space)
             }
             // The nesting the folder could not keep comes back with the group as it was.
-            _ = source.tabManager.takeGroup(origin.group, from: self.tabManager, at: origin.index,
-                                            in: origin.space, parents: origin.parents,
-                                            collapsed: origin.collapsed)
+            source.receiveGroup(origin, from: self, at: origin.index, in: origin.space)
         }
         registerGroupUndo(name: name, token: token, with: source, undo: undo)
     }
@@ -7082,8 +7097,7 @@ extension BrowserWindowController {
             switch item {
             case .tabGroup(let id):
                 guard let origin = groupOrigin(id, in: source.tabManager) else { continue }
-                guard tabManager.takeGroup(origin.group, from: source.tabManager, at: at, in: space,
-                                           parents: origin.parents, collapsed: origin.collapsed) else { continue }
+                guard receiveGroup(origin, from: source, at: at, in: space) else { continue }
                 groups.append(origin)
                 movedIDs.formUnion(origin.members)
                 at += tabManager.tabs(inGroup: id).count
@@ -7101,10 +7115,7 @@ extension BrowserWindowController {
                     let parents = Dictionary(uniqueKeysWithValues: moving.compactMap { tab in
                         tab.parentID.map { (tab.id, $0) }
                     })
-                    for moved in moving.reversed() { _ = tabManager.take(moved, from: source.tabManager, at: at, in: space) }
-                    for moved in moving {
-                        if let parent = parents[moved.id], tabManager.tab(with: parent) != nil { moved.parentID = parent }
-                    }
+                    receiveRows(moving, from: source, at: at, in: space)
                     tabs.append(contentsOf: moving.map { (tab: $0, space: home, index: places[$0.id] ?? at,
                                                              parent: parents[$0.id]) })
                     movedIDs.formUnion(moving.map(\.id))
@@ -7114,7 +7125,7 @@ extension BrowserWindowController {
                     let parent = tab.parentID
                     if tabManager.tab(with: tab.id) !== tab {
                         if owners {
-                            _ = tabManager.take(tab, from: source.tabManager, at: at, in: space)
+                            receiveRows([tab], from: source, at: at, in: space)
                         } else if tab.spaceID != space {
                             tabManager.moveTabToSpace(tab, spaceID: space, at: at)
                         }
@@ -7163,14 +7174,12 @@ extension BrowserWindowController {
             guard source.tabManager.isUnchanged(since: sourceTabsAfter) else { source.sayTabsChanged(); return }
             guard groups.allSatisfy({ self.canReturnGroup($0, in: space) }) else { self.sayTabsChanged(); return }
             for origin in groups {
-                _ = source.tabManager.takeGroup(origin.group, from: self.tabManager, at: origin.index,
-                                                in: origin.space, parents: origin.parents,
-                                                collapsed: origin.collapsed)
+                source.receiveGroup(origin, from: self, at: origin.index, in: origin.space)
             }
             for record in tabs.sorted(by: { $0.index < $1.index })
             where self.tabManager.tab(with: record.tab.id) === record.tab {
                 if self.tabManager.store !== source.tabManager.store {
-                    _ = source.tabManager.take(record.tab, from: self.tabManager, at: record.index, in: record.space)
+                    source.receiveRows([record.tab], from: self, at: record.index, in: record.space)
                 } else if record.tab.spaceID != record.space {
                     self.tabManager.moveTabToSpace(record.tab, spaceID: record.space, at: record.index)
                 }
@@ -7210,9 +7219,7 @@ extension BrowserWindowController {
             case .tabGroup(let id):
                 guard let origin = groupOrigin(id, in: source.tabManager) else { continue }
                 if tabManager.store !== source.tabManager.store {
-                    guard tabManager.takeGroup(origin.group, from: source.tabManager,
-                                               at: tabManager.tabs(in: space).count, in: space,
-                                               parents: origin.parents, collapsed: origin.collapsed) else { continue }
+                    guard receiveGroup(origin, from: source, at: tabManager.tabs(in: space).count, in: space) else { continue }
                 }
                 guard let folder = tabManager.pinGroup(id, at: Int.max, in: space) else { continue }
                 groups.append((origin, folder.id))
@@ -7241,10 +7248,7 @@ extension BrowserWindowController {
                         tab.parentID.map { (tab.id, $0) }
                     })
                     let landing = tabManager.tabs(in: space).count
-                    for moved in moving.reversed() { _ = tabManager.take(moved, from: source.tabManager, at: landing, in: space) }
-                    for moved in moving {
-                        if let parent = parents[moved.id], tabManager.tab(with: parent) != nil { moved.parentID = parent }
-                    }
+                    receiveRows(moving, from: source, at: landing, in: space)
                     carried.append(contentsOf: moving.map { (tab: $0, space: home, index: places[$0.id] ?? 0,
                                                               parent: parents[$0.id]) })
                     movedIDs.formUnion(moving.map(\.id))
@@ -7252,7 +7256,7 @@ extension BrowserWindowController {
                     let index = source.tabManager.tabs(in: home).firstIndex { $0 === tab } ?? 0
                     let parent = tab.parentID
                     if tabManager.tab(with: tab.id) !== tab, owners {
-                        _ = tabManager.take(tab, from: source.tabManager, at: tabManager.tabs(in: space).count, in: space)
+                        receiveRows([tab], from: source, at: tabManager.tabs(in: space).count, in: space)
                     } else if tab.spaceID != space {
                         tabManager.moveTabToSpace(tab, spaceID: space, at: tabManager.tabs(in: space).count)
                     }
@@ -7285,10 +7289,7 @@ extension BrowserWindowController {
                 if let page = Library.shared.allBookmarkIDs(inFolder: record.folder).first {
                     _ = self.tabManager.unbookmark(page, toIndex: 0, in: space)
                 }
-                _ = source.tabManager.takeGroup(record.origin.group, from: self.tabManager,
-                                                at: record.origin.index, in: record.origin.space,
-                                                parents: record.origin.parents,
-                                                collapsed: record.origin.collapsed)
+                source.receiveGroup(record.origin, from: self, at: record.origin.index, in: record.origin.space)
             }
             for record in tabs {
                 _ = self.tabManager.unbookmark(record.bookmarkID, toIndex: 0, in: space)
@@ -7296,7 +7297,7 @@ extension BrowserWindowController {
             for record in carried.sorted(by: { $0.index < $1.index })
             where self.tabManager.tab(with: record.tab.id) === record.tab {
                 if self.tabManager.store !== source.tabManager.store {
-                    _ = source.tabManager.take(record.tab, from: self.tabManager, at: record.index, in: record.space)
+                    source.receiveRows([record.tab], from: self, at: record.index, in: record.space)
                 } else if record.tab.spaceID != record.space {
                     self.tabManager.moveTabToSpace(record.tab, spaceID: record.space, at: record.index)
                 }

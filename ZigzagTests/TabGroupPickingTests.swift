@@ -753,6 +753,28 @@ struct TabGroupCrossWindowTests {
         }
     }
 
+    @Test func eachMovedGroupTabReportsItsOldWindowIndexOnce() throws {
+        try withLibrary {
+            let space = Library.shared.spaces[0].id
+            let source = TabManager(spaceID: space), target = TabManager(spaceID: space)
+            defer { source.invalidate(); target.invalidate() }
+            let id = try #require(makeGroup(source, in: space, name: "Reading"))
+            let group = try #require(source.group(id))
+            let members = source.tabs(inGroup: id)
+            let expected = source.tabsForExtensions.enumerated().compactMap { index, tab in
+                tab.groupID == id ? index : nil
+            }
+            var moved: [UUID] = [], places: [Int] = []
+            target.take(members.reversed().map { ($0, 0) }, from: source, whole: group, landing: .init(space: space)) { tab, from in
+                #expect(target.tab(with: tab.id) === tab)
+                moved.append(tab.id)
+                places.append(from)
+            }
+            #expect(moved == Array(members.map(\.id).reversed()))
+            #expect(places == Array(expected.reversed()))
+        }
+    }
+
     /// A group dropped in another window's Tabs section lands as one group. It keeps its name, fold state, order and
     /// nested tabs. One undo puts it back in both windows.
     @Test func aPickedGroupToAnotherWindowsTabsKeepsItsNameOpenStateAndOrder() throws {

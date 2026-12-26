@@ -801,6 +801,30 @@ struct MiniPlayerDockTests {
     }
 
     @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
+    func movingAGroupCarriesItsPlayerAndUndoBringsItBack() async throws {
+        try await withPlayer(docked: true) { session, player, _ in
+            let space = session.manager.currentSpaceID
+            let first = session.manager.newTab(url: URL(string: "about:blank"), spaceID: space, select: false)
+            session.manager.move(first, to: 0)
+            let group = try #require(session.manager.makeGroup(with: [first, session.tab], name: "Video"))
+            let manager = TabManager(spaceID: space)
+            let target = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1100, height: 760))
+            defer { target.miniPlayer.close(); target.window?.close(); manager.invalidate() }
+            target.window?.orderBack(nil)
+            let drop = SidebarDrop(section: .tabs, index: 0, folder: nil, place: .gap(above: nil, below: nil, depth: 0))
+            target.takeGroup(group, from: session.controller, to: drop, at: .zero)
+            #expect(manager.selectedTab === first)
+            try await wait("the group's player follows it") {
+                target.miniPlayer.holds(session.tab) && target.miniPlayer.debugShowsLive && !player.isShowing
+            }
+            target.sidebarUndo.undo()
+            try await wait("the group's player comes back") {
+                player.holds(session.tab) && player.debugShowsLive && !target.miniPlayer.isShowing
+            }
+        }
+    }
+
+    @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
     func aPlayerMinimizedOrClosedEarlierComesBack() async throws {
         for docked in [false, true] {
             try await withPlayer(docked: docked) { session, player, other in
