@@ -6,6 +6,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ### Nowe
 - Za pomocą ⌘-klik i ⇧-klik możesz teraz zaznaczać grupy kart razem z pojedynczymi kartami na pasku bocznym. Po przeciągnięciu grupy do innego okna jej nazwa, kolejność kart i ich zagnieżdżenie pozostają bez zmian. Dziękujemy [datarip](https://github.com/datarip). ([#1071](https://github.com/ZigaoWang/zigzag/pull/1071))
+- W sekcji Ustawienia › Karty włącz opcję „⌘1–⌘9 liczą tylko otwarte karty”, aby pomijać ulubione i przypięte strony, które nie są otwarte. ([#1073](https://github.com/ZigaoWang/zigzag/issues/1073))
 
 ### Naprawiono
 - Gdy pasek adresu jest ustawiony na Ukrywaj automatycznie, pasek porusza się teraz jak część strony: na samej górze strony wsuwa się, zamiast wskakiwać, schodzi w dół ze stroną pociągniętą poza jej początek, a strona nie przeskakuje już na końcu. Pasek zakładek przesuwa się razem z nim. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))

@@ -7,6 +7,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ### New
 - ⌘-click and ⇧-click now pick tab groups along with individual tabs in the sidebar. Drag a group to another window and it keeps its name, tab order and nesting. Thanks to [datarip](https://github.com/datarip). ([#1071](https://github.com/ZigaoWang/zigzag/pull/1071))
+- Turn on “⌘1–⌘9 count only open tabs” in Settings › Tabs to skip unopened favorites and pinned pages. ([#1073](https://github.com/ZigaoWang/zigzag/issues/1073))
 
 ### Fixed
 - With the address bar on Autohide, the bar now moves as part of the page: it slides in at the page's very top instead of jumping in, goes down with a page you pull past its top, and the page no longer jumps at its end. The Bookmarks Bar slides along with it. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))

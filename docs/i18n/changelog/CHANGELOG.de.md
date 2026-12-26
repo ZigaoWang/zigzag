@@ -6,6 +6,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ### Neu
 - Mit ⌘-Klick und ⇧-Klick wählst du in der Seitenleiste jetzt Tabgruppen zusammen mit einzelnen Tabs aus. Ziehst du eine Gruppe in ein anderes Fenster, bleiben ihr Name, die Reihenfolge und die Verschachtelung der Tabs erhalten. Danke an [datarip](https://github.com/datarip). ([#1071](https://github.com/ZigaoWang/zigzag/pull/1071))
+- Aktiviere unter Einstellungen › Tabs „⌘1–⌘9 zählen nur offene Tabs“, um ungeöffnete Favoriten und fixierte Seiten zu überspringen. ([#1073](https://github.com/ZigaoWang/zigzag/issues/1073))
 
 ### Behoben
 - Mit der Adressleiste auf „Automatisch ausblenden“ bewegt sich die Leiste jetzt wie ein Teil der Seite: Ganz oben auf der Seite gleitet sie herein, statt hereinzuspringen, geht mit nach unten, wenn du die Seite über ihren Anfang hinausziehst, und am Ende springt die Seite nicht mehr. Die Lesezeichenleiste gleitet mit. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))

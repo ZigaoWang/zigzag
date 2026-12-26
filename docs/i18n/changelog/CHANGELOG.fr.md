@@ -6,6 +6,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ### Nouveautés
 - Avec ⌘-clic et ⇧-clic, vous pouvez désormais sélectionner des groupes d’onglets et des onglets individuels dans la barre latérale. Faites glisser un groupe vers une autre fenêtre et il conserve son nom, l’ordre et l’imbrication de ses onglets. Merci à [datarip](https://github.com/datarip). ([#1071](https://github.com/ZigaoWang/zigzag/pull/1071))
+- Dans Réglages › Onglets, activez « ⌘1–⌘9 ne comptent que les onglets ouverts » pour ignorer les favoris et les pages épinglées qui ne sont pas ouverts. ([#1073](https://github.com/ZigaoWang/zigzag/issues/1073))
 
 ### Corrections
 - Avec la barre d’adresse sur Masquage automatique, la barre bouge désormais comme un élément de la page : tout en haut de la page, elle glisse en place au lieu d’apparaître d’un coup, elle descend avec une page tirée au-delà de son début, et la page ne saute plus à la fin. La barre de signets glisse avec elle. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
