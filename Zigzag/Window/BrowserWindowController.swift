@@ -1944,6 +1944,16 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
 
     /// One page starts over; only its own pane's bar comes back.
     private func resetAutohide(of tab: Tab, animated: Bool) {
+        // Esc restores the old layout, but a document that arrived meanwhile starts with its bar down.
+        if let preview = newPane {
+            let original = preview.before?.ids ?? [tab.id]
+            if let index = original.firstIndex(of: tab.id), preview.barsOut.indices.contains(index) {
+                newPane?.barsOut[index] = 0
+                newPane?.autohide[index] = nil
+            }
+            // A full group temporarily leaves only the selected page beside the empty pane.
+            if paneIndex(of: tab) == nil { return }
+        }
         guard root.tiles != nil, let pane = paneIndex(of: tab) else { resetAutohide(animated: animated); return }
         autohidePanes[pane] = nil
         root.setAutohideOffset(0, at: pane)
@@ -2071,8 +2081,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         var split: TabManager.SplitPair
         /// The split there was, and how far out Autohide had its bars.
         let before: TabManager.SplitPair?
-        let barsOut: [CGFloat]
-        let autohide: [Int: AutohidePaneState]
+        var barsOut: [CGFloat]
+        var autohide: [Int: AutohidePaneState]
         /// The keyboard was in a Mini docked over the page.
         let miniHadKeys: Bool
     }
@@ -2186,7 +2196,9 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             shownPaneLayout = layout
             autohidePanes.removeAll()
             syncScrollReports()
-            paneTokens = layout.isEmpty ? [] : pages.compactMap { $0 }.map { page in
+            // Watch every real page, including ones temporarily out of sight during New Split View.
+            let watched: [Tab] = layout.isEmpty ? [] : tab.map { tabManager.panes(of: $0) } ?? []
+            paneTokens = watched.map { page in
                 page.changed.observe { [weak self, weak page] change in
                     // The page you're in has its own watch (`selectedTabChanged`).
                     guard change == .document, let self, let page, page !== self.shownTab else { return }

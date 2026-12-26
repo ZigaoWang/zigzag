@@ -1770,7 +1770,7 @@ struct TopBarTests {
 
     /// In a split, a page that loads in the pane you aren't in has its bar back; the page you're in keeps its own as
     /// it was.
-    @Test func aNewDocumentInTheOtherPaneBringsItsBarBack() {
+    @Test(arguments: [false, true]) func aNewDocumentInTheOtherPaneBringsItsBarBack(preview: Bool) {
         let before = Library.shared.snapshot
         let place = BrowserRootView.addressBarPlace
         defer { Library.shared.restore(before); BrowserRootView.addressBarPlace = place }
@@ -1796,7 +1796,12 @@ struct TopBarTests {
         let own = root.autohideOffset(at: 0)
         tabs[1].changed.send(.navigation)
         #expect(root.autohideOffset(at: 1) > 0, "a navigation change is not a new page")
+        if preview {
+            controller.newSplitView(nil)
+            #expect(root.emptyPane != nil)
+        }
         tabs[1].changed.send(.document)
+        if preview { controller.commandBar.debugEscape() }
         #expect(root.autohideOffset(at: 1) == 0, "the page that loaded has its bar back")
         #expect(root.autohideOffset(at: 0) == own, "the page you're in keeps its own")
     }
