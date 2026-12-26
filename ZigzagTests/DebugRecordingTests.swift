@@ -639,6 +639,30 @@ struct DebugRecordingHUDTests {
         #expect(small == tight)
     }
 
+    @Test func finishingAnEarlierSaveKeepsTheNewCountdownVisible() async throws {
+        let base = makeDebugRecordingTestBase()
+        defer { removeDebugRecordingTestBase(base) }
+        let recording = DebugRecording(base: base, scheduler: DebugTestDeadlineScheduler())
+        let hud = DebugRecordingHUD(recording: recording)
+        defer { hud.hide() }
+        let saved = DebugCompletionProbe()
+        try #require(recording.start())
+        hud.show()
+        let accepted = recording.stop { metadata in
+            hud.recordingFinished()
+            saved.finish(metadata)
+        }
+        try #require(accepted)
+        try #require(recording.start())
+        hud.show()
+        #expect(await saved.wait() != nil)
+        #expect(hud.isShown)
+
+        recording.cancel(notify: false)
+        hud.recordingFinished()
+        #expect(!hud.isShown)
+    }
+
     @Test func hudShowsOnePanelPerDisplayAndUpdatesItsCountdown() async throws {
         let base = makeDebugRecordingTestBase()
         defer { removeDebugRecordingTestBase(base) }

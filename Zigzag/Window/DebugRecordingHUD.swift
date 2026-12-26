@@ -185,6 +185,11 @@ final class DebugRecordingHUD {
                                 comment: "VoiceOver announcement when a debug recording starts."), priority: .high)
     }
 
+    /// The next recording may have started while the previous file was saving.
+    func recordingFinished() {
+        if !recording.isRecording { hide() }
+    }
+
     func hide() {
         guard isPresented || timer != nil || !panels.isEmpty else { return }
         isPresented = false

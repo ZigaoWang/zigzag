@@ -392,7 +392,7 @@ enum DebugRecordingPresenter {
     }
 
     static func finished(_ metadata: DebugRecording.Metadata?) {
-        DebugRecordingHUD.shared.hide()
+        DebugRecordingHUD.shared.recordingFinished()
         guard let metadata else { return }
         guard let controller = WindowManager.shared.keyController ?? WindowManager.shared.controllers.first else { return }
         let show = (title: String(localized: "Show in Finder", comment: "Toast button after a debug recording saves: reveals the recording file in Finder."), run: {
