@@ -17,7 +17,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 在“设置 › 标签页”中打开“⌘1–⌘9 只给已打开的标签页编号”，即可跳过未打开的收藏和固定页面。([#1073](https://github.com/ZigaoWang/zigzag/issues/1073))
 - 选择“新建分屏浏览”（⌃⇧=）后，现在会立即分屏，命令栏就在新分屏里。 ([#1055](https://github.com/ZigaoWang/zigzag/issues/1055))
 - 选择“固定并关闭分组”可将分组固定为文件夹，并关闭组内的标签页。要恢复这些标签页，在文件夹菜单中选择“取消固定分组”即可。 ([#1074](https://github.com/ZigaoWang/zigzag/issues/1074))
-- 右键点击标签页，选择「让其他标签页休眠」，就能让当前空间里在后台运行的标签页休眠。将指针移到侧栏中正在运行的标签页上，可以查看大致的内存占用。 ([#1075](https://github.com/ZigaoWang/zigzag/issues/1075))
+- 右键点击标签页，选择「让其他标签页休眠」，就能让当前空间里在后台运行的标签页休眠。将指针移到边栏中正在运行的标签页上，可以查看大致的内存占用。 ([#1075](https://github.com/ZigaoWang/zigzag/issues/1075))
 
 ### 修复
 - 用画中画播放视频时切换桌面，Zigzag 的全屏窗口不会再跟着视频一起移到新桌面。感谢 [Lakeland97](https://github.com/Lakeland97)。([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))

@@ -9,7 +9,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Açık olmayan favorileri ve sabitlenmiş sayfaları atlamak için Ayarlar › Sekmeler’de “⌘1–⌘9 yalnızca açık sekmeleri saysın” seçeneğini açın. ([#1073](https://github.com/ZigaoWang/zigzag/issues/1073))
 - Yeni Bölünmüş Görünüm (⌃⇧=) artık komut çubuğunu bir sonraki sayfanın görüneceği yerde açıyor. ([#1055](https://github.com/ZigaoWang/zigzag/issues/1055))
 - “Grubu Sabitle ve Kapat” seçeneği sekme grubunu klasör olarak sabitler ve sekmelerini kapatır. Sekmeleri geri getirmek için klasör menüsünden “Grubun Sabitlemesini Kaldır”ı seçin. ([#1074](https://github.com/ZigaoWang/zigzag/issues/1074))
-- Bu alandaki arka plan sekmelerini uyutmak için bir sekmeye sağ tıklayıp “Diğer Sekmeleri Uykuya Al”ı seçin. Tahmini bellek kullanımını görmek için kenar çubuğunda çalışan bir sekmenin üzerine gelin. ([#1075](https://github.com/ZigaoWang/zigzag/issues/1075))
+- Bu Space’teki arka plan sekmelerini uyutmak için bir sekmeye sağ tıklayıp “Diğer Sekmeleri Uykuya Al” seçeneğini belirleyin. Tahmini bellek kullanımını görmek için kenar çubuğunda çalışan bir sekmenin üzerine gelin. ([#1075](https://github.com/ZigaoWang/zigzag/issues/1075))
 
 ### Düzeltmeler
 - Resim İçinde Resim modunda video izlerken masaüstünü değiştirdiğinizde Zigzag’ın tam ekran penceresi artık videoyla birlikte taşınmıyor. [Lakeland97](https://github.com/Lakeland97)’ye teşekkürler. ([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))
