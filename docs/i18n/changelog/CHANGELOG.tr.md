@@ -21,6 +21,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Ekran kenarındaki kenar çubuğu artık tarayıcı penceresini kullandığınız uygulamanın önüne getirmiyor. Bunu yalnızca bir tıklama, seçtiğiniz bir işlem veya orada kapattığınız bir sayfanın ayrılıp ayrılmayacağınızı sorması yapıyor. Teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))
 - Yükleme kartı artık sayfadaki iletişim kutusu tamamen kaybolana kadar gizli kalıyor. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Profilde Doğrudan seçildiğinde arama önerisi istekleri ve profilin diğer istekleri artık Mac’inizin proxy’sinden geçmiyor. Zigzag yerel tüneli açamazsa bu istekler başarısız oluyor. ([#1025](https://github.com/ZigaoWang/zigzag/issues/1025))
+- Yalnızca geçmişi içeren bir yedeği mevcut profillere geri yüklediğinizde kenar çubuğu artık yenilenmiyor. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

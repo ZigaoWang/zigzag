@@ -21,6 +21,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Pasek boczny z krawędzi ekranu nie wysuwa już okna przeglądarki przed aplikację, z której korzystasz. Robi to tylko kliknięcie, wybrana przez ciebie czynność albo zamykana tam strona, która pyta, czy ją opuścić. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))
 - Karta ładowania pozostaje ukryta, aż okno dialogowe strony całkowicie zniknie. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Gdy profil korzysta z opcji „Bezpośrednio”, zapytania o podpowiedzi wyszukiwania i inne żądania tego profilu omijają teraz serwer proxy Maca. Jeśli Zigzag nie może otworzyć lokalnego tunelu, te żądania kończą się niepowodzeniem. ([#1025](https://github.com/ZigaoWang/zigzag/issues/1025))
+- Przywracanie kopii zapasowej zawierającej tylko historię do istniejących profili nie odświeża już paska bocznego. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

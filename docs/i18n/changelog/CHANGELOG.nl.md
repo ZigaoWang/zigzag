@@ -21,6 +21,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - De navigatiekolom vanaf de schermrand haalt het browservenster niet meer voor de app waarin je bezig bent. Dat gebeurt alleen nog bij een klik, bij iets wat je kiest, of als een pagina die je daar sluit vraagt of je haar wilt verlaten. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))
 - De laadkaart blijft nu verborgen tot het dialoogvenster van de pagina helemaal is verdwenen. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Als een profiel Direct gebruikt, gaan verzoeken om zoeksuggesties en andere verzoeken van dat profiel niet meer via de proxy van je Mac. Als Zigzag de lokale tunnel niet kan openen, mislukken die verzoeken. ([#1025](https://github.com/ZigaoWang/zigzag/issues/1025))
+- Als je een reservekopie met alleen de geschiedenis terugzet in bestaande profielen, wordt de navigatiekolom niet meer opnieuw geladen. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

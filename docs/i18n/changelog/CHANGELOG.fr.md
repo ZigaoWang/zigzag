@@ -21,6 +21,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - La barre latérale du bord de l’écran ne fait plus passer la fenêtre du navigateur devant l’app que vous utilisez. Seuls un clic, une action choisie ou une page fermée depuis là qui demande si vous voulez la quitter le font. Merci à [Lakeland97](https://github.com/Lakeland97). ([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))
 - La carte de chargement reste masquée jusqu’à la disparition complète de la boîte de dialogue de la page. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Quand un profil utilise le mode Direct, les requêtes de suggestions de recherche et les autres requêtes du profil ne passent plus par le proxy du Mac. Si Zigzag ne peut pas ouvrir le tunnel local, ces requêtes échouent. ([#1025](https://github.com/ZigaoWang/zigzag/issues/1025))
+- Restaurer une sauvegarde qui ne contient que l’historique dans des profils existants ne recharge plus la barre latérale. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

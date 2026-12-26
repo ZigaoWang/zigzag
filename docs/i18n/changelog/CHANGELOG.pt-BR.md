@@ -21,6 +21,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - A barra lateral da borda da tela não traz mais a janela do navegador para a frente do app que você está usando. Só um clique, algo que você escolhe ou uma página fechada ali que pergunta se você quer sair fazem isso. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))
 - O cartão de carregamento fica oculto até a caixa de diálogo da página desaparecer por completo. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Quando um perfil usa o modo Direto, as solicitações de sugestões de busca e as demais solicitações do perfil não passam mais pelo proxy do Mac. Se o Zigzag não conseguir iniciar o túnel local, essas solicitações falham. ([#1025](https://github.com/ZigaoWang/zigzag/issues/1025))
+- Ao restaurar em perfis existentes um backup que contém apenas o histórico, a barra lateral não é mais recarregada. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 
