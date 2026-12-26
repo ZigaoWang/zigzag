@@ -22,6 +22,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 现在可以连续点按边栏里的 ×，不用移动鼠标指针就能逐个关闭标签页。([#1063](https://github.com/ZigaoWang/zigzag/issues/1063))
 - 地址栏设为“自动隐藏”时，现在会像页面的一部分一样移动：到页面最顶部时滑入，不再突然跳出；把页面往下拉过顶部时跟着一起下移；到页面底部时内容也不再跳动。书签栏会一起滑动。 ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
 - 在分屏浏览中将地址栏设为“自动隐藏”时，另一侧加载新页面后，它的地址栏会重新出现。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 用“后退”或“前进”再次打开错误页面时，即使 WebKit 需要重新加载页面，“前进”记录也不会再消失。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 全屏时，如果网页自己用到了 Esc，例如关闭 Reddit 的预览，不会再同时退出全屏。感谢 [Lakeland97](https://github.com/Lakeland97)。([#1013](https://github.com/ZigaoWang/zigzag/issues/1013))
 - 在 YouTube 等内容较多的网页上，鼠标移过链接时更流畅了。感谢 [Lakeland97](https://github.com/Lakeland97)。([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - 屏幕边缘的边栏不再把浏览器窗口带到你正在使用的 App 前面。只有点按、你选择的操作，或在那里关闭的网页询问是否离开时，窗口才会到前面来。感谢 [Lakeland97](https://github.com/Lakeland97)。([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))

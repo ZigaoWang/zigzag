@@ -19,6 +19,7 @@
 - 現在可以連按側邊欄裡的 ×，不用移動游標就能逐一關閉分頁。([#1063](https://github.com/ZigaoWang/zigzag/issues/1063))
 - 網址列設為「自動隱藏」時，現在會像頁面的一部分一樣移動：到頁面最頂端時滑入，不再突然跳出；把頁面往下拉過頂端時跟著一起下移；到頁面底部時內容也不再跳動。書籤列會一起滑動。 ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
 - 在分割顯示中將網址列設為「自動隱藏」時，另一側載入新頁面後，它的網址列會重新出現。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 用「上一頁」或「下一頁」再次開啟錯誤頁面時，即使 WebKit 需要重新載入頁面，「下一頁」的紀錄也不會再消失。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 全螢幕時，如果網頁自己用到了 Esc，例如關閉 Reddit 的預覽，不會再同時退出全螢幕。感謝 [Lakeland97](https://github.com/Lakeland97)。([#1013](https://github.com/ZigaoWang/zigzag/issues/1013))
 - 在 YouTube 等內容較多的網頁上，游標移過連結時更順暢了。感謝 [Lakeland97](https://github.com/Lakeland97)。([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - 螢幕邊緣的側邊欄不再把瀏覽器視窗帶到你正在使用的 App 前面。只有點按、你選擇的操作，或在那裡關閉的網頁詢問是否離開時，視窗才會到前面來。感謝 [Lakeland97](https://github.com/Lakeland97)。([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))
