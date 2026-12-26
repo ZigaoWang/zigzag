@@ -8,6 +8,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Za pomocą ⌘-klik i ⇧-klik możesz teraz zaznaczać grupy kart razem z pojedynczymi kartami na pasku bocznym. Po przeciągnięciu grupy do innego okna jej nazwa, kolejność kart i ich zagnieżdżenie pozostają bez zmian. Dziękujemy [datarip](https://github.com/datarip). ([#1071](https://github.com/ZigaoWang/zigzag/pull/1071))
 - W sekcji Ustawienia › Karty włącz opcję „⌘1–⌘9 liczą tylko otwarte karty”, aby pomijać ulubione i przypięte strony, które nie są otwarte. ([#1073](https://github.com/ZigaoWang/zigzag/issues/1073))
 - „Nowy Split View” (⌃⇧=) otwiera teraz pasek poleceń dokładnie tam, gdzie pojawi się kolejna strona. ([#1055](https://github.com/ZigaoWang/zigzag/issues/1055))
+- Opcja „Przypnij i zamknij grupę” zapisuje grupę jako przypięty folder i zamyka jej karty. Aby je przywrócić, wybierz „Odepnij grupę” w menu folderu. ([#1074](https://github.com/ZigaoWang/zigzag/issues/1074))
 
 ### Naprawiono
 - Jeśli zmienisz biurko podczas oglądania wideo w trybie „Obraz w obrazie”, pełnoekranowe okno Zigzag pozostaje na poprzednim biurku. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))

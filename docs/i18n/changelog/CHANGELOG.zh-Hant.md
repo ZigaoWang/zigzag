@@ -13,6 +13,7 @@
 - 在側邊欄中，⌘-點擊和 ⇧-點擊現在可以同時選取分頁群組和個別分頁。將群組拖曳到另一個視窗時，群組名稱、分頁順序和巢狀結構都會保留。感謝 [datarip](https://github.com/datarip)。([#1071](https://github.com/ZigaoWang/zigzag/pull/1071))
 - 在「設定 › 分頁」中開啟「⌘1–⌘9 只為已開啟的分頁編號」，即可略過尚未開啟的收藏和已釘選的網頁。([#1073](https://github.com/ZigaoWang/zigzag/issues/1073))
 - 選擇「新增分割顯示」（⌃⇧=）後，現在會立即分割畫面，命令列就會出現在新的區域中。 ([#1055](https://github.com/ZigaoWang/zigzag/issues/1055))
+- 選擇「固定並關閉群組」可將分頁群組固定為資料夾，並關閉群組中的分頁。若要還原這些分頁，請在資料夾選單中選擇「取消固定群組」。 ([#1074](https://github.com/ZigaoWang/zigzag/issues/1074))
 
 ### 修正
 - 用子母畫面播放影片時切換桌面，Zigzag 的全螢幕視窗不會再跟著影片一起移到新桌面。感謝 [Lakeland97](https://github.com/Lakeland97)。([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))

@@ -8,6 +8,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Con ⌘-clic y Mayús-clic ahora puedes seleccionar grupos de pestañas junto con pestañas sueltas en la barra lateral. Al arrastrar un grupo a otra ventana, se conservan su nombre, el orden de las pestañas y su anidamiento. Gracias a [datarip](https://github.com/datarip). ([#1071](https://github.com/ZigaoWang/zigzag/pull/1071))
 - Activa «⌘1–⌘9 solo cuentan las pestañas abiertas» en Ajustes › Pestañas para omitir los favoritos y las páginas fijadas que no estén abiertos. ([#1073](https://github.com/ZigaoWang/zigzag/issues/1073))
 - «Nuevo Split View» (⌃⇧=) ahora abre la barra de comandos justo donde aparecerá la siguiente página. ([#1055](https://github.com/ZigaoWang/zigzag/issues/1055))
+- «Fijar y cerrar grupo» guarda el grupo como una carpeta fijada y cierra sus pestañas. Para recuperarlas, elige «Dejar de fijar grupo» en el menú de la carpeta. ([#1074](https://github.com/ZigaoWang/zigzag/issues/1074))
 
 ### Correcciones
 - Al cambiar de escritorio con un vídeo en imagen dentro de imagen, la ventana de Zigzag a pantalla completa ya no se mueve al nuevo escritorio. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))

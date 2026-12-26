@@ -8,6 +8,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Con ⌘-clic e ⇧-clic ora puoi selezionare gruppi di pannelli insieme a singoli pannelli nella barra laterale. Se trascini un gruppo in un’altra finestra, il gruppo mantiene il nome, l’ordine e l’annidamento dei pannelli. Grazie a [datarip](https://github.com/datarip). ([#1071](https://github.com/ZigaoWang/zigzag/pull/1071))
 - In Impostazioni › Pannelli, attiva “⌘1–⌘9 contano solo i pannelli aperti” per saltare i preferiti e le pagine fissate che non hai aperto. ([#1073](https://github.com/ZigaoWang/zigzag/issues/1073))
 - «Nuova vista divisa» (⌃⇧=) ora apre la barra dei comandi proprio dove apparirà la prossima pagina. ([#1055](https://github.com/ZigaoWang/zigzag/issues/1055))
+- «Fissa e chiudi gruppo» salva il gruppo come cartella fissata e chiude i pannelli. Per riaprirli, scegli «Non fissare gruppo» dal menu della cartella. ([#1074](https://github.com/ZigaoWang/zigzag/issues/1074))
 
 ### Correzioni
 - Se cambi scrivania mentre guardi un video in Picture in Picture, la finestra di Zigzag a tutto schermo rimane sulla scrivania di partenza. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))
