@@ -174,6 +174,8 @@
 - Just below the last row inside an open folder → moving the pointer a full step right from where the row was picked up sets the line one level in, so the row becomes that folder's last child. Short of that step it lands after the folder at the level of the row below.
   Test: PinnedDropTests.aPinnedRowBelowAFoldersLastChildPicksAfterTheBlockOrInside
   Test: PinnedDropTests.aPinnedRowBelowAnOpenFolderAtTheEndOfTheListPicksAfterItOrInside
+- Drag a pinned page from another window just below an open folder's last page → at the child indent in the destination window it goes in last. At the folder's own indent it lands after the folder.
+  Test: CrossWindowNestedSeamTests.anIncomingPinBelowTheLastPageOfAFolderUsesTheTargetIndent
 - Every other gap, with or without a pick-up point → the row's level, whatever the pointer's sideways position.
   Test: PinnedDropTests.anOrdinaryGapKeepsTheRowsLevelWhateverThePointerX
   Test: PinnedDropTests.overAnOpenFoldersChildrenTakesTheRowsLevelWithoutAPickUpPoint

@@ -1448,6 +1448,70 @@ struct CrossWindowNestedSeamTests {
         }
     }
 
+    @Test func anIncomingTabAtTheLastChildsIndentJoinsItsParentInsideTheGroup() throws {
+        try withLibrary {
+            let from = Library.shared.spaces[0].id
+            let to = Library.shared.addSpace(name: "Nested target").id
+            let sender = TabManager(spaceID: from), receiver = TabManager(spaceID: to)
+            defer { sender.invalidate(); receiver.invalidate() }
+            let incoming = Tab(url: URL(string: "https://example.com/incoming")!, title: "Incoming", spaceID: from)
+            let stay = Tab(url: URL(string: "https://example.com/stay")!, title: "Stay", spaceID: from)
+            sender.adopt([incoming, stay], in: from)
+            sender.select(stay)
+            let tabs = ["Parent", "Child", "After"].map {
+                Tab(url: URL(string: "https://example.com/\($0)")!, title: $0, spaceID: to)
+            }
+            receiver.adopt(tabs, in: to)
+            let group = try #require(receiver.makeGroup(with: [tabs[0], tabs[1]], name: "Target"))
+            receiver.move(tabs[1], to: 1, nesting: .under(tabs[0].id), grouping: .into(group))
+            receiver.setGroupOpen(group, true)
+            receiver.select(tabs[2])
+            let source = window(sender, x: 0), target = window(receiver, x: 950)
+            defer { source.window?.close(); target.window?.close() }
+            let list = target.sidebar.list
+            let point = try gapBelow("tab:Child", x: SidebarListView.indent(depth: 2) + 2,
+                                     in: list, window: try #require(target.window))
+            let drop = try #require(drag(source, title: "tab:Incoming", to: point, over: list))
+            #expect(drop.group == group)
+            #expect(drop.folder == tabs[0].id)
+            #expect(receiver.tabs(inGroup: group).map(\.id) == [tabs[0].id, tabs[1].id, incoming.id])
+            #expect(receiver.tab(with: incoming.id)?.parentID == tabs[0].id)
+            target.sidebarUndo.undo()
+            #expect(sender.tabs(in: from).map(\.id) == [incoming.id, stay.id])
+            #expect(receiver.tabs(in: to).map(\.id) == tabs.map(\.id))
+            #expect(tabs[1].parentID == tabs[0].id)
+        }
+    }
+
+    @Test(arguments: [true, false])
+    func anIncomingPinBelowTheLastPageOfAFolderUsesTheTargetIndent(setIn: Bool) throws {
+        try withLibrary {
+            let library = Library.shared
+            let from = library.addSpace(name: "Pin source").id
+            let to = library.addSpace(name: "Folder target").id
+            let pin = try #require(library.addBookmark(url: URL(string: "https://example.com/pin")!,
+                                                       title: "Incoming", to: from))
+            let pages = try ["First", "Last", "After"].map {
+                try #require(library.addBookmark(url: URL(string: "https://example.com/\($0)")!, title: $0, to: to))
+            }
+            let children = pages.prefix(2).map(\.id)
+            let folder = try #require(library.addFolder(named: "Destination", with: children, in: to))
+            library.setFolderOpen(folder.id, true)
+            let sender = TabManager(spaceID: from), receiver = TabManager(spaceID: to)
+            defer { sender.invalidate(); receiver.invalidate() }
+            let source = window(sender, x: 0), target = window(receiver, x: 950)
+            defer { source.window?.close(); target.window?.close() }
+            let list = target.sidebar.list
+            let point = try gapBelow("pin:Last", x: SidebarListView.indent(depth: setIn ? 1 : 0) + 2,
+                                     in: list, window: try #require(target.window))
+            let drop = try #require(drag(source, title: "pin:Incoming", to: point, over: list))
+            #expect(drop.folder == (setIn ? folder.id : nil))
+            #expect(library.folder(folder.id)?.bookmarkIDs == children + (setIn ? [pin.id] : []))
+            #expect(library.bookmarks(in: to).map(\.id) == children + [pin.id, pages[2].id])
+            #expect(library.bookmarks(in: from).isEmpty)
+        }
+    }
+
     /// A group from another window dropped below an open pinned folder's last page uses the pointer's absolute x.
     /// Root x becomes a sibling folder after Away; child x pins it inside Away. The drop, line and landing agree.
     @Test func aCrossWindowGroupBelowAnOpenPinnedFolderUsesThePointerIndent() throws {

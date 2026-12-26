@@ -1331,6 +1331,8 @@
 - Drag a tab, nested run, or pinned page from another window to the gap below an open group's last tab → at the group's tab indent it joins the group at the end. At the top-level indent it lands after the group.
   Test: CrossWindowNestedSeamTests.aCrossWindowRowBelowAnOpenGroupsLastTabUsesThePointerIndent
   Test: CrossWindowGroupJoiningTests.aPinnedPageBelowAnOpenGroupsLastTabUsesThePointerIndent
+- Drag a tab from another window just below a group's last nested tab, at that nested tab's indent → it becomes the last child of the same parent and stays in the group.
+  Test: CrossWindowNestedSeamTests.anIncomingTabAtTheLastChildsIndentJoinsItsParentInsideTheGroup
 
 ## Touch
 - Touch and hold a row → its menu opens where the finger is, the same one a right-click opens.
