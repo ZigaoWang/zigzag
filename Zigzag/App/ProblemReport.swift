@@ -378,7 +378,7 @@ enum ProblemReport {
             let row = ReportChannelRow(symbol: "waveform.path.ecg",
                                        title: String(localized: "Show Debug Recording in Finder", comment: "Row of the Report a Problem sheet: shows the latest saved debug recording in Finder, to attach it or drag it into an email or issue."),
                                        detail: recording.summary, trailing: "arrow.up.right")
-            row.onClick = { _ in NSWorkspace.shared.activateFileViewerSelecting([recording.url]) }
+            row.onClick = { _ in recording.reveal() }
             return row
         }
     }

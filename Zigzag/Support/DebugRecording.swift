@@ -82,6 +82,19 @@ nonisolated final class DebugRecording: @unchecked Sendable {
             date >= now.addingTimeInterval(-DebugRecording.keepFor)
         }
 
+        /// A report sheet may stay open while a recording expires or is cleared.
+        func canReveal(at now: Date) -> Bool {
+            guard isCurrent(at: now) else { return false }
+            let file = URL(fileURLWithPath: url.path)
+            return DebugRecording.isRecordingDirectory(file.deletingLastPathComponent())
+                && DebugRecording.regularFileSize(file) == size
+        }
+
+        @MainActor func reveal() {
+            guard canReveal(at: Date()) else { AlertSound.beep(); return }
+            NSWorkspace.shared.activateFileViewerSelecting([url])
+        }
+
         var durationText: String {
             String(format: "%.1f s", locale: Locale(identifier: "en_US_POSIX"), max(0, duration))
         }
@@ -264,13 +277,10 @@ nonisolated final class DebugRecording: @unchecked Sendable {
     func finishWriting() { writeQueue.sync {} }
 
     private static func removeRecordings(in folder: URL, since date: Date?) {
-        let fm = FileManager.default
-        let files = (try? fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.isRegularFileKey])) ?? []
-        for file in files {
-            guard let recording = parse(file),
-                  (try? file.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true else { continue }
+        for file in entries(in: folder) {
+            guard let recording = parse(file) else { continue }
             if let date, recording.date.addingTimeInterval(recording.duration) < date { continue }
-            try? fm.removeItem(at: file)
+            unlink(file.path)
         }
     }
 
@@ -367,6 +377,24 @@ nonisolated final class DebugRecording: @unchecked Sendable {
         return Metadata(url: destination, date: startedWall, duration: duration, size: data.count)
     }
 
+    private static func isRecordingDirectory(_ folder: URL) -> Bool {
+        guard let values = try? folder.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey]) else { return false }
+        return values.isDirectory == true && values.isSymbolicLink == false
+    }
+
+    private static func regularFileSize(_ file: URL) -> Int? {
+        guard let values = try? file.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey]),
+              values.isRegularFile == true, values.isSymbolicLink == false else { return nil }
+        return values.fileSize
+    }
+
+    /// Never follow links or recursively delete a folder that happens to look like a recording.
+    private static func entries(in folder: URL) -> [URL] {
+        guard isRecordingDirectory(folder) else { return [] }
+        let keys: [URLResourceKey] = [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey]
+        return (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: keys)) ?? []
+    }
+
     /// Share the writer's queue so cleanup cannot remove a file being saved.
     func pruneAtLaunch() {
         writeQueue.async { [base, wall] in
@@ -377,29 +405,20 @@ nonisolated final class DebugRecording: @unchecked Sendable {
     /// Latest 3 recordings, and nothing older than 7 days. Also drops leftover hidden temp files from a crash mid-write.
     nonisolated static func prune(in folder: URL = DebugRecording.folder, now: Date = Date(),
                                   keep: Int = maxRecordings, maxAge: TimeInterval = keepFor) {
-        let fm = FileManager.default
-        let files = (try? fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+        let files = entries(in: folder)
         for file in files where file.lastPathComponent.hasPrefix(".debug-recording-") && file.pathExtension == "tmp" {
-            try? fm.removeItem(at: file)
+            if regularFileSize(file) != nil { unlink(file.path) }
         }
         let recordings = files.compactMap { parse($0) }.sorted { $0.date > $1.date }
         let cutoff = now.addingTimeInterval(-maxAge)
         for (index, recording) in recordings.enumerated() where index >= keep || recording.date < cutoff {
-            try? fm.removeItem(at: recording.url)
+            unlink(recording.url.path)
         }
     }
 
     /// Recordings still within the retention period, even if nothing new has been saved to trigger pruning.
     nonisolated static func recordings(in base: URL = CrashReports.folder, now: Date = Date()) -> [Metadata] {
-        let folder = folder(in: base)
-        let fm = FileManager.default
-        let files = (try? fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.fileSizeKey])) ?? []
-        return files.compactMap { url in
-            guard var metadata = parse(url), metadata.isCurrent(at: now) else { return nil }
-            let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
-            metadata = Metadata(url: metadata.url, date: metadata.date, duration: metadata.duration, size: size)
-            return metadata
-        }.sorted { $0.date > $1.date }
+        entries(in: folder(in: base)).compactMap(parse).filter { $0.isCurrent(at: now) }.sorted { $0.date > $1.date }
     }
 
     nonisolated static func latest(in base: URL = CrashReports.folder, now: Date = Date()) -> Metadata? {
@@ -409,7 +428,7 @@ nonisolated final class DebugRecording: @unchecked Sendable {
     nonisolated static func latest() -> Metadata? { latest(in: CrashReports.folder) }
 
     private nonisolated static func parse(_ url: URL) -> Metadata? {
-        guard url.pathExtension == "txt" else { return nil }
+        guard url.pathExtension == "txt", let size = regularFileSize(url) else { return nil }
         let name = url.lastPathComponent
         guard let regex = try? NSRegularExpression(pattern: #"^debug-recording-(\d+)-(\d+)(?:-\d+)?\.txt$"#) else { return nil }
         let ns = name as NSString
@@ -417,7 +436,7 @@ nonisolated final class DebugRecording: @unchecked Sendable {
               let millis = Int(ns.substring(with: match.range(at: 1))),
               let durationMillis = Int(ns.substring(with: match.range(at: 2))) else { return nil }
         return Metadata(url: url, date: Date(timeIntervalSince1970: Double(millis) / 1000),
-                        duration: Double(durationMillis) / 1000, size: 0)
+                        duration: Double(durationMillis) / 1000, size: size)
     }
 }
 
@@ -435,7 +454,7 @@ enum DebugRecordingPresenter {
         guard let metadata else { return }
         guard let controller = WindowManager.shared.keyController ?? WindowManager.shared.controllers.first else { return }
         let show = (title: String(localized: "Show in Finder", comment: "Toast button after a debug recording saves: reveals the recording file in Finder."), run: {
-            NSWorkspace.shared.activateFileViewerSelecting([metadata.url])
+            metadata.reveal()
         })
         let report = (title: String(localized: "Report a Problem…", comment: "Help menu item."), run: {
             ProblemReport.show(in: controller)

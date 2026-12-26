@@ -389,7 +389,33 @@ struct DebugRecordingTests {
         let later = cutoff.addingTimeInterval(1)
         #expect(DebugRecording.recordings(in: base, now: later).isEmpty)
         #expect(DebugRecording.latest(in: base, now: later) == nil)
-        #expect(!latest.isCurrent(at: later))
+        #expect(latest.canReveal(at: cutoff))
+        #expect(!latest.canReveal(at: later))
+    }
+
+    @Test func recordingCleanupAndFinderIgnoreFoldersAndLinks() throws {
+        let base = makeDebugRecordingTestBase()
+        defer { removeDebugRecordingTestBase(base) }
+        let fm = FileManager.default
+        let folder = Paths.privateDirectory("Debug Recordings", in: base)
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let saved = try DebugRecording.write(Data("trace".utf8), folder: folder, startedWall: now, duration: 10, now: now)
+        let listed = try #require(DebugRecording.latest(in: base, now: now))
+        try fm.removeItem(at: saved.url)
+        #expect(!listed.canReveal(at: now))
+        let target = base.appendingPathComponent("notes.txt")
+        try Data("notes".utf8).write(to: target)
+        try fm.createSymbolicLink(at: saved.url, withDestinationURL: target)
+        #expect(!listed.canReveal(at: now))
+        let directory = folder.appendingPathComponent("debug-recording-1800000000000-1.txt", isDirectory: true)
+        let temp = folder.appendingPathComponent(".debug-recording-test.tmp", isDirectory: true)
+        for url in [directory, temp] { try fm.createDirectory(at: url, withIntermediateDirectories: false) }
+        #expect(DebugRecording.recordings(in: base, now: now).isEmpty)
+
+        DebugRecording.prune(in: folder, now: now, keep: 0)
+        for url in [saved.url, target, directory, temp] {
+            #expect(fm.fileExists(atPath: url.path))
+        }
     }
 
     @Test func clearingHistoryRemovesOverlappingRecordingsAndCancelsCapture() throws {

@@ -58,6 +58,7 @@
   Test: DebugRecordingTests.writeIsAtomicPrivateAndSuffixesNameCollisions
   Test: DebugRecordingTests.pruneKeepsTheNewestThreeWithinSevenDaysAndRemovesTemps
   Test: DebugRecordingTests.anExpiredRecordingIsOmittedEvenWithoutAnotherSave
+  Test: DebugRecordingTests.recordingCleanupAndFinderIgnoreFoldersAndLinks
   Test: DebugRecordingTests.launchRemovesAnExpiredRecordingWithoutAnotherSave
   Test: DebugRecordingTests.cancelDiscardsTheTraceWithoutWritingOrFolderAccess
 - Clearing history discards a recording in progress, drops pending saves and removes recordings that overlap the cleared period, across profiles because a recording can include sites from more than one.
