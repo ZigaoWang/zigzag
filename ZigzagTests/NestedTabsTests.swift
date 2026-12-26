@@ -418,8 +418,8 @@ struct NestedTabRowsTests {
         manager.select(tabs[0])
         let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 100, y: 100, width: 900, height: 600))
         defer { controller.window?.close() }
-        // Behind the other windows: a drag finds the list under the pointer among the windows on screen.
-        controller.window?.orderBack(nil)
+        // The drag hits the frontmost window at the pointer, even when another list started it.
+        controller.window?.orderFront(nil)
         controller.window?.layoutIfNeeded()
         try body(controller, tabs)
     }
