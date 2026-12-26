@@ -563,6 +563,15 @@ struct ProfileProxyTests {
         #expect(store.proxyConfigurations.isEmpty)
     }
 
+    @Test func aMissingTunnelNeverSelectsTheSystemRoute() throws {
+        for resolver in [nil, SecureDNSResolver.cloudflare] {
+            let route = ProfileProxy.tunneled(nil, resolver: resolver)
+            #expect(route.key != "system")
+            let proxy = try #require(route.configurations.first)
+            #expect(!proxy.allowFailover)
+        }
+    }
+
     @Test func directSetsNoProxyAndIgnoresTheMacs() async throws {
         let mac = try await LocalProxy()
         defer { mac.stop() }

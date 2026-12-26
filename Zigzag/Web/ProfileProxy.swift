@@ -286,9 +286,9 @@ enum ProfileProxy {
         case .system where secureDNS == nil:
             return ([], "system")
         case .system, .direct:
-            return tunneled(secureDNS)
+            return tunneled(directTunnel(secureDNS), resolver: secureDNS)
         case .manual where setting.server == nil && secureDNS != nil:
-            return tunneled(secureDNS)
+            return tunneled(directTunnel(secureDNS), resolver: secureDNS)
         case .manual:
             // A manual setting with no server it can use yet leaves pages on the Mac's settings.
             guard let server = setting.server else { return ([], "system") }
@@ -303,12 +303,9 @@ enum ProfileProxy {
     }
 
     /// Pages through Zigzag's direct tunnel, looking names up with `resolver` when there's one.
-    private static func tunneled(_ resolver: SecureDNSResolver?) -> (configurations: [ProxyConfiguration], key: String) {
-        guard let tunnel = directTunnel(resolver) else {
-            // Secure DNS never falls back to plain lookups: with no tunnel, pages fail.
-            guard resolver != nil else { return ([], "system") }
-            return ([closed], "secure dns unavailable")
-        }
+    static func tunneled(_ tunnel: ProxyTunnel?, resolver: SecureDNSResolver?) -> (configurations: [ProxyConfiguration], key: String) {
+        // An empty list would send Direct pages through the Mac's proxy and Secure DNS lookups to the Mac's resolver.
+        guard let tunnel else { return ([closed], resolver == nil ? "direct unavailable" : "secure dns unavailable") }
         return ([configuration(through: tunnel, username: tunnel.username)], resolver.map { "secure dns \($0.url) \(tunnel.port)" } ?? "direct \(tunnel.port)")
     }
 
@@ -352,7 +349,7 @@ enum ProfileProxy {
 
     /// No proxy, whatever the Mac's settings. WebKit sends an address its own proxy doesn't take by the Mac's
     /// settings, so Direct is Zigzag's proxy on loopback, shared by every store that's on Direct: it connects each
-    /// address itself, with the Mac's proxies left aside. Nil when it can't start; pages then use the Mac's settings.
+    /// address itself, with the Mac's proxies left aside.
     /// Secure DNS has one per resolver, keyed by its address; plain Direct's key is "".
     private static var tunnels: [String: ProxyTunnel] = [:]
 
