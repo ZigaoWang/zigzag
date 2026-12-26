@@ -1333,6 +1333,8 @@
   Test: CrossWindowGroupJoiningTests.aPinnedPageBelowAnOpenGroupsLastTabUsesThePointerIndent
 - Drag a tab from another window just below a group's last nested tab, at that nested tab's indent → it becomes the last child of the same parent and stays in the group.
   Test: CrossWindowNestedSeamTests.anIncomingTabAtTheLastChildsIndentJoinsItsParentInsideTheGroup
+- Drag a pinned page from another window one step deeper than a group member just above the gap → the page becomes a tab under that member. Undo restores the pin to its original position.
+  Test: CrossWindowGroupJoiningTests.aPinnedPageFromAnotherWindowNestsUnderAGroupMemberAndUndoes
 
 ## Touch
 - Touch and hold a row → its menu opens where the finger is, the same one a right-click opens.
