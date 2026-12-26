@@ -10,6 +10,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ### Correcciones
 - Al cambiar de escritorio con un vídeo en imagen dentro de imagen, la ventana de Zigzag a pantalla completa ya no se mueve al nuevo escritorio. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))
+- Ahora puedes hacer clic varias veces en la × de la barra lateral para cerrar pestañas una tras otra sin mover el puntero. ([#1063](https://github.com/ZigaoWang/zigzag/issues/1063))
 - Con la barra de direcciones en Ocultar automáticamente, la barra se mueve ahora como parte de la página: entra deslizándose al llegar arriba del todo en vez de aparecer de golpe, baja con la página si tiras de ella más allá de su inicio, y la página ya no salta al llegar al final. La barra de marcadores se desliza con ella. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
 - En Split View con la barra de direcciones en Ocultar automáticamente, una página que se carga en el otro panel vuelve a mostrar su barra. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - En pantalla completa, Esc usado por la propia página, como para cerrar una vista previa en Reddit, ya no sale también de pantalla completa. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#1013](https://github.com/ZigaoWang/zigzag/issues/1013))

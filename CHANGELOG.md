@@ -11,6 +11,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ### Fixed
 - Switching desktops with a video floating no longer brings Zigzag’s full-screen window along. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))
+- You can now click × repeatedly in the sidebar to close tabs one after another without moving the pointer. ([#1063](https://github.com/ZigaoWang/zigzag/issues/1063))
 - With the address bar on Autohide, the bar now moves as part of the page: it slides in at the page's very top instead of jumping in, goes down with a page you pull past its top, and the page no longer jumps at its end. The Bookmarks Bar slides along with it. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
 - In Split View with the address bar on Autohide, a page that loads in the pane you aren't in has its bar back. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - In full screen, Esc that a page uses for itself, like closing a preview on Reddit, no longer also leaves full screen. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#1013](https://github.com/ZigaoWang/zigzag/issues/1013))

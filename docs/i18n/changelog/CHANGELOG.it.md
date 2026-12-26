@@ -10,6 +10,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ### Correzioni
 - Se cambi scrivania mentre guardi un video in Picture in Picture, la finestra di Zigzag a tutto schermo rimane sulla scrivania di partenza. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))
+- Ora puoi fare clic più volte sulla × nella barra laterale per chiudere i pannelli uno dopo l’altro senza spostare il puntatore. ([#1063](https://github.com/ZigaoWang/zigzag/issues/1063))
 - Con la barra degli indirizzi su Nascondi automaticamente, la barra ora si muove come parte della pagina: in cima alla pagina entra scorrendo invece di comparire di colpo, scende con la pagina se la tiri oltre l’inizio, e la pagina non salta più alla fine. La barra dei segnalibri scorre insieme. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
 - Nella vista divisa con la barra degli indirizzi su Nascondi automaticamente, una pagina che si carica nell’altro riquadro ha di nuovo la sua barra. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - A tutto schermo, Esc usato dalla pagina stessa, ad esempio per chiudere un’anteprima su Reddit, non esce più anche dal tutto schermo. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#1013](https://github.com/ZigaoWang/zigzag/issues/1013))

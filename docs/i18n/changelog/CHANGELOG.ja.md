@@ -10,6 +10,7 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 
 ### 修正
 - ピクチャ・イン・ピクチャでビデオを再生中にデスクトップを切り替えても、フルスクリーンのZigzagウインドウが一緒に移動しなくなりました。[Lakeland97](https://github.com/Lakeland97)さん、ありがとうございます。([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))
+- サイドバーの×を続けてクリックすると、ポインタを動かさずにタブを次々と閉じられるようになりました。([#1063](https://github.com/ZigaoWang/zigzag/issues/1063))
 - アドレスバーが「自動的に隠す」のとき、バーがページの一部のように動くようになりました。ページの一番上では急に現れず滑らかに入り、ページを上端より下に引っ張ると一緒に下がり、ページの終わりで内容が飛ぶこともなくなりました。ブックマークバーも一緒に動きます。 ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
 - Split Viewでアドレスバーが「自動的に隠す」のとき、操作していない側でページが読み込まれると、そのバーが戻るようになりました。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - フルスクリーンで、Redditのプレビューを閉じるときのようにページ自身がEscを使った場合、フルスクリーンが終了しなくなりました。[Lakeland97](https://github.com/Lakeland97)さん、ありがとうございます。([#1013](https://github.com/ZigaoWang/zigzag/issues/1013))
