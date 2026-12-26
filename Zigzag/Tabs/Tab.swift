@@ -4441,13 +4441,12 @@ extension Tab: WKNavigationDelegate {
         return true
     }
 
-    /// A main-frame load ending in a failure or cancel, as its code and cleaned words; private windows never name a site.
+    /// Load errors can quote the page or a file path. Keep only the code.
     private func recordLoadFailure(_ error: NSError, in webView: WKWebView) {
+        guard DebugRecording.isRecording() else { return }
         let stopped = error.code == NSURLErrorCancelled || (error.domain == "WebKitErrorDomain" && [102, 204].contains(error.code))
         let site = failingURL(of: error)?.host() ?? webView.url?.host()
-        DebugRecording.record(stopped ? .loadCancelled : .loadFailed,
-                             "\(error.domain) \(error.code): \(Diagnostics.describe(error))",
-                             site: site, isPrivate: isPrivate)
+        DebugRecording.record(stopped ? .loadCancelled : .loadFailed, String(error.code), site: site, isPrivate: isPrivate)
     }
 
     private func handle(_ error: Error, in webView: WKWebView) {

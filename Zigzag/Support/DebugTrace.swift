@@ -58,6 +58,16 @@ nonisolated enum DebugTrace {
         case loadCancelled = "load cancelled"
         case contentProcessTerminated = "content process terminated"
         case diagnostic = "diagnostic"
+        case extensionReport = "extension report"
+        case extensionPageError = "extension page error"
+        case extensionLoadFailed = "extension load failed"
+        case backgroundStartFailed = "extension background failed to start"
+        case extensionCallFailed = "extension call failed"
+        case extensionCallRefused = "extension call refused"
+        case extensionReconnects = "extension reconnects per second"
+        case socketRefused = "extension socket refused"
+        case socketDropped = "extension socket dropped"
+        case socketFailed = "extension socket failed"
         case stall = "stall"
         case slowStep = "slow step"
         case freeze = "freeze"
@@ -88,7 +98,9 @@ nonisolated enum DebugTrace {
                 .navigation
             case .action:
                 .action
-            case .diagnostic, .stall, .slowStep, .freeze, .pageError, .pageRejection, .failedRequest, .framePacing:
+            case .diagnostic, .stall, .slowStep, .freeze, .pageError, .pageRejection, .failedRequest, .framePacing,
+                 .extensionReport, .extensionPageError, .extensionLoadFailed, .backgroundStartFailed, .extensionCallFailed,
+                 .extensionCallRefused, .extensionReconnects, .socketRefused, .socketDropped, .socketFailed:
                 .runtime
             case .input:
                 .input
@@ -178,6 +190,18 @@ nonisolated enum DebugTrace {
             let offsetMS = max(0, Int(((now - startedMonotonic) * 1000).rounded()))
             let safeSite = isPrivate ? nil : DebugTrace.sanitizeSite(site)
             let safeDetail: String? = isPrivate ? nil : detail.flatMap {
+                // Page and extension messages can quote anything, including what someone typed.
+                switch kind {
+                case .diagnostic, .pageError, .pageRejection, .extensionReport, .extensionPageError, .extensionLoadFailed,
+                     .backgroundStartFailed, .extensionCallFailed, .extensionCallRefused, .socketRefused, .socketDropped, .socketFailed:
+                    return nil
+                case .loadFailed, .loadCancelled, .extensionReconnects:
+                    return Int($0).map { String($0) }
+                case .failedRequest:
+                    guard let status = Int($0), (400...599).contains(status) else { return nil }
+                    return String(status)
+                default: break
+                }
                 let cleaned = DebugTrace.cleanText($0, limit: limits.maxDetailLength)
                 return cleaned.isEmpty ? nil : cleaned
             }

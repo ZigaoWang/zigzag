@@ -97,6 +97,22 @@ struct DebugTraceTests {
         #expect(DebugTrace.Kind.slowStep.category == .runtime)
     }
 
+    @Test func pageAndExtensionErrorsKeepNoMessageText() {
+        let recorder = DebugTrace.Recorder()
+        let kinds: [DebugTrace.Kind] = [
+            .diagnostic, .pageError, .pageRejection, .failedRequest, .loadFailed, .loadCancelled,
+            .extensionReport, .extensionPageError, .extensionLoadFailed, .backgroundStartFailed,
+            .extensionCallFailed, .extensionCallRefused, .extensionReconnects, .socketRefused, .socketDropped, .socketFailed,
+        ]
+        for kind in kinds { recorder.record(kind, "Unsent draft for Pat") }
+        #expect(recorder.entries.count == kinds.count)
+        #expect(recorder.entries.allSatisfy { $0.detail == nil })
+        recorder.record(.failedRequest, "503")
+        recorder.record(.loadFailed, "-1009")
+        recorder.record(.extensionReconnects, "50")
+        #expect(recorder.entries.compactMap(\.detail) == ["503", "-1009", "50"])
+    }
+
     @Test func recorderRendersTimestampedSanitizedLines() {
         let clock = DebugTestClock(monotonic: 1000, wall: Date(timeIntervalSince1970: 0))
         let recorder = DebugTrace.Recorder(monotonic: { clock.monotonicNow }, wall: { clock.wallNow })

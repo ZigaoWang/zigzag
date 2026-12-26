@@ -710,7 +710,7 @@ final class ExtensionPageErrors: NSObject, WKScriptMessageHandler {
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
         guard ExtensionOrigin.isExtensionScheme(message.frameInfo.securityOrigin.protocol), let text = message.body as? String else { return }
         let isPrivate = !(message.webView?.configuration.websiteDataStore.isPersistent ?? true)
-        DebugRecording.record(.diagnostic, "extension page \(text)", isPrivate: isPrivate)
+        DebugRecording.record(.extensionPageError, isPrivate: isPrivate)
         ExtensionLog.write("page \(message.frameInfo.securityOrigin.host.prefix(8)) \(text)")
     }
 }

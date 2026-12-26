@@ -69,6 +69,7 @@
   Test: DebugTraceTests.textIsCappedWithAnEllipsis
   Test: DebugTraceTests.actionNamesMIMECategoriesAndStatusesAreAllowlisted
   Test: DebugTraceTests.recorderRendersTimestampedSanitizedLines
+  Test: DebugTraceTests.pageAndExtensionErrorsKeepNoMessageText
   Test: DebugTraceTests.repeatedEventsWithinTheWindowCoalesceIntoOneLine
   Test: DebugTraceTests.categoryQuotasOmitNewerEventsWithAVisibleMarker
   Test: DebugTraceTests.byteCapDropsOldestLinesAndStaysUnderTheLimit

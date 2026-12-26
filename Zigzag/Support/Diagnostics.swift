@@ -65,17 +65,22 @@ nonisolated enum Diagnostics {
                 if s.events.count > keep { s.events.removeFirst(s.events.count - keep) }
             }
         }
-        let traceKind: DebugTrace.Kind
-        switch kind {
-        case "Zigzag froze": traceKind = .freeze
-        case "Zigzag stalled": traceKind = .stall
-        case "Page error": traceKind = .pageError
-        case "Page error (promise)": traceKind = .pageRejection
-        case "Request failed": traceKind = .failedRequest
-        case "Page stopped": traceKind = .contentProcessTerminated
-        default: traceKind = .diagnostic
+        if DebugRecording.isRecording() {
+            let event: DebugTrace.Kind
+            var summary: String?
+            switch kind {
+            case "Zigzag froze": event = .freeze; summary = detail
+            case "Zigzag stalled": event = .stall; summary = detail
+            case "Page error": event = .pageError
+            case "Page error (promise)": event = .pageRejection
+            case "Request failed":
+                event = .failedRequest
+                summary = detail?.split(separator: " ").first.map(String.init)
+            case "Page stopped": event = .contentProcessTerminated
+            default: event = .diagnostic
+            }
+            DebugRecording.record(event, summary, site: site, isPrivate: isPrivate)
         }
-        DebugRecording.record(traceKind, detail, site: site, isPrivate: isPrivate)
         log.notice("\(kind, privacy: .public) \(site ?? "", privacy: .private) \(detail ?? "", privacy: .private)")
         save(kind, with: saver)
     }
