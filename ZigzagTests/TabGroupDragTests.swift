@@ -363,11 +363,25 @@ struct CrossWindowGroupJoiningTests {
         #expect(groupAt < tabAt, "the group row draws above the new first tab")
     }
 
-    /// The gap below an open group's last tab, set in one step: the group's own level, after its last tab, not nested
-    /// under it.
-    /// Past a second step at that gap, the pinned page nests under the group's last tab, as any tab does.
-    /// The same from the short line below a folded group row, set in past the group's indent.
-    /// A source tab with nested tabs under it brings the whole hierarchy, inside the group.
+    @Test(arguments: [true, false])
+    func aPinnedPageBelowAnOpenGroupsLastTabUsesThePointerIndent(setIn: Bool) throws {
+        let saved = Library.shared.snapshot
+        defer { Library.shared.restore(saved) }
+        let target = try makeTarget(open: true)
+        defer { target.manager.invalidate(); target.window.window?.close() }
+        let (manager, source, marks) = try makePinSource()
+        defer { manager.invalidate(); source.window?.close() }
+        let list = target.window.sidebar.list
+        let frame = try #require(rows(list)["tab:member"])
+        let x = SidebarListView.indent(depth: setIn ? 1 : 0) + 2
+        let point = screenPoint(x: x, y: frame.maxY - 2, in: try #require(target.window.window))
+        drag(source, title: "D", to: point, over: list)
+        let tabs = target.manager.tabs(in: target.space)
+        let tab = try #require(tabs.first { $0.url == marks[0].url })
+        #expect(tabs.map(\.id) == [target.before.id, target.member.id, tab.id, target.after.id])
+        #expect(tab.groupID == (setIn ? target.group : nil))
+        #expect(tab.parentID == nil)
+    }
 }
 
 /// A small table of tab groups and tab rows for the group drag rules: group rows at their first tab, tabs set in one

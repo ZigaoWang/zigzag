@@ -1322,11 +1322,15 @@
   Test: OwnWindowTabsTests.onlyAWindowInViewTakesADrop
 - Drag a pinned page or a favorite, by its row or tile, out of every window → it opens in a new browser window there as a click opens it, a split or tile group side by side; its open pages go along, and it stays kept where it is. One ⌘Z in that window gives those pages back and closes what it opened.
   Test: ItemConsistencyTests.everyActionComesOutTheSame
-- Drag a pinned page from another window into its tab group → on the group's row it goes in at the group's end, as on a folder's row; at the gap under an open group's row, above its first tab, it goes in first. One or several picked land in that order. A row from another window does not step, so the gap below the group's last tab stays outside it.
+- Drag a tab or pinned page from another window onto a group row → the row lights up and the line hides. The page joins the group at the end. At the gap above the first tab of an open group, it goes in first. Several picked pages keep their order.
+  Test: CrossWindowGroupJoiningTests.aTabFromAnotherWindowLightsTheGroupRowItWillJoin
+  Test: CrossWindowGroupJoiningTests.aPinnedPageFromAnotherWindowLightsTheGroupRowItWillJoin
   Test: CrossWindowGroupJoiningTests.aPinnedPageAboveAnOpenGroupsFirstTabLandsFirst
   Test: TabGroupDragWindowTests.aPinnedPageAboveAnOpenGroupsFirstTabInItsOwnWindowLandsFirst
-- Drag a tab from another window at the gap under an open group's row → it goes in above the group's first tab, where the line showed, and the group row still draws above it; below the group's last tab it lands after the group, at the top level, as a row from another window does not step.
   Test: CrossWindowGroupJoiningTests.aTabFromAnotherWindowBelowAnOpenGroupRowJoinsIt
+- Drag a tab, nested run, or pinned page from another window to the gap below an open group's last tab → at the group's tab indent it joins the group at the end. At the top-level indent it lands after the group.
+  Test: CrossWindowNestedSeamTests.aCrossWindowRowBelowAnOpenGroupsLastTabUsesThePointerIndent
+  Test: CrossWindowGroupJoiningTests.aPinnedPageBelowAnOpenGroupsLastTabUsesThePointerIndent
 
 ## Touch
 - Touch and hold a row → its menu opens where the finger is, the same one a right-click opens.
