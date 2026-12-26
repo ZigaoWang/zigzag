@@ -254,14 +254,15 @@ struct ThrowInSwiftJobLogTests {
         let crashA = base.appendingPathComponent("a.json")
         let missing = base.appendingPathComponent("missing.json")
         let crashB = base.appendingPathComponent("b.json")
-        let recording = base.appendingPathComponent("debug-recording.txt")
-        for url in [report, crashA, crashB, recording] {
+        let recording = DebugRecording.Metadata(url: base.appendingPathComponent("debug-recording.txt"), date: Date(), duration: 1, size: 1)
+        for url in [report, crashA, crashB, recording.url] {
             try Data("x".utf8).write(to: url)
         }
         #expect(ProblemReport.emailAttachments(report: report, crashes: [crashA, missing, crashB], recording: recording)
-                == [report, crashA, crashB, recording])
+                == [report, crashA, crashB, recording.url])
         #expect(ProblemReport.emailAttachments(report: report, crashes: [], recording: nil) == [report])
-        #expect(ProblemReport.emailAttachments(report: report, crashes: [crashA, missing], recording: missing) == [report, crashA])
+        try FileManager.default.removeItem(at: recording.url)
+        #expect(ProblemReport.emailAttachments(report: report, crashes: [crashA, missing], recording: recording) == [report, crashA])
         let neverReport = base.appendingPathComponent("never.txt")
         #expect(ProblemReport.emailAttachments(report: neverReport, crashes: [missing], recording: nil) == [neverReport])
     }

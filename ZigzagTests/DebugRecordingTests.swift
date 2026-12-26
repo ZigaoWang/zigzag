@@ -252,9 +252,9 @@ struct DebugRecordingTests {
         #expect(text.contains("Stop: deadline"))
         #expect(text.contains("Duration: 10.0 s"))
         #expect(scheduler.activeDelays.isEmpty)
-        let saved = DebugRecording.recordings(in: base)
+        let saved = DebugRecording.recordings(in: base, now: clock.wallNow)
         #expect(saved.count == 2)
-        #expect(DebugRecording.latest(in: base)?.url.lastPathComponent == second.url.lastPathComponent)
+        #expect(DebugRecording.latest(in: base, now: clock.wallNow)?.url.lastPathComponent == second.url.lastPathComponent)
     }
 
     @Test func cancelDiscardsTheTraceWithoutWritingOrFolderAccess() {
@@ -356,6 +356,23 @@ struct DebugRecordingTests {
         #expect(leftover.isEmpty)
     }
 
+    @Test func anExpiredRecordingIsOmittedEvenWithoutAnotherSave() throws {
+        let base = makeDebugRecordingTestBase()
+        defer { removeDebugRecordingTestBase(base) }
+        let folder = Paths.privateDirectory("Debug Recordings", in: base)
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        let saved = try DebugRecording.write(Data("trace".utf8), folder: folder, startedWall: start, duration: 10, now: start)
+        let cutoff = start.addingTimeInterval(DebugRecording.keepFor)
+        let latest = try #require(DebugRecording.latest(in: base, now: cutoff))
+        #expect(latest.url == saved.url)
+
+        let later = cutoff.addingTimeInterval(1)
+        #expect(DebugRecording.recordings(in: base, now: later).isEmpty)
+        #expect(DebugRecording.latest(in: base, now: later) == nil)
+        let report = base.appendingPathComponent("report.txt")
+        #expect(ProblemReport.emailAttachments(report: report, crashes: [], recording: latest, now: later) == [report])
+    }
+
     @Test func pruneKeepsTheNewestThreeWithinSevenDaysAndRemovesTemps() throws {
         let base = makeDebugRecordingTestBase()
         defer { removeDebugRecordingTestBase(base) }
@@ -389,11 +406,11 @@ struct DebugRecordingTests {
         #expect(FileManager.default.fileExists(atPath: stray.path))
         #expect(FileManager.default.fileExists(atPath: malformed.path))
 
-        let saved = DebugRecording.recordings(in: base)
+        let saved = DebugRecording.recordings(in: base, now: now)
         #expect(saved.map(\.date) == [1, 2, 3].map { now.addingTimeInterval(-Double($0) * 86400) })
         #expect(saved.map(\.duration) == [Double(1), Double(2), Double(3)])
         #expect(saved.first?.size == Data("recording 1 days\n".utf8).count)
-        #expect(DebugRecording.latest(in: base)?.url == saved.first?.url)
+        #expect(DebugRecording.latest(in: base, now: now)?.url == saved.first?.url)
         #expect(DebugRecording.recordings(in: base.appendingPathComponent("absent")).isEmpty)
         #expect(DebugRecording.latest(in: base.appendingPathComponent("absent")) == nil)
     }

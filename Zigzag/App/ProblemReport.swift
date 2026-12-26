@@ -385,9 +385,11 @@ enum ProblemReport {
     /// Files attached to the report email: the report first, then recent crash JSONs, then the latest debug recording if
     /// one was saved. Webmail has no attachments, so this is also what Finder reveals to drag in.
     nonisolated static func emailAttachments(report: URL, crashes: [URL] = CrashReports.recent.prefix(5).map(\.json),
-                                             recording: URL? = DebugRecording.latest()?.url) -> [URL] {
+                                             recording: DebugRecording.Metadata? = DebugRecording.latest(), now: Date = Date()) -> [URL] {
         var files = [report] + crashes.filter { FileManager.default.fileExists(atPath: $0.path) }
-        if let recording, FileManager.default.fileExists(atPath: recording.path) { files.append(recording) }
+        if let recording, recording.isCurrent(at: now), FileManager.default.fileExists(atPath: recording.url.path) {
+            files.append(recording.url)
+        }
         return files
     }
 

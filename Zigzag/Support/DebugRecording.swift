@@ -78,6 +78,10 @@ nonisolated final class DebugRecording: @unchecked Sendable {
         let duration: TimeInterval
         let size: Int
 
+        func isCurrent(at now: Date) -> Bool {
+            date >= now.addingTimeInterval(-DebugRecording.keepFor)
+        }
+
         var durationText: String {
             String(format: "%.1f s", locale: Locale(identifier: "en_US_POSIX"), max(0, duration))
         }
@@ -346,22 +350,21 @@ nonisolated final class DebugRecording: @unchecked Sendable {
         }
     }
 
-    /// Every valid recording under a base folder, newest first. Returns empty without touching disk when there is no
-    /// folder yet.
-    nonisolated static func recordings(in base: URL = CrashReports.folder) -> [Metadata] {
+    /// Recordings still within the retention period, even if nothing new has been saved to trigger pruning.
+    nonisolated static func recordings(in base: URL = CrashReports.folder, now: Date = Date()) -> [Metadata] {
         let folder = folder(in: base)
         let fm = FileManager.default
         let files = (try? fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.fileSizeKey])) ?? []
         return files.compactMap { url in
-            guard var metadata = parse(url) else { return nil }
+            guard var metadata = parse(url), metadata.isCurrent(at: now) else { return nil }
             let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
             metadata = Metadata(url: metadata.url, date: metadata.date, duration: metadata.duration, size: size)
             return metadata
         }.sorted { $0.date > $1.date }
     }
 
-    nonisolated static func latest(in base: URL = CrashReports.folder) -> Metadata? {
-        recordings(in: base).first
+    nonisolated static func latest(in base: URL = CrashReports.folder, now: Date = Date()) -> Metadata? {
+        recordings(in: base, now: now).first
     }
 
     nonisolated static func latest() -> Metadata? { latest(in: CrashReports.folder) }
