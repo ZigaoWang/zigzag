@@ -6,11 +6,12 @@ on:
   issue_comment:
     types: [created]
 
-permissions:
-  issues: write
+permissions: {}
 
 jobs:
   reopen:
+    permissions:
+      issues: write
     if: >-
       !github.event.issue.pull_request &&
       github.event.issue.state == 'closed' &&
@@ -24,3 +25,26 @@ jobs:
           REPO: ${{ github.repository }}
           NUMBER: ${{ github.event.issue.number }}
         run: gh issue reopen "$NUMBER" --repo "$REPO" --comment "Reopened at the author's request."
+
+  reopen-pull-request:
+    if: >-
+      github.event.issue.pull_request &&
+      !github.event.issue.pull_request.merged_at &&
+      github.event.issue.state == 'closed' &&
+      github.event.comment.user.id == github.event.issue.user.id &&
+      startsWith(github.event.comment.body, '/reopen')
+    permissions:
+      pull-requests: write
+    runs-on: ubuntu-latest
+    steps:
+      - name: Reopen the pull request
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.issue.number }}
+          BODY: ${{ github.event.comment.body }}
+        run: |
+          [[ "$BODY" =~ ^/reopen([[:space:]]|$) ]] || exit 0
+          state=$(gh pr view "$NUMBER" --repo "$REPO" --json state --jq .state)
+          [[ "$state" == CLOSED ]] || exit 0
+          gh pr reopen "$NUMBER" --repo "$REPO" --comment "Reopened at the author's request."
