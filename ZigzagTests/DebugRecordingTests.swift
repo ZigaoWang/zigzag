@@ -202,6 +202,26 @@ struct DebugRecordingTests {
         #expect(scheduler.activeDelays.isEmpty)
     }
 
+    @Test func aLateTimerCannotExtendCapture() async throws {
+        let base = makeDebugRecordingTestBase()
+        defer { removeDebugRecordingTestBase(base) }
+        let clock = DebugTestClock()
+        let recording = DebugRecording(base: base, monotonic: { clock.monotonicNow }, wall: { clock.wallNow },
+                                       scheduler: DebugTestDeadlineScheduler())
+        try #require(recording.start())
+        clock.advance(9)
+        recording.record(.loadStarted, site: "before.example")
+        clock.advance(1)
+        recording.record(.loadStarted, site: "at.example")
+        clock.advance(1)
+        recording.record(.loadStarted, site: "after.example")
+        let saved = try #require(await recording.stopAndWait())
+        let text = try String(contentsOf: saved.url, encoding: .utf8)
+        #expect(text.contains("before.example"))
+        #expect(!text.contains("at.example"))
+        #expect(!text.contains("after.example"))
+    }
+
     @Test func deadlineFiresOnItsOwnIDAndStaleDeadlinesAreIgnored() async throws {
         let base = makeDebugRecordingTestBase()
         defer { removeDebugRecordingTestBase(base) }

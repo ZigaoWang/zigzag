@@ -53,6 +53,7 @@
 - Stopping a recording → the deadline fires off the main thread at 10 seconds; early Stop or the deadline writes one atomic owner-only file into the owner-only Debug Recordings folder off the main thread, suffixes colliding names, keeps the newest three for seven days, removes temp leftovers, and cancelling leaves no file.
   Test: DebugTraceTests.deadlineSchedulerRunsOffMainAndCancelledWorkNeverFires
   Test: DebugRecordingTests.deadlineFiresOnItsOwnIDAndStaleDeadlinesAreIgnored
+  Test: DebugRecordingTests.aLateTimerCannotExtendCapture
   Test: DebugRecordingTests.stopReturnsBeforeTheOffMainWriteAndCompletionRunsOnMain
   Test: DebugRecordingTests.writeIsAtomicPrivateAndSuffixesNameCollisions
   Test: DebugRecordingTests.pruneKeepsTheNewestThreeWithinSevenDaysAndRemovesTemps

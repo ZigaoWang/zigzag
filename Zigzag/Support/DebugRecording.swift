@@ -187,8 +187,8 @@ nonisolated final class DebugRecording: @unchecked Sendable {
         let now = monotonic()
         let startedWall = wall()
         let id = UUID()
-        let recorder = DebugTrace.Recorder(limits: limits, monotonic: monotonic, wall: wall)
         let deadlineAt = now + duration
+        let recorder = DebugTrace.Recorder(limits: limits, deadline: deadlineAt, monotonic: monotonic, wall: wall)
         let cancel = DeadlineCancelBox()
         let active = Active(id: id, recorder: recorder, startedMonotonic: now, startedWall: startedWall,
                             deadlineAt: deadlineAt, duration: duration, cancel: cancel)

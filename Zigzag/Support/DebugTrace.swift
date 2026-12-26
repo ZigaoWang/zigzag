@@ -147,16 +147,18 @@ nonisolated enum DebugTrace {
         }
 
         private let limits: Limits
+        private let deadline: TimeInterval
         private let startedWall: Date
         private let startedMonotonic: TimeInterval
         private let monotonic: @Sendable () -> TimeInterval
         private let wall: @Sendable () -> Date
         private let state = OSAllocatedUnfairLock(initialState: State())
 
-        init(limits: Limits = .default,
+        init(limits: Limits = .default, deadline: TimeInterval = .infinity,
              monotonic: @escaping @Sendable () -> TimeInterval = { Double(clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW)) / 1e9 },
              wall: @escaping @Sendable () -> Date = { Date() }) {
             self.limits = limits
+            self.deadline = deadline
             self.monotonic = monotonic
             self.wall = wall
             self.startedWall = wall()
@@ -171,6 +173,7 @@ nonisolated enum DebugTrace {
         @discardableResult
         func record(_ kind: Kind, _ detail: String? = nil, site: String? = nil, isPrivate: Bool = false) -> Bool {
             let now = monotonic()
+            guard now < deadline else { return false }
             let wallNow = wall()
             let offsetMS = max(0, Int(((now - startedMonotonic) * 1000).rounded()))
             let safeSite = isPrivate ? nil : DebugTrace.sanitizeSite(site)
