@@ -386,7 +386,7 @@ The rules behind them, from animations.dev, Emil Kowalski's writing and Apple's 
   sidebar, and carries them at its leading end only while the sidebar is hidden, as on the left. With the address
   bar above the page they're at the bar's leading end always, and the sidebar's top row is the mirror image, the
   toggle at its outer end where the bar keeps it while the sidebar is hidden, so it stays put as the sidebar comes
-  and goes. The command bar stays centered on the window. Changing sides, the sidebar slides across
+  and goes. The command bar stays centered on the window (New Split View's in its empty pane). Changing sides, the sidebar slides across
   while the pages glide the other way (`gentle`).
 - **Sidebar folded to icons** (#737): the sidebar's narrowest width, not a setting. Dragged narrower than
   `Metric.sidebarMinWidth` it snaps to a column `Sidebar.foldedWidth` wide (40 at Medium: the icon column either side of a
@@ -498,7 +498,8 @@ The rules behind them, from animations.dev, Emil Kowalski's writing and Apple's 
   page alone, the left or right half, as always), and a quarter that can't split takes the tab in its place. The drop
   hint shows where it lands, in the split's one style, named for the place ("Open Top Left") on a toast's pill so it
   reads over any page: near the zone's top, or its bottom while the pointer is in its upper half, clear of what hangs
-  under the pointer.
+  under the pointer. New Split View's empty pane (#1055) is a bare card on the ground of a page not loaded yet, opened
+  and closed as any pane is, the command bar its only content.
 - **Windows** (#167): each window has its own tabs, as in Chrome and Safari; pinned tabs and favorites are every
   window's. A tab dragged out of the sidebar follows the drag-and-drop model: its row stays faint, and over another
   window's sidebar that list's line shows where it lands. Let go there, or over that window's page, and it moves in,
