@@ -120,7 +120,7 @@ extension BrowserWindowController {
         }
         sidebarUndo.setActionName(name)
         checkFolds(after.tabs, groups: checkingGroupFold, nested: checkingNestedFold)
-        askBeforeRestoring(before.tabs, undoing: after.tabs)
+        askBeforeRestoring(before.tabs, undoing: after.tabs, requiring: after.library)
     }
 
     private func checkFolds(_ tabs: TabManager.Arrangement, groups: Bool, nested: Set<UUID>) {
@@ -156,10 +156,12 @@ extension BrowserWindowController {
     }
 
     /// An unpin can open pages that weren't there before. Ask before restoring either the folder or the tabs.
-    private func askBeforeRestoring(_ before: TabManager.Arrangement, undoing after: TabManager.Arrangement) {
+    private func askBeforeRestoring(_ before: TabManager.Arrangement, undoing after: TabManager.Arrangement, requiring library: Library.Snapshot? = nil) {
         guard after.openedPages(since: before) else { return }
         sidebarUndo.confirmBeforeReplay { [weak self] proceed in
             guard let self else { return }
+            // Let the normal replay guard explain an invalid step without asking a page to leave.
+            if let library, library != Library.shared.snapshot { proceed(); return }
             guard tabManager.isUnchanged(since: after) else { proceed(); return }
             let pages = tabManager.pagesClosedByRestoring(before, undoing: after)
             askToLeave(pages) { [weak self] in
