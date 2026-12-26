@@ -7,7 +7,7 @@ import WebKit
 /// either reaches open pages the same way, and private windows are refused consistently.
 @MainActor
 enum SiteControl: String, CaseIterable {
-    case darkPage, keepAwake, fullScreenFills, userAgent, adBlocking, cookieBanners, compatibility
+    case darkPage, keepAwake, fullScreenFills, userAgent, crossSiteCookies, adBlocking, cookieBanners, compatibility
 
     /// What a control is set to for a site: a menu's choice or a switch's state.
     enum Value: Equatable {
@@ -15,6 +15,7 @@ enum SiteControl: String, CaseIterable {
         case keepAwake(Bool)
         case fullScreenFills(PageFullScreen.Fill)
         case userAgent(SiteUserAgents.Choice?)
+        case crossSiteCookies(SiteCookiePolicy.Choice?)
         case adBlocking(Bool)
         case cookieBanners(Bool)
         case compatibility(Bool)
@@ -63,6 +64,8 @@ enum SiteControl: String, CaseIterable {
             String(localized: "Keep full screen in the window", comment: "Row in the site panel's This Site group and in Settings › Privacy › Sites: a video's full screen on this site fills the page's area in the window instead of the whole screen.")
         case .userAgent:
             String(localized: "site.user-agent", defaultValue: "User agent", comment: "Row in the site panel's This Site group and in Settings › Privacy › Sites: the browser this site's pages are told they're in.")
+        case .crossSiteCookies:
+            String(localized: "Third-party cookies", comment: "Row in the site panel's More for This Site group and in Settings › Privacy › Sites: third-party cookies on this site, including embedded sign-in frames.")
         case .adBlocking:
             String(localized: "Ad blocking", comment: "Row in the site panel's This Site group.")
         case .cookieBanners:
@@ -85,6 +88,8 @@ enum SiteControl: String, CaseIterable {
                 return page.fullScreen
             case .userAgent:
                 return page.siteChoices && page.isWeb && page.userAgent
+            case .crossSiteCookies:
+                return page.isWeb && !page.isPrivate
             case .adBlocking:
                 return page.isWeb && page.adBlocking && !page.isPrivate
             case .cookieBanners:
@@ -109,6 +114,9 @@ enum SiteControl: String, CaseIterable {
                 let builtIn = SiteUserAgents.builtIn(for: url)
                 return SiteUserAgents.choice(forSite: site) != nil
                     || (builtIn?.site == site && SiteUserAgents.sent(for: url) == builtIn.map { .builtIn($0) })
+            case .crossSiteCookies:
+                guard context.url != nil else { return false }
+                return SiteCookiePolicy.choice(forSite: site, in: context.profileID) != nil
             case .adBlocking:
                 guard context.url != nil else { return false }
                 return ContentBlocker.allowedSites.contains(site)
@@ -132,6 +140,8 @@ enum SiteControl: String, CaseIterable {
             .fullScreenFills(fullScreenFill(in: context))
         case .userAgent:
             .userAgent(userAgentChoice(in: context))
+        case .crossSiteCookies:
+            .crossSiteCookies(crossSiteCookieChoice(in: context))
         case .adBlocking:
             .adBlocking(isOn(in: context))
         case .cookieBanners:
@@ -172,6 +182,12 @@ enum SiteControl: String, CaseIterable {
         SiteUserAgents.choice(for: context.url) ?? SiteUserAgents.choice(forSite: context.site)
     }
 
+    /// The third-party cookie choice covering the context's site, nil for tracking prevention's default.
+    func crossSiteCookieChoice(in context: Context) -> SiteCookiePolicy.Choice? {
+        if let choice = SiteCookiePolicy.choice(for: context.url, in: context.profileID) { return choice }
+        return SiteCookiePolicy.inherited(forSite: context.site, in: context.profileID)
+    }
+
     /// The one write path for this control: keeps `value` for the site and performs the side effects every caller
     /// gets. Private windows are refused consistently, whether the caller or the tab is private.
     func write(_ value: Value, in context: Context, tab: Tab? = nil) {
@@ -187,6 +203,13 @@ enum SiteControl: String, CaseIterable {
             PageFullScreen.setChoice(fill == .page ? .page : .screen, for: url)
         case (.userAgent, .userAgent(let choice)):
             writeUserAgent(choice, site: site, in: context, tab: tab)
+        case (.crossSiteCookies, .crossSiteCookies(let choice)):
+            guard SiteCookiePolicy.set(choice, forSite: site, in: context.profileID) else { return }
+            let targets = tab.map { [$0] } ?? (context.surface == .settings ? Self.crossSiteCookieTargets(for: site, in: context.profileID) : [])
+            guard !targets.isEmpty else { return }
+            SiteCookiePolicy.whenApplied(profile: context.profileID) {
+                for target in targets { SiteControl.reload(target) }
+            }
         case (.adBlocking, .adBlocking(let blocked)):
             ContentBlocker.setAllowed(!blocked, on: url)
             for target in reloadTargets(tab: tab) {
@@ -227,6 +250,14 @@ enum SiteControl: String, CaseIterable {
             PageFullScreen.forget(site: site)
         case .userAgent:
             clearUserAgent(site: site, in: context, tab: tab)
+        case .crossSiteCookies:
+            guard SiteCookiePolicy.choice(forSite: site, in: context.profileID) != nil,
+                  SiteCookiePolicy.clear(forSite: site, in: context.profileID) else { return }
+            let targets = tab.map { [$0] } ?? (context.surface == .settings ? Self.crossSiteCookieTargets(for: site, in: context.profileID) : [])
+            guard !targets.isEmpty else { return }
+            SiteCookiePolicy.whenApplied(profile: context.profileID) {
+                for target in targets { SiteControl.reload(target) }
+            }
         case .adBlocking:
             var allowed = ContentBlocker.allowedSites
             guard allowed.remove(site) != nil else { return }
@@ -255,6 +286,37 @@ enum SiteControl: String, CaseIterable {
 
     /// Reloads a page a write changed; tests use their own to see which pages are reached.
     static var reload: (Tab) -> Void = { $0.reload() }
+
+    /// Open, non-private pages of `profile` on `site` or its subdomains, the ones a Settings change or Reset All
+    /// reaches.
+    static func crossSiteCookieTargets(for site: String, in profile: UUID) -> [Tab] {
+        guard let site = SiteCookiePolicy.cleaned(site) else { return [] }
+        var seen = Set<ObjectIdentifier>()
+        return openTabs().filter {
+            guard !$0.isPrivate, !$0.isClosed, $0.webView != nil, $0.profile.id == profile,
+                  let tabSite = ContentBlocker.site(of: $0.webView?.url ?? $0.url) else { return false }
+            let covered = tabSite == site || tabSite.hasSuffix("." + site)
+            return covered && seen.insert(ObjectIdentifier($0)).inserted
+        }
+    }
+
+    /// Settings › Privacy › Sites › Reset All: forgets the profile's third-party cookie choices and reloads the open
+    /// pages they covered once revocations are applied.
+    static func forgetAllCrossSiteCookies(in profile: UUID) {
+        let sites = SiteCookiePolicy.sites(in: profile)
+        guard !sites.isEmpty, SiteCookiePolicy.forgetAll(in: profile) else { return }
+        var seen = Set<ObjectIdentifier>()
+        let targets = openTabs().filter {
+            guard !$0.isPrivate, !$0.isClosed, $0.webView != nil, $0.profile.id == profile,
+                  let tabSite = ContentBlocker.site(of: $0.webView?.url ?? $0.url) else { return false }
+            let covered = sites.contains { tabSite == $0 || tabSite.hasSuffix("." + $0) }
+            return covered && seen.insert(ObjectIdentifier($0)).inserted
+        }
+        guard !targets.isEmpty else { return }
+        SiteCookiePolicy.whenApplied(profile: profile) {
+            for target in targets { SiteControl.reload(target) }
+        }
+    }
 
     private func site(in context: Context) -> String {
         context.site.isEmpty ? (ContentBlocker.site(of: context.url) ?? "") : context.site
@@ -298,5 +360,86 @@ enum SiteControl: String, CaseIterable {
         return SiteControl.openTabs().filter {
             !$0.isPrivate && !$0.isClosed && $0.webView != nil && seen.insert(ObjectIdentifier($0)).inserted
         }
+    }
+}
+
+/// The optional, user-triggered prompt for a site's third-party cookie choice (#801): opened only from Site Controls'
+/// explicit Ask About Cookies… action, never on its own. Answers keep the same per-site choice the rows do; the rows
+/// remain the source of truth and the place to change or clear it.
+@MainActor
+enum SiteCookiePrompt {
+    struct Question {
+        let title: String
+        let detail: String
+        let symbol: String
+        let actions: [PermissionAction]
+        let canRemember: Bool
+    }
+
+    /// The privacy symbol used for the prompt and its toast.
+    static let symbol = "hand.raised"
+
+    static func question(forSite site: String) -> Question {
+        Question(
+            title: String(localized: "Third-party cookies on this site", comment: "Title of the user-triggered prompt for a site's third-party cookie choice."),
+            detail: String(localized: "Choose for \(site). You can change this later in Site Controls.", comment: "Under the user-triggered third-party cookies prompt: the choice is kept for this site and can be changed in Site Controls. The placeholder is the site, like example.com."),
+            symbol: symbol,
+            actions: [
+                PermissionAction(id: PermissionAction.cancel.id,
+                                 title: String(localized: "Not now", comment: "Button on the user-triggered third-party cookies prompt: closes it without changing the site's choice."),
+                                 isDeny: true, isProminent: false),
+                PermissionAction(id: SiteCookiePolicy.Choice.blockThirdParty.rawValue,
+                                 title: SiteCookiePolicy.Choice.blockThirdParty.title,
+                                 isDeny: false, isProminent: false),
+                PermissionAction(id: SiteCookiePolicy.Choice.allowSignIn.rawValue,
+                                 title: SiteCookiePolicy.Choice.allowSignIn.title,
+                                 isDeny: false, isProminent: true),
+            ],
+            canRemember: false
+        )
+    }
+
+    /// The persistent choice an answer asks for; nil for Not now (cancel), dismissal, or anything unknown.
+    static func choice(for answer: PermissionAnswer?) -> SiteCookiePolicy.Choice? {
+        guard let answer else { return nil }
+        return SiteCookiePolicy.Choice(rawValue: answer.action)
+    }
+
+    /// The toast after a choice is kept, naming where it can be changed. Not now shows none.
+    static func toastLine(for choice: SiteCookiePolicy.Choice) -> String {
+        switch choice {
+        case .allowSignIn:
+            String(localized: "Allowed embedded sign-in. You can change this in Site Controls.", comment: "Toast after the user-triggered third-party cookies prompt chooses Allow embedded sign-in; names where to change it.")
+        case .blockThirdParty:
+            String(localized: "Third-party cookies are blocked. You can change this in Site Controls.", comment: "Toast after the user-triggered third-party cookies prompt chooses Block all; names where to change it.")
+        }
+    }
+
+    /// Shown over the page once a prompt answer chooses a setting; tests replace it to see what would show.
+    static var presentToast: (SiteCookiePolicy.Choice, PromptHost, Tab?) -> Void = { choice, host, _ in
+        Toast.show(toastLine(for: choice), symbol: symbol, duration: Toast.confirmationDuration,
+                   over: host.promptToastPlace.over, area: host.promptToastPlace.area)
+    }
+
+    /// When the prompt may ask: not in private windows, and only where the Third-party cookies row is offered.
+    static func canAsk(in context: SiteControl.Context, tab: Tab?, host: PromptHost) -> Bool {
+        !context.isPrivate && !context.page.isPrivate && tab?.isPrivate != true && !host.promptIsPrivate
+            && SiteControl.crossSiteCookies.isAvailable(in: context)
+    }
+
+    /// Asks for `context.site`'s third-party cookie choice, keeps the answer through the shared control model, and
+    /// confirms it with a toast. Nil for Not now, dismissal, or a private window (which is never asked).
+    @discardableResult
+    static func ask(in context: SiteControl.Context, tab: Tab?, host: PromptHost) async -> SiteCookiePolicy.Choice? {
+        guard canAsk(in: context, tab: tab, host: host) else { return nil }
+        let question = question(forSite: context.site)
+        let answer = await PermissionPrompt.ask(host: context.site, origin: context.url.flatMap(SiteOrigin.of),
+                                                what: SiteControl.crossSiteCookies.title, symbol: question.symbol,
+                                                in: host, tab: tab, title: question.title, actions: question.actions,
+                                                canRemember: false, detail: question.detail)
+        guard let choice = choice(for: answer) else { return nil }
+        SiteControl.crossSiteCookies.write(.crossSiteCookies(choice), in: context, tab: tab)
+        presentToast(choice, host, tab)
+        return choice
     }
 }

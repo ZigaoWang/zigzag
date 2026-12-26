@@ -1799,6 +1799,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private var trustedCertificatesToken: SignalToken?
     /// Kept cookies' sites, changed in Site Controls or here (#334).
     private var keptCookiesToken: SignalToken?
+    /// Per-site third-party cookie choices, changed in Site Controls or here (#801).
+    private var crossSiteCookiesToken: SignalToken?
     private var sitePermissionsToken: SignalToken?
     /// Clear Cookies…, Add Site… and the quit switch, for the debug bridge.
     private weak var clearCookiesButton: PillButton?
@@ -3140,6 +3142,11 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         cookieBanners.onSelect = { index in CookieBanners.mode = CookieBanners.Mode.allCases[index] }
         reloadBlocking()
         keptCookiesToken = KeptCookies.changed.observe { [weak self] in
+            guard let self, self.showsWebsiteData else { return }
+            self.reloadPrivacy()
+            self.layoutDocument()
+        }
+        crossSiteCookiesToken = SiteCookiePolicy.changed.observe { [weak self] _ in
             guard let self, self.showsWebsiteData else { return }
             self.reloadPrivacy()
             self.layoutDocument()
@@ -6644,13 +6651,14 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             && PageFullScreen.pageSites.isEmpty && PageFullScreen.screenSites.isEmpty && CookieBanners.sitesHandled.isEmpty && CookieBanners.sitesLeft.isEmpty
             && SiteJavaScript.sitesOn.isEmpty && SiteJavaScript.sitesOff.isEmpty && ClientCertificates.sites(profile: profile.id).isEmpty && SiteBoosts.sites.isEmpty
             && SiteIcons.sites.isEmpty && SiteUserAgents.sites.isEmpty && kept.isEmpty
+            && SiteCookiePolicy.sites(in: profile.id).isEmpty
         // A user agent Zigzag sends a site by itself lists like a choice, though Reset All has nothing to forget there.
         let builtInAgentSites = Set(SiteUserAgents.builtIns().map(\.site))
         let reset = PillButton(title: String(localized: "Reset All…", comment: "Button beside Sites in Settings › Privacy: forgets the choices made for single sites."))
         sitesReset = nothingChosen ? nil : reset
         reset.onClick = { [weak self] _ in
             self?.confirm(title: String(localized: "Reset choices made for single sites?", comment: "Title of the sheet that forgets the choices made for single sites."),
-                          message: String(localized: "Ads are blocked again everywhere, extensions run on every site, sites ask again for your camera, microphone, location, notifications and certificates, zoom, JavaScript, dark pages, full screen and cookie banners follow your settings again, every site’s tabs can sleep in the background, no site keeps its cookies when they’re cleared, and zapped elements, site styles and site icons are removed.",
+                          message: String(localized: "Ads are blocked again everywhere, extensions run on every site, sites ask again for your camera, microphone, location, notifications and certificates, zoom, JavaScript, dark pages, full screen, cookie banners and third-party cookies follow your settings again, every site’s tabs can sleep in the background, no site keeps its cookies when they’re cleared, and zapped elements, site styles and site icons are removed.",
                                           comment: "Message of the sheet that forgets the choices made for single sites."),
                           action: String(localized: "Reset All", comment: "Button of the sheet that forgets the choices made for single sites.")) {
                 ContentBlocker.allowedSites = []
@@ -6670,6 +6678,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                 boosted.forEach { PageBoosts.refreshOpenTabs(site: $0) }
                 SiteIcons.forgetAll()
                 SiteUserAgents.forgetAll()
+                SiteControl.forgetAllCrossSiteCookies(in: profile.id)
                 KeptCookies.setSites([], in: profile.id)
                 self?.reloadPrivacy()
                 self?.layoutDocument()
@@ -6689,6 +6698,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             .union(PageFullScreen.pageSites).union(PageFullScreen.screenSites).union(CookieBanners.sitesHandled).union(CookieBanners.sitesLeft)
             .union(SiteJavaScript.sitesOn).union(SiteJavaScript.sitesOff).union(ClientCertificates.sites(profile: profile.id)).union(SiteBoosts.sites)
             .union(SiteIcons.sites).union(SiteUserAgents.sites).union(builtInAgentSites).union(kept)
+            .union(SiteCookiePolicy.sites(in: profile.id))
         var listed = 0, more = 0
         // Each site's header and rows, boxed once it's known how many there are.
         var items: [(site: String, header: FormRow, contents: String, build: () -> [FoldRow])] = []
@@ -6977,6 +6987,24 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                     // Nothing kept to clear: the menu is the way to change it.
                     guard agent == nil else { return [makeRow(title, control: dropdown) { control.clear(in: controlContext) }] }
                     return [makeRow(title, detail: detail, control: dropdown, clear: nil)]
+                }
+            }
+            if SiteControl.crossSiteCookies.isAvailable(in: controlContext) {
+                let control = SiteControl.crossSiteCookies
+                let title = control.title
+                let choice = control.crossSiteCookieChoice(in: controlContext)
+                let detail = SiteCookiePolicy.detail(for: choice)
+                add(title, detail) { [weak self] in
+                    let choices = SiteCookiePolicy.choices
+                    let dropdown = DropdownButton()
+                    dropdown.options = choices.map { DropdownButton.Option(title: SiteCookiePolicy.title(for: $0)) }
+                    dropdown.selectedIndex = choices.firstIndex(of: choice) ?? 0
+                    dropdown.onSelect = { [weak self] index in
+                        control.write(.crossSiteCookies(choices[index]), in: controlContext)
+                        self?.reloadPrivacy()
+                        self?.layoutDocument()
+                    }
+                    return [makeRow(title, detail: detail, control: dropdown) { control.clear(in: controlContext) }]
                 }
             }
             if SiteIcons.all[site] != nil {

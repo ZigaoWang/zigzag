@@ -97,20 +97,62 @@ struct SitePanelLayoutTests {
     private let url = URL(string: "https://layout-384.example.com/page")!
 
     /// Each kept choice the panel can change, in a scratch store for the test.
-    private func withStores(_ body: () throws -> Void) throws {
+    private func beginStores() throws -> () -> Void {
         let suite = "zigzag-site-panel-layout-\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))
-        let before = (SitePermissions.defaults, KeepAwake.defaults, SiteUserAgents.defaults)
+        let before = (SitePermissions.defaults, KeepAwake.defaults, SiteUserAgents.defaults, SiteCookiePolicy.defaults)
+        let savedRuleStore = SiteCookiePolicy.ruleStore
+        let savedIfMade = SiteCookiePolicy.storeIfMade, savedRevoke = SiteCookiePolicy.storeForRevoke
+        let savedLog = SiteCookiePolicy.logInteraction, savedClear = SiteCookiePolicy.clearStatistics
+        let savedTabs = SiteControl.openTabs, savedReload = SiteControl.reload
+        let savedToast = SiteCookiePrompt.presentToast
         SitePermissions.defaults = defaults
         KeepAwake.defaults = defaults
         SiteUserAgents.defaults = defaults
+        SiteCookiePolicy.defaults = defaults
+        SiteCookiePolicy.ruleStore = nil
+        SiteCookiePolicy.storeIfMade = { _ in nil }
+        SiteCookiePolicy.storeForRevoke = { _ in nil }
+        SiteCookiePolicy.logInteraction = { _, _, done in done() }
+        SiteCookiePolicy.clearStatistics = { _ in }
+        SiteControl.openTabs = { [] }
+        SiteControl.reload = { _ in }
+        SiteCookiePrompt.presentToast = { _, _, _ in }
         SitePermissions.forgetAsked()
-        defer {
-            (SitePermissions.defaults, KeepAwake.defaults, SiteUserAgents.defaults) = before
+        return {
+            (SitePermissions.defaults, KeepAwake.defaults, SiteUserAgents.defaults, SiteCookiePolicy.defaults) = before
+            SiteCookiePolicy.ruleStore = savedRuleStore
+            SiteCookiePolicy.storeIfMade = savedIfMade
+            SiteCookiePolicy.storeForRevoke = savedRevoke
+            SiteCookiePolicy.logInteraction = savedLog
+            SiteCookiePolicy.clearStatistics = savedClear
+            SiteControl.openTabs = savedTabs
+            SiteControl.reload = savedReload
+            SiteCookiePrompt.presentToast = savedToast
             SitePermissions.forgetAsked()
             defaults.removeScratchSuite(suite)
         }
+    }
+
+    private func withStores(_ body: () throws -> Void) throws {
+        let restore = try beginStores()
+        defer { restore() }
         try body()
+    }
+
+    private func withStores(_ body: () async throws -> Void) async throws {
+        let restore = try beginStores()
+        defer { restore() }
+        try await body()
+    }
+
+    private func until(_ seconds: Double = 5, _ condition: () -> Bool) async -> Bool {
+        let end = Date().addingTimeInterval(seconds)
+        while Date() < end {
+            if condition() { return true }
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        return condition()
     }
 
     private func panel(touch: Bool = false) throws -> SitePanel {
@@ -178,6 +220,52 @@ struct SitePanelLayoutTests {
             #expect(SiteUserAgents.choice(for: url) == SiteUserAgents.offered(with: nil)[1])
             panel.debugChooseRow("0 \(SiteUserAgents.title)")
             #expect(SiteUserAgents.choice(for: url) == nil)
+        }
+    }
+
+    /// Choosing Third-party cookies on More for This Site keeps the choice and reloads the page once.
+    @Test func choosingThirdPartyCookiesInSiteControlsReloadsThePage() throws {
+        try withStores {
+            var reloaded: [Tab] = []
+            SiteControl.reload = { reloaded.append($0) }
+            let tab = Tab(url: url, title: "Example", spaceID: UUID())
+            let panel = try #require(SitePanel.forTesting(tab: tab))
+            defer { panel.close() }
+            panel.frame = NSRect(x: 0, y: 0, width: SitePanel.width, height: 900)
+            panel.layoutSubtreeIfNeeded()
+            panel.debugPage("morepage")
+            panel.debugChooseRow("1 \(SiteControl.crossSiteCookies.title)")
+            #expect(SiteCookiePolicy.choice(forSite: "layout-384.example.com") == .allowSignIn)
+            #expect(reloaded.map(ObjectIdentifier.init) == [ObjectIdentifier(tab)])
+        }
+    }
+
+    /// The explicit Ask About Cookies… action opens the prompt without changing the site's current choice.
+    @Test func promptActionOpensQuestionWithoutChangingChoice() async throws {
+        try await withStores {
+            let before = Library.shared.snapshot
+            let space = Library.shared.spaces[0].id
+            let manager = TabManager(spaceID: space)
+            let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 900, height: 600))
+            let tab = Tab(url: url, title: "Example", spaceID: space)
+            manager.adopt([tab], in: space)
+            manager.restoreSelection([space: tab.id], currentSpaceID: space)
+            defer {
+                controller.window?.close()
+                manager.invalidate()
+                Library.shared.restore(before)
+            }
+            let panel = try #require(SitePanel.forTesting(tab: tab, controller: controller))
+            defer { panel.close() }
+            panel.frame = NSRect(x: 0, y: 0, width: SitePanel.width, height: 900)
+            panel.layoutSubtreeIfNeeded()
+            panel.debugPage("morepage")
+            panel.debugRowMenu("action \(SiteControl.crossSiteCookies.title)")
+            #expect(await until { PermissionPrompt.isShowing(in: controller) })
+            #expect(PermissionPrompt.debugButtons(in: controller) == ["Not now", "Block all", "Allow embedded sign-in"])
+            #expect(SiteCookiePolicy.choice(forSite: "layout-384.example.com") == nil)
+            PermissionPrompt.debugAnswer(nil, in: controller)
+            #expect(await until { !PermissionPrompt.isShowing(in: controller) })
         }
     }
 

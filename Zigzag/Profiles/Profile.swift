@@ -25,7 +25,8 @@ final class Profile {
         #if DEBUG
         if !isDefault { TestStores.note(id) }
         #endif
-        WebKitSetup.allowCrossSiteCookies(in: store)
+        WebKitSetup.scopeCrossSiteCookies(in: store)
+        SiteCookiePolicy.applyAllowances(to: store, in: id)
         madeStore = store
         // Its proxy setting, before any page loads.
         ProfileProxy.follow(store, profile: id)
