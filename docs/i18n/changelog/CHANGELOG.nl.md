@@ -9,6 +9,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Schakel ‘⌘1–⌘9 tellen alleen open tabbladen mee’ in bij Instellingen › Tabbladen om ongeopende favorieten en vastgezette pagina’s over te slaan. ([#1073](https://github.com/ZigaoWang/zigzag/issues/1073))
 - ‘Nieuwe Split View’ (⌃⇧=) opent de opdrachtbalk nu precies waar de volgende pagina verschijnt. ([#1055](https://github.com/ZigaoWang/zigzag/issues/1055))
 - ‘Zet groep vast en sluit deze’ bewaart de tabbladgroep als vastgezette map en sluit de tabbladen. Met ‘Maak groep los’ in het menu van de map haal je ze terug. ([#1074](https://github.com/ZigaoWang/zigzag/issues/1074))
+- Klik met de rechtermuisknop op een tabblad en kies ‘Zet andere tabbladen in slaapstand’ om de achtergrondtabbladen in deze ruimte in slaapstand te zetten. Houd de aanwijzer boven een actief tabblad in de navigatiekolom om het geschatte geheugengebruik te zien. ([#1075](https://github.com/ZigaoWang/zigzag/issues/1075))
 
 ### Opgelost
 - Als je van bureaublad wisselt terwijl je een video in beeld-in-beeld bekijkt, verhuist het schermvullende venster van Zigzag niet meer mee. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))

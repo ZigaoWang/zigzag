@@ -9,6 +9,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Dans Réglages › Onglets, activez « ⌘1–⌘9 ne comptent que les onglets ouverts » pour ignorer les favoris et les pages épinglées qui ne sont pas ouverts. ([#1073](https://github.com/ZigaoWang/zigzag/issues/1073))
 - « Nouvelle Split View » (⌃⇧=) ouvre désormais la barre de commandes là où s’affichera la prochaine page. ([#1055](https://github.com/ZigaoWang/zigzag/issues/1055))
 - « Épingler et fermer le groupe » enregistre le groupe dans un dossier épinglé et ferme ses onglets. Pour les retrouver, choisissez « Désépingler le groupe » dans le menu du dossier. ([#1074](https://github.com/ZigaoWang/zigzag/issues/1074))
+- Faites un clic droit sur un onglet et choisissez « Mettre les autres onglets en veille » pour suspendre les onglets en arrière-plan de cet espace. Survolez un onglet en cours d’exécution dans la barre latérale pour voir une estimation de sa consommation de mémoire. ([#1075](https://github.com/ZigaoWang/zigzag/issues/1075))
 
 ### Corrections
 - Quand vous changez de bureau avec une vidéo en mode Image dans l’image, la fenêtre de Zigzag en plein écran reste désormais sur le bureau d’origine. Merci à [Lakeland97](https://github.com/Lakeland97). ([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))
