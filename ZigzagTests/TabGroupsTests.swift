@@ -1034,6 +1034,9 @@ struct TabGroupRulesTests {
         defer { secret.invalidate() }
         let (everyday, _) = manager()
         defer { everyday.invalidate() }
+        // Reopen also looks at everyday windows closed by earlier tests.
+        WindowManager.shared.forgetClosedForTesting()
+        #expect(!WindowManager.shared.canReopenLastClosed(from: everyday))
         secret.close(s[1])
         #expect(!WindowManager.shared.canReopenLastClosed(from: everyday))
         WindowManager.shared.reopenLastClosed(from: everyday)
