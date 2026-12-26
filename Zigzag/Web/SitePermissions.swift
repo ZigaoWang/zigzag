@@ -401,7 +401,7 @@ enum SitePermissions {
             }
         }
         if changedAny { changed.send() }
-        rescheduleTemporaryExpiry(now: at)
+        scheduleTemporaryExpiry(now: at)
         for (profile, key, grant) in expired.sorted(by: { ($0.profile.uuidString, $0.key) < ($1.profile.uuidString, $1.key) }) {
             for signal in temporaryEndSignals(for: [key], grants: [key: grant], profile: profile) {
                 temporaryEnded.send(signal)
@@ -454,11 +454,30 @@ enum SitePermissions {
         expireTemporaryGrants()
     }
 
+    /// Reschedules the one timer after a temporary change or on wake. A grant that has already come due is expired
+    /// first, so editing another site on the same turn can't drop the first site's cutoff or its end signal.
     static func rescheduleTemporaryExpiry(now: Date? = nil) {
+        let at = now ?? SitePermissions.now()
+        if temporaryExpiryStarted, hasDueTemporaryGrant(at: at) {
+            expireTemporaryGrants(now: at)
+            return
+        }
+        scheduleTemporaryExpiry(now: at)
+    }
+
+    /// Whether any stored temporary grant is at or past its cutoff.
+    private static func hasDueTemporaryGrant(at now: Date) -> Bool {
+        temporaryProfiles().contains { profile in
+            temporaryStored(in: profile).values.contains { !$0.isActive(at: now) }
+        }
+    }
+
+    /// Replaces the timer for the earliest still-active grant after any due grants have been removed.
+    private static func scheduleTemporaryExpiry(now: Date) {
         temporaryExpiryCancel?()
         temporaryExpiryCancel = nil
         guard temporaryExpiryStarted, let next = nextTemporaryExpiry(now: now) else { return }
-        let interval = max(0, next.timeIntervalSince(now ?? SitePermissions.now()))
+        let interval = max(0, next.timeIntervalSince(now))
         let tolerance = min(0.5, max(0.05, interval * 0.1))
         temporaryExpiryCancel = temporaryExpiryScheduler(next, tolerance)
     }

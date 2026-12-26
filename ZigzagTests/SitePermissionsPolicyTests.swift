@@ -1862,6 +1862,48 @@ func withIsolatedSitePermissions<T>(_ body: () async throws -> T) async rethrows
         }
     }
 
+    @Test func editingAnotherGrantExpiresTheOneAlreadyDue() async throws {
+        try await withIsolatedSitePermissions {
+            try withDefaults { _ in
+                let start = Date(timeIntervalSince1970: 1_800_000_000)
+                let lifetime = SitePermissions.temporaryLifetime
+                let previousScheduler = SitePermissions.temporaryExpiryScheduler
+                let beforeNow = SitePermissions.now
+                var requested: [Date] = []
+                SitePermissions.now = { start }
+                SitePermissions.temporaryExpiryScheduler = { date, _ in
+                    requested.append(date)
+                    return {}
+                }
+                defer {
+                    SitePermissions.now = beforeNow
+                    SitePermissions.rescheduleTemporaryExpiry(now: start)
+                    SitePermissions.temporaryExpiryScheduler = previousScheduler
+                }
+                var ended: [(SitePermission, String, UUID)] = []
+                let token = SitePermissions.temporaryEnded.observe { ended.append(($0, $1, $2)) }
+                defer { token.cancel() }
+                SitePermissions.startTemporaryGrantExpiry()
+                let profile = Profile.defaultID
+                let first = "https://first.example"
+                let second = "https://second.example"
+                #expect(SitePermissions.rememberTemporary("allow", subject: "location", origin: first, profile: profile))
+                let due = start.addingTimeInterval(lifetime)
+                #expect(requested.last == due)
+
+                // The first grant is due, but its timer hasn't fired; editing another site must still expire it.
+                let editAt = due.addingTimeInterval(1)
+                SitePermissions.now = { editAt }
+                #expect(SitePermissions.rememberTemporary("allow", subject: "camera", origin: second, profile: profile))
+                #expect(ended.map { $0.0 } == [.location])
+                #expect(ended.map { $0.1 } == [first])
+                #expect(SitePermissions.temporaryKeys(for: .location, on: first, profile: profile, includeExpired: true).isEmpty)
+                #expect(SitePermissions.temporaryAction("location", origin: first, profile: profile) == nil)
+                #expect(requested.last == editAt.addingTimeInterval(lifetime))
+            }
+        }
+    }
+
     @Test func aTemporaryExpiryWakeOrClockChangeExpiresAndReschedules() async throws {
         try await withIsolatedSitePermissions {
             try withDefaults { _ in
