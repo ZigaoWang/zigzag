@@ -127,6 +127,12 @@ Add each release's section to [CHANGELOG.md](CHANGELOG.md) in English. The maint
 language in [docs/i18n/changelog](docs/i18n/changelog) before the release, and the release gate checks each has the
 same points and issue links. [docs/i18n/README.md](docs/i18n/README.md) says where every translated file lives.
 
+## Website videos
+
+Host new promotional videos outside this repository and link to them from the site. Replacing a tracked video
+keeps every previous version in Git history. For a smaller checkout, use
+`git clone --filter=blob:none https://github.com/ZigaoWang/zigzag.git`.
+
 ## Commits and pull requests
 
 - [Conventional Commits](https://www.conventionalcommits.org) without a scope: `feat: …`, `fix: …`, `docs: …`,
