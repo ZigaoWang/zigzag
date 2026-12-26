@@ -662,12 +662,12 @@ struct DebugRecordingHUDTests {
         #expect(view.countdownLabel.font?.isFixedPitch == true)
         #expect(view.accessibilityLabel() == "Debug recording")
         #expect(view.countdownLabel.accessibilityLabel() == "Time remaining")
-        #expect(view.countdownLabel.accessibilityValue() as? String == "0:10")
+        #expect(view.countdownLabel.accessibilityValue() == "0:10")
         #expect(view.stopButton.accessibilityLabel() == "Stop")
 
         view.updateCountdown(remaining: 7.2)
         #expect(view.countdownLabel.stringValue == "0:08")
-        #expect(view.countdownLabel.accessibilityValue() as? String == "0:08")
+        #expect(view.countdownLabel.accessibilityValue() == "0:08")
         view.updateCountdown(remaining: 0)
         #expect(view.countdownLabel.stringValue == "0:00")
     }
