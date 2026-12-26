@@ -1,7 +1,55 @@
 import AppKit
 
 /// ⌘1–⌘9 count the sidebar's places as it shows them: each favorite tile, then each pinned page and tab row.
-enum TabNumbers {
+struct TabNumbers {
+    nonisolated static let openOnlyKey = "NumberOpenTabsOnly"
+    @MainActor static var openOnly: Bool {
+        get { UserDefaults.standard.bool(forKey: openOnlyKey) }
+        set { UserDefaults.standard.set(newValue, forKey: openOnlyKey) }
+    }
+
+    let tiles: [UUID]
+    let rows: [SidebarItem]
+    /// A split keeps the number on its first page even if only another page is open.
+    private let openTabs: [UUID: UUID]
+
+    @MainActor init(in controller: BrowserWindowController) {
+        let favorites = controller.shownFavoriteTiles
+        let tiles = favorites.map(\.0.id) + controller.sidebar.pinnedTiles.tileIDs
+        let rows = controller.sidebar.list.pageRows
+        guard Self.openOnly, SidebarView.showsSavedPages(isPrivate: controller.tabManager.isPrivate) else {
+            self.tiles = tiles
+            self.rows = rows
+            openTabs = [:]
+            return
+        }
+
+        let manager = controller.tabManager
+        // Looking up a tab includes sleeping pages without waking them. Only the shown profile and space count.
+        var open: [UUID: UUID] = [:]
+        for id in tiles { open[id] = manager.bookmarkTab(for: id)?.id }
+        for case .bookmark(let id) in rows { open[id] = manager.bookmarkTab(for: id)?.id }
+        for tile in favorites where open[tile.0.id] == nil {
+            open[tile.0.id] = tile.partners.lazy.compactMap { manager.bookmarkTab(for: $0.id)?.id }.first
+        }
+        for split in Library.shared.pinnedSplits(in: manager.currentSpaceID) where open[split.left] == nil {
+            open[split.left] = split.riders.lazy.compactMap { manager.bookmarkTab(for: $0)?.id }.first
+        }
+        self.tiles = tiles.filter { open[$0] != nil }
+        self.rows = rows.filter { item in
+            if case .bookmark(let id) = item { return open[id] != nil }
+            return true
+        }
+        openTabs = open
+    }
+
+    func target(for number: Int) -> SidebarItem? {
+        guard let index = Self.index(for: number, count: tiles.count + rows.count) else { return nil }
+        let item: SidebarItem = index < tiles.count ? .bookmark(tiles[index]) : rows[index - tiles.count]
+        if case .bookmark(let id) = item, let tab = openTabs[id] { return .tab(tab) }
+        return item
+    }
+
     /// Where a number goes among `count` places: ⌘1–⌘8 to their own, ⌘9 to the last, as in every browser. A number
     /// past the end goes to the last too.
     static func index(for number: Int, count: Int) -> Int? {
@@ -275,14 +323,13 @@ final class NumberHints {
 
     func show(force: Bool = false) {
         guard let controller, force || canShow(focused: true) else { return }
-        // The pinned tiles (#539) count after the favorites, as they show.
-        let favorites = controller.shownFavoriteTiles.map(\.0.id) + controller.sidebar.pinnedTiles.tileIDs
-        let rows = controller.sidebar.list.pageRows
-        let labels = TabNumbers.labels(count: favorites.count + rows.count)
+        let places = TabNumbers(in: controller)
+        let tiles = places.tiles, rows = places.rows
+        let labels = TabNumbers.labels(count: tiles.count + rows.count)
         var tileNumbers: [UUID: Int] = [:]
-        for (i, id) in favorites.enumerated() { if let n = labels[i] { tileNumbers[id] = n } }
+        for (i, id) in tiles.enumerated() { if let n = labels[i] { tileNumbers[id] = n } }
         var rowNumbers: [SidebarItem: Int] = [:]
-        for (i, item) in rows.enumerated() { if let n = labels[favorites.count + i] { rowNumbers[item] = n } }
+        for (i, item) in rows.enumerated() { if let n = labels[tiles.count + i] { rowNumbers[item] = n } }
         controller.sidebar.favorites.showNumbers(tileNumbers)
         controller.sidebar.pinnedTiles.showNumbers(tileNumbers)
         controller.sidebar.list.showNumbers(rowNumbers)

@@ -29,6 +29,102 @@ struct NumberHintsTests {
         #expect(TabNumbers.index(for: 10, count: 3) == nil)
     }
 
+    @MainActor private func inWindow(_ body: (BrowserWindowController, UUID, UUID) throws -> Void) rethrows {
+        let library = Library.shared
+        let before = library.snapshot
+        let defaults = UserDefaults.standard
+        let saved = defaults.object(forKey: TabNumbers.openOnlyKey)
+        defaults.removeObject(forKey: TabNumbers.openOnlyKey)
+        defer {
+            defaults.set(saved, forKey: TabNumbers.openOnlyKey)
+            library.restore(before)
+        }
+        let space = library.addSpace(name: "Numbers", ownProfile: true).id
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 900, height: 700))
+        defer { controller.window?.close() }
+        try body(controller, space, library.profileID(ofSpace: space))
+    }
+
+    @MainActor private func press(_ number: Int, in controller: BrowserWindowController) {
+        let item = NSMenuItem()
+        item.tag = number
+        controller.selectTabByNumber(item)
+    }
+
+    @MainActor @Test func numbersOpenSavedPagesByDefaultAndCanSkipThemAll() throws {
+        try inWindow { controller, space, profile in
+            let manager = controller.tabManager
+            let favorite = Library.shared.addFavorite(url: URL(string: "about:blank#favorite")!, title: "Favorite", at: 0, in: profile)
+            let pin = try #require(Library.shared.addBookmark(url: URL(string: "about:blank#pin")!, title: "Pin", to: space))
+            let hints = try #require(controller.numberHints)
+            #expect(!TabNumbers.openOnly)
+            hints.show(force: true)
+            let tile = try #require(controller.sidebar.favorites.tile(for: favorite.id) as? FavoriteTile)
+            #expect(tile.number == 1)
+
+            TabNumbers.openOnly = true
+            hints.placesChanged()
+            #expect(tile.number == nil)
+            for number in [1, 9] { press(number, in: controller) }
+            #expect(manager.selectedTab == nil)
+            #expect(manager.bookmarkTab(for: favorite.id) == nil && manager.bookmarkTab(for: pin.id) == nil)
+
+            TabNumbers.openOnly = false
+            press(1, in: controller)
+            #expect(manager.selectedTab?.bookmarkID == favorite.id)
+            press(9, in: controller)
+            #expect(manager.selectedTab?.bookmarkID == pin.id)
+        }
+    }
+
+    @MainActor @Test func openNumbersMatchTheTilesAndRowsWithoutOpeningSplitPartners() throws {
+        try inWindow { controller, space, profile in
+            TabNumbers.openOnly = true
+            let manager = controller.tabManager, library = Library.shared, sidebar = controller.sidebar
+            let favorite = library.addFavorite(url: URL(string: "about:blank#closed")!, title: "Closed", in: profile)
+            let pair = ["Left", "Right"].map { Bookmark(url: URL(string: "about:blank#\($0)")!, title: $0) }
+            library.addFavoriteSplit(pair, as: PinnedSplit(left: pair[0].id, right: pair[1].id), in: profile)
+            let right = manager.pageTab(for: pair[1])
+            let pins = try ["Closed tile", "Tile", "Closed row", "First", "Second"].enumerated().map { i, title in
+                try #require(library.addBookmark(url: URL(string: "about:blank#pin\(i)")!, title: title, to: space))
+            }
+            library.addPinnedSplits([PinnedSplit(left: pins[3].id, right: pins[4].id)], in: space)
+            library.showAsTile(true, [pins[0].id, pins[1].id])
+            library.showAsTile(false, [pins[2].id, pins[3].id])
+            let tile = manager.pageTab(for: pins[1]), row = manager.pageTab(for: pins[4])
+            tile.ensureWebView()
+            tile.debugSleepNow()
+            let tabs = (0..<3).map { Tab(url: nil, title: "Tab \($0)", spaceID: space) }
+            manager.adopt(tabs, in: space)
+            manager.makeSplit(tabs[0], with: tabs[1])
+            manager.select(tabs[2])
+            sidebar.list.reload(animated: false)
+            let hints = try #require(controller.numberHints)
+            hints.show(force: true)
+            #expect((sidebar.favorites.tile(for: favorite.id) as? FavoriteTile)?.number == nil)
+            #expect((sidebar.favorites.tile(for: pair[0].id) as? FavoriteTile)?.number == 1)
+            #expect((sidebar.pinnedTiles.tile(for: pins[0].id) as? FavoriteTile)?.number == nil)
+            #expect((sidebar.pinnedTiles.tile(for: pins[1].id) as? FavoriteTile)?.number == 2)
+            #expect((sidebar.list.row(forBookmark: pins[2].id) as? TabRowView)?.number == nil)
+            #expect((sidebar.list.row(forBookmark: pins[3].id) as? TabRowView)?.number == 3)
+            #expect((sidebar.list.row(for: tabs[0]) as? TabRowView)?.number == 4)
+            #expect((sidebar.list.row(for: tabs[2]) as? TabRowView)?.number == 5)
+            #expect(tile.isAsleep)
+            for (i, page) in [right, tile, row, tabs[0], tabs[2]].enumerated() {
+                press(i + 1, in: controller)
+                #expect(manager.selectedTab === page)
+            }
+            press(1, in: controller)
+            press(9, in: controller)
+            #expect(manager.selectedTab === tabs[2])
+            for mark in [favorite, pair[0], pins[0], pins[2], pins[3]] {
+                #expect(manager.bookmarkTab(for: mark.id) == nil)
+            }
+        }
+    }
+
     @Test func labelsShowTheFirstEightAndNineOnTheLast() {
         #expect(TabNumbers.labels(count: 0).isEmpty)
         #expect(TabNumbers.labels(count: 3) == [1, 2, 3])

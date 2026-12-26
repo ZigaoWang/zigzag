@@ -958,15 +958,12 @@ extension BrowserWindowController: NSMenuItemValidation {
             openKept(bookmark)
         }
     }
-    /// ⌘1–⌘9: numbered as the sidebar shows them, each favorite tile, then each pinned and tab row, open or not.
+    /// ⌘1–⌘9 follow the sidebar numbers shown while holding ⌘.
     @objc func selectTabByNumber(_ sender: NSMenuItem) {
         // In the tab overview, the number picks the card in that place, as you see them.
         if desk.isVisible { desk.openCard(number: sender.tag); return }
-        let rows = shownFavoriteTiles.map { SidebarItem.bookmark($0.0.id) }
-            + sidebar.pinnedTiles.tileIDs.map(SidebarItem.bookmark) + sidebar.list.pageRows
-        // Cmd+9 always means the last tab, like every browser. An index past the end means the last too.
-        guard let index = TabNumbers.index(for: sender.tag, count: rows.count) else { return }
-        switch rows[index] {
+        guard let target = TabNumbers(in: self).target(for: sender.tag) else { return }
+        switch target {
         case .bookmark(let id): if let bookmark = Library.shared.bookmark(id) { openKept(bookmark) }
         case .tab(let id): if let tab = tabManager.tab(with: id) { tabManager.select(tab) }
         default: break

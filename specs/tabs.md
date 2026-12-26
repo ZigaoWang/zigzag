@@ -647,8 +647,11 @@
   Test: TabNavigationTests.controlTabInThisSpaceSkipsOtherSpaces
   Test: TabNavigationTests.controlTabInThisSpaceWithOneTabDoesNothing
   Test: TabNavigationTests.theSettingOffersRecentTabsInThisSpace
-- ⌘1–⌘8 → that row of the sidebar; ⌘9, or a number past the end → the last row.
+- ⌘1–⌘8 → that place in the sidebar, counting favorites, pinned tiles and page rows in order. ⌘9 or a number past the end → the last place.
   Test: NumberHintsTests.numbersGoToTheirPlaceAndNineToTheLast
+- “⌘1–⌘9 count only open tabs” is off by default. Turn it on → the keys and the numbers shown while holding ⌘ skip unopened favorites and pins. Sleeping tabs still count. A split counts once and opens no closed partner. With no open page the keys do nothing. The tab overview still counts its own cards.
+  Test: NumberHintsTests.numbersOpenSavedPagesByDefaultAndCanSkipThemAll
+  Test: NumberHintsTests.openNumbersMatchTheTilesAndRowsWithoutOpeningSplitPartners
 
 ## Nesting
 - Drag a tab and move the pointer a full step right → the line sets in a level and the drop puts it under the row above, as that tab's last, even one with nothing under it yet; never deeper than two levels, and never under or as a split.
