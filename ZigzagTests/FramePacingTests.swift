@@ -670,6 +670,20 @@ struct FramePacingTests {
             FramePacing.held = held
         }
 
+        // Let the 12 ms animation and its window go before measuring the light page.
+        try await checkHeavyPageAfterClicks()
+
+        let (light, lightWindow) = try await shown(Self.busyPage(work: 1, video: true), site: "light-687.test")
+        defer { lightWindow.orderOut(nil) }
+        #expect(try await light.callAsyncJavaScript("return window.__page.playing()", contentWorld: .page) as? Bool == true)
+        _ = try await click(light, lightWindow, count: 8)
+        try await Task.sleep(for: .milliseconds(800))
+        #expect((FramePacing.judge(of: light)?.judged ?? 0) >= 2)
+        #expect(!FramePacing.holds(light) && !FramePacing.held.contains("light-687.test"),
+                "light page frame rates: \(FramePacing.judge(of: light)?.fullRates ?? [])")
+    }
+
+    private func checkHeavyPageAfterClicks() async throws {
         let (heavy, heavyWindow) = try await shown(Self.busyPage(work: 12, video: false), site: "heavy-687.test")
         defer { heavyWindow.orderOut(nil) }
         #expect(!FramePacing.holds(heavy))
@@ -687,14 +701,6 @@ struct FramePacingTests {
         #expect(judge?.verdict == .helps && judge?.released == false)
         #expect(judge?.heldRates.allSatisfy { $0 < 66 } == true, "\(judge?.heldRates ?? [])")
         #expect(mean(near60) <= mean(full) + 5, "full rate \(full), near 60 \(near60)")
-
-        let (light, lightWindow) = try await shown(Self.busyPage(work: 1, video: true), site: "light-687.test")
-        defer { lightWindow.orderOut(nil) }
-        #expect(try await light.callAsyncJavaScript("return window.__page.playing()", contentWorld: .page) as? Bool == true)
-        _ = try await click(light, lightWindow, count: 8)
-        try await Task.sleep(for: .milliseconds(800))
-        #expect((FramePacing.judge(of: light)?.judged ?? 0) >= 2)
-        #expect(!FramePacing.holds(light) && !FramePacing.held.contains("light-687.test"))
     }
 
     /// A page held while a field in it has the keyboard changes its rate only once the field loses focus: the hide and
