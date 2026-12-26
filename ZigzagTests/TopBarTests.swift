@@ -941,6 +941,24 @@ struct TopBarTests {
         #expect(root.tiles == nil && root.barOffset == out && root.cardFrame == page)
     }
 
+    @Test(arguments: [false, true]) func aScrollEndingDuringNewSplitViewLetsTheBarSettle(lift: Bool) throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let (controller, manager, _) = autohideWindow("new-split-scroll")
+        defer { controller.window?.close(); manager.invalidate() }
+        let root = controller.root
+        let part = root.autohideTravel(at: 0) / 4
+        controller.noteScrollGesture(try fingers(1), inPane: 0)
+        root.setAutohideOffset(part, at: 0)
+        controller.newSplitView(nil)
+        #expect(root.emptyPane == 1)
+        if lift { controller.noteScrollGesture(try fingers(4), inPane: 1) }
+        controller.commandBar.debugEscape()
+        #expect(root.barOffset == part)
+        controller.settleAutohide()
+        #expect(root.barOffset == (lift ? 0 : part))
+    }
+
     /// The bar's travel takes its part of the scroll: the page scrolls back by it, and that scroll back is not the
     /// person's, so the page's own movement is what moves the bar.
     @Test func thePagesOwnMovementMovesTheBar() {

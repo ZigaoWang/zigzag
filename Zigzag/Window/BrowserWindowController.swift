@@ -1749,6 +1749,10 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         } else if event.phase == .ended || event.phase == .cancelled {
             // The gesture is over. The lock stays until the next gesture begins.
             state.gestureActive = false
+            // The pane under the pointer can change when the empty pane opens.
+            if let preview = newPane {
+                for pane in preview.autohide.keys { newPane?.autohide[pane]?.gestureActive = false }
+            }
             settleAutohideSoon()
         } else if event.phase.isEmpty, event.momentumPhase.isEmpty {
             // A wheel or a mouse's scroll: a new burst after a pause, one gesture while it keeps coming.
@@ -2127,9 +2131,16 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         guard let closed = newPane else { return }
         // Another tab is on its way in, or the window is going: nothing to put back.
         guard !windowClosed, let tab = tabManager.selectedTab, tab === shownTab else { newPane = nil; return }
-        let isBack = tabManager.split(for: tab) == closed.before
-        changePanes(barsOut: isBack ? closed.barsOut : []) { newPane = nil }
-        if isBack { autohidePanes = closed.autohide }
+        let restoreBars = root.autohidesBar && !closed.barsOut.isEmpty && tabManager.split(for: tab) == closed.before
+        changePanes(barsOut: restoreBars ? closed.barsOut : []) { newPane = nil }
+        if restoreBars {
+            autohidePanes = closed.autohide
+            // The command bar interrupted any scroll-bar drag and may have held off a pending settle.
+            for pane in closed.autohide.keys { autohidePanes[pane]?.dragging = false }
+            if closed.barsOut.indices.contains(where: { closed.barsOut[$0] > 0 && closed.barsOut[$0] < root.autohideTravel(at: $0) }) {
+                settleAutohideSoon()
+            }
+        }
         if closed.miniHadKeys, window?.isKeyWindow == true { inPageMini.record?.controller.window?.makeKey() }
     }
 
