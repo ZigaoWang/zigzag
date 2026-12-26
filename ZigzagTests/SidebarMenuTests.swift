@@ -726,6 +726,23 @@ struct SidebarRowMenuTests {
         }
     }
 
+    @Test func moveToSpaceKeepsPickedGroupsAndTabsTogetherAtTheTop() throws {
+        try inWindow(["Stay", "B", "C", "D"], local: true) { controller, tabs, _ in
+            let manager = controller.tabManager
+            let group = try #require(manager.makeGroup(with: [tabs[1], tabs[2]], name: "Reading"))
+            let other = Library.shared.addSpace(name: "Other").id
+            let existing = manager.newTab(url: nil, spaceID: other, select: false)
+            oneStep(controller.sidebarUndo) {
+                controller.moveMarked([.tabGroup(group), .tab(tabs[3].id)], to: other)
+            }
+            #expect(manager.tabs(in: other).map(\.id) == [tabs[1].id, tabs[2].id, tabs[3].id, existing.id])
+            #expect(manager.tabs(inGroup: group).map(\.id) == [tabs[1].id, tabs[2].id])
+            controller.sidebarUndo.undo()
+            #expect(manager.currentTabs.map(\.id) == tabs.map(\.id))
+            #expect(manager.tabs(in: other).map(\.id) == [existing.id])
+        }
+    }
+
     @Test func pickedTabsSleepTogether() throws {
         try inWindow(["A", "B", "C"], local: true) { controller, tabs, _ in
             tabs[1].ensureWebView()

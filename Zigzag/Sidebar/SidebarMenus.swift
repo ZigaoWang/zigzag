@@ -1008,25 +1008,30 @@ extension BrowserWindowController {
     /// the list on show, so a toast says where they went, with Undo, as moving one tab does.
     func moveMarked(_ items: [SidebarItem], to spaceID: UUID) {
         guard let name = Library.shared.space(spaceID)?.name else { return }
-        let tabs = markedTabRows(items)
         let pins = markedPinRows(items)
         let groups = items.flatMap { item -> [Tab] in
             guard case .tabGroup(let id) = item else { return [] }
             return groupOpenPages(id, from: self)
         }
         let open = markedTabs(items) + groups + tabManager.loadedKept(markedPinPages(pins))
-        confirmProfileCrossing(open, to: spaceID) { [weak self] in self?.moveMarkedNow(items, tabs: tabs, pins: pins, to: spaceID, name: name) }
+        confirmProfileCrossing(open, to: spaceID) { [weak self] in self?.moveMarkedNow(items, pins: pins, to: spaceID, name: name) }
     }
 
-    private func moveMarkedNow(_ items: [SidebarItem], tabs: [Tab], pins: [UUID], to spaceID: UUID, name: String) {
-        pageChange(String(localized: "Move to Space", comment: "Undo action name, shown in Edit › Undo.")) { [tabManager] in
+    private func moveMarkedNow(_ items: [SidebarItem], pins: [UUID], to spaceID: UUID, name: String) {
+        let movesGroup = items.contains { if case .tabGroup = $0 { true } else { false } }
+        pageChange(String(localized: "Move to Space", comment: "Undo action name, shown in Edit › Undo."),
+                   checkingGroupFold: movesGroup) { [tabManager] in
             // The library's change inside, so the pinned pages have gone too when the next tab is chosen.
             tabManager.leaveTogether {
                 Library.shared.together {
-                    for tab in tabs.reversed() { tabManager.moveTabToSpace(tab, spaceID: spaceID, at: 0) }
-                    for item in items {
-                        guard case .tabGroup(let id) = item else { continue }
-                        tabManager.moveGroup(id, to: Int.max, in: spaceID)
+                    for item in items.reversed() {
+                        switch item {
+                        case .tab(let id):
+                            if let tab = tabManager.tab(with: id) { tabManager.moveTabToSpace(tab, spaceID: spaceID, at: 0) }
+                        case .tabGroup(let id):
+                            tabManager.moveGroup(id, to: 0, in: spaceID)
+                        default: break
+                        }
                     }
                     var at = 0
                     for id in pins {
