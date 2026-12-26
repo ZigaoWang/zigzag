@@ -55,6 +55,7 @@
 - “⌘1–⌘9 count only open tabs” is off by default. Turn it on → the keys and the numbers shown while holding ⌘ skip unopened favorites and pins. Sleeping tabs still count. A split counts once and opens no closed partner. With no open page the keys do nothing. The tab overview still counts its own cards.
   Test: NumberHintsTests.numbersOpenSavedPagesByDefaultAndCanSkipThemAll
   Test: NumberHintsTests.openNumbersMatchTheTilesAndRowsWithoutOpeningSplitPartners
+  Test: NumberHintsTests.openNumbersCountATileAndTheTabBesideItOnce
 - ⌃1–⌃9 → that space; ⌃9 is the ninth, and a number with no space does nothing.
   Test: NumberHintsTests.spaceNumbersGoToTheirOwnSpaceAndNinthIsTheNinth
 - Hold ⌘ or ⌃ a moment → the numbers show; pressing their own number keys keeps them up while the key is held, and any other key, a click or letting go hides them.

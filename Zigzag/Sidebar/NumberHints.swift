@@ -35,9 +35,18 @@ struct TabNumbers {
         for split in Library.shared.pinnedSplits(in: manager.currentSpaceID) where open[split.left] == nil {
             open[split.left] = split.riders.lazy.compactMap { manager.bookmarkTab(for: $0)?.id }.first
         }
+        // A tab beside a favorite or pinned tile keeps its own sidebar row. The tile already
+        // has the split's number, unless the pinned section is folded and hides that tile.
+        let tileTabs = Set(tiles.compactMap { open[$0] })
+        var coveredByTiles = Set<UUID>()
+        for split in manager.splits {
+            let pages = split.ids
+            if !tileTabs.isDisjoint(with: pages) { coveredByTiles.formUnion(pages) }
+        }
         self.tiles = tiles.filter { open[$0] != nil }
         self.rows = rows.filter { item in
             if case .bookmark(let id) = item { return open[id] != nil }
+            if case .tab(let id) = item { return !coveredByTiles.contains(id) }
             return true
         }
         openTabs = open

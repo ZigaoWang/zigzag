@@ -79,6 +79,41 @@ struct NumberHintsTests {
         }
     }
 
+    @MainActor @Test func openNumbersCountATileAndTheTabBesideItOnce() throws {
+        try inWindow { controller, space, profile in
+            let manager = controller.tabManager, library = Library.shared, sidebar = controller.sidebar
+            let favorite = library.addFavorite(url: URL(string: "about:blank#favorite")!, title: "Favorite", in: profile)
+            let pin = try #require(library.addBookmark(url: URL(string: "about:blank#tile")!, title: "Tile", to: space))
+            library.showAsTile(true, [pin.id])
+            let first = manager.pageTab(for: favorite), second = manager.pageTab(for: pin)
+            let tabs = (0..<3).map { Tab(url: nil, title: "Tab \($0)", spaceID: space) }
+            manager.adopt(tabs, in: space)
+            manager.makeSplit(first, with: tabs[0])
+            manager.makeSplit(tabs[1], with: second)
+            manager.select(tabs[2])
+            sidebar.list.reload(animated: false)
+
+            let hints = try #require(controller.numberHints)
+            hints.show(force: true)
+            let rows = try tabs.map { tab in try #require(sidebar.list.row(for: tab) as? TabRowView) }
+            #expect(rows.map(\.number) == [3, 4, 5])
+
+            TabNumbers.openOnly = true
+            hints.placesChanged()
+            #expect((sidebar.favorites.tile(for: favorite.id) as? FavoriteTile)?.number == 1)
+            #expect((sidebar.pinnedTiles.tile(for: pin.id) as? FavoriteTile)?.number == 2)
+            #expect(rows.map(\.number) == [nil, nil, 3])
+            for (index, expected) in [first, second, tabs[2]].enumerated() {
+                press(index + 1, in: controller)
+                #expect(manager.selectedTab === expected)
+            }
+
+            manager.unsplit(first)
+            press(3, in: controller)
+            #expect(manager.selectedTab === tabs[0])
+        }
+    }
+
     @MainActor @Test func openNumbersMatchTheTilesAndRowsWithoutOpeningSplitPartners() throws {
         try inWindow { controller, space, profile in
             TabNumbers.openOnly = true
