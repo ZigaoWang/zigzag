@@ -354,6 +354,9 @@ struct SidebarSlideTests {
     /// The update card's bar slides only while it shows, waiting for a size; hidden, as it is in every window until
     /// an update downloads, it holds still.
     @Test func theUpdateBarSlidesOnlyWhileItShows() {
+        let previous = Tokens.Motion.debugAnimationsOn
+        Tokens.Motion.debugAnimationsOn = true
+        defer { Tokens.Motion.debugAnimationsOn = previous }
         let window = NSWindow(contentRect: NSRect(x: -6000, y: 0, width: 300, height: 40), styleMask: [.borderless], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         defer { window.close() }
