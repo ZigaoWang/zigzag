@@ -1302,14 +1302,20 @@ import os
         }
         let history = Profiles.shared.profile(work.id).history
         #expect(history.recent(limit: 1).isEmpty)
+        let file = folder.appendingPathComponent("Long.zigzagbackup")
+        // Let the window handle pending work while the sample file is made, before timing the restore.
         var backup = ZigzagBackup()
         backup.profiles = [ProfileInfo(id: Profile.defaultID), work]
-        let now = Date()
-        backup.history = [ZigzagBackup.ProfileHistory(profile: work.id, visits: (0..<30_000).map {
-            ZigzagBackup.Visit(url: URL(string: "https://site\($0 % 300).example/page/\($0)")!, title: "Page \($0)", count: 1, lastVisit: now.addingTimeInterval(-Double($0)))
-        })]
-        let file = folder.appendingPathComponent("Long.zigzagbackup")
-        try backup.encoded().write(to: file)
+        let visits = await Task.detached(priority: .userInitiated) {
+            let now = Date()
+            return (0..<30_000).map {
+                ZigzagBackup.Visit(url: URL(string: "https://site\($0 % 300).example/page/\($0)")!, title: "Page \($0)", count: 1, lastVisit: now.addingTimeInterval(-Double($0)))
+            }
+        }.value
+        backup.history = [ZigzagBackup.ProfileHistory(profile: work.id, visits: visits)]
+        try await Task.detached(priority: .userInitiated) { [backup] in
+            try backup.encoded().write(to: file)
+        }.value
         let undo = ImportUndo()
         let watch = MainThreadWatch()
         watch.start()
