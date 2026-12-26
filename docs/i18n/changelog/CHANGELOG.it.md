@@ -23,6 +23,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - La scheda di caricamento resta nascosta finché la finestra di dialogo della pagina non è del tutto scomparsa. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Quando un profilo usa la modalità Diretto, le richieste di suggerimenti di ricerca e le altre richieste del profilo non passano più dal proxy del Mac. Se Zigzag non riesce ad avviare il tunnel locale, queste richieste non vanno a buon fine. ([#1025](https://github.com/ZigaoWang/zigzag/issues/1025))
 - Quando ripristini un backup della sola cronologia nei profili esistenti, la barra laterale non viene più ricaricata. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Gli elenchi lunghi nella pagina dei segnalibri non si spostano più durante il caricamento delle icone dei siti. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

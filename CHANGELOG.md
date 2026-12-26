@@ -24,6 +24,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - The loading card now stays hidden until the page’s dialog has faded out. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - With Direct selected, search suggestions and other profile requests now bypass your Mac’s proxy. If Zigzag can’t start its local tunnel, those requests fail. ([#1025](https://github.com/ZigaoWang/zigzag/issues/1025))
 - Restoring a history-only backup to existing profiles no longer refreshes the sidebar. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Long lists on the Bookmarks page no longer jump as site icons load. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

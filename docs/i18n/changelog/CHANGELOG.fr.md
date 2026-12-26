@@ -23,6 +23,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - La carte de chargement reste masquée jusqu’à la disparition complète de la boîte de dialogue de la page. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Quand un profil utilise le mode Direct, les requêtes de suggestions de recherche et les autres requêtes du profil ne passent plus par le proxy du Mac. Si Zigzag ne peut pas ouvrir le tunnel local, ces requêtes échouent. ([#1025](https://github.com/ZigaoWang/zigzag/issues/1025))
 - Restaurer une sauvegarde qui ne contient que l’historique dans des profils existants ne recharge plus la barre latérale. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Les longues listes de signets ne se décalent plus quand les icônes des sites se chargent. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

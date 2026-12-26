@@ -31,6 +31,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 页面对话框完全淡出后，加载卡片才会出现，不会再遮住对话框。([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 个人资料设为“直连”后，获取搜索建议等请求不再经过 Mac 的代理。如果 Zigzag 无法启动本地隧道，这些请求会失败。([#1025](https://github.com/ZigaoWang/zigzag/issues/1025))
 - 将只包含历史记录的备份恢复到已有的个人资料时，边栏不会再刷新。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 书签很多时，书签页里的列表不会再随着网站图标加载而上下跳动。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

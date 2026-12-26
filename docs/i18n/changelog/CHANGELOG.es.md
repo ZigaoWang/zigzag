@@ -23,6 +23,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - La tarjeta de carga ya no aparece hasta que el cuadro de diálogo de la página desaparece por completo. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Cuando un perfil usa Directo, las solicitudes de sugerencias de búsqueda y las demás solicitudes del perfil ya no pasan por el proxy del Mac. Si Zigzag no puede iniciar el túnel local, esas solicitudes fallan. ([#1025](https://github.com/ZigaoWang/zigzag/issues/1025))
 - Al restaurar en perfiles existentes una copia de seguridad que solo contiene el historial, ya no se vuelve a cargar la barra lateral. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Las listas largas de la página de marcadores ya no dan saltos al cargar los iconos de los sitios. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

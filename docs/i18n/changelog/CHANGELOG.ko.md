@@ -23,6 +23,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - 페이지의 대화상자가 서서히 사라지는 동안에는 로딩 카드가 나타나지 않습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 프로필에서 ‘직접’을 선택하면 검색 제안을 비롯한 해당 프로필의 요청이 더 이상 Mac의 프록시를 거치지 않습니다. Zigzag에서 로컬 터널을 열 수 없으면 해당 요청은 실패합니다. ([#1025](https://github.com/ZigaoWang/zigzag/issues/1025))
 - 기존 프로필에 방문 기록만 담긴 백업을 복원해도 사이드바를 다시 불러오지 않습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 책갈피 페이지에서 목록이 길어도 사이트 아이콘이 로드될 때 스크롤 위치가 바뀌지 않습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

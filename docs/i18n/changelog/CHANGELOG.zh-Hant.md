@@ -28,6 +28,7 @@
 - 網頁對話框完全淡出後，載入卡片才會出現，不再遮住對話框。([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 個人資料設為「直接連線」後，取得搜尋建議等要求不再經過 Mac 的代理。如果 Zigzag 無法啟動本機通道，這些要求會失敗。([#1025](https://github.com/ZigaoWang/zigzag/issues/1025))
 - 將只包含瀏覽記錄的備份還原到現有的個人資料時，側邊欄不會再重新整理。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 書籤很多時，書籤頁面中的列表不會再隨著網站圖像載入而上下跳動。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

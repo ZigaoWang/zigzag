@@ -23,6 +23,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - De laadkaart blijft nu verborgen tot het dialoogvenster van de pagina helemaal is verdwenen. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Als een profiel Direct gebruikt, gaan verzoeken om zoeksuggesties en andere verzoeken van dat profiel niet meer via de proxy van je Mac. Als Zigzag de lokale tunnel niet kan openen, mislukken die verzoeken. ([#1025](https://github.com/ZigaoWang/zigzag/issues/1025))
 - Als je een reservekopie met alleen de geschiedenis terugzet in bestaande profielen, wordt de navigatiekolom niet meer opnieuw geladen. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Lange lijsten op de bladwijzerpagina verspringen niet meer als de websitesymbolen worden geladen. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

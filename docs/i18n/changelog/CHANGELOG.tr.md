@@ -23,6 +23,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Yükleme kartı artık sayfadaki iletişim kutusu tamamen kaybolana kadar gizli kalıyor. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Profilde Doğrudan seçildiğinde arama önerisi istekleri ve profilin diğer istekleri artık Mac’inizin proxy’sinden geçmiyor. Zigzag yerel tüneli açamazsa bu istekler başarısız oluyor. ([#1025](https://github.com/ZigaoWang/zigzag/issues/1025))
 - Yalnızca geçmişi içeren bir yedeği mevcut profillere geri yüklediğinizde kenar çubuğu artık yenilenmiyor. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Yer imleri sayfasındaki uzun listeler artık site simgeleri yüklenirken kaymıyor. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 
