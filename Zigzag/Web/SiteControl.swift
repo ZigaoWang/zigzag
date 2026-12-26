@@ -448,7 +448,11 @@ enum SiteCookiePrompt {
                                                 canRemember: false, detail: question.detail)
         guard let choice = choice(for: answer) else { return nil }
         SiteControl.crossSiteCookies.write(.crossSiteCookies(choice), in: context, tab: tab)
-        presentToast(choice, host, tab)
+        await SiteCookiePolicy.waitUntilApplied(profile: context.profileID)
+        if SiteCookiePolicy.choice(forSite: context.site, in: context.profileID) == choice,
+           SiteCookiePolicy.rulesCover(context.url, profile: context.profileID) {
+            presentToast(choice, host, tab)
+        }
         return choice
     }
 }

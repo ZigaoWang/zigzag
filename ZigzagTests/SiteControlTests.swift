@@ -753,6 +753,9 @@ struct SiteCookiePromptTests {
 
     @Test func promptBlockAllRevokesAllowAndRowsStillClear() async throws {
         try await withPrompt { _, store, controller, tab in
+            let folder = FileManager.default.temporaryDirectory.appendingPathComponent("SiteCookiePromptTests-\(UUID().uuidString)")
+            defer { try? FileManager.default.removeItem(at: folder) }
+            SiteCookiePolicy.ruleStore = try #require(WKContentRuleListStore(url: folder))
             let cleared = PromptCleared()
             SiteCookiePolicy.storeIfMade = { _ in store }
             SiteCookiePolicy.storeForRevoke = { _ in store }

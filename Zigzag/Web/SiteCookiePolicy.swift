@@ -38,7 +38,7 @@ enum SiteCookiePolicy {
             case .allowSignIn:
                 String(localized: "Embedded sign-in frames can use their cookies on this site.", comment: "Under Third-party cookies for one site in Settings › Privacy › Sites: embedded sign-in frames can use their cookies.")
             case .blockThirdParty:
-                String(localized: "All third-party cookies are blocked on this site.", comment: "Under Third-party cookies for one site in Settings › Privacy › Sites: every third-party cookie is blocked.")
+                String(localized: "Block all third-party cookies on this site.", comment: "Under Third-party cookies for one site in Settings › Privacy › Sites: every third-party cookie is blocked.")
             }
         }
     }
@@ -111,8 +111,11 @@ enum SiteCookiePolicy {
     /// The most specific choice covering a site, parent domains included.
     static func inherited(forSite rawSite: String, in profile: UUID = Profile.defaultID) -> Choice? {
         guard let site = cleaned(rawSite) else { return nil }
-        let choices = all(in: profile)
-        return choices.keys.filter { site == $0 || site.hasSuffix("." + $0) }.max { $0.count < $1.count }.flatMap { choices[$0] }
+        return inherited(forSite: site, choices: all(in: profile))
+    }
+
+    private static func inherited(forSite site: String, choices: [String: Choice]) -> Choice? {
+        choices.keys.filter { site == $0 || site.hasSuffix("." + $0) }.max { $0.count < $1.count }.flatMap { choices[$0] }
     }
 
     /// The https address used to tell WebKit a site was used, with IPv6 literals bracketed and invalid keys rejected.
@@ -294,10 +297,6 @@ enum SiteCookiePolicy {
         return String(decoding: data, as: UTF8.self)
     }
 
-    private static func rulesJSON(for profile: UUID) -> String? {
-        rulesJSON(for: all(in: profile))
-    }
-
     /// The source of the page script that takes `document.cookie` away from third-party frames under a strict
     /// site. WebKit's content blocker blocks the HTTP side; this closes the script side. The top origin comes from
     /// `location.ancestorOrigins`, whose last entry is the top-level page. Nil without a strict site.
@@ -359,13 +358,13 @@ enum SiteCookiePolicy {
     }
 
     private struct Compiled {
+        let choices: [String: Choice]
         let rules: String
         let list: WKContentRuleList
     }
 
     private static var compiled: [UUID: Compiled] = [:]
     private static var ruleTasks: [UUID: Task<Void, Never>] = [:]
-    private static var compilingRules: [UUID: String] = [:]
     private static var wantedRules: [UUID: String] = [:]
     private static let installed = NSMapTable<WKUserContentController, WKContentRuleList>.weakToStrongObjects()
 
@@ -376,21 +375,18 @@ enum SiteCookiePolicy {
     /// Starts compiling or looking up the strict rule list for a profile, if its choices changed. Cached lists are
     /// reused on the next page.
     static func refreshRules(for profile: UUID) {
-        let rules = rulesJSON(for: profile)
-        wantedRules[profile] = rules
-        guard let rules else {
-            compilingRules[profile] = nil
+        let choices = all(in: profile)
+        let rules = rulesJSON(for: choices)
+        if rules != wantedRules[profile] {
+            ruleTasks[profile]?.cancel()
             ruleTasks[profile] = nil
+            wantedRules[profile] = rules
+        }
+        guard let rules else {
             if compiled[profile] != nil { compiled[profile] = nil; rulesChanged.send(profile) }
             return
         }
-        if compiled[profile]?.rules == rules {
-            compilingRules[profile] = nil
-            ruleTasks[profile] = nil
-            return
-        }
-        guard compilingRules[profile] != rules, let store = ruleStore else { return }
-        compilingRules[profile] = rules
+        guard compiled[profile]?.rules != rules, ruleTasks[profile] == nil, let store = ruleStore else { return }
         let id = identifier(for: rules, profile: profile)
         let task = Task { @MainActor in
             let list: WKContentRuleList?
@@ -407,17 +403,19 @@ enum SiteCookiePolicy {
                 list = try? await store.compileContentRuleList(forIdentifier: id, encodedContentRuleList: rules)
                 #endif
             }
-            guard !Task.isCancelled, wantedRules[profile] == rules, compilingRules[profile] == rules else { return }
-            compilingRules[profile] = nil
-            if let list {
-                compiled[profile] = Compiled(rules: rules, list: list)
-                rulesChanged.send(profile)
-            }
+            guard !Task.isCancelled, wantedRules[profile] == rules else { return }
             ruleTasks[profile] = nil
-            guard list != nil else { return }
+            guard let list else {
+                // Retain the working list and retry on the next navigation. Never log the rule text or hosts.
+                Diagnostics.note("Cookie rule compilation failed")
+                return
+            }
+            compiled[profile] = Compiled(choices: choices, rules: rules, list: list)
+            rulesChanged.send(profile)
             let prefix = "zigzag-site-cookies-\(profile.uuidString)-"
             store.getAvailableContentRuleListIdentifiers { identifiers in
                 MainActor.assumeIsolated {
+                    guard wantedRules[profile] == rules else { return }
                     for old in identifiers ?? [] where old.hasPrefix(prefix) && old != id {
                         store.removeContentRuleList(forIdentifier: old) { _ in }
                     }
@@ -470,6 +468,15 @@ enum SiteCookiePolicy {
         let controller = webView.configuration.userContentController
         attachScript(to: controller, profile: profile)
         syncRules(on: controller, profile: profile)
+    }
+
+    /// A failed replacement can still protect existing sites. Only stop a load if the working list
+    /// and the saved choices disagree on whether this page needs third-party cookies blocked.
+    static func rulesCover(_ topURL: URL?, profile: UUID) -> Bool {
+        let current = compiled[profile]
+        guard current?.rules != wantedRules[profile], let site = ContentBlocker.site(of: topURL) else { return true }
+        let blocks = inherited(forSite: site, choices: current?.choices ?? [:]) == .blockThirdParty
+        return blocks == (inherited(forSite: site, in: profile) == .blockThirdParty)
     }
 
     /// Readies an open page's strict rules before a navigation starts. Unlike the blocklist's bundled lists, they may

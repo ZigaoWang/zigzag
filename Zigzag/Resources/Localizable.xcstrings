@@ -264424,7 +264424,7 @@
     "Ads are blocked again everywhere, extensions run on every site, sites ask again for your camera, microphone, location, notifications and certificates, zoom, JavaScript, dark pages, full screen, cookie banners and third-party cookies follow your settings again, every site’s tabs can sleep in the background, no site keeps its cookies when they’re cleared, and zapped elements, site styles and site icons are removed." : {
       "comment" : "Message of the sheet that forgets the choices made for single sites."
     },
-    "All third-party cookies are blocked on this site." : {
+    "Block all third-party cookies on this site." : {
       "comment" : "Under Third-party cookies for one site in Settings › Privacy › Sites: every third-party cookie is blocked."
     },
     "Allow embedded sign-in" : {
@@ -264459,6 +264459,9 @@
           }
         }
       }
+    },
+    "Couldn’t apply your cookie settings. Try loading the page again." : {
+      "comment" : "A page load stopped because WebKit could not prepare its third-party cookie rules."
     },
     "Third-party cookies" : {
       "comment" : "Row in the site panel's More for This Site group and in Settings › Privacy › Sites: third-party cookies on this site, including embedded sign-in frames."

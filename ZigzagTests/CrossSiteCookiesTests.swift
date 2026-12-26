@@ -844,6 +844,51 @@ extension CrossSiteCookiesTests {
         }
     }
 
+    @Test func failedCookieRulesKeepWorkingSitesAndRetryOnNavigation() async throws {
+        try await withScratchPolicy { profile in
+            let folder = FileManager.default.temporaryDirectory.appendingPathComponent("CrossSiteCookiesTests-\(UUID().uuidString)")
+            defer { try? FileManager.default.removeItem(at: folder) }
+            SiteCookiePolicy.ruleStore = try #require(WKContentRuleListStore(url: folder))
+            let compile = SiteCookiePolicy.debugCompileRuleList
+            defer {
+                SiteCookiePolicy.debugCompileRuleList = compile
+                SiteCookiePolicy.forgetAll(in: profile)
+            }
+
+            let existing = try #require(URL(string: "https://old.example/"))
+            let added = try #require(URL(string: "https://sub.new.example/"))
+            let other = try #require(URL(string: "https://unrelated.example/"))
+            let view = configuredWebView(store: .nonPersistent(), profile: profile)
+            let controller = view.configuration.userContentController
+            SiteCookiePolicy.debugCompileRuleList = { _, _, _ in nil }
+            SiteCookiePolicy.set(.blockThirdParty, forSite: "old.example", in: profile)
+            await SiteCookiePolicy.waitUntilApplied(profile: profile)
+            #expect(!SiteCookiePolicy.rulesCover(existing, profile: profile))
+            #expect(SiteCookiePolicy.rulesCover(other, profile: profile))
+
+            SiteCookiePolicy.debugCompileRuleList = compile
+            await SiteCookiePolicy.prepareRules(in: view, profile: profile)
+            #expect(SiteCookiePolicy.rulesCover(existing, profile: profile))
+            #expect(SiteCookiePolicy.debugRuleInstalled(on: controller))
+
+            SiteCookiePolicy.debugCompileRuleList = { _, _, _ in nil }
+            SiteCookiePolicy.set(.blockThirdParty, forSite: "new.example", in: profile)
+            SiteCookiePolicy.apply(to: view, profile: profile)
+            #expect(SiteCookiePolicy.debugRuleInstalled(on: controller))
+            await SiteCookiePolicy.waitUntilApplied(profile: profile)
+            SiteCookiePolicy.apply(to: view, profile: profile)
+            #expect(SiteCookiePolicy.debugRuleInstalled(on: controller))
+            #expect(SiteCookiePolicy.rulesCover(existing, profile: profile))
+            #expect(!SiteCookiePolicy.rulesCover(added, profile: profile))
+            #expect(SiteCookiePolicy.rulesCover(other, profile: profile))
+
+            SiteCookiePolicy.debugCompileRuleList = compile
+            await SiteCookiePolicy.prepareRules(in: view, profile: profile)
+            #expect(SiteCookiePolicy.rulesCover(added, profile: profile))
+            #expect(SiteCookiePolicy.debugRuleInstalled(on: controller))
+        }
+    }
+
     @Test func privatePagesDetachRulesAndScript() async throws {
         try await withScratchPolicy { _ in
             let folder = FileManager.default.temporaryDirectory.appendingPathComponent("CrossSiteCookiesTests-\(UUID().uuidString)")

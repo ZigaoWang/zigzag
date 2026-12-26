@@ -3540,7 +3540,16 @@ extension Tab: WKNavigationDelegate {
         // page it's in, as the blocklist does).
         if !showsExtensionPage, navigationAction.targetFrame != nil {
             await ContentBlocker.prepareFilters(in: webView, for: url, mainFrame: isMainFrame)
-            if !isPrivate { await SiteCookiePolicy.prepareRules(in: webView, profile: profile.id) }
+            if !isPrivate {
+                await SiteCookiePolicy.prepareRules(in: webView, profile: profile.id)
+                guard SiteCookiePolicy.rulesCover(isMainFrame ? url : webView.url, profile: profile.id) else {
+                    if isMainFrame, let host = webView.window?.windowController as? PromptHost {
+                        let text = String(localized: "Couldn’t apply your cookie settings. Try loading the page again.", comment: "A page load stopped because WebKit could not prepare its third-party cookie rules.")
+                        host.promptToast(text, symbol: "exclamationmark.shield", duration: 6, closes: true)
+                    }
+                    return (.cancel, preferences)
+                }
+            }
         }
         // The loopback door belongs to the page that is about to start, not to the tab. Put in or taken out here, it is
         // in place before that page's own code runs; a page without its switch keeps WebKit's own networking.
