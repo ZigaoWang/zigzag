@@ -162,7 +162,7 @@ Zigzag는 `WKWebView`를 중심으로 한 Swift 6와 AppKit 코드 약 170,000�
 brew install xcodegen
 git clone https://github.com/ZigaoWang/zigzag.git
 cd zigzag
-xcodegen generate
+scripts/generate.sh
 open Zigzag.xcodeproj
 ```
 

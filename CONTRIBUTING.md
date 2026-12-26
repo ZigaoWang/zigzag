@@ -17,15 +17,16 @@ Git ignores the copy. Only Debug builds use it.
 
 ```sh
 brew install xcodegen
-xcodegen generate
+scripts/generate.sh
 open Zigzag.xcodeproj
 ```
 
 Run the **Zigzag** scheme. Debug builds are a separate app, "Zigzag Dev", with their own bundle ID, settings,
 data and saved logins, so they never touch the Zigzag you use every day.
 
-`project.yml` is the source of truth. `Zigzag.xcodeproj` is generated from it: run `xcodegen generate` after
-cloning and after adding, removing or renaming files, and change build settings in `project.yml`, not in Xcode.
+Change build settings in `project.yml`. Run `scripts/generate.sh` after cloning and whenever you change the spec
+or add, remove or rename files. The script runs XcodeGen with a fixed hash seed to keep the embed phases in order.
+Commit the resulting changes to `Zigzag.xcodeproj` with your work.
 
 ## Tests
 

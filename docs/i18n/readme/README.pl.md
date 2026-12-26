@@ -162,7 +162,7 @@ Wymagania: macOS 15.4 lub nowszy, Xcode 27 lub nowszy i [XcodeGen](https://githu
 brew install xcodegen
 git clone https://github.com/ZigaoWang/zigzag.git
 cd zigzag
-xcodegen generate
+scripts/generate.sh
 open Zigzag.xcodeproj
 ```
 
