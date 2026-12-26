@@ -182,6 +182,11 @@ struct SidebarIconsShots {
                     return tab
                 }
                 manager.select(tabs[0])
+                // A running page gives the card its memory estimate where WebKit reports a process.
+                tabs[1].ensureWebView()
+                for _ in 0..<100 where tabs[1].webView?.isLoading == true {
+                    try await Task.sleep(for: .milliseconds(20))
+                }
                 tabs[1].debugUseSnapshot(NSImage(size: NSSize(width: 960, height: 600), flipped: false) { rect in
                     NSColor(srgbRed: 0.96, green: 0.95, blue: 0.92, alpha: 1).setFill(); rect.fill()
                     NSColor.systemOrange.setFill(); NSRect(x: 0, y: rect.height - 40, width: rect.width, height: 40).fill()
@@ -208,6 +213,14 @@ struct SidebarIconsShots {
                 try save(try render(content), "card-\(onRight ? "right" : "left")-\(dark ? "dark" : "light")")
                 controller.previews.hide()
                 controller.previews.debugRow = nil
+                if !onRight {
+                    let menu = SidebarMenus.itemMenu(for: .tab(tabs[0].id), controller: controller)
+                    #expect(menu.items.contains { $0.title == SidebarMenus.suspendOthersTitle })
+                    let panel = try #require(MenuPanel.show(menu: menu, from: controller.sidebar.foldedSpaceButton))
+                    defer { panel.close(animated: false) }
+                    pump(0.35)
+                    try save(try render(panel), "suspend-\(dark ? "dark" : "light")")
+                }
             }
         }
     }
