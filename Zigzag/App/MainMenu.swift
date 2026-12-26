@@ -197,6 +197,7 @@ enum MainMenu {
                 item(String(localized: "Duplicate Tab", comment: "View › Tabs menu item."), #selector(C.duplicateTab(_:)), ""),
                 item(String(localized: "Move Tab to New Window", comment: "View › Tabs menu item."), #selector(C.moveTabToNewWindow(_:)), ""),
                 item(String(localized: "Suspend Page", comment: "View › Tabs menu item: puts the tab's page to sleep; it loads again when you click the tab."), #selector(C.suspendPage(_:)), ""),
+                item(SidebarMenus.suspendOthersTitle, #selector(C.suspendOtherTabs(_:)), ""),
                 .separator(),
                 item(SidebarMenus.collapseAllFoldersTitle, #selector(C.collapseAllFolders(_:)), ""),
                 item(SidebarMenus.expandAllFoldersTitle, #selector(C.expandAllFolders(_:)), ""),

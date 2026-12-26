@@ -2627,7 +2627,7 @@ final class TabManager {
         case leaveSplit, separate, mute, giveToAIApps
         /// A live folder's page: read or unread.
         case markRead
-        case reload, suspend, duplicate, copyLink
+        case reload, suspend, suspendOthers, duplicate, copyLink
         case move(ItemPlace), bookmark, group, pickedToTabs, moveToSpace
         case openInSplit, moveToWindow, openInMini, showAsTile
         case rename, changeIcon
@@ -2779,6 +2779,7 @@ final class TabManager {
             can.formUnion([.mute, .duplicate, .close])
             if live.url != nil { can.insert(.reload) }
             if maySuspend(live) { can.insert(.suspend) }
+            if canSuspendOthers(than: live) { can.insert(.suspendOthers) }
             // Only tabs you give them (#607): given here, or taken back.
             if AgentControl.shared.isGiven(live.id) || (AIAppsSetting.isGivenOnly && AgentControl.canGive(live, isPrivate: isPrivate)) { can.insert(.giveToAIApps) }
             if canOpenInMini(live) { can.insert(.openInMini) }
@@ -3874,6 +3875,43 @@ final class TabManager {
         guard tab.isLoaded, !tab.isClosed, tab.url != nil, !isShownElsewhere(tab) else { return false }
         guard let selected = selectedTab, panes(of: selected).contains(where: { $0 === tab }) else { return true }
         return panes(of: selected).count > 1 || awayTarget(from: selected, leaving: [tab]) != nil
+    }
+
+    /// Suspend Other Tabs stays in this space. Neither the clicked split nor any visible pane moves.
+    private func canSuspendInBackground(_ tab: Tab, keeping: Set<UUID>) -> Bool {
+        tab.spaceID == currentSpaceID && tab.isLoaded && !tab.isLoading && tab.url != nil && !tab.isFavorite
+            && !keeping.contains(tab.id) && !isShownElsewhere(tab) && Self.mayStillSleep(tab)
+            && !tab.isPlayingAudio && !tab.isInUse && !tab.holdsChosenFile && tab.pageState?.hasTypedText != true
+            && !KeepAwake.isOn(for: tab.url) && !tab.notifiesUser
+    }
+
+    private func tabsToKeep(around tab: Tab) -> Set<UUID> {
+        Set((panes(of: tab) + allTabsShownNow).map(\.id))
+    }
+
+    func canSuspendOthers(than tab: Tab) -> Bool {
+        guard tab.spaceID == currentSpaceID, self.tab(with: tab.id) === tab else { return false }
+        let keeping = tabsToKeep(around: tab)
+        return SitePermissions.reading { KeepAwake.reading {
+            currentTabs.contains { canSuspendInBackground($0, keeping: keeping) }
+                || bookmarkTabs.values.contains { canSuspendInBackground($0, keeping: keeping) }
+        } }
+    }
+
+    func suspendOthers(than tab: Tab) {
+        guard self.tab(with: tab.id) === tab, tab.spaceID == currentSpaceID else { return }
+        let keeping = tabsToKeep(around: tab)
+        let space = currentSpaceID
+        SitePermissions.reading { KeepAwake.reading {
+            for page in currentTabs + Array(bookmarkTabs.values) where canSuspendInBackground(page, keeping: keeping) {
+                TabSleep.queue.add(page.id) { [weak self, weak page] in
+                    // While waiting, the page can move, start a call, or come back on screen.
+                    guard let self, let page, currentSpaceID == space, self.tab(with: page.id) === page,
+                          !shows(page), canSuspendInBackground(page, keeping: keeping) else { return }
+                    page.suspend(because: "Suspend Other Tabs", chosen: true)
+                }
+            }
+        } }
     }
 
     /// Puts tabs to sleep that you chose (Suspend Page), as Zigzag puts one to sleep: its page let go, where you were

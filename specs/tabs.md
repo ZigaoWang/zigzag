@@ -844,6 +844,10 @@
   Test: TabSleepTests.aChosenFileHoldsATabForHalfAnHourAtMost
 - A tab whose page would ask before you leave it → sleeping never asks, and closing it asleep closes at once.
   Test: LeavePageTests.aSleepingTabNeverAsks
+- Suspend Other Tabs in View › Tabs or a tab’s context menu → put other background tabs and open pins in this space to sleep in small batches. Leave the clicked split, visible pages in every window, favorites, sites kept awake and busy pages alone. A page brought forward while waiting stays awake.
+  Test: MenuShortcutsTests.suspendOtherTabsKeepsVisibleAndProtectedPages
+  Test: MenuShortcutsTests.anotherTabSelectedWhileWaitingStaysAwake
+  Test: SharedTabsTests.aTabAnotherWindowShowsCantBeSuspendedHere
 - Suspend Page on a running tab → it sleeps now, and you move to its opener or a neighbor.
   Test: SidebarRowMenuTests.theTabYoureOnGoesOutOfSightAsItSleeps
 - A busy tab holding a file you picked → only pointed out, never said to be asleep while it isn't.

@@ -991,6 +991,11 @@ extension BrowserWindowController: NSMenuItemValidation {
         }
     }
 
+    @objc func suspendOtherTabs(_ sender: Any?) {
+        guard let selectedTab else { return }
+        tabManager.suspendOthers(than: selectedTab)
+    }
+
     @objc func suspendPage(_ sender: Any?) {
         guard let tab = selectedTab else { return }
         suspendWithToast([tab])
@@ -1123,6 +1128,7 @@ extension BrowserWindowController: NSMenuItemValidation {
             return tab != nil && findBar.hasQuery && tab?.settingsView == nil && findsText
         case #selector(stopLoading(_:)): return tab?.isLoading ?? false
         case #selector(suspendPage(_:)): return tab.map(tabManager.maySuspend) ?? false
+        case #selector(suspendOtherTabs(_:)): return tab.map { tabManager.canSuspendOthers(than: $0) } ?? false
         case #selector(newSplitView(_:)): return (commandBar.isVisible && commandBar.mode == .split) || tab.map(tabManager.takesNewSplit) == true
         case #selector(closeSplitView(_:)): return tab.map { tabManager.split(for: $0) != nil } ?? false
         case #selector(showNextTabInPane(_:)), #selector(showPreviousTabInPane(_:)):

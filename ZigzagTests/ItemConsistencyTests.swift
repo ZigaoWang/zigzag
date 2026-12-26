@@ -226,6 +226,7 @@ import Testing
         case .giveToAIApps: return [GivenTabsWords.give, GivenTabsWords.takeBack]
         case .reload: return ["Reload Page"]
         case .suspend: return ["Suspend Page"]
+        case .suspendOthers: return ["Suspend Other Tabs"]
         case .duplicate: return ["Duplicate Tab"]
         case .copyLink: return ["Copy Link"]
         case .move(let to):
@@ -262,7 +263,7 @@ import Testing
     private func section(of ability: TabManager.ItemAbility) -> Int {
         switch ability {
         case .goBack, .keepCurrent, .detach, .leaveSplit, .separate, .giveToAIApps, .markRead: 0
-        case .reload, .suspend, .duplicate, .mute, .copyLink: 1
+        case .reload, .suspend, .suspendOthers, .duplicate, .mute, .copyLink: 1
         case .move, .bookmark, .group, .pickedToTabs, .moveToSpace: 2
         case .openInSplit, .moveToWindow, .openInMini, .showAsTile: 3
         case .rename, .changeIcon: 4
@@ -271,7 +272,7 @@ import Testing
     }
 
     /// What depends on the rest of the window (the tab you're on, the tabs around it, a setting), not on the item.
-    private static let situational: Set<TabManager.ItemAbility> = [.openInSplit, .suspend, .closeBelow, .closeOthers, .giveToAIApps, .pickedToTabs]
+    private static let situational: Set<TabManager.ItemAbility> = [.openInSplit, .suspend, .suspendOthers, .closeBelow, .closeOthers, .giveToAIApps, .pickedToTabs]
 
     /// What a page of the item can do: the same in every sitting, but for what a place declares.
     private func expected(_ item: Item, _ page: TabManager.RowPage) -> Set<TabManager.ItemAbility> {
