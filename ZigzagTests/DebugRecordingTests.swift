@@ -393,6 +393,22 @@ struct DebugRecordingTests {
         #expect(!latest.canReveal(at: later))
     }
 
+    @Test func savingRefusesALinkedRecordingFolderWithoutChangingItsTarget() async throws {
+        let base = makeDebugRecordingTestBase()
+        defer { removeDebugRecordingTestBase(base) }
+        let fm = FileManager.default
+        let target = base.appendingPathComponent("other", isDirectory: true)
+        try fm.createDirectory(at: target, withIntermediateDirectories: false)
+        try fm.setAttributes([.posixPermissions: 0o750], ofItemAtPath: target.path)
+        try fm.createSymbolicLink(at: DebugRecording.folder(in: base), withDestinationURL: target)
+
+        let recording = DebugRecording(base: base)
+        try #require(recording.start())
+        #expect(await recording.stopAndWait() == nil)
+        #expect(try posixMode(target) == 0o750)
+        #expect(try fm.contentsOfDirectory(atPath: target.path).isEmpty)
+    }
+
     @Test func recordingCleanupAndFinderIgnoreFoldersAndLinks() throws {
         let base = makeDebugRecordingTestBase()
         defer { removeDebugRecordingTestBase(base) }

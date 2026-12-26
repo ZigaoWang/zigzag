@@ -316,7 +316,9 @@ nonisolated final class DebugRecording: @unchecked Sendable {
             var metadata: Metadata?
             if state.withLock({ $0.historyGeneration == generation }) {
                 let text = active.recorder.render(duration: duration, stopReason: reason, build: build)
-                let folder = Paths.privateDirectory("Debug Recordings", in: base)
+                let folder = Self.folder(in: base)
+                try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true,
+                                                         attributes: [.posixPermissions: 0o700])
                 metadata = try? Self.write(Data(text.utf8), folder: folder, startedWall: active.startedWall,
                                            duration: duration, now: stoppedWall)
                 if metadata != nil { Self.prune(in: folder, now: stoppedWall) }
@@ -345,36 +347,37 @@ nonisolated final class DebugRecording: @unchecked Sendable {
     /// file is hidden and is never the final name, so a crash can leave no partial recording.
     nonisolated static func write(_ data: Data, folder: URL, startedWall: Date, duration: TimeInterval,
                                   now: Date) throws -> Metadata {
-        let fm = FileManager.default
-        let millis = max(0, Int((startedWall.timeIntervalSince1970 * 1000).rounded()))
-        let durationMillis = max(0, Int((duration * 1000).rounded()))
-        var destination = folder.appendingPathComponent("debug-recording-\(millis)-\(durationMillis).txt")
-        var suffix = 2
-        while fm.fileExists(atPath: destination.path) {
-            destination = folder.appendingPathComponent("debug-recording-\(millis)-\(durationMillis)-\(suffix).txt")
-            suffix += 1
-        }
-        let temp = folder.appendingPathComponent(".debug-recording-\(UUID().uuidString).tmp")
-        let fd = open(temp.path, O_WRONLY | O_CREAT | O_EXCL, 0o600)
+        // Keep all writes relative to the same directory, even if its path changes during a save.
+        let directory = open(folder.path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
+        guard directory >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+        defer { close(directory) }
+        let temp = ".debug-recording-\(UUID().uuidString).tmp"
+        let fd = openat(directory, temp, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0o600)
         guard fd >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
-        var closed = false
+        let handle = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
         do {
-            let handle = FileHandle(fileDescriptor: fd, closeOnDealloc: false)
+            guard fchmod(directory, 0o700) == 0, fchmod(fd, 0o600) == 0 else {
+                throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EACCES)
+            }
             try handle.write(contentsOf: data)
             try handle.synchronize()
             try handle.close()
-            closed = true
-            chmod(temp.path, 0o600)
-            if rename(temp.path, destination.path) != 0 {
-                throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+
+            let millis = max(0, Int((startedWall.timeIntervalSince1970 * 1000).rounded()))
+            let durationMillis = max(0, Int((duration * 1000).rounded()))
+            let stem = "debug-recording-\(millis)-\(durationMillis)"
+            var name = "\(stem).txt"
+            var suffix = 2
+            while renameatx_np(directory, temp, directory, name, UInt32(RENAME_EXCL)) != 0 {
+                guard errno == EEXIST else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+                name = "\(stem)-\(suffix).txt"
+                suffix += 1
             }
-            chmod(destination.path, 0o600)
+            return Metadata(url: folder.appendingPathComponent(name), date: startedWall, duration: duration, size: data.count)
         } catch {
-            if !closed { close(fd) }
-            unlink(temp.path)
+            unlinkat(directory, temp, 0)
             throw error
         }
-        return Metadata(url: destination, date: startedWall, duration: duration, size: data.count)
     }
 
     private static func isRecordingDirectory(_ folder: URL) -> Bool {
