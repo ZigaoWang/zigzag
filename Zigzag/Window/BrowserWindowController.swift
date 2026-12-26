@@ -7152,6 +7152,7 @@ extension BrowserWindowController {
         tabManager.structureChanged()
         let token = CrossWindowGroupUndo()
         let sourceTabsAfter = source.tabManager.arrangement
+        let after = Library.shared.snapshot
         let folds = nestedFoldStates(movedIDs)
         token.allowed = { [weak self] in
             guard let self else { return false }
@@ -7159,7 +7160,8 @@ extension BrowserWindowController {
                 && nestedFoldsUnchanged(folds)
         }
         let undo = { [weak self, weak source] in
-            guard let self, let source else { return }
+            guard let self, let source, self.libraryUnchanged(since: after) else { return }
+            guard source.tabManager.isUnchanged(since: sourceTabsAfter) else { source.sayTabsChanged(); return }
             for origin in groups {
                 _ = source.tabManager.takeGroup(origin.group, from: self.tabManager, at: origin.index,
                                                 in: origin.space, parents: origin.parents,
@@ -7181,7 +7183,7 @@ extension BrowserWindowController {
             }
             source.tabManager.structureChanged()
             source.tabManager.restore(sourceTabsBefore, undoing: sourceTabsAfter)
-            Library.shared.restore(before)
+            if before != after { Library.shared.restore(before, undoing: after) }
             for record in unpinned where self.tabManager.tab(with: record.tab.id) === record.tab {
                 _ = self.tabManager.release(record.tab, toWindow: true)
                 // The other window may already show the pinned page again: one page, never two.
@@ -7277,7 +7279,8 @@ extension BrowserWindowController {
             Library.shared.snapshot == after && self?.nestedFoldsUnchanged(folds) == true
         }
         let undo = { [weak self, weak source] in
-            guard let self, let source else { return }
+            guard let self, let source, self.libraryUnchanged(since: after) else { return }
+            guard source.tabManager.isUnchanged(since: sourceTabsAfter) else { source.sayTabsChanged(); return }
             for record in groups {
                 if let page = Library.shared.allBookmarkIDs(inFolder: record.folder).first {
                     _ = self.tabManager.unbookmark(page, toIndex: 0, in: space)
@@ -7305,7 +7308,7 @@ extension BrowserWindowController {
             }
             source.tabManager.structureChanged()
             source.tabManager.restore(sourceTabsBefore, undoing: sourceTabsAfter)
-            Library.shared.restore(before)
+            if before != after { Library.shared.restore(before, undoing: after) }
         }
         registerGroupUndo(name: String(localized: "Move Picked Rows", comment: "Undo action name, shown in the Edit menu as Undo Move Picked Rows."),
                           token: token, with: source, undo: undo)

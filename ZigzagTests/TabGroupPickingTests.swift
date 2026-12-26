@@ -953,6 +953,29 @@ struct TabGroupCrossWindowTests {
         }
     }
 
+    @Test func undoingAMixedGroupMoveLeavesLaterLibraryChangesAlone() throws {
+        try withLibrary {
+            let space = Library.shared.spaces[0].id
+            let sourceManager = TabManager(spaceID: space)
+            let targetManager = TabManager(spaceID: space)
+            defer { sourceManager.invalidate(); targetManager.invalidate() }
+            let group = try #require(makeGroup(sourceManager, in: space, name: "Reading"))
+            let extra = try #require(sourceManager.tabs(in: space).first { $0.groupID == nil })
+            let source = window(sourceManager, x: 0)
+            let target = window(targetManager, x: 950)
+            defer { source.window?.close(); target.window?.close() }
+            let drop = SidebarDrop(section: .tabs, index: 0, folder: nil, place: .gap(above: nil, below: nil, depth: 0))
+            target.listMovePickedWithGroupToWindow([.tabGroup(group), .tab(extra.id)], around: .tabGroup(group),
+                                                    to: drop, from: source)
+            #expect(targetManager.tabs(inGroup: group).count == 2)
+            let later = Library.shared.addSpace(name: "Later").id
+            source.sidebarUndo.undo()
+            #expect(Library.shared.spaces.contains { $0.id == later })
+            #expect(targetManager.tabs(inGroup: group).count == 2)
+            #expect(targetManager.tab(with: extra.id) === extra)
+        }
+    }
+
     /// A private window neither takes a group nor gives one.
     @Test func aPrivateWindowNeitherTakesNorGivesAGroup() throws {
         try withLibrary {
