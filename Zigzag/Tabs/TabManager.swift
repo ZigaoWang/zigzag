@@ -1800,7 +1800,8 @@ final class TabManager {
 
     /// Unpins a pinned group (#209) back into a tab group, with its folder's name and fold state.
     private func unpin(_ folder: BookmarkFolder, returning bookmarkID: UUID, toIndex index: Int?, in space: UUID) -> Tab? {
-        let ids = Library.shared.allBookmarkIDs(inFolder: folder.id)
+        // Only direct members belong to this group. Subfolders keep their own pages when the folder goes.
+        let ids = folder.bookmarkIDs
         var pages: [(id: UUID, tab: Tab)] = []
         for id in ids {
             let icon = Library.shared.bookmark(id)?.icon

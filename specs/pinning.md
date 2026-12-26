@@ -279,6 +279,8 @@
   Test: FolderRankTests.aPagePutBackAfterAnotherWasPinnedKeepsItsSideOfAFolder
   Test: FolderRankTests.aLiveFolderPutBackKeepsOtherFoldersOnTheirRow
   Test: SidebarRowMenuTests.theStepBeforeARemovedSplitStillUndoes
+- Unpin Group → only the group's own pages become tabs. Subfolders move up one level with their pages and splits still pinned. Moving the whole folder to Tabs brings its subfolders’ pages too, keeping nested groups together.
+  Test: SidebarRowMenuTests.unpinningAGroupKeepsItsSubfoldersIntact
 - Unpin a page of a pinned group → the whole group comes back as a group of tabs.
   Test: PinnedGroupTests.pinningAGroupOfTabsKeepsItWholeAsOneFolder
 - The pinned section folded with the chevron by the space's name → only the pinned pages that are open and the page you're on show, each under the folders on its way; one asleep or not loaded since Zigzag reopened doesn't.

@@ -5414,8 +5414,10 @@ extension BrowserWindowController: SidebarDelegate {
                             }
                         }
                         for id in pins {
+                            // One pin may bring down a whole group. Its subfolders' pages go after the group.
+                            let before = tabManager.tabs(in: space).count
                             if tabManager.unbookmark(id, toIndex: at, under: first ? parent : nil, group: group) != nil {
-                                next += 1
+                                next += tabManager.tabs(in: space).count - before
                                 first = false
                             }
                         }

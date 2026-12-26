@@ -1580,6 +1580,51 @@ struct SidebarRowMenuTests {
         }
     }
 
+    /// A group can contain folders and even another saved group. Unpin Group acts on its own pages;
+    /// moving the whole folder to Tabs explicitly takes its contents too.
+    @Test(arguments: [false, true])
+    func unpinningAGroupKeepsItsSubfoldersIntact(moveFolder: Bool) throws {
+        try inWindow(["Outside", "First", "Second", "Left", "Right"], local: true) { controller, tabs, space in
+            let manager = controller.tabManager, library = Library.shared, undo = controller.sidebarUndo
+            let outer = try #require(manager.makeGroup(with: [tabs[1], tabs[2]], name: "Work"))
+            manager.makeSplit(tabs[3], with: tabs[4])
+            let inner = try #require(manager.makeGroup(with: [tabs[3], tabs[4]], name: "Sources"))
+            let work = try #require(manager.pinGroup(outer))
+            let sources = try #require(manager.pinGroup(inner))
+            library.moveFolder(sources.id, to: .max, in: space, parent: .some(work.id))
+            let first = try #require(sources.bookmarkIDs.first)
+            try #require(library.allBookmarkIDs(inFolder: work.id) == work.bookmarkIDs + sources.bookmarkIDs)
+            oneStep(undo) {
+                if moveFolder {
+                    controller.listMovePickedToTabs([.folder(work.id)], at: 0, in: space, from: space)
+                } else {
+                    controller.unpinGroup(work.id)
+                }
+            }
+            @MainActor func check() {
+                #expect(library.folder(work.id) == nil)
+                #expect(manager.tabs(inGroup: outer).map(\.id) == [tabs[1].id, tabs[2].id])
+                #expect(manager.split(for: tabs[3])?.ids == [tabs[3].id, tabs[4].id])
+                if moveFolder {
+                    #expect(manager.tabs(in: space).map(\.id) == [tabs[1].id, tabs[2].id, tabs[3].id, tabs[4].id, tabs[0].id])
+                    #expect(manager.tabs(inGroup: inner).map(\.id) == [tabs[3].id, tabs[4].id])
+                    #expect(library.folder(sources.id) == nil)
+                } else {
+                    #expect(library.folder(sources.id)?.parentID == nil)
+                    #expect(library.pinnedGroup(containing: first)?.groupID == inner)
+                    #expect(library.pinnedSplit(containing: first)?.ids == sources.bookmarkIDs)
+                    #expect(manager.bookmarkTab(for: first) === tabs[3])
+                }
+            }
+            check()
+            undo.undo()
+            #expect(library.folder(sources.id)?.parentID == work.id)
+            #expect(library.allBookmarkIDs(inFolder: work.id) == work.bookmarkIDs + sources.bookmarkIDs)
+            undo.redo()
+            check()
+        }
+    }
+
     @Test func onlyASinglePinnedGroupOffersUnpinGroup() throws {
         try inWindow(["Outside", "First", "Second"], local: true) { controller, tabs, space in
             let manager = controller.tabManager
