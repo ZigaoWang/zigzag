@@ -435,7 +435,7 @@ struct FolderRowClickTests {
         #expect(Set(list.marked) == [.folder(work), .bookmark(pages[2].id)])
     }
 
-    /// A group's row can't be picked: a plain click or a right-click on it lets go of the picked rows, ⌘ or ⇧ keeps them.
+    /// A group joins a pick with ⌘. Plain and secondary clicks still act on the group alone.
     @Test func aClickOnAGroupsRowLetsGoOfPickedRows() throws {
         let before = Library.shared.snapshot
         defer { Library.shared.restore(before) }
@@ -461,10 +461,14 @@ struct FolderRowClickTests {
 
         list.mark(pages: [tabs[0], tabs[1]])
         row.onClick?(commandClick())
-        #expect(list.marked.count == 2)
+        #expect(Set(list.marked) == [.tab(tabs[0].id), .tab(tabs[1].id), .tabGroup(group)])
         row.onClick?(plain)
         #expect(list.marked.isEmpty)
         list.mark(pages: [tabs[0], tabs[1]])
+        _ = row.onRightClick?(plain)
+        #expect(list.marked.isEmpty)
+        list.mark(pages: [tabs[0]], groups: [group])
+        #expect(list.marked.count == 2)
         _ = row.onRightClick?(plain)
         #expect(list.marked.isEmpty)
     }

@@ -1677,7 +1677,10 @@ final class SidebarListView: NSView {
                 self.delegate?.listSetGroupOpen(id, !open)
             }
             row.onRename = { [weak self] name in self?.delegate?.listRenameGroup(id, to: name) }
-            row.onRightClick = { [weak self] _ in self?.menu(for: item) }
+            row.onRightClick = { [weak self] _ in
+                self?.clearMarks()
+                return self?.delegate?.listMenu(for: item)
+            }
             row.onDragStart = { [weak self, weak row] event in
                 guard let self, let row else { return false }
                 return self.beginDrag(item, view: row, event: event)
