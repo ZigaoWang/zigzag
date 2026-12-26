@@ -76,22 +76,20 @@ struct CrossWindowGroupJoiningTests {
         window.convertPoint(toScreen: NSPoint(x: x, y: window.frame.height - y))
     }
 
-    /// Drags the source window's row to a point over the target, logging the drop the target resolved before the
-    /// release, then lets go there.
+    /// TouchCarry takes points in the source window, even over a different window.
     private func drag(_ sourceWindow: BrowserWindowController, title: String, to point: NSPoint,
                       over target: SidebarListView) {
         let finger = TouchCarry()
         TouchCarry.starting = finger
         defer { finger.cancel() }
         #expect(sourceWindow.sidebar.list.debugBeginDrag(title))
-        finger.move(to: point)
-        #if DEBUG
-        let resolved = target.externalDropTarget.map { drop in
-            "group=\(drop.group.map(\.uuidString) ?? "nil") folder=\(drop.folder.map(\.uuidString) ?? "nil") index=\(drop.index) place=\(drop.place)"
-        } ?? "none"
-        print("external hover at \(point): \(resolved)")
-        #endif
-        finger.release(at: point)
+        guard let local = sourceWindow.window?.convertPoint(fromScreen: point) else {
+            Issue.record("Missing source window")
+            return
+        }
+        finger.move(to: local)
+        #expect(target.externalDropTarget != nil)
+        finger.release(at: local)
     }
 
     private func rows(_ list: SidebarListView) -> [String: NSRect] {
@@ -113,7 +111,7 @@ struct CrossWindowGroupJoiningTests {
         let groupRow = try #require(frames["group:New Group"])
         let x = groupRow.minX + SidebarListView.indent(depth: 1) + 2
         let point = screenPoint(x: x, y: groupRow.midY, in: try #require(target.window.window))
-        _ = drag(sourceWindow, title: "tab:k", to: point, over: list)
+        drag(sourceWindow, title: "tab:k", to: point, over: list)
         #expect(target.manager.tab(with: k.id)?.groupID == target.group,
                 "actual \(String(describing: target.manager.tab(with: k.id)?.groupID))")
         #expect(target.manager.tabs(inGroup: target.group).map(\.id) == [target.member.id, k.id],
@@ -133,7 +131,7 @@ struct CrossWindowGroupJoiningTests {
         let groupRow = try #require(frames["group:New Group"])
         let x = groupRow.minX + SidebarListView.indent(depth: 1) + 2
         let point = screenPoint(x: x, y: groupRow.maxY + 2, in: try #require(target.window.window))
-        _ = drag(sourceWindow, title: "tab:k", to: point, over: list)
+        drag(sourceWindow, title: "tab:k", to: point, over: list)
         #expect(target.manager.tab(with: k.id)?.groupID == target.group,
                 "actual \(String(describing: target.manager.tab(with: k.id)?.groupID))")
         #expect(target.manager.tabs(inGroup: target.group).map(\.id) == [k.id, target.member.id],
@@ -332,7 +330,7 @@ struct CrossWindowGroupJoiningTests {
         let memberRow = try #require(frames["tab:member"])
         let x = groupRow.minX + SidebarListView.indent(depth: 1) + 2
         let point = screenPoint(x: x, y: memberRow.minY + 2, in: try #require(target.window.window))
-        _ = drag(sourceWindow, title: "D", to: point, over: list)
+        drag(sourceWindow, title: "D", to: point, over: list)
         let tab = try #require(target.manager.tabs(in: target.space).first { $0.url == marks[0].url })
         #expect(tab.groupID == target.group, "actual \(String(describing: tab.groupID))")
         #expect(target.manager.tabs(inGroup: target.group).map(\.id) == [tab.id, target.member.id],
@@ -844,8 +842,8 @@ struct TabGroupDragTests {
 /// the two landings below a folded group row, a group move that keeps its nested tabs, and a folded tab inside a group.
 @MainActor
 struct TabGroupDragWindowTests {
-    private func screenPoint(_ topLeft: NSPoint, in window: NSWindow) -> NSPoint {
-        window.convertPoint(toScreen: NSPoint(x: topLeft.x, y: window.frame.height - topLeft.y))
+    private func windowPoint(_ topLeft: NSPoint, in window: NSWindow) -> NSPoint {
+        NSPoint(x: topLeft.x, y: window.frame.height - topLeft.y)
     }
 
     private func rows(_ list: SidebarListView) -> [String: NSRect] {
@@ -891,7 +889,7 @@ struct TabGroupDragWindowTests {
             defer { finger.cancel() }
             #expect(list.debugBeginDrag("tab:k"))
             // The gap below the folded group's row is the top band of j, the next row.
-            finger.release(at: screenPoint(NSPoint(x: kFrame.midX, y: jFrame.minY + 2), in: window))
+            finger.release(at: windowPoint(NSPoint(x: kFrame.midX, y: jFrame.minY + 2), in: window))
             #expect(manager.tab(with: tabs[4].id)?.groupID == nil)
             #expect(manager.tabs(inGroup: group).map(\.id) == [tabs[1].id, tabs[2].id])
             #expect(manager.tabs(in: manager.currentSpaceID).map(\.id) ==
@@ -917,7 +915,7 @@ struct TabGroupDragWindowTests {
             TouchCarry.starting = finger
             defer { finger.cancel() }
             #expect(list.debugBeginDrag("D"))
-            let point = screenPoint(NSPoint(x: groupRow.minX + SidebarListView.indent(depth: 1) + 2,
+            let point = windowPoint(NSPoint(x: groupRow.minX + SidebarListView.indent(depth: 1) + 2,
                                             y: hRow.minY + 2), in: window)
             finger.release(at: point)
             let landed = manager.tabs(inGroup: group)
@@ -947,7 +945,7 @@ struct TabGroupDragWindowTests {
             TouchCarry.starting = finger
             defer { finger.cancel() }
             #expect(list.debugBeginDrag("group:New Group"))
-            finger.release(at: screenPoint(NSPoint(x: groupFrame.midX, y: gFrame.minY + 2), in: window))
+            finger.release(at: windowPoint(NSPoint(x: groupFrame.midX, y: gFrame.minY + 2), in: window))
             #expect(manager.tabs(inGroup: group).map(\.id) == before)
             #expect(tabs[2].parentID == parent)
             #expect(manager.group(group)?.isOpen == false)
@@ -971,7 +969,7 @@ struct TabGroupDragWindowTests {
             TouchCarry.starting = finger
             defer { finger.cancel() }
             #expect(list.debugBeginDrag("tab:k"))
-            finger.release(at: screenPoint(NSPoint(x: groupRow.midX, y: groupRow.midY), in: window))
+            finger.release(at: windowPoint(NSPoint(x: groupRow.midX, y: groupRow.midY), in: window))
             let landed = manager.tabs(inGroup: group)
             #expect(landed.map(\.id) == [tabs[1].id, tabs[2].id, tabs[4].id, tabs[5].id, tabs[6].id],
                     "actual \(landed.map(\.displayTitle))")
@@ -1326,9 +1324,10 @@ struct CrossWindowNestedSeamTests {
         TouchCarry.starting = finger
         defer { finger.cancel() }
         #expect(source.sidebar.list.debugBeginDrag(title))
-        finger.move(to: point)
+        guard let local = source.window?.convertPoint(fromScreen: point) else { return nil }
+        finger.move(to: local)
         let drop = target.externalDropTarget
-        finger.release(at: point)
+        finger.release(at: local)
         return drop
     }
 

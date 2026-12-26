@@ -418,7 +418,8 @@ struct PickedLandingOrderTests {
                 TouchCarry.starting = finger
                 defer { finger.cancel() }
                 #expect(list.debugBeginDrag("tab:G"))
-                finger.release(at: try above("tab:K", in: list, window: try #require(controller.window)))
+                let point = try above("tab:K", in: list, window: try #require(controller.window))
+                finger.release(at: try #require(list.window).convertPoint(fromScreen: point))
                 let expected = tabFirst
                     ? [tabs[3].id, tabs[0].id, tabs[1].id, tabs[2].id, tabs[4].id]
                     : [tabs[3].id, tabs[1].id, tabs[2].id, tabs[0].id, tabs[4].id]
@@ -453,7 +454,8 @@ struct PickedLandingOrderTests {
                 TouchCarry.starting = finger
                 defer { finger.cancel() }
                 #expect(sourceList.debugBeginDrag("tab:G"))
-                finger.release(at: try above("tab:T", in: targetList, window: try #require(target.window)))
+                let point = try above("tab:T", in: targetList, window: try #require(target.window))
+                finger.release(at: try #require(sourceList.window).convertPoint(fromScreen: point))
                 let expected = tabFirst
                     ? [tabs[0].id, tabs[1].id, tabs[2].id, existing.id]
                     : [tabs[1].id, tabs[2].id, tabs[0].id, existing.id]
@@ -568,13 +570,14 @@ struct TabGroupCrossWindowTests {
                 #expect(sourceList.debugBeginDrag("tab:J"))
                 let point = try gapBelow("tab:Q5", x: SidebarListView.indent(depth: 0) + 2,
                                          in: targetList, window: try #require(targetWindow.window))
-                finger.move(to: point)
+                let local = try #require(sourceList.window).convertPoint(fromScreen: point)
+                finger.move(to: local)
                 let drop = try #require(targetList.externalDropTarget)
                 #expect(drop.index == target.manager.tabs(in: targetSpace).count)
                 #expect(drop.group == nil)
                 #expect(drop.folder == nil)
                 if case .gap(_, _, let depth) = drop.place { #expect(depth == 0) }
-                finger.release(at: point)
+                finger.release(at: local)
 
                 let run = kFirst
                     ? [source.k, source.u1, source.u2, source.j, source.t1, source.t2]
@@ -625,13 +628,14 @@ struct TabGroupCrossWindowTests {
             #expect(sourceList.debugBeginDrag("tab:J"))
             let point = try gapBelow("tab:Q4", x: SidebarListView.indent(depth: 1) + 2,
                                      in: targetList, window: try #require(targetWindow.window))
-            finger.move(to: point)
+            let local = try #require(sourceList.window).convertPoint(fromScreen: point)
+            finger.move(to: local)
             let drop = try #require(targetList.externalDropTarget)
             #expect(drop.group == target.group)
             #expect(drop.folder == nil)
             #expect(drop.index == 5)
             if case .gap(_, _, let depth) = drop.place { #expect(depth == 1) }
-            finger.release(at: point)
+            finger.release(at: local)
 
             let run = [source.j, source.t1, source.t2, source.k, source.u1, source.u2]
             #expect(target.manager.tabs(in: targetSpace).map(\.id) ==
@@ -682,13 +686,14 @@ struct TabGroupCrossWindowTests {
             #expect(sourceList.debugBeginDrag("tab:J"))
             let point = try gapBelow("tab:Q3", x: SidebarListView.indent(depth: 1) + 2,
                                      in: targetList, window: try #require(targetWindow.window))
-            finger.move(to: point)
+            let local = try #require(sourceList.window).convertPoint(fromScreen: point)
+            finger.move(to: local)
             let drop = try #require(targetList.externalDropTarget)
             #expect(drop.folder == targetTabs[2].id)
             #expect(drop.group == nil)
             #expect(drop.index == 3)
             if case .gap(_, _, let depth) = drop.place { #expect(depth == 1) }
-            finger.release(at: point)
+            finger.release(at: local)
 
             let run = [source.j, source.t1, source.t2, source.k, source.u1, source.u2]
             #expect(targetManager.tabs(in: targetSpace).map(\.id) ==
@@ -724,8 +729,9 @@ struct TabGroupCrossWindowTests {
         let finger = TouchCarry()
         TouchCarry.starting = finger
         guard list.debugBeginDrag(row) else { return false }
-        finger.move(to: screen)
-        finger.release(at: screen)
+        guard let local = list.window?.convertPoint(fromScreen: screen) else { return false }
+        finger.move(to: local)
+        finger.release(at: local)
         return true
     }
 
