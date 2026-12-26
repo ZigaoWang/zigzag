@@ -419,14 +419,17 @@ struct SiteSignInTests {
         #expect(try await Self.until { pages.allSatisfy { $0.title == "router" && !$0.isLoading } })
         let realm = UUID().uuidString
         let answers = pages.map { signIn(on: $0, in: window, realm: realm) }
-        #expect(try await Self.until { PageDialogSheet.isUp(on: pages[0]) })
-        #expect(!PageDialogSheet.isUp(on: pages[1]))
-        controller.toggleZoom(tabs[1])
-        #expect(controller.root.zoomedPane == 1)
-        try #require(try await Self.until { PageDialogSheet.isUp(on: pages[1]) }, "waits on a question behind it")
-        try Self.press("Sign In", on: pages[1], filling: ["me", "secret"])
+        // Both challenges start together. Either pane can ask first.
+        try #require(try await Self.until { pages.contains { PageDialogSheet.isUp(on: $0) } })
+        let asking = PageDialogSheet.isUp(on: pages[0]) ? 0 : 1
+        let other = 1 - asking
+        #expect(!PageDialogSheet.isUp(on: pages[other]))
+        controller.toggleZoom(tabs[other])
+        #expect(controller.root.zoomedPane == other)
+        try #require(try await Self.until { PageDialogSheet.isUp(on: pages[other]) }, "waits on a question behind it")
+        try Self.press("Sign In", on: pages[other], filling: ["me", "secret"])
         for answer in answers { #expect(await answer.value == .useCredential) }
-        #expect(!PageDialogSheet.isUp(on: pages[0]))
+        #expect(!PageDialogSheet.isUp(on: pages[asking]))
     }
 
     /// A pop-up that's minimized or hidden can't ask for itself: it goes on with what you enter in the tab that asks. Back
