@@ -121,6 +121,7 @@ import WebKit
         let mine = library.spaces[0].id, info = library.addProfile(name: "Archive test")
         let theirs = library.addSpace(name: "Archive test", profile: info.id).id
         defer {
+            library.takeBackSpace(theirs)
             library.removeProfile(info.id)
             library.finishedRemovingProfile(info.id)
         }
