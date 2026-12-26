@@ -8,6 +8,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 ### New
 - ⌘-click and ⇧-click now pick tab groups along with individual tabs in the sidebar. Drag a group to another window and it keeps its name, tab order and nesting. Thanks to [datarip](https://github.com/datarip). ([#1071](https://github.com/ZigaoWang/zigzag/pull/1071))
 - Turn on “⌘1–⌘9 count only open tabs” in Settings › Tabs to skip unopened favorites and pinned pages. ([#1073](https://github.com/ZigaoWang/zigzag/issues/1073))
+- New Split View (⌃⇧=) now opens the command bar right where your next page will appear. ([#1055](https://github.com/ZigaoWang/zigzag/issues/1055))
 
 ### Fixed
 - Switching desktops with a video floating no longer brings Zigzag’s full-screen window along. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))

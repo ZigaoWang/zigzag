@@ -7,6 +7,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 ### Nouveautés
 - Avec ⌘-clic et ⇧-clic, vous pouvez désormais sélectionner des groupes d’onglets et des onglets individuels dans la barre latérale. Faites glisser un groupe vers une autre fenêtre et il conserve son nom, l’ordre et l’imbrication de ses onglets. Merci à [datarip](https://github.com/datarip). ([#1071](https://github.com/ZigaoWang/zigzag/pull/1071))
 - Dans Réglages › Onglets, activez « ⌘1–⌘9 ne comptent que les onglets ouverts » pour ignorer les favoris et les pages épinglées qui ne sont pas ouverts. ([#1073](https://github.com/ZigaoWang/zigzag/issues/1073))
+- « Nouvelle Split View » (⌃⇧=) ouvre désormais la barre de commandes là où s’affichera la prochaine page. ([#1055](https://github.com/ZigaoWang/zigzag/issues/1055))
 
 ### Corrections
 - Quand vous changez de bureau avec une vidéo en mode Image dans l’image, la fenêtre de Zigzag en plein écran reste désormais sur le bureau d’origine. Merci à [Lakeland97](https://github.com/Lakeland97). ([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))

@@ -15,6 +15,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 ### 新功能
 - 在边栏中，⌘-点击和 ⇧-点击现在可以同时选中分组和单个标签页。把分组拖到另一个窗口时，分组名称、标签页顺序和嵌套关系都会保留。感谢 [datarip](https://github.com/datarip)。([#1071](https://github.com/ZigaoWang/zigzag/pull/1071))
 - 在“设置 › 标签页”中打开“⌘1–⌘9 只给已打开的标签页编号”，即可跳过未打开的收藏和固定页面。([#1073](https://github.com/ZigaoWang/zigzag/issues/1073))
+- 选择“新建分屏浏览”（⌃⇧=）后，现在会立即分屏，命令栏就在新分屏里。 ([#1055](https://github.com/ZigaoWang/zigzag/issues/1055))
 
 ### 修复
 - 用画中画播放视频时切换桌面，Zigzag 的全屏窗口不会再跟着视频一起移到新桌面。感谢 [Lakeland97](https://github.com/Lakeland97)。([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))

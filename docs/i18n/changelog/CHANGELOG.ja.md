@@ -7,6 +7,7 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 ### 新機能
 - サイドバーで ⌘クリックや ⇧クリックを使うと、タブグループと個別のタブを一緒に選べるようになりました。グループを別のウインドウにドラッグしても、グループ名、タブの順序、入れ子の構造はそのままです。[datarip](https://github.com/datarip) さんに感謝します。([#1071](https://github.com/ZigaoWang/zigzag/pull/1071))
 - 「設定 › タブ」で「⌘1–⌘9で開いているタブだけを数える」をオンにすると、開いていないお気に入りや固定ページを飛ばせます。([#1073](https://github.com/ZigaoWang/zigzag/issues/1073))
+- 「新規Split View」（⌃⇧=）で、次のページが表示される位置にコマンドバーが開くようになりました。 ([#1055](https://github.com/ZigaoWang/zigzag/issues/1055))
 
 ### 修正
 - ピクチャ・イン・ピクチャでビデオを再生中にデスクトップを切り替えても、フルスクリーンのZigzagウインドウが一緒に移動しなくなりました。[Lakeland97](https://github.com/Lakeland97)さん、ありがとうございます。([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))

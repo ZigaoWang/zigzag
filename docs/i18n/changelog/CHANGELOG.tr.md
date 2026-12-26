@@ -7,6 +7,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 ### Yeni Özellikler
 - Artık kenar çubuğunda ⌘-tık ve ⇧-tık ile sekme gruplarını tek tek sekmelerle birlikte seçebilirsiniz. Bir grubu başka bir pencereye sürüklediğinizde grubun adı, sekmelerin sırası ve iç içe düzeni korunur. [datarip](https://github.com/datarip)’ye teşekkürler. ([#1071](https://github.com/ZigaoWang/zigzag/pull/1071))
 - Açık olmayan favorileri ve sabitlenmiş sayfaları atlamak için Ayarlar › Sekmeler’de “⌘1–⌘9 yalnızca açık sekmeleri saysın” seçeneğini açın. ([#1073](https://github.com/ZigaoWang/zigzag/issues/1073))
+- Yeni Bölünmüş Görünüm (⌃⇧=) artık komut çubuğunu bir sonraki sayfanın görüneceği yerde açıyor. ([#1055](https://github.com/ZigaoWang/zigzag/issues/1055))
 
 ### Düzeltmeler
 - Resim İçinde Resim modunda video izlerken masaüstünü değiştirdiğinizde Zigzag’ın tam ekran penceresi artık videoyla birlikte taşınmıyor. [Lakeland97](https://github.com/Lakeland97)’ye teşekkürler. ([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))

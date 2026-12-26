@@ -7,6 +7,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 ### Novo
 - Com ⌘-clique e ⇧-clique, agora você pode selecionar grupos de abas junto com abas individuais na barra lateral. Ao arrastar um grupo para outra janela, o nome do grupo, a ordem e o aninhamento das abas são mantidos. Obrigado a [datarip](https://github.com/datarip). ([#1071](https://github.com/ZigaoWang/zigzag/pull/1071))
 - Em Ajustes › Abas, ative “⌘1–⌘9 contam apenas as abas abertas” para pular os favoritos e as páginas fixadas que não estão abertos. ([#1073](https://github.com/ZigaoWang/zigzag/issues/1073))
+- “Nova Split View” (⌃⇧=) agora abre a barra de comandos no lugar onde a próxima página vai aparecer. ([#1055](https://github.com/ZigaoWang/zigzag/issues/1055))
 
 ### Corrigido
 - Ao trocar de mesa com um vídeo em Picture in Picture, a janela do Zigzag em tela cheia permanece na mesa original. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))
