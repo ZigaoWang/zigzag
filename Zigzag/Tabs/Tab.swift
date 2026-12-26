@@ -2262,7 +2262,7 @@ final class Tab: NSObject {
     /// (`LoadingCardView`).
     var isAwaited: Bool {
         guard showsSpaceSurface, !pageShows, let webView else { return false }
-        return !PageDialogSheet.isUp(on: webView)
+        return !PageDialogSheet.blocksLoadingCard(on: webView)
     }
 
     /// Shown now, the card's own ground would be in the page's place: a page not shown yet with no picture to stand in,

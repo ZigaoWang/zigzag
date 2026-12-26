@@ -169,8 +169,11 @@ struct LoadingCardTests {
             #expect(sheet.frame == page.frame && PageDialogSheet.isShowing(in: window))
             try await until(1) { card.isHidden }
             #expect(!tab.isAwaited && card.isHidden)
-            PageDialogSheet.debugCancel()
-            #expect(sheet.superview === holder && card.isHidden, "over the sheet as it fades out")
+            PageDialogSheet.cancel(for: page)
+            #expect(!PageDialogSheet.isUp(on: page))
+            // A refresh while the sheet fades must not bring the card back early.
+            tab.standInChanged()
+            #expect(sheet.superview === holder && !tab.isAwaited && card.isHidden, "over the sheet as it fades out")
             _ = await asked.value
             try await until(1) { !card.isHidden }
             #expect(tab.isAwaited && !card.isHidden && sheet.superview == nil)

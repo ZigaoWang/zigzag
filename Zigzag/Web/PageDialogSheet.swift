@@ -479,6 +479,13 @@ final class PageDialogSheet: NSView {
         open.contains { $0.sheet?.isUp == true && $0.sheet?.page === page }
     }
 
+    /// The loading card waits until the sheet leaves the page holder. Answering a sheet
+    /// can remove it from `open` before the fade ends.
+    static func blocksLoadingCard(on page: WKWebView) -> Bool {
+        if isUp(on: page) { return true }
+        return page.superview?.subviews.contains { ($0 as? PageDialogSheet)?.page === page } == true
+    }
+
     /// The page closed (its tab, or a new process): its dialogs answer "cancel" and go, and those waiting their turn are
     /// never shown. As `left`, what's about `subjects` goes unanswered.
     static func cancel(for page: WKWebView, about subjects: Set<Subject> = [.page, .load, .proxy], as result: Result = .cancelled) {
