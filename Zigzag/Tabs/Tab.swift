@@ -1997,8 +1997,10 @@ final class Tab: NSObject {
         if quickLookViewer != nil { reloadDocument() }
     }
     func reloadFromOrigin() {
+        // An extension can reload a sleeping tab. Restoring its session starts the navigation.
+        guard let webView else { ensureWebView(); return }
         if writtenPage != nil { reload(); return }
-        if quickLookViewer != nil { reloadDocument() } else { webView?.reloadFromOrigin() }
+        if quickLookViewer != nil { reloadDocument() } else { webView.reloadFromOrigin() }
     }
     func stopLoading() {
         webView?.stopLoading()
