@@ -294,6 +294,27 @@ struct CrossWindowGroupJoiningTests {
         #expect(!row.isDropTarget)
     }
 
+    @Test func aPinnedPageFromAnotherWindowLightsTheGroupRowItWillJoin() throws {
+        let saved = Library.shared.snapshot
+        defer { Library.shared.restore(saved) }
+        let target = try makeTarget(open: false)
+        defer { target.manager.invalidate(); target.window.window?.close() }
+        let (manager, source, marks) = try makePinSource()
+        defer { manager.invalidate(); source.window?.close() }
+        let list = target.window.sidebar.list
+        let frame = try #require(rows(list)["group:New Group"])
+        let point = screenPoint(x: frame.midX, y: frame.midY, in: try #require(target.window.window))
+        let drop = try #require(list.externalHover(at: point, allowsPinned: true, carrying: .bookmark(marks[0].id)))
+        #expect(drop.group == target.group)
+        let row = try #require(list.groupRow(target.group) as? FolderRowView)
+        #expect(row.isDropTarget)
+        #expect(list.lineScreenRect == nil)
+        list.externalHover(at: nil)
+        #expect(!row.isDropTarget)
+        drag(source, title: "D", to: point, over: list)
+        #expect(target.manager.tabs(inGroup: target.group).map(\.url) == [target.member.url, marks[0].url])
+    }
+
     /// A tab from another window dropped below a group's nested tab at its child x is nested there in the model and
     /// drawn one step in: the redraw has to happen after the parent is restored.
     @Test func aTabDroppedUnderAGroupTabShowsItsNewNesting() throws {

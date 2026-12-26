@@ -2887,8 +2887,8 @@ final class SidebarListView: NSView {
         var groupRow: UUID?
         if let screenPoint, let window {
             let local = convert(window.convertPoint(fromScreen: screenPoint), from: nil)
-            let tabCarried = if case .tab? = carrying { true } else { false }
-            if let carrying, (tabCarried || allowsPinned), local.y >= 0, local.y < tabsBoundary {
+            let carriesTab = if case .tab? = carrying { true } else { false }
+            if let carrying, (carriesTab || allowsPinned), local.y >= 0, local.y < tabsBoundary {
                 // A tab, a pinned page, a favorite or a folder can land among the pinned rows in this window: a gap,
                 // or a folder's row to go inside it. A folder this list also shows leaves its own rows out, as a drag
                 // from this window does, and so does a pinned page, as a row or a tile. Nothing goes into a live folder.
@@ -2928,11 +2928,10 @@ final class SidebarListView: NSView {
                     moving = Set(members)
                     tabCarried.formUnion(members.map(SidebarItem.tab).filter(items.contains))
                 }
-                let tabCarriedHere: Bool = if case .tab? = carrying { true } else { false }
-                let tabs = tabSnapshot(moving: moving, carried: tabCarried, kind: kind, takesGroup: tabCarriedHere)
-                // A tab from another window over a group row's middle lights that row as a tab dragged here does.
-                // The tab still lands at the gap its snapshot resolves; the light says the drop joins that group.
-                if let carrying, case .tab = carrying,
+                let tabs = tabSnapshot(moving: moving, carried: tabCarried, kind: kind, takesGroup: carriesTab)
+                // A tab or pinned row joins the group at its middle. Tiles have their own hover target.
+                let pinnedRow = if case .bookmark? = carrying { joining == nil } else { false }
+                if carriesTab || pinnedRow,
                    let row = tabs.rows.first(where: { local.y >= $0.frame.minY && local.y <= $0.frame.maxY }),
                    case .tabGroup(let id) = row.item,
                    RowBand.band(of: local, in: row.frame, edge: RowBand.folderEdge) == .onto {
