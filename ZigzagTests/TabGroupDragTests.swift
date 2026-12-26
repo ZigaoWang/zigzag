@@ -363,6 +363,33 @@ struct CrossWindowGroupJoiningTests {
         #expect(groupAt < tabAt, "the group row draws above the new first tab")
     }
 
+    @Test func aPinnedPageFromAnotherWindowNestsUnderAGroupMemberAndUndoes() throws {
+        let library = Library.shared
+        let saved = library.snapshot
+        defer { library.restore(saved) }
+        let target = try makeTarget(open: true)
+        defer { target.manager.invalidate(); target.window.window?.close() }
+        let (manager, source, marks) = try makePinSource(["D", "E"])
+        defer { manager.invalidate(); source.window?.close() }
+        let list = target.window.sidebar.list
+        let frame = try #require(rows(list)["tab:member"])
+        let point = screenPoint(x: SidebarListView.indent(depth: 2) + 2, y: frame.maxY - 2,
+                                in: try #require(target.window.window))
+        drag(source, title: "D", to: point, over: list)
+        let tab = try #require(target.manager.tabs(in: target.space).first { $0.url == marks[0].url })
+        #expect(tab.parentID == target.member.id)
+        #expect(target.manager.tabs(inGroup: target.group).map(\.id) == [target.member.id, tab.id])
+        #expect(library.bookmarks(in: manager.currentSpaceID).map(\.id) == [marks[1].id])
+
+        target.window.sidebarUndo.undo()
+        #expect(library.bookmarks(in: manager.currentSpaceID).map(\.id) == marks.map(\.id))
+        #expect(target.manager.tabs(in: target.space).map(\.id) == [target.before.id, target.member.id, target.after.id])
+        target.window.sidebarUndo.redo()
+        let restored = try #require(target.manager.tabs(in: target.space).first { $0.url == marks[0].url })
+        #expect(restored.parentID == target.member.id)
+        #expect(restored.groupID == target.group)
+    }
+
     @Test(arguments: [true, false])
     func aPinnedPageBelowAnOpenGroupsLastTabUsesThePointerIndent(setIn: Bool) throws {
         let saved = Library.shared.snapshot

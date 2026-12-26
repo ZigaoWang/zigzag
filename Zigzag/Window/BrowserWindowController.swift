@@ -704,8 +704,10 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         case .gap(.bookmarks, let index, let folder, _, let space):
             move(page, to: folder == nil ? .pinned : .folder, folder: folder, at: TabManager.ItemLanding(space: space, index: index))
             return sidebar.list.row(forBookmark: page.id)
-        case .gap(.tabs, let index, _, let group, let space):
-            move(page, to: .tabs, at: TabManager.ItemLanding(space: space, index: index, grouping: group.map { .into($0) } ?? .fit))
+        case .gap(.tabs, let index, let parent, let group, let space):
+            move(page, to: .tabs, at: TabManager.ItemLanding(space: space, index: index,
+                                                            nesting: parent.map { .under($0) } ?? .fit,
+                                                            grouping: group.map { .into($0) } ?? .fit))
             let tabs = tabManager.tabs(in: space)
             return tabs.indices.contains(index) ? sidebar.list.row(for: tabs[index]) : nil
         }
