@@ -307,6 +307,43 @@ struct SidebarIconsShots {
         }
     }
 
+    /// The two menus for putting a group aside and restoring it (#1074).
+    @Test func savedGroupMenus() throws {
+        // Restoring a folded window sets the default for closing the sidebar in later windows.
+        let kept = BrowserRootView.defaults, suite = "SidebarIconsShots.group.\(UUID().uuidString)"
+        BrowserRootView.defaults = try #require(UserDefaults(suiteName: suite))
+        defer { BrowserRootView.defaults.removePersistentDomain(forName: suite); BrowserRootView.defaults = kept }
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let home = Library.shared.spaces[0].id
+        _ = Library.shared.addSpace(name: "Work")
+        for dark in [false, true] {
+            let look = NSApp.appearance
+            NSApp.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+            defer { NSApp.appearance = look }
+            let manager = TabManager(spaceID: home)
+            defer { manager.invalidate() }
+            let tabs = ["Mail", "Reading", "Notes"].map { Tab(url: URL(string: "about:blank"), title: $0, spaceID: home) }
+            manager.adopt(tabs, in: home)
+            manager.select(tabs[0])
+            let group = try #require(manager.makeGroup(with: Array(tabs.dropFirst()), name: "Research"))
+            let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1000, height: 640),
+                                                     sidebarVisible: true, sidebarFolded: true)
+            defer { controller.window?.close() }
+            @MainActor func show(_ menu: NSMenu, _ name: String) throws {
+                controller.root.layoutSubtreeIfNeeded()
+                let panel = try #require(MenuPanel.show(menu: menu, from: controller.sidebar.foldedSpaceButton))
+                defer { panel.close(animated: false) }
+                pump(0.35)
+                try save(try render(panel), "group-\(name)-\(dark ? "dark" : "light")")
+            }
+            try show(SidebarMenus.groupMenu(for: try #require(manager.group(group)), controller: controller), "save")
+            controller.pinAndCloseGroup(group)
+            let folder = try #require(Library.shared.folders(in: home).first { $0.groupID == group })
+            try show(SidebarMenus.folderMenu(for: folder, controller: controller), "restore")
+        }
+    }
+
     /// More tiles than fit, scrolled halfway: icons-overflow.
     @Test func overflowShot() throws {
         let before = Library.shared.snapshot
