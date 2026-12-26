@@ -239,10 +239,13 @@ final class BrowserWebView: WKWebView, PageUndo {
         if window != nil { cameIntoWindow = Date(); hasBeenShown = true }
         if window != nil { SwitchSteps.time("page into window") { super.viewDidMoveToWindow() } } else { super.viewDidMoveToWindow() }
         // WebKit holds the main thread until a page coming back into a window has drawn, up to a quarter second.
-        if window != nil, ContinuousClock.now - start >= Self.longWait { Freezes.mark("waiting on page") }
-        #if DEBUG
-        if window != nil { Self.debugLastMoveIn = ContinuousClock.now - start }
-        #endif
+        if window != nil {
+            let elapsed = ContinuousClock.now - start
+            Self.markPageWait(elapsed)
+            #if DEBUG
+            Self.debugLastMoveIn = elapsed
+            #endif
+        }
         // Its tab went to the back mid-swipe: the swipe can't finish here any more.
         if window == nil { linkPopup?.dismiss(pageGone: true); swipe.leftWindow() }
         // In sight again: the pages one swipe away are drawn ready.
@@ -266,6 +269,10 @@ final class BrowserWebView: WKWebView, PageUndo {
 
     /// A move into a window this long is noted for the stall report (`Freezes.mark`).
     static let longWait: Duration = .milliseconds(10)
+
+    static func markPageWait(_ elapsed: Duration) {
+        if elapsed >= longWait { Freezes.mark("waiting on page") }
+    }
 
     /// Edit › Select All (⌘A) on the History page selects every row, as in Safari, rather than the page's text. The
     /// menu takes ⌘A before the page sees it, so it's handed on here; with something typed in the page's search

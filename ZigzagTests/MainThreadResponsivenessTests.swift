@@ -586,7 +586,15 @@ struct TabSwitchStallTests {
         #expect(again, "a finished picture stands in again")
     }
 
-    /// A busy page playing sound: the switch waits in WebKit until it has drawn, and the stall report names that wait.
+    @Test func aPageWaitIsNamedFromTenMilliseconds() {
+        let threshold = Duration.milliseconds(10)
+        let below = Stalls.shared.debugMarks { BrowserWebView.markPageWait(threshold - .nanoseconds(1)) }
+        #expect(below.isEmpty)
+        let at = Stalls.shared.debugMarks { BrowserWebView.markPageWait(threshold) }
+        #expect(at == ["waiting on page"])
+    }
+
+    /// Sound keeps the page uncovered. WebKit may have drawn it already, so check each switch against its own wait.
     @Test func aWaitForAPageToDrawIsNamed() async throws {
         let server = try ColorPageServer()
         defer { server.listener.cancel() }
@@ -604,19 +612,23 @@ struct TabSwitchStallTests {
         defer { controller.window?.close() }
         controller.window?.orderBack(nil)
         try await waitUntilLoaded(busy)
+        for _ in 0..<200 where !busy.pageShows { try await Task.sleep(for: .milliseconds(20)) }
+        try #require(busy.pageShows)
         manager.select(quick)
         try await waitUntilLoaded(quick)
-        var named = false
+        let holder = try #require(busy.pageHolder)
         for _ in 0..<3 {
             try await Task.sleep(for: .milliseconds(400))
-            // A page playing sound gets no cover: the switch waits for the page as before.
             busy.debugShowSound(playing: true, muted: false)
-            manager.select(busy)
-            named = named || Stalls.shared.debugMarks.contains("waiting on page")
+            BrowserWebView.debugLastMoveIn = .seconds(-1)
+            let marks = Stalls.shared.debugMarks { manager.select(busy) }
+            let elapsed = BrowserWebView.debugLastMoveIn
+            try #require(elapsed >= .zero, "the page never moved into the window")
+            #expect(busy.pageShows && holder.window === controller.window && holder.covering == nil)
+            #expect(marks.contains("waiting on page") == (elapsed >= .milliseconds(10)), "move took \(elapsed), marks \(marks)")
             try await Task.sleep(for: .milliseconds(400))
             manager.select(quick)
         }
-        #expect(named)
     }
 
     /// A window of pages from `address`, one per path, each shown once and left pictured; the last is showing.

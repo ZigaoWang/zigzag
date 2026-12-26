@@ -344,8 +344,12 @@ final class Stalls {
     }
 
     #if DEBUG
-    /// The marks kept now, oldest first.
-    var debugMarks: [String] { marks.map { "\($0.what)" } }
+    /// Only this turn's work, so a mark from an earlier switch can't count for this one.
+    func debugMarks(during work: () -> Void) -> [String] {
+        let start = mach_absolute_time()
+        work()
+        return marks.filter { $0.at >= start }.map { "\($0.what)" }
+    }
     /// The slow steps kept now, oldest first, as the note names them.
     var debugSlowSteps: [String] { slowSteps.map { "\($0.what) \(Int($0.ms.rounded())) ms" } }
     #endif
