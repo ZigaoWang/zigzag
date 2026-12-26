@@ -599,7 +599,7 @@ struct ZigzagBackup {
         EmptyPageOptions.searchKey,
         // Tabs and windows
         TabSleep.afterKey, WheelGlide.key, TouchPinch.key, PaneStrips.key, MiniChromeAutohide.key, MiniPlayer.docksKey,
-        "ControlTabOrder", "VimKeys", "NestsOpenedLinks", "WindowsShareTabs", "ArchiveTabsAfter", "SleepsBusyTabs", "NewTabPlace", "NewTabPlaceOtherwise",
+        "ControlTabOrder", TabNumbers.openOnlyKey, "VimKeys", "NestsOpenedLinks", "WindowsShareTabs", "ArchiveTabsAfter", "SleepsBusyTabs", "NewTabPlace", "NewTabPlaceOtherwise",
         "PictureInPictureFollowsTabs", "PictureInPictureWhenLeaving", "FullScreenFills", "SwipeBetweenPages", "OffersToPinWanderedPage",
         "CommandBarPosition", "InPageMini", "LinkPreviewPresentation", "LinkPreviewActivation.popover", "LinkPreviewActivation.inPageMini",
         "LinkPreviewActivation.standaloneMini", "ShortcutOverrides", "SearchSuggestions", "CommandBarSources", "CustomSearchTemplate", "SiteSearches", "LearnedSiteSearches", "BuiltInSiteSearches", "pdfTwoPages",

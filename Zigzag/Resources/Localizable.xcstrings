@@ -235120,6 +235120,255 @@
         }
       }
     },
+    "⌘1–⌘9 count only open tabs" : {
+      "comment" : "A switch in Settings › Tabs for the Command-number shortcuts that select tabs in sidebar order.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘1–⌘9 zählen nur offene Tabs"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘1–⌘9 solo cuentan las pestañas abiertas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘1–⌘9 ne comptent que les onglets ouverts"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘1–⌘9 contano solo i pannelli aperti"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘1–⌘9で開いているタブだけを数える"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘1–⌘9로 열린 탭만 세기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘1–⌘9 tellen alleen open tabbladen mee"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘1–⌘9 liczą tylko otwarte karty"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘1–⌘9 contam apenas as abas abertas"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘1–⌘9 учитывают только открытые вкладки"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘1–⌘9 yalnızca açık sekmeleri saysın"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘1–⌘9 只给已打开的标签页编号"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘1–⌘9 只為已開啟的分頁編號"
+          }
+        }
+      }
+    },
+    "Skip favorites and pinned pages until you open them." : {
+      "comment" : "Explanation under “⌘1–⌘9 count only open tabs” in Settings › Tabs.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Favoriten und fixierte Seiten werden erst mitgezählt, wenn du sie öffnest."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se omiten los favoritos y las páginas fijadas hasta que los abras."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les favoris et les pages épinglées ne comptent qu’une fois ouverts."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I preferiti e le pagine fissate vengono contati solo quando li apri."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "お気に入りと固定ページは、開くまで数えません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "즐겨찾기와 고정된 페이지는 열기 전까지 건너뜁니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Favorieten en vastgezette pagina’s tellen pas mee als je ze opent."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ulubione i przypięte strony są pomijane, dopóki ich nie otworzysz."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os favoritos e as páginas fixadas só entram na contagem quando você os abre."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Избранное и закреплённые страницы пропускаются, пока вы их не откроете."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Favoriler ve sabitlenmiş sayfalar siz açana kadar atlanır."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收藏和已固定的页面只有在打开后才会编号。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收藏和已釘選的網頁只有在開啟後才會編號。"
+          }
+        }
+      }
+    },
+    "command cmd cmd+1 cmd+9 numbers keys keyboard shortcuts switch sidebar" : {
+      "comment" : "Words that find the ⌘1–⌘9 setting with Find a setting in Settings. Not shown.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "command cmd cmd+1 cmd+9 zahlen ziffern tasten tastatur kurzbefehle wechseln seitenleiste"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "command cmd cmd+1 cmd+9 números teclas atajos teclado cambiar barra lateral"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "command cmd cmd+1 cmd+9 chiffres numéros touches raccourcis clavier changer barre latérale"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "command cmd cmd+1 cmd+9 numeri tasti scorciatoie tastiera cambia barra laterale"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "command cmd cmd+1 cmd+9 数字 キー キーボード ショートカット 切り替え サイドバー"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "command cmd cmd+1 cmd+9 숫자 키 키보드 단축키 전환 사이드바"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "command cmd cmd+1 cmd+9 nummers cijfers toetsen toetsenbord toetscombinaties wisselen navigatiekolom"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "command cmd cmd+1 cmd+9 numery cyfry klawisze skróty klawiszowe przełączanie pasek boczny"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "command cmd cmd+1 cmd+9 números teclas atalhos teclado alternar barra lateral"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "command cmd cmd+1 cmd+9 номера цифры клавиши сочетания клавиш переключение боковая панель"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "command cmd cmd+1 cmd+9 sayılar rakamlar tuşlar klavye kısayolları geçiş kenar çubuğu"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "command cmd cmd+1 cmd+9 数字 编号 键盘 快捷键 切换 侧边栏"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "command cmd cmd+1 cmd+9 數字 編號 鍵盤 快速鍵 切換 側邊欄"
+          }
+        }
+      }
+    },
     "Hide Tools Above the Page" : {
       "comment" : "View › Developer menu item: hides the bar of developer tools above a page in Developer Mode.",
       "localizations" : {

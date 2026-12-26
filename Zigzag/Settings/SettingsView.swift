@@ -2001,6 +2001,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private lazy var controlTabOrder = DropdownButton()
     private lazy var pinOfferToggle = Toggle()
     private lazy var nestToggle = Toggle()
+    private lazy var numberOpenTabsToggle = Toggle()
     private lazy var vimKeysToggle = Toggle()
     private lazy var shareTabsToggle = Toggle()
     private lazy var swipeToggle = Toggle()
@@ -2070,6 +2071,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     }
     var debugShortcutCopy: [String] { [controlTabRow?.detailText, newTabRow?.detailText, miniRow?.detailText].compactMap { $0 } }
     var debugControlTabOrder: DropdownButton { controlTabOrder }
+    var debugNumberOpenTabsToggle: Toggle { numberOpenTabsToggle }
     #endif
     private lazy var pinnedTilesToggle = Toggle()
     private var sideToken: NSObjectProtocol?
@@ -2791,6 +2793,12 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         self.controlTabRow = controlTabRow
         controlTabRow.keywords = String(localized: "control tab ctrl tab switcher recent order next previous cycle keyboard shortcut chrome arc", comment: "Words that find the ⌃Tab switches to setting with Find a setting in Settings. Not shown.")
         movingGroup.add(controlTabRow)
+        numberOpenTabsToggle.onChange = { on in TabNumbers.openOnly = on }
+        let numberRow = FormRow(title: String(localized: "⌘1–⌘9 count only open tabs", comment: "A switch in Settings › Tabs for the Command-number shortcuts that select tabs in sidebar order."),
+                                detail: String(localized: "Skip favorites and pinned pages until you open them.", comment: "Explanation under “⌘1–⌘9 count only open tabs” in Settings › Tabs."),
+                                control: numberOpenTabsToggle)
+        numberRow.keywords = String(localized: "command cmd cmd+1 cmd+9 numbers keys keyboard shortcuts switch sidebar", comment: "Words that find the ⌘1–⌘9 setting with Find a setting in Settings. Not shown.")
+        movingGroup.add(numberRow)
         vimKeysToggle.onChange = { on in VimKeys.isOn = on }
         let vimKeysRow = FormRow(title: VimKeys.title,
                                  detail: String(localized: "⌃J and ⌃K go down and up the sidebar, and the command bar’s list while it’s open. ⌃H and ⌃L go to the previous and next space. Pages and text fields no longer get these keys.",
@@ -6173,6 +6181,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             controlTabOrder.selectedIndex = TabSwitcher.Order.allCases.firstIndex(of: TabSwitcher.order) ?? 0
             pinOfferToggle.isOn = BrowserWindowController.offersToPinWanderedPage
             nestToggle.isOn = TabManager.nestsOpenedLinks
+            numberOpenTabsToggle.isOn = TabNumbers.openOnly
             vimKeysToggle.isOn = VimKeys.isOn
             shareTabsToggle.isOn = TabStore.windowsShareTabs
             swipeToggle.isOn = SwipeNavigator.isOn

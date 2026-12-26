@@ -672,6 +672,35 @@ struct SettingsSearchTests {
         }
     }
 
+    @Test func numberShortcutsCanSkipUnopenedPages() {
+        let key = TabNumbers.openOnlyKey
+        let previous = UserDefaults.standard.object(forKey: key)
+        defer { UserDefaults.standard.set(previous, forKey: key) }
+        UserDefaults.standard.removeObject(forKey: key)
+
+        let window = NSWindow(contentRect: NSRect(x: -6000, y: 200, width: 820, height: 700), styleMask: [.borderless], backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        let settings = SettingsView(pane: .tabs)
+        window.contentView = settings
+        let toggle = settings.debugNumberOpenTabsToggle
+        let title = "⌘1–⌘9 count only open tabs"
+        #expect(toggle.accessibilityLabel() == title)
+        #expect(!toggle.isOn)
+        #expect(toggle.accessibilityPerformPress())
+        #expect(TabNumbers.openOnly)
+        #expect(ZigzagBackup.settingKeys.contains(key))
+        #expect(SyncPreferences.owner(key).carried)
+
+        let reopened = SettingsView(pane: .tabs)
+        window.contentView = reopened
+        #expect(reopened.debugNumberOpenTabsToggle.isOn)
+        for words in ["cmd+1", "number shortcuts", "open tabs", "pinned pages"] {
+            reopened.debugFind(words)
+            #expect(reopened.debugFound.contains(title), "“\(words)” should find \(title)")
+        }
+    }
+
     /// A row a search hid stays hidden when it's told again that it's available, as iCloud's rows are (#1057).
     @Test func aRowASearchHidStaysHiddenWhenReadAgain() {
         let group = FormGroup()
