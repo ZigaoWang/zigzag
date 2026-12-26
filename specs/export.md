@@ -99,6 +99,8 @@
   Test: ExportTests.aBackupIsReadOffTheMainThread
 - A backup's History, however long → written off the main actor, so the window keeps answering meanwhile.
   Test: ExportTests.aLongHistoryIsRestoredWithoutStoppingTheWindow
+- A backup with only History → create any missing profiles, but leave the sidebar alone when the profiles already exist.
+  Test: ExportTests.restoringHistoryOnlyUpdatesTheLibraryForANewProfile
 - A backup with thousands of folders, spaces or site rules → merged by lookups, not a scan per entry: 20,000 nested folders take moments.
   Test: ExportTests.twentyThousandFoldersMergeQuickly
 - The merge → gives the same spaces, pages, folders, favorites, splits, profiles and site rules as before it was made linear.

@@ -1290,6 +1290,35 @@ import os
         #expect(try await ZigzagBackup.load(file).get().backup.spaces == backup.spaces)
     }
 
+    @Test func restoringHistoryOnlyUpdatesTheLibraryForANewProfile() async throws {
+        let folder = try temporaryExportFolder()
+        let library = Library.shared
+        let work = ProfileInfo(id: UUID(), name: "Restored History", created: Date())
+        var changes = 0
+        let token = library.changed.observe { changes += 1 }
+        defer {
+            token.cancel()
+            try? FileManager.default.removeItem(at: folder)
+            library.removeProfile(work.id)
+            library.finishedRemovingProfile(work.id)
+        }
+        var backup = ZigzagBackup()
+        backup.profiles = [ProfileInfo(id: Profile.defaultID), work]
+        let file = folder.appendingPathComponent("History.zigzagbackup")
+        for path in ["first", "second"] {
+            let url = try #require(URL(string: "https://example.com/\(path)"))
+            let visit = ZigzagBackup.Visit(url: url, title: path, count: 1, lastVisit: Date())
+            backup.history = [ZigzagBackup.ProfileHistory(profile: work.id, visits: [visit])]
+            try backup.encoded().write(to: file)
+            changes = 0
+            let summary = await ZigzagBackup.restore(file, settings: false)
+            #expect(summary.history == 1)
+            #expect(changes == (path == "first" ? 1 : 0))
+            try #require(library.directory.profile(work.id) != nil)
+            #expect(Profiles.shared.profile(work.id).history.recent(limit: 2).contains { $0.url == url })
+        }
+    }
+
     /// Years of History in a backup are written while the window keeps answering, and Undo It still takes them back.
     @Test func aLongHistoryIsRestoredWithoutStoppingTheWindow() async throws {
         let folder = try temporaryExportFolder()
