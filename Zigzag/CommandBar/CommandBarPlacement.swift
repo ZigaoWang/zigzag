@@ -17,8 +17,8 @@ struct CommandBarPlacement {
     static let dragThreshold: CGFloat = 3
     /// Default margin on both sides of the page.
     static let pageMargin = Tokens.Space.x8
-    /// The narrowest bar: the one over the narrowest page.
-    static let minimumWidth = Tokens.Metric.pageMinWidth - pageMargin * 2
+    /// Below the width of the narrowest full-page bar, show compact results.
+    static let compactBelow = Tokens.Metric.pageMinWidth - pageMargin * 2
     /// Closest a dragged bar may come to the window edges.
     static let edgeMargin = Tokens.Space.x2
 
@@ -41,12 +41,15 @@ struct CommandBarPlacement {
         self.minimumHeight = minimumHeight
     }
 
-    /// In a pane too narrow for `minimumWidth`, it reaches over the page beside it.
+    /// Give up the wide margins first, then fit the bar inside the new pane.
     var width: CGFloat {
         if let home { return home.width }
         let widest = min(Tokens.Metric.commandBarWidth, page.width - Self.pageMargin * 2)
         guard let pane else { return widest }
-        return min(max(Self.minimumWidth, pane.width - Self.pageMargin * 2), widest)
+        let preferred = max(Self.compactBelow, pane.width - Self.pageMargin * 2)
+        // After resizing an uneven split, the pane can be slimmer than the field and its controls.
+        let available = max(Self.compactBelow / 2, pane.width - Self.edgeMargin * 2)
+        return min(widest, preferred, available)
     }
 
     /// Centered on the window, or the pane, but never touching the page's edges.
@@ -57,7 +60,11 @@ struct CommandBarPlacement {
 
     var defaultTop: CGFloat {
         let area = pane ?? page
-        return home?.minY ?? area.minY + max(Tokens.Space.x12, floor(area.height * 0.18))
+        let top = area.minY + max(Tokens.Space.x12, floor(area.height * 0.18))
+        guard pane != nil else { return home?.minY ?? top }
+        // Keep the field and one result on screen even in a short bottom pane.
+        let oneRow = Tokens.Metric.commandBarFieldHeight + Tokens.Metric.commandBarRowHeight + Tokens.Space.x4 * 2
+        return max(page.minY, min(top, page.maxY - oneRow))
     }
 
     /// The default bar's center x and top.

@@ -34,6 +34,9 @@ final class CommandRowView: InteractiveView {
             needsLayout = true
         }
     }
+    var inNarrowPane = false {
+        didSet { if inNarrowPane != oldValue { needsLayout = true } }
+    }
     private let action = Label("", font: Tokens.Font.small(), color: Tokens.Color.textSecondary)
     private let returnKey = KeyCap(symbol: "return")
     private var namesAction = false
@@ -57,13 +60,13 @@ final class CommandRowView: InteractiveView {
 
     required init?(coder: NSCoder) { fatalError() }
 
-    func configure(_ result: CommandResult, namesAction: Bool = false) {
+    func configure(_ result: CommandResult, namesAction: Bool = false, inSplit: Bool = false) {
         self.namesAction = namesAction
         titleRuns = result.titleRuns
         title.stringValue = result.title
         styleTitle(ink: title.textColor ?? Tokens.Color.textPrimary)
         detail.stringValue = result.detail
-        action.stringValue = result.actionLabel
+        action.stringValue = result.actionLabel(inSplit: inSplit)
         if let image = result.icon {
             icon.image = image
             icon.isHidden = false
@@ -110,7 +113,19 @@ final class CommandRowView: InteractiveView {
         symbolView.frame = icon.frame
         let hasAction = !action.stringValue.isEmpty
         action.isHidden = !(hasAction && (isSelected || namesAction))
-        returnKey.isHidden = !(hasAction && isSelected)
+        returnKey.isHidden = inNarrowPane || !(hasAction && isSelected)
+        // Keep the destination visible as the selection moves.
+        if inNarrowPane && !detail.stringValue.isEmpty { action.isHidden = true }
+        detail.isHidden = inNarrowPane && !action.isHidden
+        if inNarrowPane {
+            let x = Self.titleX - Label.inset
+            let width = max(0, bounds.width - inset - x)
+            let subtitle = action.isHidden ? detail : action
+            let height = title.lineHeight + (subtitle.stringValue.isEmpty ? 0 : subtitle.lineHeight)
+            title.frame = NSRect(x: x, y: floor((bounds.height - height) / 2), width: width, height: title.lineHeight)
+            subtitle.frame = NSRect(x: x, y: title.frame.maxY, width: width, height: subtitle.lineHeight)
+            return
+        }
         var right = bounds.width - inset
         // Every row with an action reserves its width, so titles don't shrink as the selection moves.
         if hasAction {
@@ -823,6 +838,13 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
 
     private func layoutPanel() {
         let b = panel.bounds
+        let narrowPane = mode == .split && b.width < CommandBarPlacement.compactBelow
+        if mode == .split, !isScoped {
+            let prompt = narrowPane ? String(localized: "Search", comment: "Short search prompt in a narrow split pane.") : Self.addressPrompt
+            if field.placeholderAttributedString?.string != prompt {
+                field.placeholderAttributedString = Self.placeholder(prompt, font: Self.barFont, color: Tokens.Color.textTertiary)
+            }
+        }
         // Over the address with nothing below it, it keeps the field's corners; with suggestions, the panel's.
         // In a slim strip or the bar above the page, a button's corners, as the field there has.
         let small = isAnchored && (fitsAnchor || anchorView is PaneAddressView)
@@ -848,7 +870,8 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
                 .font: font, .kern: Tokens.Font.voiceKern(font.pointSize), .foregroundColor: chipLabel.textColor ?? Tokens.Color.textPrimary,
             ])
             let ch = textHeight
-            let cw = ceil(chipLabel.inkWidth) + Label.inset * 2
+            let natural = ceil(chipLabel.inkWidth) + Label.inset * 2
+            let cw = narrowPane ? min(natural, floor(b.width / 3)) : natural
             chip.frame = NSRect(x: textX - Label.inset, y: round((fieldHeight - ch) / 2), width: cw, height: ch)
             chip.layer?.cornerRadius = 0
             chipLabel.frame = NSRect(x: 0, y: chipLabel.centeredY(in: ch), width: cw, height: chipLabel.lineHeight)
@@ -864,7 +887,8 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         if !hint.isHidden {
             let kw = hintKey.width, kh = Tokens.Metric.keyCapHeight
             hintKey.frame = NSRect(x: fieldRight - kw, y: round((fieldHeight - kh) / 2), width: kw, height: kh)
-            let hw = hint.textWidth + 4
+            let room = hintKey.frame.minX - Tokens.Space.x2 - Tokens.Space.x3 - fieldX - 48
+            let hw = narrowPane ? min(hint.textWidth + 4, max(0, room)) : hint.textWidth + 4
             hint.frame = NSRect(x: hintKey.frame.minX - Tokens.Space.x2 - hw, y: hint.centeredY(in: fieldHeight), width: hw, height: hint.lineHeight)
             fieldRight = hint.frame.minX - Tokens.Space.x3
         }
@@ -875,6 +899,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         divider.isHidden = true
         var y = fieldHeight + inset
         for row in rows {
+            row.inNarrowPane = narrowPane
             row.frame = NSRect(x: inset, y: y, width: b.width - inset * 2, height: rowHeight)
             y += rowHeight
         }
@@ -1023,7 +1048,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         // Before anything's typed they're all open tabs: saying so on each would tell nothing apart. New Split View
         // brings one beside the page rather than switching to it.
         let namesOpenPages = mode != .split && results.contains { !$0.isOpenPage }
-        for (row, result) in zip(rows, results) { row.isCompact = isAnchored; row.configure(result, namesAction: namesOpenPages && result.isOpenPage) }
+        for (row, result) in zip(rows, results) { row.isCompact = isAnchored; row.configure(result, namesAction: namesOpenPages && result.isOpenPage, inSplit: mode == .split) }
         selectedIndex = min(selectedIndex, max(0, results.count - 1))
         if !results.isEmpty { selectedIndex = 0 }
         updateSelection()
@@ -1077,7 +1102,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         fillSelected()
         // Focus stays in the field, so VoiceOver hears which row the arrows landed on.
         let result = results[selectedIndex]
-        Announcement.post([result.title, result.detail, result.actionLabel].filter { !$0.isEmpty }.joined(separator: ", "))
+        Announcement.post([result.title, result.detail, result.actionLabel(inSplit: mode == .split)].filter { !$0.isEmpty }.joined(separator: ", "))
     }
 
     /// A search suggestion reached with the keys goes in the field, caret at its end, to edit or send; any other row,
@@ -1841,7 +1866,7 @@ extension CommandBarController {
         ["chip": chip.isHidden ? "" : chipLabel.stringValue, "typed": typed, "field": field.stringValue, "keyword": keyword?.keyword ?? "",
          "hint": hint.isHidden ? "" : hint.stringValue, "selected": selectedIndex,
          "rows": results.map { result in
-             ["title": result.title, "detail": result.detail, "action": result.actionLabel, "kind": String(describing: result.kind),
+             ["title": result.title, "detail": result.detail, "action": result.actionLabel(inSplit: mode == .split), "kind": String(describing: result.kind),
               "runs": result.titleRuns.map { "\($0.range.location)+\($0.range.length) \($0.styles.map(\.rawValue).sorted())" }] as [String: Any]
          }]
     }

@@ -541,8 +541,7 @@ import Testing
                     root.layoutSubtreeIfNeeded()
                     let frame = bar.debugPanelFrame, pane = try #require(controller.commandBarPane), page = root.cardFrame
                     #expect(frame.minX >= page.minX && frame.maxX <= page.maxX && frame.maxY <= page.maxY, "\(at): \(frame) in \(page)")
-                    #expect(frame.width >= min(CommandBarPlacement.minimumWidth, page.width - CommandBarPlacement.pageMargin * 2), "\(at): \(frame)")
-                    guard pane.width >= CommandBarPlacement.minimumWidth + CommandBarPlacement.edgeMargin * 2 else { return }
+                    #expect(frame.width > 0 && frame.width <= pane.width - 2 * CommandBarPlacement.edgeMargin)
                     #expect(abs(frame.midX - pane.midX) <= 1 && frame.minX >= pane.minX && frame.maxX <= pane.maxX, "\(at): \(frame) in \(pane)")
                 }
                 for form in [BrowserRootView.SidebarForm.full, .folded, .hidden] {

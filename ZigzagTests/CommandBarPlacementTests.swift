@@ -63,13 +63,23 @@ struct CommandBarPlacementTests {
         #expect(p.defaultTop == pane.minY + floor(pane.height * 0.18))
     }
 
-    /// In a narrow pane it keeps the width it has over the narrowest page, whole inside the page.
-    @Test func inANarrowPaneItKeepsItsWidth() {
+    /// A narrow pane gives up its margins before its bar gets smaller.
+    @Test func aNarrowBarStaysInItsPane() {
         for width in [560, 620, 700, 760, 820, 900] as [CGFloat] {
             let (p, pane) = inPane(width, sidebar: 216), x = p.origin(for: .standard).x
-            #expect(p.width == min(max(CommandBarPlacement.minimumWidth, pane.width - 64), p.page.width - 64), "\(width)")
-            #expect(x >= p.page.minX + CommandBarPlacement.edgeMargin && x + p.width <= p.page.maxX - CommandBarPlacement.edgeMargin, "\(width)")
+            #expect(x >= pane.minX + CommandBarPlacement.edgeMargin && x + p.width <= pane.maxX - CommandBarPlacement.edgeMargin, "\(width)")
+            #expect(abs(p.guideX - pane.midX) <= 1)
+            #expect(p.width == min(pane.width - 16, CommandBarPlacement.compactBelow))
         }
+    }
+
+    @Test func anUnevenSplitKeepsTheFieldUsableAfterResizing() {
+        let page = NSRect(x: 220, y: 8, width: 360, height: 400)
+        let pane = NSRect(x: 510, y: 330, width: 70, height: 78)
+        let bar = CommandBarPlacement(bounds: page, page: page, minimumHeight: Self.minimum, pane: pane)
+        #expect(bar.width >= 148)
+        #expect(bar.defaultX >= page.minX && bar.defaultX + bar.width <= page.maxX)
+        #expect(bar.defaultTop + Tokens.Metric.commandBarFieldHeight + Tokens.Metric.commandBarRowHeight + 16 <= page.maxY)
     }
 
     @Test func nearAGuideSnapsOntoIt() {

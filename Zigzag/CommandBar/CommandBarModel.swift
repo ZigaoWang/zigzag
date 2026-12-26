@@ -37,6 +37,13 @@ struct CommandResult: Equatable {
     /// Stretches of the title an extension's suggestion marks as a match, dim or an address.
     var titleRuns: [OmniboxText.Run] = []
 
+    func actionLabel(inSplit: Bool) -> String {
+        if inSplit, case .switchTo = kind {
+            return String(localized: "Open in Split View", comment: "Action for a tab picked in New Split View.")
+        }
+        return actionLabel
+    }
+
     var actionLabel: String {
         switch kind {
         case .savedBookmark: String(localized: "Open Bookmark", comment: "Action label at the right of the selected command bar result, saying what Return does: opens the bookmark.")

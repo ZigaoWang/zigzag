@@ -37,7 +37,7 @@
 - The empty pane → only on screen: the card of a page that hasn't loaded, with no strip until its page is there; no tab, and nothing in the sidebar, undo or the saved session.
   Test: SplitCloseTests.newSplitViewOpensAnEmptyPaneAtOnce
   Test: SplitCloseTests.newSplitViewUnderTheAddressBar
-- Esc, ⌃⇧= again, ⌘W, or a click on a page or its strip → the bar and the empty pane go, and everything is as it was, a zoomed pane zoomed and an Autohide bar away as before.
+- Esc when it dismisses the command bar, ⌃⇧= again, ⌘W, or a click on a page or its strip → the bar and the empty pane go, and everything is as it was, a zoomed pane zoomed and an Autohide bar away as before.
   Test: SplitCloseTests.closingNewSplitViewPutsEverythingBack
   Test: SplitCloseTests.newSplitViewEscChangesNothing
   Test: SplitCloseTests.aZoomedPaneIsBackAfterNewSplitView

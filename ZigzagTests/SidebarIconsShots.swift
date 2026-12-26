@@ -761,7 +761,7 @@ struct SidebarIconsShots {
                     controller.newSplitView(nil)
                     root.layoutSubtreeIfNeeded()
                     let bar = controller.commandBar.debugPanelFrame, pane = try #require(controller.commandBarPane)
-                    if item.name != "narrow" { #expect(abs(bar.midX - pane.midX) <= 1, "\(item.name): \(bar) in \(pane)") }
+                    #expect(abs(bar.midX - pane.midX) <= 1 && bar.minX >= pane.minX && bar.maxX <= pane.maxX, "\(item.name): \(bar) in \(pane)")
                     #expect(root.cardFrame.contains(bar), "\(item.name): \(bar) in \(root.cardFrame)")
                     // Drawn by WebKit out of process: the page's picture stands in for it.
                     try await Task.sleep(for: .milliseconds(400))
