@@ -384,7 +384,7 @@ struct DebugRecordingTests {
         let saved = try DebugRecording.write(Data("trace".utf8), folder: folder, startedWall: start, duration: 10, now: start)
         let cutoff = start.addingTimeInterval(DebugRecording.keepFor)
         let latest = try #require(DebugRecording.latest(in: base, now: cutoff))
-        #expect(latest.url == saved.url)
+        #expect(latest.url.resolvingSymlinksInPath() == saved.url.resolvingSymlinksInPath())
 
         let later = cutoff.addingTimeInterval(1)
         #expect(DebugRecording.recordings(in: base, now: later).isEmpty)
