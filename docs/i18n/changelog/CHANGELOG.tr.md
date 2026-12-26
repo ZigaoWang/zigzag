@@ -9,6 +9,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Açık olmayan favorileri ve sabitlenmiş sayfaları atlamak için Ayarlar › Sekmeler’de “⌘1–⌘9 yalnızca açık sekmeleri saysın” seçeneğini açın. ([#1073](https://github.com/ZigaoWang/zigzag/issues/1073))
 
 ### Düzeltmeler
+- Resim İçinde Resim modunda video izlerken masaüstünü değiştirdiğinizde Zigzag’ın tam ekran penceresi artık videoyla birlikte taşınmıyor. [Lakeland97](https://github.com/Lakeland97)’ye teşekkürler. ([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))
 - Adres çubuğu Otomatik Gizle’deyken çubuk artık sayfanın bir parçası gibi hareket ediyor: sayfanın en üstünde birden belirmek yerine kayarak geliyor, sayfayı üst sınırının ötesine çektiğinizde onunla birlikte iniyor ve sayfa sonunda artık sıçramıyor. Yer İşaretleri Çubuğu da onunla birlikte kayıyor. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
 - Bölünmüş görünümde adres çubuğu Otomatik Gizle’deyken, diğer bölmede yüklenen bir sayfanın çubuğu geri geliyor. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Tam ekranda, Reddit’te bir önizlemeyi kapatmak gibi sayfanın kendisinin kullandığı Esc, artık tam ekrandan çıkarmıyor. Teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#1013](https://github.com/ZigaoWang/zigzag/issues/1013))

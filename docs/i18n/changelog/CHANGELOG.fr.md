@@ -9,6 +9,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Dans Réglages › Onglets, activez « ⌘1–⌘9 ne comptent que les onglets ouverts » pour ignorer les favoris et les pages épinglées qui ne sont pas ouverts. ([#1073](https://github.com/ZigaoWang/zigzag/issues/1073))
 
 ### Corrections
+- Quand vous changez de bureau avec une vidéo en mode Image dans l’image, la fenêtre de Zigzag en plein écran reste désormais sur le bureau d’origine. Merci à [Lakeland97](https://github.com/Lakeland97). ([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))
 - Avec la barre d’adresse sur Masquage automatique, la barre bouge désormais comme un élément de la page : tout en haut de la page, elle glisse en place au lieu d’apparaître d’un coup, elle descend avec une page tirée au-delà de son début, et la page ne saute plus à la fin. La barre de signets glisse avec elle. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
 - Dans Split View avec la barre d’adresse sur Masquage automatique, une page qui se charge dans l’autre volet retrouve sa barre. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - En plein écran, Échap utilisé par la page elle-même, par exemple pour fermer un aperçu sur Reddit, ne quitte plus aussi le plein écran. Merci à [Lakeland97](https://github.com/Lakeland97). ([#1013](https://github.com/ZigaoWang/zigzag/issues/1013))

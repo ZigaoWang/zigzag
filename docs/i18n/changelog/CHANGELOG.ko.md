@@ -9,6 +9,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - 설정 › 탭에서 ‘⌘1–⌘9로 열린 탭만 세기’를 켜면 열려 있지 않은 즐겨찾기와 고정된 페이지를 건너뜁니다. ([#1073](https://github.com/ZigaoWang/zigzag/issues/1073))
 
 ### 수정 사항
+- PIP 모드로 비디오를 재생하면서 데스크탑을 전환해도 Zigzag의 전체 화면 윈도우가 더 이상 따라오지 않습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))
 - 주소 막대가 ‘자동으로 가리기’일 때 이제 막대가 페이지의 일부처럼 움직입니다. 페이지 맨 위에서 갑자기 나타나지 않고 미끄러져 들어오고, 페이지를 맨 위 너머로 당기면 함께 내려가며, 페이지 끝에서 내용이 튀지 않습니다. 책갈피 막대도 함께 움직입니다. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
 - Split View에서 주소 막대가 ‘자동으로 가리기’일 때, 사용 중이 아닌 쪽에서 페이지가 로드되면 그 막대가 다시 나타납니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 전체 화면에서 Reddit의 미리보기를 닫을 때처럼 페이지가 Esc를 직접 사용하는 경우, 더 이상 전체 화면이 종료되지 않습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#1013](https://github.com/ZigaoWang/zigzag/issues/1013))
