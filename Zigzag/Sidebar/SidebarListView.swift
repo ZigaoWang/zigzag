@@ -2115,10 +2115,20 @@ final class SidebarListView: NSView {
     /// Rows ⌘A selects: tabs when none or only tabs are selected, pinned pages when only those are, else all. Tabs hidden in
     /// a collapsed group or folded tab aren't rows.
     nonisolated static func rowsToPick(all: [SidebarItem], marked: [SidebarItem]) -> [SidebarItem] {
-        func isTab(_ item: SidebarItem) -> Bool { if case .tab = item { true } else { false } }
-        if marked.allSatisfy(isTab) { return all.filter(isTab) }
-        if !marked.isEmpty, !marked.contains(where: isTab) { return all.filter { !isTab($0) } }
-        return all
+        func inTabs(_ item: SidebarItem) -> Bool {
+            switch item {
+            case .tab, .tabGroup: true
+            default: false
+            }
+        }
+        let tabs = marked.isEmpty || marked.contains(where: inTabs)
+        let pins = !marked.allSatisfy(inTabs)
+        let picked = Set(marked)
+        return all.filter { item in
+            // Select visible tabs without taking a folded group's hidden tabs along.
+            if case .tabGroup = item { return picked.contains(item) }
+            return inTabs(item) ? tabs : pins
+        }
     }
 
     #if DEBUG

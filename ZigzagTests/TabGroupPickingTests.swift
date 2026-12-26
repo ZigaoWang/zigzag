@@ -6,6 +6,16 @@ import Testing
 /// leave the picked set so they move once. The cases are the first two in docs/plans/sidebar-tab-group-cross-window.md.
 @MainActor
 struct TabGroupPickingTests {
+    @Test func selectAllKeepsGroupsOutOfPinnedRows() {
+        let pin = SidebarItem.bookmark(UUID()), group = SidebarItem.tabGroup(UUID())
+        let visible = SidebarItem.tab(UUID()), folded = SidebarItem.tabGroup(UUID())
+        let rows = [pin, group, visible, folded]
+        #expect(SidebarListView.rowsToPick(all: rows, marked: [pin]) == [pin])
+        #expect(SidebarListView.rowsToPick(all: rows, marked: [group]) == [group, visible])
+        #expect(SidebarListView.rowsToPick(all: rows, marked: [group, pin]) == [pin, group, visible])
+        #expect(SidebarListView.rowsToPick(all: rows, marked: []) == [visible])
+    }
+
     /// ⌘-click picks a group row on its own, and ⇧-click extends through it and the rows below, in list order.
     @Test func aGroupIsPickableWithCommandClickAndShiftClick() {
         let group = UUID()
