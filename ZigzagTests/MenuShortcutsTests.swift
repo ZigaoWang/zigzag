@@ -88,6 +88,56 @@ import Testing
         }
     }
 
+    @Test func switchingSpacesLeavesTheOriginalBatchRunning() async throws {
+        try await inWindow((0..<5).map { URL(string: "about:blank#\($0)") }) { controller, tabs in
+            let manager = controller.tabManager
+            let other = Library.shared.addSpace(name: "Other").id
+            manager.move(tabs[4], to: 0, in: other)
+            for tab in tabs { tab.ensureWebView() }
+            try #require(await until { tabs.allSatisfy { !$0.isLoading } })
+            controller.suspendOtherTabs(nil)
+            manager.move(tabs[1], to: 1, in: other)
+            manager.switchToSpace(other)
+            manager.select(tabs[4])
+            try #require(await until { tabs[2].isAsleep && tabs[3].isAsleep })
+            #expect(manager.selectedTab === tabs[4])
+            #expect([0, 1, 4].allSatisfy { tabs[$0].isLoaded })
+        }
+    }
+
+    @Test func aTabVisitedAndLeftWhileWaitingStaysAwake() async throws {
+        try await inWindow((0..<4).map { URL(string: "about:blank#\($0)") }) { controller, tabs in
+            for tab in tabs { tab.ensureWebView() }
+            try #require(await until { tabs.allSatisfy { !$0.isLoading } })
+            controller.suspendOtherTabs(nil)
+            controller.tabManager.select(tabs[1])
+            controller.tabManager.select(tabs[2])
+            try #require(await until { tabs[3].isAsleep })
+            #expect([0, 1, 2].allSatisfy { tabs[$0].isLoaded })
+        }
+    }
+
+    @Test func aPageCanLeaveTheBatchWhileItsStateIsBeingRead() async throws {
+        try await pages(["Front", "Background"]) { urls in
+            try await inWindow(urls) { controller, tabs in
+                let page = tabs[1]
+                let original = page.spaceID
+                let other = Library.shared.addSpace(name: "Other").id
+                page.ensureWebView()
+                try #require(await until { page.hasLoadedOnce && !page.isLoading })
+                var checkedAfterMoving = false
+                page.suspend(because: "Suspend Other Tabs", chosen: true, refused: nil) { tab in
+                    if tab.spaceID == original { return true }
+                    checkedAfterMoving = true
+                    return false
+                }
+                controller.tabManager.move(page, to: 0, in: other)
+                try #require(await until { checkedAfterMoving })
+                #expect(page.isLoaded)
+            }
+        }
+    }
+
     /// The keys of the menu bar's items for an action, as "⌥⌘w".
     private func keys(_ action: Selector) -> [String] {
         func find(_ menu: NSMenu) -> [NSMenuItem] {

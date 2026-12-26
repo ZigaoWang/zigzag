@@ -3883,38 +3883,47 @@ final class TabManager {
         return panes(of: selected).count > 1 || awayTarget(from: selected, leaving: [tab]) != nil
     }
 
-    /// Suspend Other Tabs stays in this space. Neither the clicked split nor any visible pane moves.
-    private func canSuspendInBackground(_ tab: Tab, keeping: Set<UUID>) -> Bool {
-        tab.spaceID == currentSpaceID && tab.isLoaded && !tab.isLoading && tab.url != nil && !tab.isFavorite
-            && !keeping.contains(tab.id) && !isShownElsewhere(tab) && Self.mayStillSleep(tab)
-            && !tab.isPlayingAudio && !tab.isInUse && !tab.holdsChosenFile && tab.pageState?.hasTypedText != true
-            && !KeepAwake.isOn(for: tab.url) && !tab.notifiesUser
+    /// Suspend Other Tabs leaves the clicked split and every visible pane alone. Look up the windows'
+    /// splits once per pass, then check visibility again as each queued page goes to sleep.
+    private func tabsToKeep(around tab: Tab) -> Set<UUID> {
+        var keeping = Set(panes(of: tab).map(\.id))
+        for window in store.managers { keeping.formUnion(window.allTabsShownNow.map(\.id)) }
+        for mini in MiniWindowController.all where !mini.startedWithoutPage { keeping.insert(mini.tab.id) }
+        return keeping
     }
 
-    private func tabsToKeep(around tab: Tab) -> Set<UUID> {
-        Set((panes(of: tab) + allTabsShownNow).map(\.id))
+    private func canSuspendInBackground(_ tab: Tab, in space: UUID) -> Bool {
+        tab.spaceID == space && tab.isLoaded && !tab.isClosed && !tab.isLoading && tab.url != nil && !tab.isFavorite
+            && !tab.isPlayingAudio && !tab.isInUse && !tab.holdsChosenFile
+            && tab.pageState?.hasTypedText != true && !KeepAwake.isOn(for: tab.url) && !tab.notifiesUser
     }
 
     func canSuspendOthers(than tab: Tab) -> Bool {
-        guard tab.spaceID == currentSpaceID, self.tab(with: tab.id) === tab else { return false }
+        guard !isInvalidated, tab.spaceID == currentSpaceID, self.tab(with: tab.id) === tab else { return false }
         let keeping = tabsToKeep(around: tab)
         return SitePermissions.reading { KeepAwake.reading {
-            currentTabs.contains { canSuspendInBackground($0, keeping: keeping) }
-                || bookmarkTabs.values.contains { canSuspendInBackground($0, keeping: keeping) }
+            currentTabs.contains { !keeping.contains($0.id) && canSuspendInBackground($0, in: currentSpaceID) }
+                || bookmarkTabs.values.contains { !keeping.contains($0.id) && canSuspendInBackground($0, in: currentSpaceID) }
         } }
     }
 
     func suspendOthers(than tab: Tab) {
-        guard self.tab(with: tab.id) === tab, tab.spaceID == currentSpaceID else { return }
+        guard !isInvalidated, tab.spaceID == currentSpaceID, self.tab(with: tab.id) === tab else { return }
         let keeping = tabsToKeep(around: tab)
         let space = currentSpaceID
         SitePermissions.reading { KeepAwake.reading {
-            for page in currentTabs + Array(bookmarkTabs.values) where canSuspendInBackground(page, keeping: keeping) {
-                TabSleep.queue.add(page.id) { [weak self, weak page] in
-                    // While waiting, the page can move, start a call, or come back on screen.
-                    guard let self, let page, currentSpaceID == space, self.tab(with: page.id) === page,
-                          !shows(page), canSuspendInBackground(page, keeping: keeping) else { return }
-                    page.suspend(because: "Suspend Other Tabs", chosen: true)
+            for page in currentTabs + Array(bookmarkTabs.values) where !keeping.contains(page.id) && canSuspendInBackground(page, in: space) {
+                // Switching spaces leaves the batch running. Moving or revisiting a page takes it out.
+                let seen = page.lastSeen
+                let stillEligible: (Tab) -> Bool = { [weak self, weak store = self.store] page in
+                    guard let self, let store, !self.isInvalidated, self.store === store, page.store === store,
+                          self.tab(with: page.id) === page, page.lastSeen == seen,
+                          !store.managers.contains(where: { $0.isShowing(page) }) else { return false }
+                    return self.canSuspendInBackground(page, in: space)
+                }
+                TabSleep.queue.add(page.id) { [weak page] in
+                    guard let page, Self.mayStillSleep(page) else { return }
+                    page.suspend(because: "Suspend Other Tabs", chosen: true, refused: nil, stillEligible: stillEligible)
                 }
             }
         } }

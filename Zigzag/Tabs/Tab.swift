@@ -1053,15 +1053,22 @@ final class Tab: NSObject {
     /// `because`: why, for Help › Report a Problem. `chosen`: you asked (Suspend Page): a page still loading sleeps
     /// too, and `refused` hears what kept it awake.
     func suspend(because reason: String? = nil, chosen: Bool = false, refused: ((StaysAwake) -> Void)? = nil) {
-        guard let webView, canSuspend(chosen: chosen, because: reason, refused: refused) else { return }
+        suspend(because: reason, chosen: chosen, refused: refused, stillEligible: nil)
+    }
+
+    /// A batch can outlive its original selection. Check before asking the page and again after its snapshot.
+    func suspend(because reason: String?, chosen: Bool, refused: ((StaysAwake) -> Void)?, stillEligible: ((Tab) -> Bool)?) {
+        guard let webView, stillEligible?(self) != false, canSuspend(chosen: chosen, because: reason, refused: refused) else { return }
         sleepTicket += 1
         let ticket = sleepTicket
         readPageState(includingSession: true) { [weak self] state in
-            self?.sleep(webView, ticket: ticket, state: state, because: reason, chosen: chosen, refused: refused)
+            self?.sleep(webView, ticket: ticket, state: state, because: reason, chosen: chosen, refused: refused, stillEligible: stillEligible)
         }
         // A page stuck in a loop (what EnergyWatch sleeps) never answers: what was read as you left it decides.
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.answerWait(chosen: chosen, because: reason)) { [weak self] in
-            MainActor.assumeIsolated { self?.sleep(webView, ticket: ticket, state: self?.pageState, because: reason, chosen: chosen, refused: refused) }
+            MainActor.assumeIsolated {
+                self?.sleep(webView, ticket: ticket, state: self?.pageState, because: reason, chosen: chosen, refused: refused, stillEligible: stillEligible)
+            }
         }
     }
 
@@ -1098,7 +1105,7 @@ final class Tab: NSObject {
     }
 
     private func sleep(_ webView: BrowserWebView, ticket: Int, state: PageState?, because reason: String?, chosen: Bool,
-                       refused: ((StaysAwake) -> Void)?) {
+                       refused: ((StaysAwake) -> Void)?, stillEligible: ((Tab) -> Bool)?) {
         guard sleepTicket == ticket, self.webView === webView else { return }
         sleepTicket += 1
         guard state?.hasTypedText != true else { refused?(.typedText); return }
@@ -1124,7 +1131,7 @@ final class Tab: NSObject {
             guard let self, self.webView === webView else { return }
             self.captureSnapshot { [weak self] in
                 guard let self, self.webView === webView, TabManager.mayStillSleep(self),
-                      self.canSuspend(chosen: chosen, because: reason, refused: refused) else { return }
+                      stillEligible?(self) != false, self.canSuspend(chosen: chosen, because: reason, refused: refused) else { return }
                 self.goToSleep(webView, state: state, whole: whole, because: reason, chosen: chosen)
             }
         }
