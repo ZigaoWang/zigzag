@@ -10,6 +10,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Turn on “⌘1–⌘9 count only open tabs” in Settings › Tabs to skip unopened favorites and pinned pages. ([#1073](https://github.com/ZigaoWang/zigzag/issues/1073))
 - New Split View (⌃⇧=) now opens the command bar right where your next page will appear. ([#1055](https://github.com/ZigaoWang/zigzag/issues/1055))
 - “Pin and Close Group” saves a tab group as a pinned folder and closes its tabs. Choose “Unpin Group” on the folder to bring them back. ([#1074](https://github.com/ZigaoWang/zigzag/issues/1074))
+- Help › Start Debug Recording (10 Seconds) saves a short record of what Zigzag was doing when something went wrong. It stays on your Mac until you share it. Email Report includes the latest recording from the past week. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
 
 ### Fixed
 - Switching desktops with a video floating no longer brings Zigzag’s full-screen window along. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))

@@ -289,6 +289,7 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
         window.setFrameOrigin(origin)
         window.placeTrafficLights()
         super.init(window: window)
+        DebugRecording.record(.windowOpened, "popup", site: webView.url?.host(), isPrivate: isPrivate)
         parentWindow = parent
         window.delegate = self
         // Extensions' shortcuts (1Password's fill) work here too, before the page gets the keys.
@@ -590,6 +591,7 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
     }
 
     func windowWillClose(_ notification: Notification) {
+        DebugRecording.record(.windowClosed, "popup", site: webView.url?.host(), isPrivate: isPrivate)
         // Closed another way while asked: whoever asked doesn't close it again.
         leaving.callOff()
         madeFindBar?.hide()

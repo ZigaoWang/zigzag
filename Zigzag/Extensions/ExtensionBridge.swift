@@ -106,16 +106,19 @@ final class ExtensionBridge {
     func handle(_ message: Any, from context: WKWebExtensionContext, reply: @escaping (Any?, (any Error)?) -> Void) {
         guard let body = message as? [String: Any], let ns = body["ns"] as? String, let fn = body["fn"] as? String,
               let namespace = namespaces[ns] else {
+            DebugRecording.record(.extensionCallFailed)
             reply(["error": "Unknown call"], nil)
             return
         }
         let id = context.uniqueIdentifier
         guard Self.allows(type(of: namespace).permission, for: context) else {
+            DebugRecording.record(.extensionCallRefused)
             reply(["error": "\(ns) needs the “\(type(of: namespace).permission)” permission"], nil)
             return
         }
         let args = body["args"] as? [Any] ?? []
         guard let host else {
+            DebugRecording.record(.extensionCallFailed)
             reply(Self.answer(.failure(BridgeError.gone)), nil)
             return
         }
@@ -132,6 +135,7 @@ final class ExtensionBridge {
                 reply(Self.answer(.success(value)), nil)
             } catch {
                 // In the extensions log, so "it didn't work" can be traced to the call that said no.
+                DebugRecording.record(.extensionCallFailed)
                 ExtensionLog.write("\(context.webExtension.displayName ?? id) \(ns).\(fn) failed: \(Self.reason(error))")
                 reply(Self.answer(.failure(error)), nil)
             }
