@@ -8,6 +8,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Con la barra degli indirizzi su Nascondi automaticamente, la barra ora si muove come parte della pagina: in cima alla pagina entra scorrendo invece di comparire di colpo, scende con la pagina se la tiri oltre l’inizio, e la pagina non salta più alla fine. La barra dei segnalibri scorre insieme. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
 - Nella vista divisa con la barra degli indirizzi su Nascondi automaticamente, una pagina che si carica nell’altro riquadro ha di nuovo la sua barra. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - A tutto schermo, Esc usato dalla pagina stessa, ad esempio per chiudere un’anteprima su Reddit, non esce più anche dal tutto schermo. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#1013](https://github.com/ZigaoWang/zigzag/issues/1013))
+- Il puntatore scorre più fluidamente sui link nelle pagine ricche di contenuti come YouTube. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - La barra laterale dal bordo dello schermo non porta più la finestra del browser davanti all’app che stai usando. Succede solo con un clic, con qualcosa che scegli o se una pagina che chiudi lì chiede se vuoi lasciarla. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))
 
 ## [1.1.0] - 2026-12-18

@@ -8,6 +8,7 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 - アドレスバーが「自動的に隠す」のとき、バーがページの一部のように動くようになりました。ページの一番上では急に現れず滑らかに入り、ページを上端より下に引っ張ると一緒に下がり、ページの終わりで内容が飛ぶこともなくなりました。ブックマークバーも一緒に動きます。 ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
 - Split Viewでアドレスバーが「自動的に隠す」のとき、操作していない側でページが読み込まれると、そのバーが戻るようになりました。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - フルスクリーンで、Redditのプレビューを閉じるときのようにページ自身がEscを使った場合、フルスクリーンが終了しなくなりました。[Lakeland97](https://github.com/Lakeland97)さん、ありがとうございます。([#1013](https://github.com/ZigaoWang/zigzag/issues/1013))
+- YouTube などコンテンツの多いページで、リンクの上をポインタが通るときの引っかかりを減らしました。[Lakeland97](https://github.com/Lakeland97)さん、ありがとうございます。([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - 画面の端から出すサイドバーが、使用中のアプリの前にブラウザのウインドウを出してしまうことがなくなりました。前に出るのは、クリックしたとき、何かを選んだとき、またはそこで閉じたページが離れてよいか確認するときだけです。[Lakeland97](https://github.com/Lakeland97)さん、ありがとうございます。([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))
 
 ## [1.1.0] - 2026-12-18

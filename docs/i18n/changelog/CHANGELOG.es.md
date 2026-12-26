@@ -8,6 +8,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Con la barra de direcciones en Ocultar automáticamente, la barra se mueve ahora como parte de la página: entra deslizándose al llegar arriba del todo en vez de aparecer de golpe, baja con la página si tiras de ella más allá de su inicio, y la página ya no salta al llegar al final. La barra de marcadores se desliza con ella. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
 - En Split View con la barra de direcciones en Ocultar automáticamente, una página que se carga en el otro panel vuelve a mostrar su barra. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - En pantalla completa, Esc usado por la propia página, como para cerrar una vista previa en Reddit, ya no sale también de pantalla completa. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#1013](https://github.com/ZigaoWang/zigzag/issues/1013))
+- El puntero se mueve con más fluidez sobre los enlaces de páginas con mucho contenido, como YouTube. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - La barra lateral del borde de la pantalla ya no trae la ventana del navegador delante de la app que usas. Solo lo hace un clic, algo que elijas o una página que cierres ahí y pregunte si quieres salir de ella. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))
 
 ## [1.1.0] - 2026-12-18
