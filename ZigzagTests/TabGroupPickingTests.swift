@@ -109,6 +109,27 @@ struct NestedRunFoldUndoTests {
         }
     }
 
+    @Test func aBlockedMoveDoesNotHideANewerUndo() {
+        let space = Library.shared.spaces[0].id
+        let (manager, tabs) = nestedFixture(in: space, initiallyCollapsed: false)
+        defer { manager.invalidate() }
+        let controller = window(manager)
+        defer { controller.window?.close() }
+        let undo = controller.sidebarUndo
+        controller.moveNow(tabs[0], to: 2, in: space, nesting: .fit, grouping: .fit)
+        manager.setNestedTabsCollapsed(tabs[0], true)
+        undo.undo()
+        #expect(manager.tabs(in: space).first === tabs[2])
+        if undo.groupingLevel == 1 { undo.endUndoGrouping() }
+        undo.registerUndo(withTarget: controller) { $0.tabManager.setNestedTabsCollapsed(tabs[0], false) }
+        undo.setActionName("Later edit")
+        #expect(undo.canUndo)
+        undo.undo()
+        #expect(!tabs[0].isCollapsed)
+        undo.removeAllActions()
+        #expect(!undo.canUndo)
+    }
+
     @Test func sameWindowNestedRunUndoesAndRedoesWhenItsFoldDoesNotChange() throws {
         try withLibrary {
             let space = Library.shared.spaces[0].id

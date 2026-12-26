@@ -5726,17 +5726,8 @@ extension BrowserWindowController: SidebarDelegate {
         let moveName = String(localized: "Move to Window", comment: "Undo action name, shown in the Edit menu as Undo Move to Window.")
         let movedIDs = Set(moving.map(\.id))
         let folds = target.nestedFoldStates(movedIDs, in: target.tabManager)
-        var installUndo: (() -> Void)?
-        func undoMove(_ target: BrowserWindowController) {
+        target.sidebarUndo.registerUndo(withTarget: target) { target in
             guard target.tabManager.has(anyOf: left) else { return }
-            guard target.nestedFoldsUnchanged(folds, in: target.tabManager) else {
-                target.sidebarUndo.retryUndo(when: { [weak target] in
-                    guard let target else { return false }
-                    return target.tabManager.has(anyOf: left)
-                        && target.nestedFoldsUnchanged(folds, in: target.tabManager)
-                }, install: { installUndo?() })
-                return
-            }
             // Its window closed when they left: they come back in a window where it was, and so do tabs a later ⌘Z
             // sends back to it.
             let source: BrowserWindowController
@@ -5759,12 +5750,11 @@ extension BrowserWindowController: SidebarDelegate {
             }
             target.closeIfEmptied()
         }
-        installUndo = { [weak target] in
-            guard let target else { return }
-            target.sidebarUndo.registerUndo(withTarget: target) { target in undoMove(target) }
-        }
-        installUndo?()
         target.sidebarUndo.setActionName(moveName)
+        target.sidebarUndo.checkBeforeReplay { [weak target] in
+            guard let target else { return true }
+            return !target.tabManager.has(anyOf: left) || target.nestedFoldsUnchanged(folds)
+        }
         closeIfEmptied()
     }
 
@@ -7317,24 +7307,17 @@ extension BrowserWindowController {
     private func registerGroupUndo(name: String, token: CrossWindowGroupUndo, with other: BrowserWindowController,
                                    undo: @escaping () -> Void) {
         for controller in [self, other] {
-            var install: (() -> Void)?
-            let register = { [weak controller] in
-                guard let controller else { return }
-                controller.sidebarUndo.registerUndo(withTarget: controller) { target in
-                    guard !token.used else { return }
-                    guard token.allowed?() ?? true else {
-                        target.sidebarUndo.retryUndo(when: { !token.used && (token.allowed?() ?? true) },
-                                                     install: { install?() })
-                        return
-                    }
-                    token.used = true
-                    undo()
-                    target.sidebarUndo.setActionName(name)
-                }
+            controller.sidebarUndo.registerUndo(withTarget: controller) { target in
+                guard !token.used, token.allowed?() ?? true else { return }
+                token.used = true
+                undo()
+                target.sidebarUndo.setActionName(name)
             }
-            install = register
-            register()
             controller.sidebarUndo.setActionName(name)
+            controller.sidebarUndo.checkBeforeReplay { [weak self, weak other] in
+                guard self != nil, other != nil, !token.used else { return true }
+                return token.allowed?() ?? true
+            }
         }
     }
 
