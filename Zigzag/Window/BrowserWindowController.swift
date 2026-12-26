@@ -5724,8 +5724,8 @@ extension BrowserWindowController: SidebarDelegate {
         if target.tabManager.selectedTab !== first { target.tabManager.select(first) }
         if placement == .front { target.window?.makeKeyAndOrderFront(nil) }
         let moveName = String(localized: "Move to Window", comment: "Undo action name, shown in the Edit menu as Undo Move to Window.")
-        let movedIDs = Set(moving.map(\.id))
-        let folds = target.nestedFoldStates(movedIDs, in: target.tabManager)
+        let movedIDs = moving.map(\.id)
+        let folds = target.nestedFoldStates(Set(movedIDs))
         target.sidebarUndo.registerUndo(withTarget: target) { target in
             guard target.tabManager.has(anyOf: left) else { return }
             // Its window closed when they left: they come back in a window where it was, and so do tabs a later ⌘Z
@@ -5739,23 +5739,36 @@ extension BrowserWindowController: SidebarDelegate {
                 source.moveHome = home
                 home.window = source
             }
+            // Closing and reopening a moved page gives it a new id. Redo follows the pages that actually came back.
+            let returning = movedIDs.compactMap { target.tabManager.tabNow($0) }.filter { $0.bookmarkID == nil }.map(\.id)
             source.tabManager.takeBack(left, from: target.tabManager, playing: target.playingUnfolded, landed: target.landed)
             source.miniPlayer.soundChanged()
             source.window?.makeKeyAndOrderFront(nil)
-            let restoredFolds = source.nestedFoldStates(movedIDs, in: source.tabManager)
-            target.sidebarUndo.registerUndo(withTarget: target) { [weak source, weak target] _ in
-                guard let source, let target, source.nestedFoldsUnchanged(restoredFolds, in: source.tabManager) else { return }
-                source.move(moving, to: target, at: index, alone: alone, joining: group, whole: whole, placement: placement)
+            let restoredFolds = source.nestedFoldStates(Set(returning))
+            target.sidebarUndo.registerUndo(withTarget: target) { [weak source] target in
+                guard let source else { return }
+                let tabs = returning.compactMap { source.tabManager.tabNow($0) }
+                source.move(tabs, to: target, at: index, alone: alone, joining: group, whole: whole, placement: placement)
                 target.sidebarUndo.setActionName(moveName)
+            }
+            target.sidebarUndo.checkBeforeReplay { [weak source] in
+                source?.movedTabFoldsUnchanged(restoredFolds) ?? true
             }
             target.closeIfEmptied()
         }
         target.sidebarUndo.setActionName(moveName)
         target.sidebarUndo.checkBeforeReplay { [weak target] in
-            guard let target else { return true }
-            return !target.tabManager.has(anyOf: left) || target.nestedFoldsUnchanged(folds)
+            target?.movedTabFoldsUnchanged(folds) ?? true
         }
         closeIfEmptied()
+    }
+
+    /// As in takeBack, a reopened tab counts under its new id and a page no longer here stays where it went.
+    private func movedTabFoldsUnchanged(_ states: [UUID: Bool]) -> Bool {
+        states.allSatisfy { id, folded in
+            guard let tab = tabManager.tabNow(id), tab.bookmarkID == nil else { return true }
+            return tab.isCollapsed == folded
+        }
     }
 
     /// Shows `tab`'s page in `target`, a sharing window (#162), and brings it forward; this window selects another tab.
@@ -6977,16 +6990,14 @@ extension BrowserWindowController {
     }
 
     /// The nested-fold state of the tabs a move carried, to refuse its undo after any of them was folded or opened.
-    private func nestedFoldStates(_ ids: Set<UUID>, in manager: TabManager? = nil) -> [UUID: Bool] {
-        let manager = manager ?? tabManager
+    private func nestedFoldStates(_ ids: Set<UUID>) -> [UUID: Bool] {
         return Dictionary(uniqueKeysWithValues: ids.compactMap { id in
-            manager.tab(with: id).map { (id, $0.isCollapsed) }
+            tabManager.tab(with: id).map { (id, $0.isCollapsed) }
         })
     }
 
-    private func nestedFoldsUnchanged(_ states: [UUID: Bool], in manager: TabManager? = nil) -> Bool {
-        let manager = manager ?? tabManager
-        return states.allSatisfy { id, folded in manager.tab(with: id)?.isCollapsed == folded }
+    private func nestedFoldsUnchanged(_ states: [UUID: Bool]) -> Bool {
+        states.allSatisfy { id, folded in tabManager.tab(with: id)?.isCollapsed == folded }
     }
 
     /// A tab group from another window, dropped where that window's line showed: among the tabs as one group with its
