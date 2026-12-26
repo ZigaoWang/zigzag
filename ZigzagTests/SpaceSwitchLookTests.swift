@@ -151,6 +151,14 @@ struct SpaceSwitchLookTests {
         }
         func same(_ a: [CGFloat], _ b: [CGFloat]) -> Bool { zip(a, b).allSatisfy { abs($0 - $1) < 0.001 } }
         frame.paint(light, isPrivate: false, animated: false)
+        if NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency {
+            for share: CGFloat in [0, 0.5, 1] {
+                frame.paint(light, toward: dark, share: share)
+                #expect(window.isOpaque)
+                #expect(frame.debugGlass["wanted"] as? Bool == false)
+            }
+            return
+        }
         let lightAtRest = glass()
         #expect(same(lightAtRest, [1, 0]))
         frame.paint(light, toward: dark, share: 0.5)
@@ -190,13 +198,21 @@ struct SpaceSwitchLookTests {
         frame.paint(dark, isPrivate: false, animated: false)
         let state = frame.debugGlass
         let under = (state["clear"] as? Bool == true) ? "clearFrame" : "frostedFrame"
-        try #require(state["clear"] as? Bool == true || state["frosted"] as? Bool == true)
-        #expect(state["darkFrame"] as? String == state[under] as? String)
+        let solid = NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency
+        if !solid {
+            try #require(state["clear"] as? Bool == true || state["frosted"] as? Bool == true)
+            #expect(state["darkFrame"] as? String == state[under] as? String)
+        }
         for size in [NSSize(width: 640, height: 480), NSSize(width: 320, height: 240)] {
             window.setContentSize(size)
             frame.frame = NSRect(origin: .zero, size: size)
             frame.refreshGlassFrame()
             let now = frame.debugGlass
+            if solid {
+                #expect(window.isOpaque)
+                #expect(now["wanted"] as? Bool == false)
+                continue
+            }
             #expect(now[under] as? String == NSStringFromRect(frame.glassFrame))
             #expect(now["darkFrame"] as? String == now[under] as? String)
         }
@@ -524,6 +540,9 @@ struct SpaceSwitchLookTests {
 
     /// Switched by key with the fingers still down mid-swipe: the buttons are in the window's own look at once.
     @Test func aSwitchByKeyMidSwipeEndsTheBlend() throws {
+        let previous = Tokens.Motion.debugAnimationsOn
+        Tokens.Motion.debugAnimationsOn = true
+        defer { Tokens.Motion.debugAnimationsOn = previous }
         let spaces = ["Day", "Night"].map { Library.shared.addSpace(name: $0, color: .sky) }
         let third = Library.shared.addSpace(name: "Black", color: .ink)
         defer { (spaces + [third]).forEach { Library.shared.removeSpace($0.id) }; HoverHold.release() }
