@@ -126,18 +126,27 @@ struct NestedRunFoldUndoTests {
         let controller = window(manager)
         defer { controller.window?.close() }
         let undo = controller.sidebarUndo
+        undo.groupsByEvent = false
+        undo.beginUndoGrouping()
         controller.moveNow(tabs[0], to: 2, in: space, nesting: .fit, grouping: .fit)
+        undo.endUndoGrouping()
+        let move = undo.step(redo: false)
         manager.setNestedTabsCollapsed(tabs[0], true)
         undo.undo()
         #expect(manager.tabs(in: space).first === tabs[2])
-        if undo.groupingLevel == 1 { undo.endUndoGrouping() }
+        #expect(undo.step(redo: false) == move)
+
+        undo.beginUndoGrouping()
         undo.registerUndo(withTarget: controller) { $0.tabManager.setNestedTabsCollapsed(tabs[0], false) }
         undo.setActionName("Later edit")
+        undo.endUndoGrouping()
         #expect(undo.canUndo)
+        #expect(undo.step(redo: false) != move)
         undo.undo()
         #expect(!tabs[0].isCollapsed)
-        undo.removeAllActions()
-        #expect(!undo.canUndo)
+        #expect(undo.step(redo: false) == move)
+        undo.undo()
+        #expect(manager.tabs(in: space).first === tabs[0])
     }
 
     @Test func sameWindowNestedRunUndoesAndRedoesWhenItsFoldDoesNotChange() throws {
