@@ -1428,6 +1428,31 @@ func withIsolatedSitePermissions<T>(_ body: () async throws -> T) async rethrows
         }
     }
 
+    @Test func revokingADueGrantBeforeItsTimerFiresEndsCaptureOnce() async throws {
+        try await withIsolatedSitePermissions {
+            try withDefaults { _ in
+                let start = Date(timeIntervalSince1970: 1_800_000_000)
+                SitePermissions.now = { start }
+                let origin = "https://call.example"
+                let profile = Profile.defaultID
+                SitePermissions.setTemporaryGrant(for: .camera, origin: origin, profile: profile)
+                SitePermissions.setTemporaryGrant(for: .microphone, origin: origin, profile: profile)
+                var ended: [SitePermission] = []
+                let token = SitePermissions.temporaryEnded.observe { signal in
+                    if signal.1 == origin && signal.2 == profile { ended.append(signal.0) }
+                }
+                defer { token.cancel() }
+
+                SitePermissions.now = { start.addingTimeInterval(SitePermissions.temporaryLifetime) }
+                SitePermissions.revokeTemporaryGrant(for: .camera, origin: origin, profile: profile)
+                SitePermissions.setRowChoice(.ask, for: .microphone, origin: origin, profile: profile)
+                #expect(ended == [.camera, .microphone])
+                SitePermissions.expireTemporaryGrants()
+                #expect(ended == [.camera, .microphone])
+            }
+        }
+    }
+
     @Test func aOneDayGrantExpirySignalsAndClearsPageAnswers() async throws {
         try await withIsolatedSitePermissions {
             try withDefaults { _ in

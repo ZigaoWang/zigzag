@@ -439,6 +439,7 @@
 - Expiry timing → a main-run-loop timer is set to the earliest active expiry across all profiles and is rescheduled after every one-day set, revoke, expiry or clear; waking from sleep or a system clock change expires due grants and reschedules, and reads never honor an expired grant, so active-use cuts are not delayed by an older later timer.
   Test: SitePermissionsPolicyTests.aTemporaryExpiryUsesEarliestGrantAcrossProfiles
   Test: SitePermissionsPolicyTests.editingAnotherGrantExpiresTheOneAlreadyDue
+  Test: SitePermissionsPolicyTests.revokingADueGrantBeforeItsTimerFiresEndsCaptureOnce
   Test: SitePermissionsPolicyTests.aTemporaryExpiryWakeOrClockChangeExpiresAndReschedules
 - A one-day grant is kept in Site Controls and Settings › Privacy › Site Permissions with its single localized expiry status/detail `Allowed until …` (the dropdown supplies `For One Day`; no composed `For One Day (…)` fragments); host rows cover site and embedded temporary grants, show the earliest expiry, and public rows offer `Revoke One-Day Grant`; Ask, Revoke One-Day Grant, Forget or Reset All… ends every temporary key for the permission on that site, embedded keys included. Open Site Controls/Settings refresh on expiry without reopening: a row returns to Ask (or the kept answer) only when `noteAsked`/another kept choice exists, otherwise a temp-only row/site disappears; a Settings row changed there stays Ask until Settings closes.
   Test: SitePanelLayoutTests.aOneDayGrantShowsExpiryAndRevokesToAsk

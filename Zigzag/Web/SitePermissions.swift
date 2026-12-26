@@ -101,7 +101,7 @@ enum SitePermissions {
     /// every write that can change what a page is allowed: a kept choice, a forgotten one, or a site reset.
     static let choiceChanged = Signal<(SitePermission, String)>()
     /// A temporary grant ended by expiry, revoke or removal: its permission, exact key origin, and profile. Sent once
-    /// per removed active key that has no permanent answer left for that exact key.
+    /// per removed grant with no permanent answer left for that exact key.
     static let temporaryEnded = Signal<(SitePermission, String, UUID)>()
 
     /// Each profile's store as read once for a pass over every tab (`reading`), instead of again for each.
@@ -257,11 +257,10 @@ enum SitePermissions {
         return stored(in: profile)["\(origin)|\(subject)"] != nil
     }
 
-    private static func temporaryEndSignals(for keys: [String], grants: [String: TemporaryGrant], profile: UUID,
-                                            activeAt now: Date? = nil) -> [(SitePermission, String, UUID)] {
-        keys.sorted().compactMap { key in
-            guard let grant = grants[key] else { return nil }
-            if let now, !grant.isActive(at: now) { return nil }
+    // A removed grant can still be in use if its timer was due but hadn't fired.
+    private static func temporaryEndSignals(for keys: [String], profile: UUID) -> [(SitePermission, String, UUID)] {
+        guard !keys.isEmpty, !ignoresTemporary(profile) else { return [] }
+        return keys.sorted().compactMap { key in
             guard !hasPermanentAnswer(forTempKey: key, profile: profile),
                   let (origin, subject) = splitTemporaryKey(key),
                   let permission = SitePermission(rawValue: subject), permission.supportsOneDay else { return nil }
@@ -376,7 +375,7 @@ enum SitePermissions {
         writeTemporaryStore(store, in: profile)
         changed.send()
         rescheduleTemporaryExpiry(now: at)
-        for signal in temporaryEndSignals(for: removed, grants: previous, profile: profile, activeAt: at) {
+        for signal in temporaryEndSignals(for: removed, profile: profile) {
             temporaryEnded.send(signal)
         }
     }
@@ -386,15 +385,13 @@ enum SitePermissions {
     static func expireTemporaryGrants(now: Date? = nil) {
         let at = now ?? SitePermissions.now()
         var changedAny = false
-        var expired: [(profile: UUID, key: String, grant: TemporaryGrant)] = []
+        var expired: [(profile: UUID, keys: [String])] = []
         for profile in temporaryProfiles().sorted(by: { $0.uuidString < $1.uuidString }) {
             guard let raw = defaults.dictionary(forKey: temporaryKey(in: profile)) else { continue }
             let parsed = parseTemporaryStore(raw)
-            var remaining: [String: TemporaryGrant] = [:]
-            for (key, grant) in parsed {
-                if grant.isActive(at: at) { remaining[key] = grant }
-                else if !ignoresTemporary(profile) { expired.append((profile, key, grant)) }
-            }
+            let remaining = parsed.filter { $0.value.isActive(at: at) }
+            let removed = parsed.keys.filter { remaining[$0] == nil }
+            if !removed.isEmpty { expired.append((profile, removed)) }
             if Set(raw.keys) != Set(remaining.keys) {
                 writeTemporaryStore(remaining, in: profile)
                 changedAny = true
@@ -402,8 +399,8 @@ enum SitePermissions {
         }
         if changedAny { changed.send() }
         scheduleTemporaryExpiry(now: at)
-        for (profile, key, grant) in expired.sorted(by: { ($0.profile.uuidString, $0.key) < ($1.profile.uuidString, $1.key) }) {
-            for signal in temporaryEndSignals(for: [key], grants: [key: grant], profile: profile) {
+        for (profile, keys) in expired {
+            for signal in temporaryEndSignals(for: keys, profile: profile) {
                 temporaryEnded.send(signal)
             }
         }
@@ -583,7 +580,7 @@ enum SitePermissions {
             }
         }
         changed.send()
-        for signal in temporaryEndSignals(for: removed, grants: beforeTemp, profile: profile, activeAt: at) {
+        for signal in temporaryEndSignals(for: removed, profile: profile) {
             temporaryEnded.send(signal)
         }
     }
@@ -839,7 +836,7 @@ enum SitePermissions {
             rescheduleTemporaryExpiry(now: at)
         }
         changed.send()
-        for signal in temporaryEndSignals(for: removed, grants: beforeTemp, profile: profile, activeAt: at) {
+        for signal in temporaryEndSignals(for: removed, profile: profile) {
             temporaryEnded.send(signal)
         }
     }
@@ -867,7 +864,7 @@ enum SitePermissions {
         }
         asked[profile] = asked[profile]?.filter { !$0.hasPrefix(origin + "|") }
         changed.send()
-        for signal in temporaryEndSignals(for: removed, grants: beforeTemp, profile: profile, activeAt: at) {
+        for signal in temporaryEndSignals(for: removed, profile: profile) {
             temporaryEnded.send(signal)
         }
         tellPages(of: origin)
@@ -934,8 +931,9 @@ enum SitePermissions {
         held?[profile] = nil
         heldTemporary?[profile] = nil
         asked[profile] = nil
+        if !removed.isEmpty { rescheduleTemporaryExpiry(now: at) }
         changed.send()
-        for signal in temporaryEndSignals(for: removed, grants: beforeTemp, profile: profile, activeAt: at) {
+        for signal in temporaryEndSignals(for: removed, profile: profile) {
             temporaryEnded.send(signal)
         }
         origins.forEach(tellPages)
@@ -966,7 +964,7 @@ enum SitePermissions {
             rescheduleTemporaryExpiry(now: at)
         }
         changed.send()
-        for signal in temporaryEndSignals(for: removed, grants: beforeTemp, profile: profile, activeAt: at) {
+        for signal in temporaryEndSignals(for: removed, profile: profile) {
             temporaryEnded.send(signal)
         }
         choiceChanged.send((.location, origin))
@@ -991,7 +989,7 @@ enum SitePermissions {
             rescheduleTemporaryExpiry(now: at)
         }
         changed.send()
-        for signal in temporaryEndSignals(for: removed, grants: beforeTemp, profile: profile, activeAt: at) {
+        for signal in temporaryEndSignals(for: removed, profile: profile) {
             temporaryEnded.send(signal)
         }
         choiceChanged.send((.camera, origin))
@@ -1211,7 +1209,7 @@ enum SitePermissions {
         for k in oldTempKeys { temp[k] = nil }
         if Set(temp.keys) != Set(previousTemp.keys) { writeTemporaryStore(temp, in: profile) }
         let removed = oldTempKeys.sorted()
-        let signals = temporaryEndSignals(for: removed, grants: previousTemp, profile: profile, activeAt: at)
+        let signals = temporaryEndSignals(for: removed, profile: profile)
         changed.send()
         if !removed.isEmpty { rescheduleTemporaryExpiry(now: at) }
         if choice == .ask, permission == .webRTC { WebRTCProtection.forgetPutAway(origin: origin) }
