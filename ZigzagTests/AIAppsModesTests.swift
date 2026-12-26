@@ -89,9 +89,17 @@ struct GivenTabsTests {
         AIAppsUse.write(.givenTabs)
         AgentControl.shared.reset()
         AgentControl.shared.opens = AgentControl.OpenRate()
-        let before = Library.shared.snapshot
-        defer { Library.shared.restore(before) }
-        let space = Library.shared.spaces[0].id
+        let library = Library.shared
+        let before = library.snapshot
+        let hadAIApps = library.directory.headless != nil
+        defer {
+            // Restoring the spaces alone leaves the profile created by open_tab behind.
+            if !hadAIApps, let id = library.directory.headless?.id, library.removeProfile(id) {
+                library.finishedRemovingProfile(id)
+            }
+            library.restore(before)
+        }
+        let space = library.spaces[0].id
         let manager = TabManager(spaceID: space)
         defer { manager.invalidate() }
         let front = manager.newTab(url: URL(string: "https://front.example/"), spaceID: space, select: true)
