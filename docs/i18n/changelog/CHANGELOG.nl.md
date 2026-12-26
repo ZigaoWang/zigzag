@@ -11,6 +11,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ### Opgelost
 - Als je van bureaublad wisselt terwijl je een video in beeld-in-beeld bekijkt, verhuist het schermvullende venster van Zigzag niet meer mee. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))
+- Als een video naar de minispeler gaat vlak voordat het tabblad in de slaapstand gaat, blijft het tabblad nu wakker en speelt de video door. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - Je kunt nu in de zijbalk meerdere keren op × klikken om tabbladen een voor een te sluiten zonder de aanwijzer te verplaatsen. ([#1063](https://github.com/ZigaoWang/zigzag/issues/1063))
 - Met de adresbalk op Automatisch verbergen beweegt de balk nu als deel van de pagina: helemaal bovenaan schuift hij in beeld in plaats van te verspringen, hij gaat mee omlaag als je de pagina voorbij het begin trekt, en de pagina verspringt niet meer aan het eind. De bladwijzerbalk schuift mee. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
 - In Split View met de adresbalk op Automatisch verbergen heeft een pagina die in het andere deel laadt haar balk weer terug. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))

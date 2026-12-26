@@ -11,6 +11,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ### Behoben
 - Wenn du bei laufendem Bild-in-Bild-Video den Schreibtisch wechselst, bleibt das Vollbildfenster von Zigzag jetzt auf dem ursprünglichen Schreibtisch. Danke an [Lakeland97](https://github.com/Lakeland97). ([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))
+- Wechselt ein Video in den Mini-Player, kurz bevor der Tab in den Ruhezustand geht, bleibt der Tab jetzt wach und das Video läuft weiter. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - Du kannst jetzt in der Seitenleiste mehrmals auf × klicken, um Tabs nacheinander zu schließen, ohne den Zeiger zu bewegen. ([#1063](https://github.com/ZigaoWang/zigzag/issues/1063))
 - Mit der Adressleiste auf „Automatisch ausblenden“ bewegt sich die Leiste jetzt wie ein Teil der Seite: Ganz oben auf der Seite gleitet sie herein, statt hereinzuspringen, geht mit nach unten, wenn du die Seite über ihren Anfang hinausziehst, und am Ende springt die Seite nicht mehr. Die Lesezeichenleiste gleitet mit. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
 - In Split View mit der Adressleiste auf „Automatisch ausblenden“ ist die Leiste wieder da, wenn im anderen Bereich eine Seite lädt. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))

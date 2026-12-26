@@ -16,6 +16,7 @@
 
 ### 修正
 - 用子母畫面播放影片時切換桌面，Zigzag 的全螢幕視窗不會再跟著影片一起移到新桌面。感謝 [Lakeland97](https://github.com/Lakeland97)。([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))
+- 如果影片剛好在分頁即將休眠時移到迷你播放器，分頁現在會保持喚醒，影片也會繼續播放。([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - 現在可以連按側邊欄裡的 ×，不用移動游標就能逐一關閉分頁。([#1063](https://github.com/ZigaoWang/zigzag/issues/1063))
 - 網址列設為「自動隱藏」時，現在會像頁面的一部分一樣移動：到頁面最頂端時滑入，不再突然跳出；把頁面往下拉過頂端時跟著一起下移；到頁面底部時內容也不再跳動。書籤列會一起滑動。 ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
 - 在分割顯示中將網址列設為「自動隱藏」時，另一側載入新頁面後，它的網址列會重新出現。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))

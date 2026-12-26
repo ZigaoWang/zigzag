@@ -11,6 +11,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 
 ### 수정 사항
 - PIP 모드로 비디오를 재생하면서 데스크탑을 전환해도 Zigzag의 전체 화면 윈도우가 더 이상 따라오지 않습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))
+- 탭이 잠자기 상태로 전환되기 직전에 동영상이 미니 플레이어로 이동하면 이제 탭이 깨어 있어 동영상이 계속 재생됩니다. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - 이제 사이드바에서 ×를 연달아 클릭하면 포인터를 움직이지 않고도 탭을 하나씩 닫을 수 있습니다. ([#1063](https://github.com/ZigaoWang/zigzag/issues/1063))
 - 주소 막대가 ‘자동으로 가리기’일 때 이제 막대가 페이지의 일부처럼 움직입니다. 페이지 맨 위에서 갑자기 나타나지 않고 미끄러져 들어오고, 페이지를 맨 위 너머로 당기면 함께 내려가며, 페이지 끝에서 내용이 튀지 않습니다. 책갈피 막대도 함께 움직입니다. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
 - Split View에서 주소 막대가 ‘자동으로 가리기’일 때, 사용 중이 아닌 쪽에서 페이지가 로드되면 그 막대가 다시 나타납니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))

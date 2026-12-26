@@ -11,6 +11,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ### Corrections
 - Quand vous changez de bureau avec une vidéo en mode Image dans l’image, la fenêtre de Zigzag en plein écran reste désormais sur le bureau d’origine. Merci à [Lakeland97](https://github.com/Lakeland97). ([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))
+- Si une vidéo passe dans le mini-lecteur juste avant la mise en veille de son onglet, celui-ci reste désormais actif et la lecture continue. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - Vous pouvez désormais cliquer plusieurs fois sur la croix × dans la barre latérale pour fermer les onglets les uns après les autres sans déplacer le pointeur. ([#1063](https://github.com/ZigaoWang/zigzag/issues/1063))
 - Avec la barre d’adresse sur Masquage automatique, la barre bouge désormais comme un élément de la page : tout en haut de la page, elle glisse en place au lieu d’apparaître d’un coup, elle descend avec une page tirée au-delà de son début, et la page ne saute plus à la fin. La barre de signets glisse avec elle. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
 - Dans Split View avec la barre d’adresse sur Masquage automatique, une page qui se charge dans l’autre volet retrouve sa barre. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))

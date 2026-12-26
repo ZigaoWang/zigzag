@@ -19,6 +19,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 
 ### 修复
 - 用画中画播放视频时切换桌面，Zigzag 的全屏窗口不会再跟着视频一起移到新桌面。感谢 [Lakeland97](https://github.com/Lakeland97)。([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))
+- 如果视频恰好在标签页即将休眠时转到迷你播放器，标签页现在会保持唤醒，视频也会继续播放。([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - 现在可以连续点按边栏里的 ×，不用移动鼠标指针就能逐个关闭标签页。([#1063](https://github.com/ZigaoWang/zigzag/issues/1063))
 - 地址栏设为“自动隐藏”时，现在会像页面的一部分一样移动：到页面最顶部时滑入，不再突然跳出；把页面往下拉过顶部时跟着一起下移；到页面底部时内容也不再跳动。书签栏会一起滑动。 ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
 - 在分屏浏览中将地址栏设为“自动隐藏”时，另一侧加载新页面后，它的地址栏会重新出现。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
