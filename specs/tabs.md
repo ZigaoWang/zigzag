@@ -15,9 +15,14 @@
   Test: EverydayFlowsTests.aReopenedPinnedPageClosesBackToTheTabYouWereOn
   Test: TabCloseSelectionTests.reopenedTabsKeepWhereTheNewTabBeforeThemCameFrom
   Test: EverydayFlowsTests.commandTThenCommandWGoesBackToThePinOrFavoriteYouWereOn
-- ⌘W on any other tab you switched to → the tab below, else the one above; never the one you used last.
+- ⌘W on any other tab you switched to → the tab below, else the one above.
   Test: TabCloseSelectionTests.closingGoesToTheTabBelowNotTheOneYouWereOnBefore
   Test: EverydayFlowsTests.aLinkOpenedBehindThenClosedGoesToTheNext
+- If that neighbor would wake a sleeping page, including a split partner, prefer a recent tab in the same space whose panes are already loaded and available here. Otherwise keep the neighbor (#1076).
+  Test: TabCloseSelectionTests.closingAfterSwitchingBackSkipsASleepingNeighbor
+  Test: TabCloseSelectionTests.closingDoesNotWakeASleepingSplitPartner
+  Test: TabCloseSelectionTests.closingStillUsesTheNeighborWhenNoOtherPageIsAwake
+  Test: SharedTabsTests.skippingASleepingNeighborDoesNotTakeAnotherWindowsPage
 - ⌘W on a pinned tab or favorite → it unloads and stays; next time it opens fresh at its saved address.
   Test: TabCloseSelectionTests.closingAPinnedPageOrFavoriteUnloadsItAndKeepsIt
   Test: TabCloseSelectionTests.aClosedPinnedPageOrFavoriteStaysInTheSidebar

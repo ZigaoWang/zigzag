@@ -271,6 +271,45 @@ struct TabGroupRulesTests {
         }
     }
 
+    @Test func closingAfterSwitchingBackSkipsASleepingNeighbor() throws {
+        try window { manager, t in
+            t[3].ensureWebView()
+            t[3].suspend(because: "test", chosen: true)
+            try #require(t[3].isAsleep)
+            manager.select(t[2])
+            manager.select(t[0])
+            manager.select(t[2])
+            manager.close(t[2])
+            #expect(manager.selectedTab === t[0])
+            #expect(t[3].isAsleep)
+        }
+    }
+
+    @Test func closingDoesNotWakeASleepingSplitPartner() throws {
+        try window { manager, t in
+            manager.makeSplit(t[3], with: t[4])
+            t[3].ensureWebView()
+            manager.select(t[0])
+            manager.select(t[2])
+            t[4].suspend(because: "test", chosen: true)
+            try #require(t[4].isAsleep && t[3].isLoaded)
+            manager.close(t[2])
+            #expect(manager.selectedTab === t[0])
+            #expect(t[4].isAsleep)
+        }
+    }
+
+    @Test func closingStillUsesTheNeighborWhenNoOtherPageIsAwake() throws {
+        try window { manager, t in
+            manager.select(t[3])
+            manager.select(t[2])
+            t[3].suspend(because: "test", chosen: true)
+            try #require(t[3].isAsleep)
+            manager.close(t[2])
+            #expect(manager.selectedTab === t[3])
+        }
+    }
+
     @Test func aNewTabClosesBackToTheTabYouWereOn() {
         window { manager, t in
             manager.select(t[1])

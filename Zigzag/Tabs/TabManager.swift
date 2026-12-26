@@ -2083,7 +2083,7 @@ final class TabManager {
         if closed.bookmarkID == nil, let back = returnTo, !back.isClosed, !isShownElsewhere(back) {
             // A tab you opened yourself and closed before switching: back to the tab you were on, as in Chrome and Safari.
             selectQuietly(back, claiming: false)
-        } else if closed.bookmarkID == nil, let next = heir(closing: closed, at: index, in: list, openerCounts: openerCounts) {
+        } else if closed.bookmarkID == nil, let next = heir(closing: closed, at: index, in: list, openerCounts: openerCounts, recent: recent) {
             selectQuietly(next, claiming: false)
         } else if closed.bookmarkID != nil, let opener = closed.opener, list.contains(where: { $0 === opener }), !isShownElsewhere(opener) {
             selectQuietly(opener, claiming: false)
@@ -2102,7 +2102,7 @@ final class TabManager {
     }
 
     /// Chrome's choice after closing an ordinary tab that stood at `index` in `list` (as it is without it).
-    private func heir(closing closed: Tab, at index: Int, in list: [Tab], openerCounts: Bool) -> Tab? {
+    private func heir(closing closed: Tab, at index: Int, in list: [Tab], openerCounts: Bool, recent: [Tab]) -> Tab? {
         let free = { (tab: Tab) in !tab.isClosed && !self.isShownElsewhere(tab) }
         if openerCounts, let opener = closed.opener, !opener.isClosed, opener.spaceID == closed.spaceID,
            self.tab(with: opener.id) === opener {
@@ -2112,7 +2112,13 @@ final class TabManager {
         }
         let start = min(index, list.count)
         let shown = { (tab: Tab) in free(tab) && !self.isFoldedAway(tab) }
-        return list[start...].first(where: shown) ?? list[..<start].reversed().first(where: shown)
+        let neighbor = list[start...].first(where: shown) ?? list[..<start].reversed().first(where: shown)
+        // Moving a tab also uses this path. Only an actual close can skip a sleeping neighbor (#1076).
+        guard closed.isClosed, let neighbor, panes(of: neighbor).contains(where: \.isAsleep) else { return neighbor }
+        return recent.first { tab in
+            tab.spaceID == closed.spaceID && tab.isLoaded && shown(tab)
+                && panes(of: tab).allSatisfy { $0.isLoaded && free($0) }
+        } ?? neighbor
     }
 
     /// Out of sight in the sidebar: in a shut group, or under a folded tab.
