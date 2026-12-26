@@ -403,6 +403,400 @@ struct NestedTabsTests {
         #expect(parents == [c: a, d: a])
         #expect(SessionState.savedParents(tree, keeping: [a, b, c, d, e]) == [b: a, c: b, d: a])
     }
+
+    // MARK: A picked subset across spaces
+
+    /// J with T1 under it and T2 under T1, then S beside them. The window shows Personal; `other` is the space the
+    /// dot leads to.
+    @MainActor
+    private func withPickedSubsetWindow(
+        _ body: (BrowserWindowController, Tab, Tab, Tab, Tab, UUID, UUID) throws -> Void
+    ) throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let personal = Library.shared.spaces[0].id
+        let other = Library.shared.addSpace(name: "Picked subset space").id
+        let manager = TabManager(spaceID: personal)
+        defer { manager.invalidate() }
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 640, height: 620))
+        defer { controller.window?.close() }
+        controller.window?.orderFront(nil)
+        func tab(_ title: String) -> Tab {
+            let tab = Tab(url: URL(string: "https://example.com/subset/\(title.lowercased())")!, title: title, spaceID: personal)
+            manager.adopt([tab], in: personal)
+            return tab
+        }
+        let parent = tab("J"), child = tab("T1"), grandchild = tab("T2"), sibling = tab("S")
+        child.parentID = parent.id
+        grandchild.parentID = child.id
+        manager.structureChanged()
+        controller.sidebar.reloadSpaces(current: personal)
+        controller.sidebar.list.reload(animated: false)
+        controller.sidebar.layoutSubtreeIfNeeded()
+        try body(controller, parent, child, grandchild, sibling, personal, other)
+    }
+
+    /// Picks up `title` and lets go on `space`'s dot, optionally after the dot's own switch filled the window with
+    /// that space first. The caller cancels the finger afterwards.
+    @MainActor
+    private func dropSubsetOnDot(_ title: String, to space: UUID, switchSpace: Bool,
+                                 in controller: BrowserWindowController) throws -> TouchCarry {
+        let dot = try #require(controller.sidebar.dot(for: space))
+        let window = try #require(controller.window)
+        let point = window.convertPoint(toScreen: dot.convert(NSPoint(x: dot.bounds.midX, y: dot.bounds.midY), to: nil))
+        let finger = TouchCarry()
+        TouchCarry.starting = finger
+        #expect(controller.sidebar.list.debugBeginDrag("tab:\(title)"), "the row starts its drag")
+        finger.move(to: point)
+        if switchSpace {
+            controller.listSwitchSpaceDuringDrag(space)
+            #expect(controller.tabManager.currentSpaceID == space, "the dot switches before the release")
+        }
+        finger.release(at: point)
+        return finger
+    }
+
+    /// J and T1 picked, T2 left unmarked: only J and T1 go to the other space, and T2 stays where they were.
+    @MainActor
+    @Test func aPickedParentAndLastChildMoveOnlyThePickedSubsetToAnotherSpace() throws {
+        try withPickedSubsetWindow { controller, parent, child, grandchild, sibling, personal, other in
+            let manager = controller.tabManager
+            controller.sidebar.list.mark(pages: [parent, child])
+            let finger = try dropSubsetOnDot("J", to: other, switchSpace: false, in: controller)
+            defer { finger.cancel() }
+            #expect(manager.tabs(in: other).map(\.id) == [parent.id, child.id],
+                    "actual \(manager.tabs(in: other).map(\.displayTitle))")
+            #expect(manager.tab(with: child.id)?.parentID == parent.id, "the picked child keeps its parent")
+            #expect(manager.tabs(in: personal).map(\.id) == [grandchild.id, sibling.id],
+                    "actual \(manager.tabs(in: personal).map(\.displayTitle))")
+            #expect(manager.tab(with: grandchild.id)?.parentID == nil, "the unmarked grandchild stays, one level up")
+        }
+    }
+
+    /// The same subset by the dot after it switched the window: still only J and T1.
+    @MainActor
+    @Test func aPickedParentAndLastChildMoveOnlyThePickedSubsetByTheDot() throws {
+        try withPickedSubsetWindow { controller, parent, child, grandchild, sibling, personal, other in
+            let manager = controller.tabManager
+            controller.sidebar.list.mark(pages: [parent, child])
+            let finger = try dropSubsetOnDot("J", to: other, switchSpace: true, in: controller)
+            defer { finger.cancel() }
+            #expect(manager.tabs(in: other).map(\.id) == [parent.id, child.id],
+                    "actual \(manager.tabs(in: other).map(\.displayTitle))")
+            #expect(manager.tab(with: child.id)?.parentID == parent.id)
+            #expect(manager.tabs(in: personal).map(\.id) == [grandchild.id, sibling.id],
+                    "actual \(manager.tabs(in: personal).map(\.displayTitle))")
+            #expect(manager.tab(with: grandchild.id)?.parentID == nil)
+        }
+    }
+
+    /// The unmarked grandchild keeps the parent's old place and loses the parent that moved.
+    @MainActor
+    @Test func anUnpickedNestedChildStaysBehindOneLevelUpAcrossSpaces() throws {
+        try withPickedSubsetWindow { controller, parent, child, grandchild, _, personal, other in
+            let manager = controller.tabManager
+            controller.sidebar.list.mark(pages: [parent, child])
+            let finger = try dropSubsetOnDot("J", to: other, switchSpace: true, in: controller)
+            defer { finger.cancel() }
+            let left = manager.tabs(in: personal)
+            #expect(left.first === grandchild, "it keeps the place the run had, actual \(left.map(\.displayTitle))")
+            #expect(grandchild.parentID == nil, "the parent that moved no longer holds it")
+            #expect(grandchild.spaceID == personal)
+        }
+    }
+
+    /// The carried deck's count is the number that actually move.
+    @MainActor
+    @Test func theDragBadgeAndTheMovedTabsAgreeForASubset() throws {
+        try withPickedSubsetWindow { controller, parent, child, _, _, _, other in
+            let manager = controller.tabManager, list = controller.sidebar.list
+            list.mark(pages: [parent, child])
+            let dot = try #require(controller.sidebar.dot(for: other))
+            let window = try #require(controller.window)
+            let point = window.convertPoint(toScreen: dot.convert(NSPoint(x: dot.bounds.midX, y: dot.bounds.midY), to: nil))
+            let finger = TouchCarry()
+            TouchCarry.starting = finger
+            #expect(list.debugBeginDrag("tab:J"))
+            finger.move(to: point)
+            #expect(list.debugDragBadgeTotal() == 2, "the badge counts the picked set")
+            finger.release(at: point)
+            defer { finger.cancel() }
+            #expect(manager.tabs(in: other).count == 2,
+                    "actual \(manager.tabs(in: other).map(\.displayTitle))")
+            #expect(list.debugDragBadgeTotal() == nil, "the badge goes with the drag")
+        }
+    }
+
+    /// One undo puts the whole source tree back, parents and order.
+    @MainActor
+    @Test func undoAfterASubsetCrossesSpacesRestoresTheSourceTree() throws {
+        try withPickedSubsetWindow { controller, parent, child, grandchild, sibling, personal, other in
+            let manager = controller.tabManager
+            controller.sidebar.list.mark(pages: [parent, child])
+            let finger = try dropSubsetOnDot("J", to: other, switchSpace: true, in: controller)
+            defer { finger.cancel() }
+            #expect(manager.tabs(in: personal).map(\.id) == [grandchild.id, sibling.id])
+            controller.sidebarUndo.undo()
+            #expect(manager.tabs(in: personal).map(\.id) == [parent.id, child.id, grandchild.id, sibling.id],
+                    "actual \(manager.tabs(in: personal).map(\.displayTitle))")
+            #expect(manager.tab(with: child.id)?.parentID == parent.id)
+            #expect(manager.tab(with: grandchild.id)?.parentID == child.id)
+            #expect(manager.tabs(in: other).isEmpty)
+        }
+    }
+
+    /// Which tab each tab in a space is under, by id: the whole shape, not only the titles.
+    private func parents(_ manager: TabManager, in space: UUID) -> [UUID: UUID] {
+        Dictionary(manager.tabs(in: space).compactMap { tab in tab.parentID.map { (tab.id, $0) } },
+                   uniquingKeysWith: { first, _ in first })
+    }
+
+    /// J > T1 > T2 > T3 and S beside them, all from Personal. `J`, `T1`, `T2`, `T3` and `S` come out in that order.
+    @MainActor
+    private func withDeepSubsetWindow(
+        _ body: (BrowserWindowController, Tab, Tab, Tab, Tab, Tab, UUID, UUID) throws -> Void
+    ) throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let personal = Library.shared.spaces[0].id
+        let other = Library.shared.addSpace(name: "Deep subset space").id
+        let manager = TabManager(spaceID: personal)
+        defer { manager.invalidate() }
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 640, height: 620))
+        defer { controller.window?.close() }
+        controller.window?.orderFront(nil)
+        func tab(_ title: String) -> Tab {
+            let tab = Tab(url: URL(string: "https://example.com/deep/\(title.lowercased())")!, title: title, spaceID: personal)
+            manager.adopt([tab], in: personal)
+            return tab
+        }
+        let parent = tab("J"), child = tab("T1"), grandchild = tab("T2"), great = tab("T3"), sibling = tab("S")
+        child.parentID = parent.id
+        grandchild.parentID = child.id
+        great.parentID = grandchild.id
+        manager.structureChanged()
+        controller.sidebar.reloadSpaces(current: personal)
+        controller.sidebar.list.reload(animated: false)
+        controller.sidebar.layoutSubtreeIfNeeded()
+        try body(controller, parent, child, grandchild, great, sibling, personal, other)
+    }
+
+    /// J and T1 picked: the picked child lands under J, its nearest moving parent.
+    @MainActor
+    @Test func aPickedChildLandsUnderItsNearestMovingParent() throws {
+        try withPickedSubsetWindow { controller, parent, child, grandchild, sibling, personal, other in
+            let manager = controller.tabManager
+            controller.sidebar.list.mark(pages: [parent, child])
+            let finger = try dropSubsetOnDot("J", to: other, switchSpace: false, in: controller)
+            defer { finger.cancel() }
+            #expect(manager.tabs(in: other).map(\.id) == [parent.id, child.id],
+                    "actual \(manager.tabs(in: other).map(\.displayTitle))")
+            #expect(parents(manager, in: other) == [child.id: parent.id])
+            #expect(manager.tabs(in: personal).map(\.id) == [grandchild.id, sibling.id],
+                    "actual \(manager.tabs(in: personal).map(\.displayTitle))")
+            #expect(parents(manager, in: personal).isEmpty)
+        }
+    }
+
+    /// J and T2 picked: T1 stays behind, so T2 hangs under J, its nearest moving ancestor.
+    @MainActor
+    @Test func aPickedGrandchildLandsUnderItsNearestMovingParent() throws {
+        try withPickedSubsetWindow { controller, parent, child, grandchild, sibling, personal, other in
+            let manager = controller.tabManager
+            controller.sidebar.list.mark(pages: [parent, grandchild])
+            let finger = try dropSubsetOnDot("J", to: other, switchSpace: false, in: controller)
+            defer { finger.cancel() }
+            #expect(manager.tabs(in: other).map(\.id) == [parent.id, grandchild.id],
+                    "actual \(manager.tabs(in: other).map(\.displayTitle))")
+            #expect(parents(manager, in: other) == [grandchild.id: parent.id])
+            #expect(manager.tabs(in: personal).map(\.id) == [child.id, sibling.id],
+                    "actual \(manager.tabs(in: personal).map(\.displayTitle))")
+            #expect(parents(manager, in: personal).isEmpty)
+        }
+    }
+
+    /// J and T1 picked: T2 stays in Personal, in its old place, one level up.
+    @MainActor
+    @Test func anUnpickedChildStaysBehindOneLevelUpWhenItsParentMoves() throws {
+        try withPickedSubsetWindow { controller, parent, child, grandchild, sibling, personal, other in
+            let manager = controller.tabManager
+            controller.sidebar.list.mark(pages: [parent, child])
+            let finger = try dropSubsetOnDot("J", to: other, switchSpace: true, in: controller)
+            defer { finger.cancel() }
+            #expect(manager.tabs(in: personal).map(\.id) == [grandchild.id, sibling.id],
+                    "actual \(manager.tabs(in: personal).map(\.displayTitle))")
+            #expect(parents(manager, in: personal).isEmpty)
+            #expect(manager.tab(with: grandchild.id)?.parentID == nil)
+        }
+    }
+
+    /// One undo puts the child left behind back under the parent that moved.
+    @MainActor
+    @Test func undoRestoresAChildLeftBehindUnderItsMovingParent() throws {
+        try withPickedSubsetWindow { controller, parent, child, grandchild, sibling, personal, other in
+            let manager = controller.tabManager
+            controller.sidebar.list.mark(pages: [parent, child])
+            let finger = try dropSubsetOnDot("J", to: other, switchSpace: true, in: controller)
+            defer { finger.cancel() }
+            #expect(manager.tab(with: grandchild.id)?.parentID == nil)
+            controller.sidebarUndo.undo()
+            #expect(manager.tabs(in: personal).map(\.id) == [parent.id, child.id, grandchild.id, sibling.id],
+                    "actual \(manager.tabs(in: personal).map(\.displayTitle))")
+            #expect(parents(manager, in: personal) == [child.id: parent.id, grandchild.id: child.id])
+            #expect(manager.tabs(in: other).isEmpty)
+        }
+    }
+
+    /// J and T2 picked: one undo restores the whole tree, J > T1 > T2, in the source order.
+    @MainActor
+    @Test func undoRestoresTheWholeTreeAfterASubsetMove() throws {
+        try withPickedSubsetWindow { controller, parent, child, grandchild, sibling, personal, other in
+            let manager = controller.tabManager
+            controller.sidebar.list.mark(pages: [parent, grandchild])
+            let finger = try dropSubsetOnDot("J", to: other, switchSpace: true, in: controller)
+            defer { finger.cancel() }
+            #expect(parents(manager, in: other) == [grandchild.id: parent.id])
+            controller.sidebarUndo.undo()
+            #expect(manager.tabs(in: personal).map(\.id) == [parent.id, child.id, grandchild.id, sibling.id],
+                    "actual \(manager.tabs(in: personal).map(\.displayTitle))")
+            #expect(parents(manager, in: personal) == [child.id: parent.id, grandchild.id: child.id])
+            #expect(manager.tabs(in: other).isEmpty)
+        }
+    }
+
+    /// J > T1 > T2 > T3, with J and T2 picked: one undo puts all four levels and the order back in Personal.
+    @MainActor
+    @Test func undoRestoresThreeLevelsAfterASubsetCrossesSpaces() throws {
+        try withDeepSubsetWindow { controller, parent, child, grandchild, great, sibling, personal, other in
+            let manager = controller.tabManager
+            controller.sidebar.list.mark(pages: [parent, grandchild])
+            let finger = try dropSubsetOnDot("J", to: other, switchSpace: true, in: controller)
+            defer { finger.cancel() }
+            #expect(manager.tabs(in: other).map(\.id) == [parent.id, grandchild.id],
+                    "actual \(manager.tabs(in: other).map(\.displayTitle))")
+            #expect(parents(manager, in: other) == [grandchild.id: parent.id])
+            #expect(manager.tabs(in: personal).map(\.id) == [child.id, great.id, sibling.id],
+                    "actual \(manager.tabs(in: personal).map(\.displayTitle))")
+            controller.sidebarUndo.undo()
+            #expect(manager.tabs(in: personal).map(\.id) == [parent.id, child.id, grandchild.id, great.id, sibling.id],
+                    "actual \(manager.tabs(in: personal).map(\.displayTitle))")
+            #expect(parents(manager, in: personal) == [child.id: parent.id, grandchild.id: child.id, great.id: grandchild.id])
+            #expect(manager.tabs(in: other).isEmpty)
+        }
+    }
+
+    /// ⌘-clicks a row as the sidebar does, so the pick it starts is a pick the user built.
+    @MainActor
+    private func commandClick(_ tab: Tab, in list: SidebarListView) {
+        let pickable = list.debugItems.filter(\.isPickable)
+        guard let index = pickable.firstIndex(of: .tab(tab.id)) else { return }
+        list.debugMark(index, shift: false)
+    }
+
+    /// A screen point from a row frame in the window's top-left points.
+    @MainActor
+    private func screenPoint(_ topLeft: NSPoint, in window: NSWindow) -> NSPoint {
+        window.convertPoint(toScreen: NSPoint(x: topLeft.x, y: window.frame.height - topLeft.y))
+    }
+
+    /// Picks `tab` up and lets it go below the last tab row, one step left per level it sat in, so it lands at the end
+    /// of the list at the top level.
+    @MainActor
+    private func dragToEnd(_ tab: Tab, in controller: BrowserWindowController) throws {
+        let list = controller.sidebar.list
+        let window = try #require(controller.window)
+        let frames = Dictionary(uniqueKeysWithValues: list.debugRows())
+        let carried = try #require(frames["tab:\(tab.displayTitle)"])
+        let last = try #require(frames.filter { $0.key.hasPrefix("tab:") }
+            .max { $0.value.maxY < $1.value.maxY }?.value)
+        // The level moves by whole steps from the pick-up point: back out the row's own indent to reach the top level.
+        let point = screenPoint(NSPoint(x: carried.midX - carried.minX, y: last.maxY + 4), in: window)
+        let finger = TouchCarry()
+        TouchCarry.starting = finger
+        #expect(list.debugBeginDrag("tab:\(tab.displayTitle)"))
+        finger.move(to: point)
+        finger.release(at: point)
+        list.layoutSubtreeIfNeeded()
+    }
+
+    /// T1 picked on its own, T2 unmarked: T1 moves alone and T2 stays, one level up under J.
+    @MainActor
+    @Test func aPickedChildWithUnmarkedGrandchildMovesAlone() throws {
+        try withPickedSubsetWindow { controller, parent, child, grandchild, sibling, _, _ in
+            let manager = controller.tabManager, list = controller.sidebar.list
+            commandClick(child, in: list)
+            commandClick(grandchild, in: list)
+            #expect(list.marked == [.tab(child.id)], "only T1 is marked, actual \(list.marked)")
+            try dragToEnd(child, in: controller)
+            let order = manager.tabs(in: manager.currentSpaceID)
+            #expect(order.map(\.id) == [parent.id, grandchild.id, sibling.id, child.id],
+                    "actual \(order.map(\.displayTitle))")
+            #expect(manager.tab(with: grandchild.id)?.parentID == parent.id, "T2 stays under J, one level up")
+            #expect(manager.tab(with: parent.id)?.parentID == nil)
+            #expect(manager.tab(with: child.id)?.parentID == nil)
+        }
+    }
+
+    /// J picked through a command-click and folded: its hidden run goes with it, because it cannot be unmarked.
+    @MainActor
+    @Test func aFoldedPickedParentCarriesItsHiddenRun() throws {
+        try withPickedSubsetWindow { controller, parent, child, grandchild, sibling, personal, other in
+            let manager = controller.tabManager, list = controller.sidebar.list
+            manager.setNestedTabsCollapsed(parent, true)
+            list.reload(animated: false)
+            list.layoutSubtreeIfNeeded()
+            commandClick(parent, in: list)
+            #expect(list.marked == [.tab(parent.id)], "the folded row is the only visible pick")
+            let finger = try dropSubsetOnDot("J", to: other, switchSpace: false, in: controller)
+            defer { finger.cancel() }
+            #expect(manager.tabs(in: other).map(\.id) == [parent.id, child.id, grandchild.id],
+                    "actual \(manager.tabs(in: other).map(\.displayTitle))")
+            #expect(manager.tab(with: child.id)?.parentID == parent.id)
+            #expect(manager.tab(with: grandchild.id)?.parentID == child.id)
+            #expect(manager.tabs(in: personal).map(\.id) == [sibling.id])
+        }
+    }
+
+    /// Drag J after unmarking T1 and T2: only J moves, and one undo puts the tree back.
+    @MainActor
+    @Test func undoAfterAPickedParentMovesAloneRestoresTheSourceTree() throws {
+        try withPickedSubsetWindow { controller, parent, child, grandchild, sibling, personal, _ in
+            let manager = controller.tabManager, list = controller.sidebar.list
+            commandClick(parent, in: list)
+            commandClick(child, in: list)
+            commandClick(grandchild, in: list)
+            #expect(list.marked == [.tab(parent.id)], "only J is marked, actual \(list.marked)")
+            try dragToEnd(parent, in: controller)
+            #expect(manager.tabs(in: personal).map(\.id) == [child.id, grandchild.id, sibling.id, parent.id],
+                    "actual \(manager.tabs(in: personal).map(\.displayTitle))")
+            #expect(manager.tab(with: child.id)?.parentID == nil, "T1 stays, one level up")
+            #expect(manager.tab(with: grandchild.id)?.parentID == child.id, "T2 stays under T1")
+            controller.sidebarUndo.undo()
+            #expect(manager.tabs(in: personal).map(\.id) == [parent.id, child.id, grandchild.id, sibling.id],
+                    "actual \(manager.tabs(in: personal).map(\.displayTitle))")
+            #expect(parents(manager, in: personal) == [child.id: parent.id, grandchild.id: child.id])
+        }
+    }
+
+    /// The picked parent by the dot: only J crosses, and T1 and T2 stay one level up.
+    @MainActor
+    @Test func aPickedParentMovesAloneByTheDot() throws {
+        try withPickedSubsetWindow { controller, parent, child, grandchild, sibling, personal, other in
+            let manager = controller.tabManager, list = controller.sidebar.list
+            commandClick(parent, in: list)
+            commandClick(child, in: list)
+            commandClick(grandchild, in: list)
+            #expect(list.marked == [.tab(parent.id)], "only J is marked, actual \(list.marked)")
+            let finger = try dropSubsetOnDot("J", to: other, switchSpace: false, in: controller)
+            defer { finger.cancel() }
+            #expect(manager.tabs(in: other).map(\.id) == [parent.id],
+                    "actual \(manager.tabs(in: other).map(\.displayTitle))")
+            #expect(manager.tabs(in: personal).map(\.id) == [child.id, grandchild.id, sibling.id],
+                    "actual \(manager.tabs(in: personal).map(\.displayTitle))")
+            #expect(manager.tab(with: child.id)?.parentID == nil)
+            #expect(manager.tab(with: grandchild.id)?.parentID == child.id)
+        }
+    }
 }
 
 /// The sidebar's rows for nested tabs (#526): the chevron, and the line a drag sets in.
@@ -553,6 +947,103 @@ struct NestedTabRowsTests {
             #expect(deeper.minX == SidebarListView.indent(depth: 2))
             #expect(deeper.midY > nested.maxY && deeper.midY <= second.row.minY)
             #expect(tabs[3].parentID == tabs[2].id)
+        }
+    }
+}
+
+/// Picking nested tabs: a ⌘-click on a parent takes every tab under it that shows, and a ⌘-click on a child takes
+/// only that child away again. A ⇧-click still selects the range it always did.
+@MainActor
+struct NestedPickingTests {
+    let parent = UUID(), child = UUID(), grandchild = UUID(), sibling = UUID()
+
+    private var all: [SidebarItem] { [.tab(parent), .tab(child), .tab(grandchild), .tab(sibling)] }
+    private var nested: [UUID: Set<UUID>] {
+        [parent: [child, grandchild], child: [grandchild]]
+    }
+
+    @Test func commandClickingANestedParentPicksItsVisibleChildren() {
+        let picked = SidebarListView.markedRows([], clicking: .tab(parent), anchor: nil, extending: false,
+                                                all: all, folders: [], nested: nested)
+        #expect(picked == [.tab(parent), .tab(child), .tab(grandchild)])
+    }
+
+    @Test func commandClickingAChildAgainRemovesOnlyThatChild() {
+        let picked = SidebarListView.markedRows([.tab(parent), .tab(child), .tab(grandchild)],
+                                                clicking: .tab(grandchild), anchor: .tab(parent),
+                                                extending: false, all: all, folders: [], nested: nested)
+        #expect(picked == [.tab(parent), .tab(child)])
+    }
+
+    @Test func commandClickingAMarkedParentAgainRemovesOnlyTheParent() {
+        let picked = SidebarListView.markedRows([.tab(parent), .tab(child), .tab(grandchild)],
+                                                clicking: .tab(parent), anchor: .tab(parent),
+                                                extending: false, all: all, folders: [], nested: nested)
+        #expect(picked == [.tab(child), .tab(grandchild)])
+    }
+
+    @Test func shiftClickingARangeDoesNotExpandNestedChildren() {
+        // From the parent to its child: the range is those two rows, not the grandchild under them too.
+        let picked = SidebarListView.markedRows([], clicking: .tab(child), anchor: .tab(parent),
+                                                extending: true, all: all, folders: [], nested: nested)
+        #expect(picked == [.tab(parent), .tab(child)])
+    }
+
+    private func inWindow(_ count: Int, _ body: (BrowserWindowController, [Tab]) throws -> Void) throws {
+        let space = Library.shared.spaces[0].id
+        let before = Library.shared.snapshot
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate(); Library.shared.restore(before) }
+        let tabs = (0..<count).map { Tab(url: URL(string: "https://example.com/nested-pick/\($0)"), title: "T\($0)", spaceID: space) }
+        manager.adopt(tabs, in: space)
+        manager.select(tabs[0])
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 100, y: 100, width: 900, height: 600))
+        defer { controller.window?.close() }
+        controller.sidebar.list.reload(animated: false)
+        controller.sidebar.layoutSubtreeIfNeeded()
+        try body(controller, tabs)
+    }
+
+    private func marked(_ tab: Tab, in list: SidebarListView) throws -> TabRowView {
+        try #require(list.tabRow(tab.id) as? TabRowView)
+    }
+
+    @Test func commandClickingANestedParentDrawsAMarkOnEveryChild() throws {
+        try inWindow(4) { controller, tabs in
+            let manager = controller.tabManager, list = controller.sidebar.list
+            tabs[1].parentID = tabs[0].id
+            tabs[2].parentID = tabs[1].id
+            manager.structureChanged()
+            list.reload(animated: false)
+            list.layoutSubtreeIfNeeded()
+            list.debugMark(0, shift: false)
+            let parentRow = try marked(tabs[0], in: list)
+            let childRow = try marked(tabs[1], in: list)
+            let grandchildRow = try marked(tabs[2], in: list)
+            let siblingRow = try marked(tabs[3], in: list)
+            #expect(parentRow.isMarked)
+            #expect(childRow.isMarked, "the child draws the mark too")
+            #expect(grandchildRow.isMarked, "and the grandchild")
+            #expect(!siblingRow.isMarked, "the tab beside them stays unmarked")
+        }
+    }
+
+    @Test func commandClickingAChildAgainClearsOnlyItsMark() throws {
+        try inWindow(4) { controller, tabs in
+            let manager = controller.tabManager, list = controller.sidebar.list
+            tabs[1].parentID = tabs[0].id
+            tabs[2].parentID = tabs[1].id
+            manager.structureChanged()
+            list.reload(animated: false)
+            list.layoutSubtreeIfNeeded()
+            list.debugMark(0, shift: false)
+            list.debugMark(2, shift: false)
+            let parentRow = try marked(tabs[0], in: list)
+            let childRow = try marked(tabs[1], in: list)
+            let grandchildRow = try marked(tabs[2], in: list)
+            #expect(parentRow.isMarked)
+            #expect(childRow.isMarked)
+            #expect(!grandchildRow.isMarked, "only the child clicked loses its mark")
         }
     }
 }

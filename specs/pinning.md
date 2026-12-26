@@ -445,3 +445,44 @@
   Test: FolderSelectionTests.aDropIntoADeletedFolderIsRefused
 - A pinned split → a tile or a row as one, whichever page's menu set it.
   Test: AppearanceSwitchesTests.aPinnedSplitIsATileOrARowAsOne
+
+## Picking and moving cards
+- ⌘-click a favorite or pinned-tile card → it marks; ⌘-click again unmarks it. ⇧-click marks every card from the anchor in grid order, a horizontal range included; ⇧-clicking a partly marked range completes it, and ⌘⇧-click adds the range. A plain click clears the marks and opens the card.
+  Test: CardSelectionTests.aCommandClickPicksAFavoriteCard
+  Test: CardSelectionTests.aCommandClickTogglesAFavoriteCardOff
+  Test: CardSelectionTests.aShiftClickPicksAHorizontalRangeOfFavoriteCards
+  Test: CardSelectionTests.aShiftClickPicksEveryCardBetweenRows
+  Test: CardSelectionTests.shiftClickingAPartlyMarkedRangeCompletesIt
+  Test: CardSelectionTests.commandShiftClickingAMarkedRangeStaysAdditive
+  Test: CardSelectionTests.aNewShiftClickAfterClearingStartsFromTheSameAnchor
+  Test: CardSelectionTests.aPlainClickClearsCardPicksAndOpens
+- Favorites, pinned tiles and list rows → pick into one set. Selecting in one grid keeps the other grid's cards and the picked rows; a click outside the grids clears the cards, and Esc clears both.
+  Test: CardSelectionTests.favoritesAndPinnedTilesPickTogether
+  Test: PickedRowsToCardGridsTests.favoritesAndPinnedTilesAndATabLandOnTheTileRow
+- A picked card set → drags as one stack, in grid order; a pinned split or tile group is one card. Reordered in its grid, it moves as one change. A tile's middle offers a split only to a single card; a set takes the near-side gap and lands as separate cards.
+  Test: CardSetDragTests.aMultiFavoriteSetShowsNoSplitOnATile
+  Test: CardSetDragTests.aPickedPinnedTileSetNeverOffersASplit
+  Test: CardSetDragTests.aPickedFavoriteSetDragsAsOneStack
+  Test: CardSetDragTests.aPickedPinnedTileSetDragsAsOneStack
+  Test: CardSetDragTests.aPinnedSplitCountsAsOneCard
+- A picked card set onto the pinned rows, the Tabs or another window's grids → every item lands in order, one profile question and one ⌘Z. A private window refuses the set.
+  Test: CardSetDragTests.pickedCardsLandOnPinnedRowsAsOneUndo
+  Test: CardSetDragTests.pickedCardsBecomeTabsInOrder
+  Test: CardSetDragTests.pickedCardsMoveToAnotherWindowsFavorites
+  Test: CardSetDragTests.pickedTilesMoveToAnotherWindowsPinnedTiles
+  Test: CardSetDragTests.pickedCardsAcrossProfilesAskOnceAndUndoOnce
+  Test: CardSetDragTests.aPrivateWindowNeitherTakesNorGivesPickedCards
+- A list row and a card → pick into one set. A tab stays a tab and a card keeps its card identity; both land on the tiles in order, one profile question and one ⌘Z.
+  Test: PickedRowsToCardGridsTests.aTabAndAFavoriteCardPickTogether
+  Test: PickedRowsToCardGridsTests.aPickedTabAndFavoriteCardLandOnTheTileRowInOrder
+  Test: PickedRowsToCardGridsTests.aPickedTabAndFavoriteAskOneProfileQuestion
+  Test: PickedRowsToCardGridsTests.aPickedTabAndFavoriteTakeOneUndo
+  Test: PickedRowsToCardGridsTests.aPrivateWindowRefusesTheMixedTabAndFavoriteSet
+- Esc or a click outside the grids → the card picks go, and Esc lets the row picks go too.
+  Test: CardSelectionTests.escClearsCardPicks
+  Test: CardSelectionTests.escClearsBothTheCardAndTheRowPicks
+- Picked tabs or pinned rows onto another window's Favorites or pinned tiles → every item becomes a card there, in order, one undo in both windows.
+  Test: PickedRowsToCardGridsTests.pickedTabsBecomeFavoritesInAnotherWindow
+  Test: PickedRowsToCardGridsTests.pickedTabsLandOnAnotherWindowsTileRow
+  Test: PickedRowsToCardGridsTests.pickedPinnedRowsLandOnAnotherWindowsTileRow
+  Test: PickedRowsToCardGridsTests.aPickedSetOnAnotherWindowsTileRowTakesOneUndo

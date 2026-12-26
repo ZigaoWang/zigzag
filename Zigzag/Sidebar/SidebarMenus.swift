@@ -134,6 +134,8 @@ enum SidebarMenus {
         String(localized: "Move to Space", comment: "Item in the context menu of a tab, a pinned tab, a folder or a group of tabs in the sidebar. Opens a list of spaces.")
     }
 
+    static var moveToTitle: String { moveToSpaceTitle }
+
     /// Move to Space, the one item every menu that has it shows: the spaces but the one it's in.
     static func moveToSpace(from current: UUID?, _ move: @escaping (SpaceInfo) -> Void) -> NSMenuItem {
         Submenu(moveToSpaceTitle, symbol: Symbol.moveTo, spaceItems(excluding: current, move))
@@ -1146,5 +1148,20 @@ extension BrowserWindowController {
             sidebarUndo.setActionName(String(localized: "Close Tabs", comment: "Undo action name, shown in the Edit menu as Undo Close Tabs."))
             showClosedToast(tabs.count)
         }
+    }
+}
+
+/// The item-menu entry points kept under their item-kind names for callers and tests.
+extension SidebarMenus {
+    static func favoriteMenu(for favorite: Bookmark, controller: BrowserWindowController) -> NSMenu {
+        itemMenu(for: .pinned(favorite.id), controller: controller)
+    }
+
+    static func bookmarkMenu(for bookmark: Bookmark, controller: BrowserWindowController) -> NSMenu {
+        itemMenu(for: .pinned(bookmark.id), controller: controller)
+    }
+
+    static func tabMenu(for tab: Tab, controller: BrowserWindowController) -> NSMenu {
+        itemMenu(for: .tab(tab.id), controller: controller)
     }
 }

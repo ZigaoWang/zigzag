@@ -102,6 +102,7 @@ extension BrowserWindowController {
             controller.tabManager.restore(before.tabs, undoing: after.tabs)
             // As ⌘Z left things: a page it opened again is a new tab.
             let restored = (library: Library.shared.snapshot, tabs: controller.tabManager.arrangement)
+            controller.clearCardPick()
             controller.sidebarUndo.registerUndo(withTarget: controller) { controller in
                 guard controller.libraryUnchanged(since: restored.library), controller.tabsUnchanged(since: restored.tabs) else { return }
                 // `change` holds the tabs it was made with: with one closed and back as another, what it did is put back.
@@ -476,7 +477,10 @@ extension BrowserWindowController {
                 return
             }
             guard let index = at.index else { return }
-            pageChange(String(localized: "Move Favorite", comment: "Undo action name, shown in the Edit menu as Undo Move Favorite.")) { Library.shared.moveFavorite(id, to: index) }
+            let profile = at.space.map { Library.shared.profileID(ofSpace: $0) }
+            pageChange(String(localized: "Move Favorite", comment: "Undo action name, shown in the Edit menu as Undo Move Favorite.")) {
+                Library.shared.moveFavorite(id, to: index, in: profile)
+            }
         case (.pinned(let id), .pinned), (.pinned(let id), .folder):
             let into = place == .folder ? folder : nil
             if from == .favorites { pinFavorite(id, in: into, at) } else { movePinned(id, in: into, at) }
