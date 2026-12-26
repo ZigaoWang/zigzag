@@ -17,15 +17,16 @@ Git ignores the copy. Only Debug builds use it.
 
 ```sh
 brew install xcodegen
-xcodegen generate
+scripts/generate.sh
 open Zigzag.xcodeproj
 ```
 
 Run the **Zigzag** scheme. Debug builds are a separate app, "Zigzag Dev", with their own bundle ID, settings,
 data and saved logins, so they never touch the Zigzag you use every day.
 
-`project.yml` is the source of truth. `Zigzag.xcodeproj` is generated from it: run `xcodegen generate` after
-cloning and after adding, removing or renaming files, and change build settings in `project.yml`, not in Xcode.
+Change build settings in `project.yml`. Run `scripts/generate.sh` after cloning and whenever you change the spec
+or add, remove or rename files. The script runs XcodeGen with a fixed hash seed to keep the embed phases in order.
+Commit the resulting changes to `Zigzag.xcodeproj` with your work.
 
 ## Tests
 
@@ -125,6 +126,12 @@ issue gets one line saying why it wasn't caught. [docs/releasing.md](docs/releas
 Add each release's section to [CHANGELOG.md](CHANGELOG.md) in English. The maintainers translate it into every
 language in [docs/i18n/changelog](docs/i18n/changelog) before the release, and the release gate checks each has the
 same points and issue links. [docs/i18n/README.md](docs/i18n/README.md) says where every translated file lives.
+
+## Website videos
+
+Host new promotional videos outside this repository and link to them from the site. Replacing a tracked video
+keeps every previous version in Git history. For a smaller checkout, use
+`git clone --filter=blob:none https://github.com/ZigaoWang/zigzag.git`.
 
 ## Commits and pull requests
 

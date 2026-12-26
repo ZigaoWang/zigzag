@@ -162,7 +162,7 @@ Zigzag 大約是 170,000 行 Swift 6 和 AppKit，圍繞 `WKWebView` 寫成。�
 brew install xcodegen
 git clone https://github.com/ZigaoWang/zigzag.git
 cd zigzag
-xcodegen generate
+scripts/generate.sh
 open Zigzag.xcodeproj
 ```
 

@@ -162,7 +162,7 @@ Zigzagは、`WKWebView` を中心にした約17万行のSwift 6とAppKitでで�
 brew install xcodegen
 git clone https://github.com/ZigaoWang/zigzag.git
 cd zigzag
-xcodegen generate
+scripts/generate.sh
 open Zigzag.xcodeproj
 ```
 

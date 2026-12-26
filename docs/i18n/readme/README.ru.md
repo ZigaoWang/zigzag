@@ -195,7 +195,7 @@ Zigzag состоит примерно из 170 000 строк на Swift 6 и A
 brew install xcodegen
 git clone https://github.com/ZigaoWang/zigzag.git
 cd zigzag
-xcodegen generate
+scripts/generate.sh
 open Zigzag.xcodeproj
 ```
 

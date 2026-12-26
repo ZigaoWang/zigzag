@@ -67,3 +67,6 @@ CLAUDE.local.md
 # Python bytecode
 __pycache__/
 *.pyc
+
+# Host new site videos separately. Existing tracked clips stay in the site build.
+/site/assets/clips/*.mp4
