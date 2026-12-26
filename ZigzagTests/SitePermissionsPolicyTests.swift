@@ -1346,6 +1346,37 @@ func withIsolatedSitePermissions<T>(_ body: () async throws -> T) async rethrows
         }
     }
 
+    @Test func restoringPermissionsEndsOnlyTheGrantsThatWereRemoved() async throws {
+        try await withIsolatedSitePermissions {
+            try withDefaults { defaults in
+                SitePermissions.now = { Date(timeIntervalSince1970: 1_800_000_000) }
+                let profile = Profile.defaultID, other = UUID()
+                let origin = "https://call.example"
+                SitePermissions.setTemporaryGrant(for: .microphone, origin: origin, profile: profile)
+                let backup = ZigzagBackup.settings(from: defaults, profiles: [profile])
+                SitePermissions.setTemporaryGrant(for: .camera, origin: origin, profile: profile)
+                SitePermissions.setTemporaryGrant(for: .camera, origin: origin, profile: other)
+                var ended: [(SitePermission, String, UUID)] = []
+                let token = SitePermissions.temporaryEnded.observe { ended.append($0) }
+                defer { token.cancel() }
+
+                let before = SitePermissions.answers(in: [profile, other])
+                ZigzagBackup.apply(backup, to: defaults, profiles: [profile, other])
+                SitePermissions.answersReplaced(since: before)
+                #expect(ended.map { $0.0 } == [.camera])
+                #expect(ended.map { $0.1 } == [origin])
+                #expect(ended.map { $0.2 } == [profile])
+                #expect(SitePermissions.temporaryGrant(for: .microphone, origin: origin, profile: profile) != nil)
+                #expect(SitePermissions.temporaryGrant(for: .camera, origin: origin, profile: other) != nil)
+
+                let unchanged = SitePermissions.answers(in: [profile, other])
+                ZigzagBackup.apply(backup, to: defaults, profiles: [profile, other])
+                SitePermissions.answersReplaced(since: unchanged)
+                #expect(ended.count == 1)
+            }
+        }
+    }
+
     @Test func aOneDayGrantBackupRoundTripKeepsIntegerAndFractionalEpochs() async throws {
         try await withIsolatedSitePermissions {
             try withDefaults { source in

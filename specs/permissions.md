@@ -455,6 +455,8 @@
 - A one-day grant is carried in a backup and not synced with iCloud; whole-second and fractional expiry epochs round-trip through backup apply, malformed entries are ignored and pruned, and older builds ignore the store and never read it as a permanent Allow.
   Test: SitePermissionsPolicyTests.aOneDayGrantIsBackedUpAndLeavesExistingStoresReadable
   Test: SitePermissionsPolicyTests.aOneDayGrantBackupRoundTripKeepsIntegerAndFractionalEpochs
+- Restoring a backup that removes a one-day grant → live access ends as it does on revoke. Grants kept by the backup or in another profile continue.
+  Test: SitePermissionsPolicyTests.restoringPermissionsEndsOnlyTheGrantsThatWereRemoved
 - Pop-ups, downloads, open apps, WebRTC, Apps on This Mac, download-rule handoffs and AI app uploads → no one-day option; their answers and Remember checkbox are unchanged, and `rememberTemporary`/`rememberAnswer` ignore unsupported permission kinds for one-day (no temporary grant written).
   Test: SiteControlsPermissionTests.oneDayIsOfferedOnlyForSupportedPermissions
   Test: SitePermissionsPolicyTests.aOneDayGrantIsIgnoredForUnsupportedPermissions

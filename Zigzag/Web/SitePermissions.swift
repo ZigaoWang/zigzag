@@ -880,30 +880,51 @@ enum SitePermissions {
         SitePermission(rawValue: subject) ?? (subject.hasPrefix("app:") ? .apps : nil)
     }
 
-    /// What's kept in each of `profiles`, for `answersReplaced`.
-    static func answers(in profiles: [UUID]) -> [UUID: [String: String]] {
-        Dictionary(profiles.map { ($0, stored(in: $0)) }, uniquingKeysWith: { first, _ in first })
+    struct SavedAnswers {
+        let permanent: [String: String]
+        let temporary: [String: TemporaryGrant]
     }
 
-    /// The stores were written whole by a restored backup. Each answer that isn't as `before` had it takes effect as
-    /// one chosen in Settings; an embedded frame's own ends nothing live, as in `rememberAnswer`.
-    static func answersReplaced(since before: [UUID: [String: String]]) {
-        var changes: [(permission: SitePermission, origin: String, profile: UUID)] = [], differ = false
+    static func answers(in profiles: [UUID]) -> [UUID: SavedAnswers] {
+        Dictionary(uniqueKeysWithValues: Set(profiles).map { profile in
+            (profile, SavedAnswers(permanent: stored(in: profile), temporary: temporaryStored(in: profile)))
+        })
+    }
+
+    /// Changes from a backup reach open pages as if made in Settings.
+    static func answersReplaced(since before: [UUID: SavedAnswers]) {
+        let at = now()
+        var changes: [(permission: SitePermission, origin: String, profile: UUID)] = []
+        var ended: [(SitePermission, String, UUID)] = []
+        var temporaryChanged = false, permanentChanged = false
         for (profile, old) in before {
             cached[profile] = nil
-            let now = stored(in: profile)
+            cachedTemporary[profile] = nil
+            let permanent = stored(in: profile)
+            let temporary = temporaryStored(in: profile)
+            var keys: Set<String> = Set(old.permanent.keys).union(permanent.keys).filter { old.permanent[$0] != permanent[$0] }
+            if !keys.isEmpty { permanentChanged = true }
+            if old.temporary != temporary, !ignoresTemporary(profile) {
+                temporaryChanged = true
+                let removed = old.temporary.keys.filter { temporary[$0] == nil }
+                ended += temporaryEndSignals(for: removed, profile: profile)
+                for (key, grant) in temporary where grant.isActive(at: at) && permanent[key] == nil {
+                    if old.temporary[key]?.isActive(at: at) != true { keys.insert(key) }
+                }
+            }
             var seen: Set<String> = []
-            for key in Set(old.keys).union(now.keys) where old[key] != now[key] {
-                differ = true
+            for key in keys {
                 let parts = key.split(separator: "|", maxSplits: 1).map(String.init)
                 guard parts.count == 2, let permission = permission(of: parts[1]),
                       seen.insert("\(parts[0])|\(permission.rawValue)").inserted else { continue }
                 changes.append((permission, parts[0], profile))
             }
         }
-        guard differ else { return }
+        guard permanentChanged || temporaryChanged else { return }
+        if temporaryChanged { rescheduleTemporaryExpiry(now: at) }
         changed.send()
         for change in changes { tellChange(change.permission, origin: change.origin, profile: change.profile) }
+        for signal in ended { temporaryEnded.send(signal) }
     }
 
     /// Sites (origins) with a remembered choice of any kind, or an active one-day grant.

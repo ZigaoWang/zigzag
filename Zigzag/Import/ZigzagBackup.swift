@@ -646,18 +646,14 @@ struct ZigzagBackup {
     @discardableResult
     static func apply(_ settings: Settings, to defaults: UserDefaults, profiles: Set<UUID>, icons: [String: String] = [:]) -> Int {
         var count = 0
-        var appliedTemporary = false
-        let temporaryKey = ProfileKey.sitePermissionTemporary.rawValue
         for (key, value) in settings.values {
             let owner = settingOwner(key)
             guard owner.carried, owner.profile.map(profiles.contains) ?? true else { continue }
             var value = value
             if key == "SiteIcons", case .dictionary(let sites) = value { value = .dictionary(remapped(sites, icons: icons)) }
             defaults.set(value.object, forKey: key)
-            if key == temporaryKey || key.hasPrefix(temporaryKey + ".") { appliedTemporary = true }
             count += 1
         }
-        if appliedTemporary { SitePermissions.rescheduleTemporaryExpiry() }
         return count
     }
 
