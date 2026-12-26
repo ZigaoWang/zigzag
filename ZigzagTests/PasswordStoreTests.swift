@@ -4,10 +4,11 @@ import OSLog
 import Testing
 @testable import Zigzag
 
-/// The vault against the real data protection keychain. Each test uses its own label and no iCloud sync, so the
-/// person's saved passwords are never seen, changed or synced, and everything is deleted afterwards.
+/// Signed builds exercise the data protection keychain with a unique label and no iCloud sync.
+/// GitHub's ad hoc signature has no keychain entitlement. Each test gets its own in-memory store there.
 @Suite(.serialized) struct PasswordStoreTests {
-    let store = PasswordStore(label: "Zigzag Tests \(UUID().uuidString)", synchronizable: false)
+    let store = PasswordStore(label: ProcessInfo.processInfo.environment["ZIGZAG_CI"] == "1"
+                              ? "Zigzag Test memory" : "Zigzag Tests \(UUID().uuidString)", synchronizable: false)
     let github = Origin(URL(string: "https://github.com/login"))!
 
     @Test func savesListsAndReadsALogin() async throws {
