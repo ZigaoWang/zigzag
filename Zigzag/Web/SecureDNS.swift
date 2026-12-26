@@ -97,85 +97,46 @@ nonisolated struct SecureDNSResolver: Equatable, Hashable, Sendable {
     }
 }
 
-/// The way each profile's Secure DNS or Manual proxy sends Zigzag's own fetches, readable from any thread. Kept by `ProfileProxy`.
+/// Profile routes for fetches made without a page, readable from any thread.
 nonisolated enum SecureDNSRoutes {
+    struct Route {
+        let key: String
+        let proxies: [ProxyConfiguration]
+        let secureDNS: Bool
+    }
     private static let lock = NSLock()
-    nonisolated(unsafe) private static var routes: [UUID: (key: String, proxies: [ProxyConfiguration])] = [:]
-    nonisolated(unsafe) private static var manual: [UUID: (key: String, proxies: [ProxyConfiguration])] = [:]
-    nonisolated(unsafe) private static var viaExtension: [UUID: (key: String, proxies: [ProxyConfiguration])] = [:]
-    nonisolated(unsafe) private static var forPrivate: [UUID: (key: String, proxies: [ProxyConfiguration])] = [:]
+    nonisolated(unsafe) private static var normalRoutes: [UUID: Route] = [:]
+    nonisolated(unsafe) private static var privateRoutes: [UUID: Route] = [:]
     nonisolated(unsafe) private static var sessions: [String: URLSession] = [:]
 
-    /// The profile's route, or nil where Secure DNS isn't in use.
-    static func set(_ route: (key: String, proxies: [ProxyConfiguration])?, for profile: UUID) {
+    static func set(for profile: UUID, isPrivate: Bool, own: Route?, normal: Route?) {
         let gone: [URLSession] = lock.withLock {
-            guard routes[profile]?.key != route?.key else { return [] }
-            routes[profile] = route
-            return dropStale()
+            privateRoutes[profile] = own
+            guard !isPrivate, normalRoutes[profile]?.key != normal?.key else { return [] }
+            normalRoutes[profile] = normal
+            let keys = Set(normalRoutes.values.map(\.key))
+            let stale = sessions.filter { !keys.contains($0.key) }
+            for key in stale.keys { sessions[key] = nil }
+            return Array(stale.values)
         }
         gone.forEach { $0.finishTasksAndInvalidate() }
     }
 
-    /// The profile's Manual proxy, or nil where it has none: what its own fetches take with no Secure DNS route.
-    static func setManual(_ route: (key: String, proxies: [ProxyConfiguration])?, for profile: UUID) {
-        let gone: [URLSession] = lock.withLock {
-            guard manual[profile]?.key != route?.key else { return [] }
-            manual[profile] = route
-            return dropStale()
-        }
-        gone.forEach { $0.finishTasksAndInvalidate() }
+    /// The profile's Secure DNS route, nil when name resolution is left to the Mac or a proxy.
+    static func proxies(for profile: UUID?) -> [ProxyConfiguration]? {
+        guard let route = fetchRoute(for: profile), route.secureDNS else { return nil }
+        return route.proxies
     }
 
-    /// The proxy an extension in control sets for the profile's pages, or nil where none is. Never a private window's.
-    static func setExtension(_ route: (key: String, proxies: [ProxyConfiguration])?, for profile: UUID) {
-        let gone: [URLSession] = lock.withLock {
-            guard viaExtension[profile]?.key != route?.key else { return [] }
-            viaExtension[profile] = route
-            return dropStale()
-        }
-        gone.forEach { $0.finishTasksAndInvalidate() }
-    }
-
-    /// What a private window's own fetches take: the profile's Manual proxy, else its Secure DNS, or nil for neither.
-    static func setPrivate(_ route: (key: String, proxies: [ProxyConfiguration])?, for profile: UUID) {
-        let gone: [URLSession] = lock.withLock {
-            guard forPrivate[profile]?.key != route?.key else { return [] }
-            forPrivate[profile] = route
-            return dropStale()
-        }
-        gone.forEach { $0.finishTasksAndInvalidate() }
-    }
-
-    private static func dropStale() -> [URLSession] {
-        let keys = Set(routes.values.map(\.key) + manual.values.map(\.key) + forPrivate.values.map(\.key) + viaExtension.values.map(\.key))
-        let stale = sessions.filter { !keys.contains($0.key) }
-        for key in stale.keys { sessions[key] = nil }
-        return Array(stale.values)
-    }
-
-    /// The proxies a profile's own fetches take for Secure DNS, or nil while it's not in use there.
-    static func proxies(for profile: UUID?) -> [ProxyConfiguration]? { route(for: profile)?.proxies }
-
-    /// The same, with a key that's the same while they are.
-    static func route(for profile: UUID?) -> (key: String, proxies: [ProxyConfiguration])? {
+    static func fetchRoute(for profile: UUID?, isPrivate: Bool = false) -> Route? {
         guard let profile else { return nil }
-        return lock.withLock { routes[profile] }
+        return lock.withLock { isPrivate ? privateRoutes[profile] : normalRoutes[profile] }
     }
 
-    /// The route Zigzag's own fetches for the profile take: an extension's proxy, else its Secure DNS or Manual proxy.
-    /// A private window's fetches skip the extension's.
-    static func fetchRoute(for profile: UUID?, isPrivate: Bool = false) -> (key: String, proxies: [ProxyConfiguration])? {
-        guard let profile else { return nil }
-        return lock.withLock {
-            isPrivate ? forPrivate[profile] : viaExtension[profile] ?? routes[profile] ?? manual[profile]
-        }
-    }
-
-    /// `URLSession.cookieless`, or one like it through the profile's extension, Secure DNS or Manual proxy while in use.
-    static func cookielessSession(for profile: UUID?, isPrivate: Bool = false) -> URLSession {
+    static func cookielessSession(for profile: UUID?) -> URLSession {
         guard let profile else { return .cookieless }
         return lock.withLock {
-            guard let route = isPrivate ? forPrivate[profile] : viaExtension[profile] ?? routes[profile] ?? manual[profile] else { return .cookieless }
+            guard let route = normalRoutes[profile] else { return .cookieless }
             if let made = sessions[route.key] { return made }
             let configuration = URLSessionConfiguration.cookieless
             configuration.proxyConfigurations = route.proxies
@@ -196,7 +157,7 @@ nonisolated struct PageFetchRoute: Sendable {
 }
 
 nonisolated extension URLSessionConfiguration {
-    /// Sends its fetches through the profile's extension, Secure DNS or Manual proxy while in use and no proxy is set already.
+    /// Uses the profile's route when the caller hasn't set one.
     func followsSecureDNS(of profile: UUID?) {
         guard proxyConfigurations.isEmpty, let route = SecureDNSRoutes.fetchRoute(for: profile) else { return }
         proxyConfigurations = route.proxies

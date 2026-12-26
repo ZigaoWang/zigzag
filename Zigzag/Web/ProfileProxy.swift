@@ -256,41 +256,26 @@ enum ProfileProxy {
     }
 
     private static func apply(_ store: WKWebsiteDataStore, _ entry: Followed) {
-        let made: (configurations: [ProxyConfiguration], key: String)
-        var resolver: SecureDNSResolver?
-        var manual: (key: String, configurations: [ProxyConfiguration])?
-        // What a private window's fetches take: the profile's Manual proxy, else its Secure DNS, never an extension's.
-        var forPrivate: (key: String, configurations: [ProxyConfiguration])?
+        let setting = ProxySettings.setting(for: entry.profile)
+        let resolver = secureDNSResolver(for: entry.profile, setting: setting)
+        let signIn = setting.mode == .manual && setting.server != nil ? ProxySignIns.signIn(for: entry.profile) : nil
+        let made = configurations(for: setting, signIn: signIn, secureDNS: resolver)
+        let own = made.configurations.isEmpty ? nil : SecureDNSRoutes.Route(key: made.key, proxies: made.configurations, secureDNS: resolver != nil)
+        // Private windows always use the profile's route, even when an extension controls other windows.
+        let route: SecureDNSRoutes.Route?
         if let fromExtension = entry.fromExtension, !entry.isPrivate {
-            made = (fromExtension, "extension \(entry.extensionKey)")
-            let setting = ProxySettings.setting(for: entry.profile)
-            if setting.mode == .manual, setting.server != nil {
-                manual = configurations(for: setting, signIn: ProxySignIns.signIn(for: entry.profile), secureDNS: nil)
-                forPrivate = manual
-            } else if let dns = secureDNSResolver(for: entry.profile, setting: setting) {
-                let own = configurations(for: setting, signIn: nil, secureDNS: dns)
-                forPrivate = (own.key, own.configurations)
-            }
+            route = SecureDNSRoutes.Route(key: "extension \(entry.extensionKey)", proxies: fromExtension, secureDNS: false)
+            entry.resolver = nil
         } else {
-            // The Keychain is read only for a server that may want a sign-in.
-            let setting = ProxySettings.setting(for: entry.profile)
-            resolver = secureDNSResolver(for: entry.profile, setting: setting)
-            made = configurations(for: setting, signIn: setting.mode == .manual ? ProxySignIns.signIn(for: entry.profile) : nil, secureDNS: resolver)
-            if setting.mode == .manual, setting.server != nil { manual = made }
-            forPrivate = manual ?? (resolver == nil ? nil : made)
+            route = own
+            entry.resolver = resolver
         }
-        entry.resolver = resolver
-        // Zigzag's own fetches for the profile take the same way: the extension's proxy, Secure DNS or Manual.
-        if !entry.isPrivate {
-            SecureDNSRoutes.setExtension(entry.fromExtension.map { ("extension \(entry.extensionKey)", $0) }, for: entry.profile)
-            SecureDNSRoutes.set(resolver == nil ? nil : (made.key, made.configurations), for: entry.profile)
-            SecureDNSRoutes.setManual(manual.map { ($0.key, $0.configurations) }, for: entry.profile)
-            SecureDNSRoutes.setPrivate(forPrivate.map { ($0.key, $0.configurations) }, for: entry.profile)
-        }
+        SecureDNSRoutes.set(for: entry.profile, isPrivate: entry.isPrivate, own: own, normal: route)
         // Changing WebKit's proxies can break loads under way: the same again changes nothing.
-        guard made.key != entry.applied else { return }
-        entry.applied = made.key
-        store.proxyConfigurations = made.configurations
+        let key = route?.key ?? made.key
+        guard key != entry.applied else { return }
+        entry.applied = key
+        store.proxyConfigurations = route?.proxies ?? []
     }
 
     /// WebKit's proxies for a setting, and a key that's the same when they are.
@@ -351,8 +336,9 @@ enum ProfileProxy {
 
     /// The same with only the profile to go by: the way the profile's own fetches go (`SecureDNSRoutes.fetchRoute`).
     static func pageFetchRoute(profile: UUID, for page: URL? = nil) -> PageFetchRoute {
-        guard SecureDNSRoutes.route(for: profile) != nil, let resolver = ProxySettings.secureDNS(for: profile).resolver else {
-            return PageFetchRoute(proxies: SecureDNSRoutes.fetchRoute(for: profile)?.proxies ?? [])
+        guard let route = SecureDNSRoutes.fetchRoute(for: profile) else { return PageFetchRoute() }
+        guard route.secureDNS, let resolver = ProxySettings.secureDNS(for: profile).resolver else {
+            return PageFetchRoute(proxies: route.proxies)
         }
         return pageFetchRoute(through: resolver, for: page)
     }
