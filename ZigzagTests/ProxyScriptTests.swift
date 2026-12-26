@@ -628,7 +628,8 @@ struct ProxyTunnelTests {
         page.load(URLRequest(url: url))
         for _ in 0..<200 where page.title != "through" {
             try await Task.sleep(for: .milliseconds(50))
-            if !page.isLoading, page.title != "through", page.estimatedProgress >= 1 { break }
+            // WebKit can publish the title after progress reaches 1. Only stop early if no page arrived.
+            if !page.isLoading, page.url == nil, page.estimatedProgress >= 1 { break }
         }
         return page.title
     }
