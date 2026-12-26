@@ -206,10 +206,7 @@ enum SiteControl: String, CaseIterable {
         case (.crossSiteCookies, .crossSiteCookies(let choice)):
             guard SiteCookiePolicy.set(choice, forSite: site, in: context.profileID) else { return }
             let targets = tab.map { [$0] } ?? (context.surface == .settings ? Self.crossSiteCookieTargets(for: site, in: context.profileID) : [])
-            guard !targets.isEmpty else { return }
-            SiteCookiePolicy.whenApplied(profile: context.profileID) {
-                for target in targets { SiteControl.reload(target) }
-            }
+            Self.reloadAfterCookieChange(targets, in: context.profileID)
         case (.adBlocking, .adBlocking(let blocked)):
             ContentBlocker.setAllowed(!blocked, on: url)
             for target in reloadTargets(tab: tab) {
@@ -254,10 +251,7 @@ enum SiteControl: String, CaseIterable {
             guard SiteCookiePolicy.choice(forSite: site, in: context.profileID) != nil,
                   SiteCookiePolicy.clear(forSite: site, in: context.profileID) else { return }
             let targets = tab.map { [$0] } ?? (context.surface == .settings ? Self.crossSiteCookieTargets(for: site, in: context.profileID) : [])
-            guard !targets.isEmpty else { return }
-            SiteCookiePolicy.whenApplied(profile: context.profileID) {
-                for target in targets { SiteControl.reload(target) }
-            }
+            Self.reloadAfterCookieChange(targets, in: context.profileID)
         case .adBlocking:
             var allowed = ContentBlocker.allowedSites
             guard allowed.remove(site) != nil else { return }
@@ -312,9 +306,24 @@ enum SiteControl: String, CaseIterable {
             let covered = sites.contains { tabSite == $0 || tabSite.hasSuffix("." + $0) }
             return covered && seen.insert(ObjectIdentifier($0)).inserted
         }
+        reloadAfterCookieChange(targets, in: profile)
+    }
+
+    /// Applying the rules can outlast the document that requested the reload.
+    private static func reloadAfterCookieChange(_ targets: [Tab], in profile: UUID) {
         guard !targets.isEmpty else { return }
+        let reloads = targets.compactMap { tab -> (@MainActor () -> Void)? in
+            guard let view = tab.webView else { return nil }
+            let commit = tab.documentCommits, address = tab.url, page = view.url
+            return { [weak tab, weak view] in
+                guard let tab, let view, !tab.isClosed, !tab.isPrivate, tab.profile.id == profile,
+                      tab.webView === view, !tab.isLeavingPage, tab.documentCommits == commit,
+                      tab.url == address, view.url == page else { return }
+                SiteControl.reload(tab)
+            }
+        }
         SiteCookiePolicy.whenApplied(profile: profile) {
-            for target in targets { SiteControl.reload(target) }
+            for reload in reloads { reload() }
         }
     }
 

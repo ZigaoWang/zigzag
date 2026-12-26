@@ -373,26 +373,35 @@ struct SiteControlTests {
             Task { try? await WKWebsiteDataStore.remove(forIdentifier: storeID) }
         }
 
-        let tab = Tab(url: url, title: "Example", spaceID: UUID())
-        let sub = Tab(url: URL(string: "https://sub.example.com/page")!, title: "Sub", spaceID: UUID())
-        let other = Tab(url: otherURL, title: "Other", spaceID: UUID())
-        let privateTab = Tab(url: url, title: "Private", spaceID: UUID())
-        privateTab.privateStore = .nonPersistent()
-        let otherProfileTab = Tab(url: url, title: "Other profile", spaceID: otherSpace)
-        defer { [tab, sub, other, privateTab, otherProfileTab].forEach { $0.close() } }
+        func page(_ address: URL, in space: UUID = UUID(), isPrivate: Bool = false) -> Tab {
+            let tab = Tab(url: nil, spaceID: space)
+            if isPrivate { tab.privateStore = .nonPersistent() }
+            tab.ensureWebView()
+            tab.debugShow(address)
+            return tab
+        }
+        let tab = page(url)
+        let sub = page(URL(string: "https://sub.example.com/page")!)
+        let other = page(otherURL)
+        let privateTab = page(url, isPrivate: true)
+        let otherProfileTab = page(url, in: otherSpace)
+        let closed = page(url), navigated = page(url), replaced = page(url), moved = page(url)
+        let tabs = [tab, sub, other, privateTab, otherProfileTab, closed, navigated, replaced, moved]
+        defer { tabs.filter { !$0.isClosed }.forEach { $0.close() } }
         #expect(otherProfileTab.profile.id == otherProfile.id)
-        _ = tab.ensureWebView()
-        _ = sub.ensureWebView()
-        _ = other.ensureWebView()
-        _ = privateTab.ensureWebView()
-        _ = otherProfileTab.ensureWebView()
-        SiteControl.openTabs = { [tab, sub, other, privateTab, otherProfileTab] }
+        SiteControl.openTabs = { tabs }
         var reloaded: [Tab] = []
         SiteControl.reload = { reloaded.append($0) }
 
         SiteControl.crossSiteCookies.write(.crossSiteCookies(.allowSignIn), in: settingsContext(), tab: nil)
         #expect(await until { pendingLogs.count == 1 })
-        try? await Task.sleep(for: .milliseconds(50))
+        closed.close()
+        navigated.debugShow(URL(string: "https://www.example.com/next")!)
+        replaced.webView(replaced.ensureWebView(), didCommit: nil)
+        replaced.debugShow(url)
+        moved.debugSleepNow()
+        moved.setSpace(otherSpace)
+        #expect(moved.profile.id == otherProfile.id)
         #expect(reloaded.isEmpty)
         pendingLogs.removeFirst().1()
         #expect(await until { reloaded.count == 2 })
@@ -403,7 +412,8 @@ struct SiteControlTests {
         #expect(!clearGate.started)
         SiteControl.crossSiteCookies.clear(in: settingsContext(), tab: nil)
         #expect(await until { clearGate.started })
-        try? await Task.sleep(for: .milliseconds(50))
+        navigated.webView(navigated.ensureWebView(), didStartProvisionalNavigation: nil)
+        replaced.debugSleepNow()
         #expect(reloaded.isEmpty)
         clearGate.open()
         #expect(await until { reloaded.count == 2 })
@@ -651,9 +661,11 @@ struct SiteCookiePromptTests {
         let space = Library.shared.spaces[0].id
         let manager = TabManager(spaceID: space, isPrivate: isPrivate)
         let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 900, height: 600))
-        let tab = Tab(url: URL(string: "https://example.com/")!, title: "Example", spaceID: space)
+        let tab = Tab(url: nil, title: "Example", spaceID: space)
         manager.adopt([tab], in: space)
         manager.restoreSelection([space: tab.id], currentSpaceID: space)
+        tab.ensureWebView()
+        tab.debugShow(URL(string: "https://example.com/")!)
         defer {
             controller.window?.close()
             manager.invalidate()
