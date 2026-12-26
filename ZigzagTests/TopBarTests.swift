@@ -925,6 +925,40 @@ struct TopBarTests {
         root.layoutSubtreeIfNeeded()
     }
 
+    /// New Split View's strips need the bar that Autohide took out; closed again, it's out as it was (#1055).
+    @Test func newSplitViewLeavesAnAutohideBarAsItWas() {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let (controller, manager, _) = autohideWindow("new-split")
+        defer { controller.window?.close(); manager.invalidate() }
+        let root = controller.root
+        root.setAutohideOffset(root.maxBarOffset, at: 0)
+        let out = root.barOffset, page = root.cardFrame
+        #expect(out > 0)
+        controller.newSplitView(nil)
+        #expect(root.emptyPane == 1 && root.autohideOffset(at: 0) == 0 && root.autohideOffset(at: 1) == 0)
+        controller.commandBar.debugEscape()
+        #expect(root.tiles == nil && root.barOffset == out && root.cardFrame == page)
+    }
+
+    @Test(arguments: [false, true]) func aScrollEndingDuringNewSplitViewLetsTheBarSettle(lift: Bool) throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let (controller, manager, _) = autohideWindow("new-split-scroll")
+        defer { controller.window?.close(); manager.invalidate() }
+        let root = controller.root
+        let part = root.autohideTravel(at: 0) / 4
+        controller.noteScrollGesture(try fingers(1), inPane: 0)
+        root.setAutohideOffset(part, at: 0)
+        controller.newSplitView(nil)
+        #expect(root.emptyPane == 1)
+        if lift { controller.noteScrollGesture(try fingers(4), inPane: 1) }
+        controller.commandBar.debugEscape()
+        #expect(root.barOffset == part)
+        controller.settleAutohide()
+        #expect(root.barOffset == (lift ? 0 : part))
+    }
+
     /// The bar's travel takes its part of the scroll: the page scrolls back by it, and that scroll back is not the
     /// person's, so the page's own movement is what moves the bar.
     @Test func thePagesOwnMovementMovesTheBar() {
@@ -1754,7 +1788,7 @@ struct TopBarTests {
 
     /// In a split, a page that loads in the pane you aren't in has its bar back; the page you're in keeps its own as
     /// it was.
-    @Test func aNewDocumentInTheOtherPaneBringsItsBarBack() {
+    @Test(arguments: [false, true]) func aNewDocumentInTheOtherPaneBringsItsBarBack(preview: Bool) {
         let before = Library.shared.snapshot
         let place = BrowserRootView.addressBarPlace
         defer { Library.shared.restore(before); BrowserRootView.addressBarPlace = place }
@@ -1780,7 +1814,12 @@ struct TopBarTests {
         let own = root.autohideOffset(at: 0)
         tabs[1].changed.send(.navigation)
         #expect(root.autohideOffset(at: 1) > 0, "a navigation change is not a new page")
+        if preview {
+            controller.newSplitView(nil)
+            #expect(root.emptyPane != nil)
+        }
         tabs[1].changed.send(.document)
+        if preview { controller.commandBar.debugEscape() }
         #expect(root.autohideOffset(at: 1) == 0, "the page that loaded has its bar back")
         #expect(root.autohideOffset(at: 0) == own, "the page you're in keeps its own")
     }
