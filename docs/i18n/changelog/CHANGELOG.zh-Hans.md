@@ -13,12 +13,12 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 ## [Unreleased]
 
 ### 新功能
-- 在侧边栏中，⌘-点击和 ⇧-点击现在可以同时选中分组和单个标签页。把分组拖到另一个窗口时，分组名称、标签页顺序和嵌套关系都会保留。感谢 [datarip](https://github.com/datarip)。([#1071](https://github.com/ZigaoWang/zigzag/pull/1071))
+- 在边栏中，⌘-点击和 ⇧-点击现在可以同时选中分组和单个标签页。把分组拖到另一个窗口时，分组名称、标签页顺序和嵌套关系都会保留。感谢 [datarip](https://github.com/datarip)。([#1071](https://github.com/ZigaoWang/zigzag/pull/1071))
 - 在“设置 › 标签页”中打开“⌘1–⌘9 只给已打开的标签页编号”，即可跳过未打开的收藏和固定页面。([#1073](https://github.com/ZigaoWang/zigzag/issues/1073))
 
 ### 修复
 - 用画中画播放视频时切换桌面，Zigzag 的全屏窗口不会再跟着视频一起移到新桌面。感谢 [Lakeland97](https://github.com/Lakeland97)。([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))
-- 现在可以连续点按侧边栏里的 ×，不用移动鼠标指针就能逐个关闭标签页。([#1063](https://github.com/ZigaoWang/zigzag/issues/1063))
+- 现在可以连续点按边栏里的 ×，不用移动鼠标指针就能逐个关闭标签页。([#1063](https://github.com/ZigaoWang/zigzag/issues/1063))
 - 地址栏设为“自动隐藏”时，现在会像页面的一部分一样移动：到页面最顶部时滑入，不再突然跳出；把页面往下拉过顶部时跟着一起下移；到页面底部时内容也不再跳动。书签栏会一起滑动。 ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
 - 在分屏浏览中将地址栏设为“自动隐藏”时，另一侧加载新页面后，它的地址栏会重新出现。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 全屏时，如果网页自己用到了 Esc，例如关闭 Reddit 的预览，不会再同时退出全屏。感谢 [Lakeland97](https://github.com/Lakeland97)。([#1013](https://github.com/ZigaoWang/zigzag/issues/1013))
