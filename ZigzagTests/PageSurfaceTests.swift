@@ -948,7 +948,8 @@ struct PageSurfaceTests {
         }
         page.goBack()
         try await check("back", light: recolored)
-        page.goForward()
+        #expect(page.backForwardList.forwardItem?.url == next)
+        #expect(page.goForward() != nil)
         try await until { page.url == next && !page.isLoading }
         try await Task.sleep(for: .milliseconds(500))
         #expect(!tab.showsErrorDocument && !tab.showsErrorPage && tab.pageShows && !controller.root.card.showsFrame && !controller.root.card.showsSurface, "the page taken for an error page")
@@ -960,6 +961,61 @@ struct PageSurfaceTests {
         manager.select(tab)
         try await until { tab.showsErrorDocument && tab.pageShows }
         #expect(tab.showsErrorDocument && Self.isSolid(controller.root.card, for: tab), "restored")
+    }
+
+    /// Without a cached document, WebKit visits the address again. Filling the failed entry must leave both
+    /// its neighbors in place, whether reached from the next page or the previous one.
+    @Test func anUncachedErrorKeepsBothHistoryNeighbors() async throws {
+        let server = try ColorPageServer()
+        defer { server.listener.cancel() }
+        let address = try await server.start(), closed = try NWListenerPort.free()
+        let first = address.appendingPathComponent("ffe0c0"), next = address.appendingPathComponent("d0e8ff")
+        let failing = try #require(URL(string: "http://127.0.0.1:\(closed)/"))
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let tab = Tab(url: first, title: "First", spaceID: space)
+        manager.adopt([tab], in: space)
+        manager.select(tab)
+        let controller = window(manager, dark: false)
+        defer { controller.window?.close() }
+        let page = try #require(tab.webView)
+        let prefs = page.configuration.preferences, noCache = NSSelectorFromString("_setUsesPageCache:")
+        guard prefs.responds(to: noCache) else { return }
+        typealias SetCache = @convention(c) (AnyObject, Selector, Bool) -> Void
+        unsafeBitCast(prefs.method(for: noCache), to: SetCache.self)(prefs, noCache, false)
+        func shown(_ url: URL) async throws {
+            try await until { !page.isLoading && page.url == url && tab.pageShows && tab.showsErrorDocument == (url == failing) }
+            try #require(page.url == url && tab.pageShows && !page.isLoading)
+            #expect(tab.showsErrorDocument == (url == failing))
+        }
+        try await shown(first)
+        _ = tab.load(failing)
+        try await shown(failing)
+        let entry = try #require(page.backForwardList.currentItem)
+        _ = tab.load(next)
+        try await shown(next)
+        for fromNext in [true, false] {
+            let navigation = fromNext ? page.goBack() : page.goForward()
+            try #require(navigation != nil)
+            try await shown(failing)
+            #expect(page.backForwardList.currentItem === entry)
+            #expect(page.backForwardList.backItem?.url == first)
+            #expect(page.backForwardList.forwardItem?.url == next)
+            #expect(WebKitPrivateAPI.unreachableURL(of: page) == failing)
+            #expect(try await page.evaluateJavaScript("location.href") as? String == failing.absoluteString)
+            if fromNext {
+                try #require(page.goBack() != nil)
+                try await shown(first)
+            }
+        }
+        // A successful response for that very address must be treated as a site's document.
+        _ = page.loadSimulatedRequest(URLRequest(url: failing), responseHTML: "<title>Recovered</title><p>Online</p>")
+        try await until { page.title == "Recovered" && !page.isLoading && !tab.showsErrorDocument }
+        #expect(page.title == "Recovered" && !tab.showsErrorDocument && !tab.showsErrorPage)
+        #expect(WebKitPrivateAPI.unreachableURL(of: page) == nil && !ErrorPage.isComing(in: page))
     }
 
     /// A page that overtakes an error page on its way is a page like any other, however close behind; an error page that

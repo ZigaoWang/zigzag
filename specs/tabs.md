@@ -805,6 +805,8 @@
 - Back or Forward to an error page → the error page as before, on its card, in the space's colors as they are now, and no visit in History.
   Test: PageSurfaceTests.anErrorPageComeBackToIsAnErrorPage
   Test: PageSurfaceTests.anErrorPageSwipedBackToIsAnErrorPage
+- Back or Forward to an uncached page that fails again → the error takes the same place between its neighbors. Try Again still targets the failed address. If WebKit can’t identify the replacement document or scripts are blocked for the site, use the usual error load so its controls work.
+  Test: PageSurfaceTests.anUncachedErrorKeepsBothHistoryNeighbors
 - A site's page that comes just as an error page was on its way, or the other way round → each is what it is, whatever the timing or the address.
   Test: PageSurfaceTests.whicheverPageComesIsWhatItIs
   Test: PageSurfaceTests.aSitesPageNeverGetsAnErrorPagesScripts

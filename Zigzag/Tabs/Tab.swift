@@ -2343,6 +2343,8 @@ final class Tab: NSObject {
 
     /// The page going now is the last one's Back or Forward, whose page WebKit may have kept.
     private var goesBackForward = false
+    /// The particular history entry and load that can be replaced if Back or Forward fails.
+    private var traversal: (navigation: WKNavigation, item: WKBackForwardListItem)?
     /// Waiting to hear whether the page that came is an error page kept by WebKit, and whether it has drawn meanwhile.
     private var asksAboutError = false, drewWhileAsked = false
 
@@ -3183,7 +3185,10 @@ extension Tab: WKNavigationDelegate {
         // picture it before going: by now WebKit's history is already at the page gone to (#611). One that would send a
         // form again comes here as that instead.
         if navigationAction.targetFrame?.isMainFrame == true, ![.backForward, .formResubmitted].contains(navigationAction.navigationType) { keepPictureForSwipes() }
-        if webView === self.webView, navigationAction.targetFrame?.isMainFrame == true { goesBackForward = navigationAction.navigationType == .backForward }
+        if webView === self.webView, navigationAction.targetFrame?.isMainFrame == true {
+            goesBackForward = navigationAction.navigationType == .backForward
+            traversal = nil
+        }
         // The last session's session cookies go back in before its first request, and those an ended network process took.
         let dataStore = webView.configuration.websiteDataStore
         NetworkProcessCookies.check(dataStore)
@@ -3518,6 +3523,13 @@ extension Tab: WKNavigationDelegate {
             pdfFreshLoad = navigationAction.navigationType != .backForward
             pdfNewVisit = ![.backForward, .reload].contains(navigationAction.navigationType)
             loadIsGet = (navigationAction.request.httpMethod ?? "GET").uppercased() == "GET"
+            // An alternate document inherits this decision without a fresh policy callback. When scripts are off,
+            // use the usual error load so its buttons still work without enabling scripts for a site.
+            if webView === self.webView, navigationAction.navigationType == .backForward, loadIsGet,
+               ["http", "https"].contains(url.scheme?.lowercased()), preferences.allowsContentJavaScript,
+               let navigation, let item = webView.backForwardList.currentItem, item.url == url {
+                traversal = (navigation, item)
+            }
             // The page's ad blocking follows where it's going: allowed sites load without it. Only now, once it's
             // going there.
             if !showsExtensionPage, ContentBlocker.prepare(webView, for: url, preferences: preferences) {
@@ -4032,7 +4044,10 @@ extension Tab: WKNavigationDelegate {
     }
 
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
-        if let navigation { startedNavigations.add(navigation) }
+        if let navigation {
+            ErrorPage.cancelAlternate(in: webView)
+            startedNavigations.add(navigation)
+        }
         leaving.loadStarted(navigation)
         loadTimings.started(navigation, url: webView.url, isPrivate: isPrivate)
         if webView === self.webView {
@@ -4120,6 +4135,7 @@ extension Tab: WKNavigationDelegate {
             boundUnshown(in: webView)
         }
         goesBackForward = false
+        traversal = nil
         if webView === restoredHistory { webView.evaluateJavaScript(RestoredRoutes.watch, in: nil, in: .defaultClient, completionHandler: nil) }
         DarkPages.pageCommitted(in: webView)
         // A reload asks the site again and keeps the restored history.
@@ -4363,6 +4379,7 @@ extension Tab: WKNavigationDelegate {
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
         loadTimings.failed(navigation, error: error as NSError)
+        if navigation == nil { ErrorPage.cancelAlternate(in: webView) }
         // Refused to be loaded again (`loadedAgain`): that load goes on from here.
         if let navigation, navigation === loadedAgain?.refused {
             endAddressWait(by: navigation)
@@ -4395,7 +4412,17 @@ extension Tab: WKNavigationDelegate {
             localReceivers = LocalReceiverShim.sync(webView, tab: self, origin: SiteOrigin.of(showing),
                                                     isPrivate: isPrivate, owns: ownsPageScripts, current: localReceivers)
         }
-        handle(error, in: webView)
+        var revisiting: WKBackForwardListItem?
+        if webView === self.webView, let traversal, navigation === traversal.navigation {
+            self.traversal = nil
+            if Self.isFailure(error as NSError), traversal.item === webView.backForwardList.currentItem,
+               (error as NSError).userInfo[NSURLErrorFailingURLErrorKey] as? URL == traversal.item.url {
+                // No new policy decision to remove the site's styles before the error page loads.
+                PageBoosts.prepare(webView, for: nil, privateStore: privateStore, errorPage: true)
+                revisiting = traversal.item
+            }
+        }
+        handle(error, in: webView, revisiting: revisiting)
     }
 
     /// Not failures: cancelled, frame-load-interrupted (downloads, policy) and media WebKit plays itself (direct .mp4
@@ -4425,7 +4452,7 @@ extension Tab: WKNavigationDelegate {
         return true
     }
 
-    private func handle(_ error: Error, in webView: WKWebView) {
+    private func handle(_ error: Error, in webView: WKWebView, revisiting: WKBackForwardListItem? = nil) {
         let nsError = error as NSError
         guard Self.isFailure(nsError) else { return }
         let failingURL = failingURL(of: nsError)
@@ -4443,7 +4470,7 @@ extension Tab: WKNavigationDelegate {
         // Through which proxy, if one is in the way: a proxy on this Mac or an extension's.
         let route = failingURL.flatMap { ErrorPage.blamesProxy(nsError, url: $0) ? ProxyCheck.route(for: $0, in: store) : nil }
         Diagnostics.note("Page didn’t load", site: failingURL?.host(), Diagnostics.describe(nsError) + (route.map { ", \($0.summary)" } ?? ""), isPrivate: isPrivate)
-        ErrorPage.show(error: nsError, url: failingURL, in: webView, proceedNonce: certificateWarningNonce, noWayPast: noWayPast)
+        ErrorPage.show(error: nsError, url: failingURL, in: webView, proceedNonce: certificateWarningNonce, noWayPast: noWayPast, revisiting: revisiting)
     }
 
     /// Its form wasn't sent again: the page stays, under its own name. Woken, restored or stopped, there's no page to
