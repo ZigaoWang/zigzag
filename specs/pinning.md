@@ -73,6 +73,8 @@
   Test: SidebarRowMenuTests.groupsAreOneItemOrOneSubmenu
   Test: SidebarRowMenuTests.pinAndCloseGroupAndUnpinGroupEachUndoInOneStep
   Test: LeavePageTests.everyWayToCloseSeveralAsksAndStayKeepsThemAll
+- Undo after choosing Leave on a group member → reopen the page without a second Leave prompt. Reloading it by hand still asks.
+  Test: LeavePageTests.undoingPinAndCloseGroupAfterLeaveRestoresTheDraftPage
 - Unpin Group on a single pinned group folder → bring the group back into Tabs. Keep its current page selected or show its first page. Neither command appears in private windows.
   Test: SidebarRowMenuTests.aSavedGroupReopensFromTheLibraryAlone
   Test: SidebarRowMenuTests.unpinGroupKeepsTheSelectedPage

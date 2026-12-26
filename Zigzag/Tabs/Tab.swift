@@ -1267,6 +1267,8 @@ final class Tab: NSObject {
     var place: PagePlace?
     /// A restored page arrives first as WebKit kept it, then is asked for again: it isn't shown before the page asked for.
     private var awaitsReload = false
+    /// Only the automatic refresh of the cached document, before that navigation starts.
+    private weak var restoreRefresh: WKNavigation?
     /// The document being scrolled back to where you were as it loads, nil once it's there, or you or the page moved it.
     private var placingCommit: Int?
     /// The last document `putBackPlace` took on: `restorePageState` leaves its scroll alone.
@@ -4150,7 +4152,7 @@ extension Tab: WKNavigationDelegate {
         let reloadsRestored = restoredPage == .reloads
         if reloadsRestored {
             restoredPage = nil
-            webView.reload()
+            restoreRefresh = webView.reload()
         }
         // The reload starts as quietly as the restored page would have.
         if !reloadsRestored { startsQuietly = false }
@@ -4888,6 +4890,13 @@ extension Tab: WKUIDelegate {
     @objc(_webView:runBeforeUnloadConfirmPanelWithMessage:initiatedByFrame:completionHandler:)
     func webView(_ webView: WKWebView, runBeforeUnloadConfirmPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo,
                  completionHandler: @escaping (Bool) -> Void) {
+        // WebKit can carry a restored document's old user activation across a close. Revalidating that
+        // untouched copy mustn't ask to leave it again. A click or key in the new view still gets the prompt.
+        if webView === self.webView, awaitsReload, let refresh = restoreRefresh, !hasStarted(refresh),
+           !leaving.isAsking, !PageInput.hasBeenUsed(webView) {
+            restoreRefresh = nil
+            return completionHandler(true)
+        }
         // Asked already: by Zigzag, for another site, or for the load this one replaces (`loadedAgain`).
         let replaces = loadedAgain?.load.map { !hasStarted($0) } == true && leaving.hasAgreed(webView)
         if !leaving.isAsking, replaces || leaving.agreedLoad != nil { return completionHandler(true) }
