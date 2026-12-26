@@ -121,7 +121,7 @@ if $PUBLISHING; then
   done
 fi
 
-xcodegen generate -q
+scripts/generate.sh -q
 # Signing asks Apple's timestamp server for every file it signs, and that server drops a request now and then
 # ("The timestamp service is not available"): one drop fails the step, so archiving and exporting get a few tries.
 TRIES=4

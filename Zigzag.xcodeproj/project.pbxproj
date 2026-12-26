@@ -926,10 +926,10 @@
 		9C3B24D418EAC7929EE1E39D /* Embed Dependencies */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
-			dstPath = Contents/Helpers;
-			dstSubfolderSpec = 1;
+			dstPath = "";
+			dstSubfolderSpec = 6;
 			files = (
-				FF3A59F09A81A84DD90E8110 /* ZigzagCLI in Embed Dependencies */,
+				C0C41FEE6C185FBC845F1D51 /* ZigzagWebApp in Embed Dependencies */,
 			);
 			name = "Embed Dependencies";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -948,10 +948,10 @@
 		C8D96F5529BAD85D3AF44BFB /* Embed Dependencies */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
-			dstPath = "";
-			dstSubfolderSpec = 6;
+			dstPath = Contents/Helpers;
+			dstSubfolderSpec = 1;
 			files = (
-				C0C41FEE6C185FBC845F1D51 /* ZigzagWebApp in Embed Dependencies */,
+				FF3A59F09A81A84DD90E8110 /* ZigzagCLI in Embed Dependencies */,
 			);
 			name = "Embed Dependencies";
 			runOnlyForDeploymentPostprocessing = 0;
