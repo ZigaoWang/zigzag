@@ -266,7 +266,9 @@ nav { position: sticky; top: var(--header, 56px); max-height: calc(100vh - var(-
 .row:focus-visible { outline: none; }
 .row:focus-visible:not(.selected) { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) var(--focus), transparent); }
 .row.carried { opacity: .35; }
-.row img, .row .dot, .row .glyph { width: var(--favicon); height: var(--favicon); border-radius: var(--radius-small); }
+/* Reserve one grid cell while the lazy favicon loads and if the globe replaces it. */
+.row picture, .row img { display: block; }
+.row picture, .row img, .row .dot, .row .glyph { width: var(--favicon); height: var(--favicon); border-radius: var(--radius-small); }
 .row .dot { background: var(--muted); -webkit-mask: url(data:image/png;base64,%GLOBE%) center / 17px no-repeat; }
 .row .glyph { color: var(--icon); }
 .glyph.folder-icon { background: currentColor; -webkit-mask: url(data:image/png;base64,%FOLDER%) center / var(--favicon) no-repeat; }
