@@ -396,6 +396,7 @@ struct SessionCookiesTests {
         defer {
             controller.window?.close()
             WindowManager.shared.forgetClosedForTesting()
+            library.takeBackSpace(space)
             library.removeProfile(info.id)
             library.finishedRemovingProfile(info.id)
             try? FileManager.default.removeItem(at: profile.folder)
