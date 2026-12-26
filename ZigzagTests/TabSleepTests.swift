@@ -271,6 +271,17 @@ struct TabSleepTests {
         }
     }
 
+    @Test func automaticSleepSkipsAnExtensionProtectedTab() {
+        inWindow(2) { manager, tabs in
+            let tab = tabs[1]
+            tab.lastSeen = TabSleep.uptime - 61 * minute
+            tab.autoDiscardable = false
+            #expect(!isPicked(tab, in: manager))
+            tab.autoDiscardable = true
+            #expect(isPicked(tab, in: manager))
+        }
+    }
+
     @Test func aTabHeardUntilNowWasntLeftAlone() {
         inWindow(2) { manager, tabs in
             tabs[1].lastActivated = Date().addingTimeInterval(-120 * minute)

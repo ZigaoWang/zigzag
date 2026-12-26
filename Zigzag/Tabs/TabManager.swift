@@ -3846,7 +3846,7 @@ final class TabManager {
         let memory = MemoryPressure.shared.level
         let candidates = live.map {
             TabSleep.Candidate(id: $0.id, unseen: now - $0.lastSeen,
-                               mustStay: selectedIDs.contains($0.id) || $0.isPlayingAudio || $0.isInUse || $0.notifiesUser,
+                               mustStay: !$0.autoDiscardable || selectedIDs.contains($0.id) || $0.isPlayingAudio || $0.isInUse || $0.notifiesUser,
                                hasTypedText: $0.pageState?.hasTypedText == true, hasChosenFile: $0.holdsChosenFile,
                                isFavorite: $0.isFavorite, keptAwake: KeepAwake.isOn(for: $0.url), isLoading: $0.isLoading)
         }

@@ -1365,7 +1365,7 @@
       return value;
     };
     // Those tabs also say whether they're asleep (`discarded`) and when they were last used (`lastAccessed`), which
-    // WebKit doesn't know, and tabs.query takes `discarded` (#1043). With the `tabs` permission they come with their
+    // WebKit doesn't know, and tabs.query takes `discarded` and `autoDiscardable` (#1043, #1075). With the `tabs` permission they come with their
     // address and title on every site, as in Chrome, where WebKit leaves them empty on sites the extension can't
     // reach. Zigzag answers (BridgeTabState).
     const tabState = globalThis.__zigzagTabState;
@@ -1377,7 +1377,7 @@
         if (Array.isArray(facts)) tabs.forEach((tab, i) => {
           if (!facts[i]) return;
           const { url, title, ...rest } = facts[i];
-          Object.assign(tab, rest, { autoDiscardable: true });
+          Object.assign(tab, rest);
           if (!tab.url && url) Object.assign(tab, { url, title });
         });
       } catch (e) {}
@@ -1391,10 +1391,12 @@
       setMember(['tabs'], name, (...args) => {
         const callback = typeof args[args.length - 1] === 'function' ? args.pop() : null;
         let keeps = null;
-        if (name === 'query' && tabState && args[0] && typeof args[0].discarded === 'boolean') {
-          const { discarded, ...rest } = args[0];
+        if (name === 'query' && tabState && args[0] &&
+            (typeof args[0].discarded === 'boolean' || typeof args[0].autoDiscardable === 'boolean')) {
+          const { discarded, autoDiscardable, ...rest } = args[0];
           args[0] = rest;
-          keeps = (tab) => (tab.discarded === true) === discarded;
+          keeps = (tab) => (typeof discarded !== 'boolean' || (tab.discarded === true) === discarded) &&
+            (typeof autoDiscardable !== 'boolean' || tab.autoDiscardable === autoDiscardable);
         }
         const result = Promise.resolve(call(...args)).then((value) => (name === 'getCurrent' && (value === null || inPopup()) ? undefined : filled(value)))
           .then((value) => (keeps && Array.isArray(value) ? value.filter(keeps) : value));
@@ -1429,14 +1431,14 @@
       const listeners = new Map();
       const asleep = new Set();
       const updated = api.tabs.onUpdated;
-      const tell = (id, discarded, tab) => {
+      const tell = (id, property, value, tab) => {
         for (const [listener, filter] of [...listeners]) {
-          if (filter && Array.isArray(filter.properties) && !filter.properties.includes('discarded')) continue;
+          if (filter && Array.isArray(filter.properties) && !filter.properties.includes(property)) continue;
           if (filter && filter.tabId !== undefined && filter.tabId !== id) continue;
-          try { listener(id, { discarded }, tab); } catch (e) { setTimeout(() => { throw e; }); }
+          try { listener(id, { [property]: value }, tab); } catch (e) { setTimeout(() => { throw e; }); }
         }
       };
-      const woke = (id, change, tab) => { if (change && change.status === 'loading' && asleep.delete(id)) tell(id, false, tab); };
+      const woke = (id, change, tab) => { if (change && change.status === 'loading' && asleep.delete(id)) tell(id, 'discarded', false, tab); };
       let hearWaking = () => {};
       if (updated && typeof updated.addListener === 'function') {
         const add = updated.addListener.bind(updated);
@@ -1449,10 +1451,33 @@
         let hears = false;
         hearWaking = () => { if (!hears) { hears = true; add(woke); } };
       }
+      // WebKit handles the target (including an omitted tab ID) and all other updates. Keep the
+      // automatic sleep choice on the live tab so a background and its popup see the same value.
+      if (typeof api.tabs.update === 'function') {
+        const update = api.tabs.update.bind(api.tabs);
+        setMember(['tabs'], 'update', (...args) => {
+          const at = typeof args[0] === 'object' ? 0 : 1;
+          if (!args[at] || !Object.hasOwn(args[at], 'autoDiscardable')) return update(...args);
+          const { autoDiscardable, ...rest } = args[at];
+          if (typeof autoDiscardable !== 'boolean') throw new TypeError('autoDiscardable must be a boolean.');
+          args[at] = rest;
+          const callback = typeof args[args.length - 1] === 'function' ? args.pop() : null;
+          const result = Promise.resolve(update(...args)).then(async (tab) => {
+            const changed = await tabState.setAutoDiscardable(tab.id, autoDiscardable);
+            tab.autoDiscardable = autoDiscardable;
+            if (changed) tell(tab.id, 'autoDiscardable', autoDiscardable, tab);
+            return tab;
+          });
+          if (!callback) return result;
+          const withLastError = globalThis.__zigzagWithLastError || ((run) => run());
+          result.then(callback, (error) => withLastError(() => callback(undefined), error));
+          return undefined;
+        });
+      }
       const discard = async (which) => {
         let ids = which === undefined || which === null ? null : [].concat(which);
         if (!ids) {
-          const last = (await api.tabs.query({ active: false, discarded: false })).filter((tab) => !tab.audible && tab.lastAccessed !== undefined)
+          const last = (await api.tabs.query({ active: false, discarded: false, autoDiscardable: true })).filter((tab) => !tab.audible && tab.lastAccessed !== undefined)
             .sort((a, b) => a.lastAccessed - b.lastAccessed)[0];
           if (!last) return undefined;
           ids = [last.id];
@@ -1465,7 +1490,7 @@
             if (!asleep.has(id)) {
               asleep.add(id);
               hearWaking();
-              tell(id, true, answer);
+              tell(id, 'discarded', true, answer);
             }
           } catch (e) { failure = failure || e; }
         }

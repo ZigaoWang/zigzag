@@ -299,6 +299,11 @@
 ## Tabs asleep
 - An extension that puts tabs to sleep (`tabs.discard`) → the tab sleeps as one Zigzag puts to sleep does, looks like any other tab, and loads again when you go to it. One on screen, playing sound, in a call, holding text you typed or a file you picked, on a site kept awake or one that sends you notifications stays awake, and the extension is told it couldn't.
   Test: ExtensionTabStateTests.aDiscardedTabSleepsAndSaysSo
+- An extension sets `autoDiscardable` to false with `tabs.update` → the tab stays out of idle and low-memory sleep, and `tabs.discard()` picks another tab. An explicit discard by ID still works. Extension pages see the same choice in `tabs.get` and `tabs.query` until the tab closes or changes profile.
+  Test: ExtensionTabStateTests.anExtensionCanKeepOneTabOutOfAutomaticSleep
+  Test: ExtensionTabStateTests.aProtectedTabCanStillBeDiscardedByName
+  Test: ExtensionTabStateTests.automaticSleepProtectionStaysInTheSameProfileAndPrivateStore
+  Test: TabSleepTests.automaticSleepSkipsAnExtensionProtectedTab
 - An extension asks for tabs → each says whether it's asleep (`discarded`) and when you were last on it (`lastAccessed`), and a query for tabs asleep, or awake, gives only those. Pinned tabs and favorites count as pinned, and a tab playing sound as audible.
   Test: ExtensionTabStateTests.aDiscardedTabSleepsAndSaysSo
 - An extension with the tabs permission ("See the sites you visit") asks for tabs, or for windows with their tabs → each web page's address and title come with it on every site, as in Chrome, whatever sites it can reach; not on a site where extensions are off. Without that permission, only on sites it can reach.

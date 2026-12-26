@@ -131,6 +131,75 @@ struct ExtensionTabStateTests {
         }
     }
 
+    /// Auto Tab Discard asks for host access but not the tabs permission. Protecting a tab needs neither.
+    @Test func anExtensionCanKeepOneTabOutOfAutomaticSleep() async throws {
+        guard #available(macOS 15.4, *) else { return }
+        try await world(.chromium, permissions: ["storage"]) { page, _, tabs, context, _ in
+            let protected = try await run("""
+                const tab = (await browser.tabs.query({}))[1];
+                const heard = [];
+                browser.tabs.onUpdated.addListener((id, change) => {
+                  if (id === tab.id && change.autoDiscardable !== undefined) heard.push(change.autoDiscardable);
+                });
+                const result = await browser.tabs.update(tab.id, { autoDiscardable: false });
+                await browser.tabs.update(tab.id, { autoDiscardable: false });
+                const kept = await browser.tabs.query({ active: false, discarded: false, autoDiscardable: false });
+                return [tab.autoDiscardable, result.autoDiscardable, !!result.url, kept.length, kept[0].id === tab.id, heard];
+                """, in: page)
+            #expect(protected == "[true,false,false,1,true,[false]]")
+            #expect(tabs.map(\.autoDiscardable) == [true, false, true, true])
+
+            // Another extension page has its own JavaScript world. It sees the same choice and can undo it.
+            let other = WKWebView(frame: .zero, configuration: try #require(context.webViewConfiguration))
+            other.load(URLRequest(url: context.baseURL.appendingPathComponent("page.html")))
+            #expect(await until { other.title == "page" && !other.isLoading })
+            let allowed = try await run("""
+                const [tab] = await browser.tabs.query({ autoDiscardable: false });
+                const current = await browser.tabs.get(tab.id);
+                const changed = await new Promise(resolve => chrome.tabs.update(tab.id, { autoDiscardable: true }, resolve));
+                return [current.autoDiscardable, changed.autoDiscardable, (await browser.tabs.query({ autoDiscardable: true })).length];
+                """, in: other)
+            #expect(allowed == "[false,true,4]")
+            #expect(tabs[1].autoDiscardable)
+        }
+    }
+
+    @Test func automaticSleepProtectionStaysInTheSameProfileAndPrivateStore() {
+        let library = Library.shared
+        let before = library.snapshot
+        let info = library.addProfile(name: "Tab protection")
+        defer {
+            library.removeProfile(info.id)
+            library.finishedRemovingProfile(info.id)
+            library.restore(before)
+        }
+        let tab = Tab(url: nil, spaceID: library.spaces[0].id)
+        tab.autoDiscardable = false
+        tab.privateStore = .nonPersistent()
+        #expect(tab.autoDiscardable)
+        tab.autoDiscardable = false
+        tab.settleProfile()
+        #expect(!tab.autoDiscardable)
+        tab.setSpace(library.addSpace(name: "Other", profile: info.id).id)
+        #expect(tab.autoDiscardable)
+    }
+
+    @Test func aProtectedTabCanStillBeDiscardedByName() async throws {
+        guard #available(macOS 15.4, *) else { return }
+        try await world(.chromium) { page, _, tabs, _, _ in
+            let result = try await run("""
+                \(Self.byPath)
+                const tab = await at('/a');
+                await browser.tabs.update(tab.id, { autoDiscardable: false });
+                const picked = await browser.tabs.discard();
+                const named = await browser.tabs.discard(tab.id);
+                return [picked.id !== tab.id, named.discarded, named.autoDiscardable];
+                """, in: page)
+            #expect(result == "[true,true,false]")
+            #expect(tabs[0].isAsleep)
+        }
+    }
+
     /// Heard in an extension page open in a tab, which WebKit sends tab events to.
     @Test func anExtensionHearsATabItPutToSleepWake() async throws {
         guard #available(macOS 15.4, *) else { return }

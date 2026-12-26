@@ -309,7 +309,13 @@ final class Tab: NSObject {
     /// The last ⇧ or ⌥ link click the page kept, for its own navigation right after (#322).
     var followedClick: (url: URL, activation: LinkActivation, at: Date)?
     /// Set for tabs in a private window: their own throwaway storage, and nothing remembered.
-    var privateStore: WKWebsiteDataStore? { didSet { if privateStore !== oldValue { refreshChosenIcon() } } }
+    var privateStore: WKWebsiteDataStore? {
+        didSet {
+            guard privateStore !== oldValue else { return }
+            autoDiscardable = true
+            refreshChosenIcon()
+        }
+    }
     var isPrivate: Bool { privateStore != nil }
 
     /// What makes a fresh start count as used (#433): a page in an everyday browser window, not a private window,
@@ -400,7 +406,11 @@ final class Tab: NSObject {
     }
 
     /// The profile its page is made in: its space's. `settleProfile` moves the page when the two come apart.
-    private(set) var profile: Profile
+    private(set) var profile: Profile {
+        didSet { if oldValue !== profile { autoDiscardable = true } }
+    }
+    /// An extension can keep this tab out of automatic sleep until it closes or leaves the profile.
+    var autoDiscardable = true
     /// The profile a link it sends to a browser window opens on. A private page's stay in its window, and AI apps' open
     /// as yours.
     var linkProfile: Profile? { isPrivate || keepsToAIApps ? nil : profile }
@@ -1028,8 +1038,12 @@ final class Tab: NSObject {
 
     /// Playback or a call can start while the page answers or its snapshot is taken. Check again just before
     /// releasing it. Suspend Page can still put a paused tab kept only for its sound to sleep.
-    private func canSuspend(chosen: Bool, refused: ((StaysAwake) -> Void)?) -> Bool {
-        guard chosen else { return !isPlayingAudio && !isInUse }
+    private func canSuspend(chosen: Bool, because reason: String?, refused: ((StaysAwake) -> Void)?) -> Bool {
+        guard chosen else {
+            // A tab may have been protected while its page state or snapshot was being read.
+            guard !isPlayingAudio, !isInUse else { return false }
+            return autoDiscardable || reason == TabSleep.extensionReason || reason == EnergyWatch.sleepReason
+        }
         guard let why = staysAwake else { return true }
         refused?(why)
         return false
@@ -1039,7 +1053,7 @@ final class Tab: NSObject {
     /// `because`: why, for Help › Report a Problem. `chosen`: you asked (Suspend Page): a page still loading sleeps
     /// too, and `refused` hears what kept it awake.
     func suspend(because reason: String? = nil, chosen: Bool = false, refused: ((StaysAwake) -> Void)? = nil) {
-        guard let webView, canSuspend(chosen: chosen, refused: refused) else { return }
+        guard let webView, canSuspend(chosen: chosen, because: reason, refused: refused) else { return }
         sleepTicket += 1
         let ticket = sleepTicket
         readPageState(includingSession: true) { [weak self] state in
@@ -1110,7 +1124,7 @@ final class Tab: NSObject {
             guard let self, self.webView === webView else { return }
             self.captureSnapshot { [weak self] in
                 guard let self, self.webView === webView, TabManager.mayStillSleep(self),
-                      self.canSuspend(chosen: chosen, refused: refused) else { return }
+                      self.canSuspend(chosen: chosen, because: reason, refused: refused) else { return }
                 self.goToSleep(webView, state: state, whole: whole, because: reason, chosen: chosen)
             }
         }
