@@ -228,7 +228,11 @@ struct SitePanelLayoutTests {
         try withStores {
             var reloaded: [Tab] = []
             SiteControl.reload = { reloaded.append($0) }
-            let tab = Tab(url: url, title: "Example", spaceID: UUID())
+            // Give the panel a live page without starting a network request.
+            let tab = Tab(url: nil, title: "Example", spaceID: UUID())
+            defer { tab.close() }
+            tab.ensureWebView()
+            tab.debugShow(url)
             let panel = try #require(SitePanel.forTesting(tab: tab))
             defer { panel.close() }
             panel.frame = NSRect(x: 0, y: 0, width: SitePanel.width, height: 900)
