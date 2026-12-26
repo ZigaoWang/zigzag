@@ -1671,7 +1671,14 @@ enum ExtensionShims {
         ResourceType: names(['MAIN_FRAME', 'SUB_FRAME', 'STYLESHEET', 'SCRIPT', 'IMAGE', 'FONT', 'OBJECT', 'XMLHTTPREQUEST', 'PING', 'CSP_REPORT', 'MEDIA', 'WEBSOCKET', 'WEBTRANSPORT', 'WEBBUNDLE', 'OTHER']),
       });
       fill('i18n', { detectLanguage: done({ isReliable: false, languages: [] }) });
-      fill('storage', { managed: { get: done({}), getBytesInUse: done(0), onChanged: event() } });
+      // With no managed settings, an object passed to get supplies the defaults. Auto Tab Discard passes
+      // the result on to storage.local.get to decide when to set its alarm (#1075).
+      const managedGet = (...args) => {
+        const keys = args[0];
+        const defaults = keys && typeof keys === 'object' && !Array.isArray(keys) ? JSON.parse(JSON.stringify(keys)) : {};
+        return done(defaults)(...args);
+      };
+      fill('storage', { managed: { get: managedGet, getBytesInUse: done(0), onChanged: event() } });
       // WebKit refuses a whole set of rules when one names a header it doesn't know (Claude sets its own on its API
       // calls). As close to Chrome as it gets: the unknown header is left out and the rest of the rules still apply.
       const dnr = api.declarativeNetRequest;

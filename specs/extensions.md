@@ -332,6 +332,9 @@
 - An `alarms` call, `downloads.open` or `identity.getAccounts` without a callback → returns a promise, as in Chrome MV3; with one → the callback gets the answer.
   Test: ExtensionScriptTests.alarmCallsReturnPromisesAsInChrome
   Test: ExtensionScriptTests.bridgedCallsChromeAnswersWithAPromiseReturnOne
+- With no managed settings, `storage.managed.get` returns a copy of any defaults the extension supplied, so Auto Tab Discard can read its timer settings.
+  Test: ExtensionScriptTests.managedStorageKeepsDefaultsForTheLocalSettingsRead
+  Test: ExtensionScriptTests.managedStorageOnlyUsesObjectDefaults
 - `webNavigation.getAllFrames` for a tab asleep → no frames; for a tab or frame that isn't there, it and `getFrame` → null, not an error, as in Chrome; frames come with Chrome's frameType, documentLifecycle and parentDocumentId.
   Test: ExtensionScriptTests.framesOfAMissingOrSleepingTabAnswerAsInChrome
 - `proxy.settings.set` with a PAC script, which Zigzag can't run → refused and nothing changes; with a callback, it gets no answer and reads why in runtime.lastError, as Chrome gives a failed call's.
