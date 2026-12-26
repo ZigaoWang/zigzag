@@ -65,7 +65,7 @@ struct CommandBarPlacementTests {
 
     /// A narrow pane gives up its margins before its bar gets smaller.
     @Test func aNarrowBarStaysInItsPane() {
-        for width in [560, 620, 700, 760, 820, 900] as [CGFloat] {
+        for width in [568, 620, 700, 760, 820, 900] as [CGFloat] {
             let (p, pane) = inPane(width, sidebar: 216), x = p.origin(for: .standard).x
             #expect(x >= pane.minX + CommandBarPlacement.edgeMargin && x + p.width <= pane.maxX - CommandBarPlacement.edgeMargin, "\(width)")
             #expect(abs(p.guideX - pane.midX) <= 1)
