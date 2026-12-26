@@ -714,8 +714,8 @@ import Testing
         #expect(keys(#selector(BrowserWindowController.nextSpace(_:))) == ["⌥⌘→"])
         #expect(keys(#selector(BrowserWindowController.previousSpace(_:))) == ["⌥⌘←"])
         try await inWindow([nil]) { controller, _ in
-            while Library.shared.spaces.count < 3 { _ = Library.shared.addSpace(name: "Keys") }
-            let spaces = Library.shared.spaces.map(\.id)
+            while Library.shared.yourSpaces.count < 3 { _ = Library.shared.addSpace(name: "Keys") }
+            let spaces = Library.shared.yourSpaces.map(\.id)
             let manager = controller.tabManager
             manager.switchToSpace(spaces[0])
             controller.previousSpace(nil)
