@@ -1467,6 +1467,10 @@ func withIsolatedSitePermissions<T>(_ body: () async throws -> T) async rethrows
                 let origin = "https://call.example"
                 let profile = Profile.defaultID
                 SitePermissions.setTemporaryGrant(for: .camera, origin: origin, profile: profile)
+                // Rescheduling after the first removal expires every other due grant immediately.
+                // Give each action its own cutoff so both remove a grant before its timer fires.
+                let secondStart = start.addingTimeInterval(60)
+                SitePermissions.now = { secondStart }
                 SitePermissions.setTemporaryGrant(for: .microphone, origin: origin, profile: profile)
                 var ended: [SitePermission] = []
                 let token = SitePermissions.temporaryEnded.observe { signal in
@@ -1476,6 +1480,8 @@ func withIsolatedSitePermissions<T>(_ body: () async throws -> T) async rethrows
 
                 SitePermissions.now = { start.addingTimeInterval(SitePermissions.temporaryLifetime) }
                 SitePermissions.revokeTemporaryGrant(for: .camera, origin: origin, profile: profile)
+                #expect(ended == [.camera])
+                SitePermissions.now = { secondStart.addingTimeInterval(SitePermissions.temporaryLifetime) }
                 SitePermissions.setRowChoice(.ask, for: .microphone, origin: origin, profile: profile)
                 #expect(ended == [.camera, .microphone])
                 SitePermissions.expireTemporaryGrants()
