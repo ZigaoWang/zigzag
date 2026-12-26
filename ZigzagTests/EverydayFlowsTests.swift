@@ -954,12 +954,21 @@ import WebKit
         }
     }
 
-    @Test func successiveCloseClicksReachTheNextRowWithoutMovingThePointer() async throws {
-        try await inWindow(["Keep", "B", "C", "D", "Left", "Right"]) { controller, tabs in
+    @Test(arguments: [false, true])
+    func successiveCloseClicksReachTheNextRowWithoutMovingThePointer(activePage: Bool) async throws {
+        let server = try namedPages()
+        defer { server.stop() }
+        let base = try await server.start()
+        try await inWindow(["Keep", "B", "C", "D", "Left", "Right"], addressed: activePage ? [1] : [], at: base) { controller, tabs in
             let manager = controller.tabManager, list = controller.sidebar.list
             manager.move(tabs[2], to: 2, nesting: .under(tabs[1].id))
             manager.makeSplit(tabs[4], with: tabs[5])
             manager.select(tabs[0])
+            if activePage {
+                manager.select(tabs[1])
+                let loaded = await until { tabs[1].pageShows && tabs[1].webView?.isLoading == false }
+                try #require(loaded)
+            }
             await settle()
             controller.window?.orderFront(nil)
             controller.sidebar.layoutSubtreeIfNeeded()
@@ -992,7 +1001,9 @@ import WebKit
             let split = try #require(list.row(for: tabs[4]) as? TabRowView)
             #expect(list.hitTest(parent.convert(point, from: nil)) === split.closeButton)
             #expect(split.closingPage === tabs[5])
-            #expect(manager.selectedTab === tabs[0])
+            if !activePage { #expect(manager.selectedTab === tabs[0]) }
+            let selected = try #require(manager.selectedTab)
+            #expect(!selected.isClosed)
         }
     }
 
