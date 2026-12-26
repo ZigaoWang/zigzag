@@ -15,6 +15,23 @@ struct BookmarkImportTests {
         #expect(sources.map(\.name) == found.map(\.name))
     }
 
+    @Test func chromeAccountAndLocalBookmarksShareTheBar() throws {
+        let root = try ChromeProfilesImportTests.makeRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let profile = root.appendingPathComponent("Profile 1")
+        try FileManager.default.copyItem(at: root.appendingPathComponent("Default/Bookmarks"),
+                                         to: profile.appendingPathComponent("AccountBookmarks"))
+        let browser = ChromeProfilesImportTests.chrome.only("Profile 1", named: "Work")
+        let pages = ChromiumImporter.read(browser, [.bookmarks], in: root).bookmarks.map(BookmarkExchange.Incoming.init)
+        var tree = BookmarkTree()
+        #expect(BookmarkExchange.merge(pages, into: &tree) == 5)
+        #expect(Self.titles(tree, in: tree.bar) == ["Recipes", "Trips", "Tracker", "Docs"])
+        let trips = try #require(tree.children(of: tree.bar).first { $0.isFolder })
+        #expect(Self.titles(tree, in: trips.id) == ["Map"])
+        #expect(Self.titles(tree, in: tree.other) == ["Wiki"])
+        #expect(BookmarkExchange.merge(pages, into: &tree) == 0)
+    }
+
     @Test func aBrowsersBarComesToTheBarAndTheRestToOther() throws {
         let root = try ChromeProfilesImportTests.makeRoot()
         defer { try? FileManager.default.removeItem(at: root) }
