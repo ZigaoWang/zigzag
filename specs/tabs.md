@@ -1322,6 +1322,11 @@
   Test: OwnWindowTabsTests.onlyAWindowInViewTakesADrop
 - Drag a pinned page or a favorite, by its row or tile, out of every window → it opens in a new browser window there as a click opens it, a split or tile group side by side; its open pages go along, and it stays kept where it is. One ⌘Z in that window gives those pages back and closes what it opened.
   Test: ItemConsistencyTests.everyActionComesOutTheSame
+- Drag a pinned page from another window into its tab group → on the group's row it goes in at the group's end, as on a folder's row; at the gap under an open group's row, above its first tab, it goes in first. One or several picked land in that order. A row from another window does not step, so the gap below the group's last tab stays outside it.
+  Test: CrossWindowGroupJoiningTests.aPinnedPageAboveAnOpenGroupsFirstTabLandsFirst
+  Test: TabGroupDragWindowTests.aPinnedPageAboveAnOpenGroupsFirstTabInItsOwnWindowLandsFirst
+- Drag a tab from another window at the gap under an open group's row → it goes in above the group's first tab, where the line showed, and the group row still draws above it; below the group's last tab it lands after the group, at the top level, as a row from another window does not step.
+  Test: CrossWindowGroupJoiningTests.aTabFromAnotherWindowBelowAnOpenGroupRowJoinsIt
 
 ## Touch
 - Touch and hold a row → its menu opens where the finger is, the same one a right-click opens.

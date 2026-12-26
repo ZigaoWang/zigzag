@@ -1010,7 +1010,11 @@ extension BrowserWindowController {
         guard let name = Library.shared.space(spaceID)?.name else { return }
         let tabs = markedTabRows(items)
         let pins = markedPinRows(items)
-        let open = markedTabs(items) + tabManager.loadedKept(markedPinPages(pins))
+        let groups = items.flatMap { item -> [Tab] in
+            guard case .tabGroup(let id) = item else { return [] }
+            return groupOpenPages(id, from: self)
+        }
+        let open = markedTabs(items) + groups + tabManager.loadedKept(markedPinPages(pins))
         confirmProfileCrossing(open, to: spaceID) { [weak self] in self?.moveMarkedNow(items, tabs: tabs, pins: pins, to: spaceID, name: name) }
     }
 
@@ -1020,6 +1024,10 @@ extension BrowserWindowController {
             tabManager.leaveTogether {
                 Library.shared.together {
                     for tab in tabs.reversed() { tabManager.moveTabToSpace(tab, spaceID: spaceID, at: 0) }
+                    for item in items {
+                        guard case .tabGroup(let id) = item else { continue }
+                        tabManager.moveGroup(id, to: Int.max, in: spaceID)
+                    }
                     var at = 0
                     for id in pins {
                         Library.shared.moveBookmark(id, to: at, in: spaceID)

@@ -97,18 +97,26 @@ nonisolated struct PinnedLine {
 }
 
 /// The rows a multi-row selection carries, and the order they land in. A picked folder carries every page and folder
-/// inside it, so none of them is also picked: the folder moves them with it, once.
+/// inside it, and a picked tab group its tabs, so none of them is also picked: the row moves them with it, once.
 nonisolated enum PickedRows {
-    /// The picked rows, in list order, without the rows a picked folder already carries.
-    static func normalized(_ picked: [SidebarItem], folders: [BookmarkFolder]) -> [SidebarItem] {
+    /// The picked rows, in list order, without the rows a picked folder or tab group already carries. `groups`: each
+    /// picked group's tab ids, as the sidebar shows it.
+    static func normalized(_ picked: [SidebarItem], folders: [BookmarkFolder],
+                           groups: [UUID: Set<UUID>] = [:]) -> [SidebarItem] {
         let pickedFolders = picked.compactMap { item -> UUID? in
             if case .folder(let id) = item { id } else { nil }
         }
-        guard !pickedFolders.isEmpty else { return picked }
+        let pickedGroups = picked.compactMap { item -> UUID? in
+            if case .tabGroup(let id) = item { id } else { nil }
+        }
+        guard !pickedFolders.isEmpty || !pickedGroups.isEmpty else { return picked }
         var inside: Set<SidebarItem> = []
         for id in pickedFolders {
             inside.formUnion(folders.descendants(of: id).map(SidebarItem.folder))
             inside.formUnion(folders.pages(in: id).map(SidebarItem.bookmark))
+        }
+        for id in pickedGroups {
+            inside.formUnion((groups[id] ?? []).map(SidebarItem.tab))
         }
         return picked.filter { !inside.contains($0) }
     }
@@ -256,7 +264,12 @@ struct PinnedPlace: Equatable {
         // Every folder at every parent takes its place in the order the rows now have. A run of folders between two
         // pages shares the room between them, in its order, so none can cross another or land on a page's spot.
         var ranks: [UUID: Double] = [:]
-        for parent in parents {
+        // A move changes the rows under the parent it lands in, and for a page also the parent it left. Every other
+        // parent keeps its folders' stored places; recomputing them could pull a folder past its own pages even though
+        // its order did not change.
+        var rankedParents: [UUID?] = [drop.folder]
+        if movingFolder == nil, oldParent != drop.folder { rankedParents.append(oldParent) }
+        for parent in rankedParents {
             var previous: Double = -0.5
             var pending: [UUID] = []
             func flush(upTo next: Double?) {
@@ -274,7 +287,10 @@ struct PinnedPlace: Equatable {
                 switch child {
                 case .bookmark(let id):
                     let place = newLine.pageIndex(of: id).map(Double.init)
-                    flush(upTo: place)
+                    // A pending folder's own first page is its boundary, even when the next row at this level is
+                    // further down. Without it, Work and Docs were spread up to F and drew after their own pages.
+                    let firstInside = pending.compactMap { newLine.firstPage(of: $0) }.map(Double.init).min()
+                    flush(upTo: [place, firstInside].compactMap { $0 }.min())
                     previous = place ?? previous
                 case .folder(let id):
                     pending.append(id)
