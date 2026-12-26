@@ -573,6 +573,11 @@ import WebKit
             #expect(!controller.desk.isVisible, "the overview made way for the page")
 
             let group = try #require(manager.makeGroup(with: [draft, other], name: "Group"))
+            let members = manager.tabs(inGroup: group).map(\.id)
+            try await expectAsks("Pin and Close Group") { controller.pinAndCloseGroup(group) }
+            #expect(manager.tabs(inGroup: group).map(\.id) == members)
+            #expect(draft.bookmarkID == nil && other.bookmarkID == nil)
+            #expect(!Library.shared.folders(in: draft.spaceID).contains { $0.groupID == group })
             try await expectAsks("Close Group") { controller.closeGroupWithUndo(group) }
             manager.ungroup(group)
 

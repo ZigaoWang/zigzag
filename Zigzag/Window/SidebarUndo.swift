@@ -662,6 +662,63 @@ extension BrowserWindowController {
         }
     }
 
+    static var pinAndCloseGroupTitle: String {
+        String(localized: "Pin and Close Group", comment: "Item in a tab group's context menu in the sidebar. Pins the group as a folder and closes its tabs. Also the Undo action name.")
+    }
+
+    static var unpinGroupTitle: String {
+        String(localized: "Unpin Group", comment: "Item in a pinned tab's context menu in the sidebar. The tab is in a pinned group; the whole group goes back to the tabs.")
+    }
+
+    func canPinAndCloseGroup(_ id: UUID) -> Bool {
+        guard !tabManager.isPrivate, tabManager.group(id) != nil else { return false }
+        let pages = tabManager.tabs(inGroup: id)
+        return !pages.isEmpty && pages.allSatisfy { !$0.keepsToAIApps && $0.spaceID == tabManager.currentSpaceID }
+    }
+
+    /// Ask before saving anything. A different set of pages may be in this group by the time they answer.
+    func pinAndCloseGroup(_ id: UUID) {
+        guard canPinAndCloseGroup(id) else { return }
+        let pages = tabManager.tabs(inGroup: id)
+        askToLeave(pages) { [weak self] in
+            guard let self, canPinAndCloseGroup(id),
+                  tabManager.tabs(inGroup: id).elementsEqual(pages, by: { $0 === $1 }) else { return }
+            let before = (library: Library.shared.snapshot, tabs: tabManager.arrangement)
+            guard tabManager.pinGroup(id) != nil else { return }
+            let pinned = tabManager.arrangement
+            let closed = tabManager.close(pages)
+            let after = (library: Library.shared.snapshot, tabs: tabManager.arrangement)
+            // Reopen the saved pages before undoing the pin, so their history and selection come back too.
+            sidebarUndo.registerUndo(withTarget: self) { controller in
+                let manager = controller.tabManager
+                guard controller.libraryUnchanged(since: after.library), controller.tabsUnchanged(since: after.tabs) else { return }
+                guard Set(closed).isSubset(of: manager.store.closedTabs.map(\.id)) else { controller.sayTabsChanged(); return }
+                manager.together {
+                    for page in closed.reversed() { manager.reopenClosedTab(page, select: false) }
+                    Library.shared.restore(before.library, undoing: after.library)
+                    manager.restore(before.tabs, undoing: pinned)
+                }
+                controller.sidebarUndo.registerUndo(withTarget: controller) { $0.pinAndCloseGroup(id) }
+                controller.sidebarUndo.setActionName(Self.pinAndCloseGroupTitle)
+            }
+            sidebarUndo.setActionName(Self.pinAndCloseGroupTitle)
+        }
+    }
+
+    func canUnpinGroup(_ folder: BookmarkFolder) -> Bool {
+        !tabManager.isPrivate && folder.groupID != nil && !folder.bookmarkIDs.isEmpty
+            && Library.shared.spaceID(ofFolder: folder.id) == tabManager.currentSpaceID
+    }
+
+    func unpinGroup(_ folderID: UUID) {
+        guard let folder = Library.shared.folder(folderID), canUnpinGroup(folder),
+              let first = folder.bookmarkIDs.first else { return }
+        pageChange(Self.unpinGroupTitle, puttingBack: true) { [tabManager] in
+            let selected = tabManager.selectedTab?.bookmarkID.map { folder.bookmarkIDs.contains($0) } == true
+            if let tab = tabManager.unbookmark(first, toIndex: 0), !selected { tabManager.select(tab) }
+        }
+    }
+
     /// Closes several tabs; ⌘Z reopens them all, each where it was, with the tab you were on selected again. Pages with
     /// changes they may lose ask first, unless `asking` is false (they already did); Stay on one keeps them all.
     /// `leavingSpaceEmpty`: if no tabs are left, the space shows empty instead of a pinned page from earlier.

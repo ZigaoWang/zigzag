@@ -498,6 +498,9 @@ enum SidebarMenus {
             }
         }
         let picked = controller.pickedSidebarItems(including: .folder(folder.id))
+        if picked.count == 1, controller.canUnpinGroup(folder) {
+            open.append(Item(BrowserWindowController.unpinGroupTitle, symbol: Symbol.unpin) { controller.unpinGroup(folder.id) })
+        }
         var organize = [Item(String(localized: "New Folder Inside", comment: "Item in a folder's context menu in the sidebar."), symbol: Symbol.newFolder) { controller.newFolder(inside: folder.id) },
                         Item(LiveFolderSheet.newTitle, symbol: LiveFolderSheet.symbol) { controller.newLiveFolder(inside: folder.id) }]
         if picked.count > 1 {
@@ -570,7 +573,10 @@ enum SidebarMenus {
             organize.append(moveToSpace(from: space) { controller.moveGroupToSpace(group.id, to: $0.id) })
         }
         let edit = [Item(String(localized: "Rename", comment: "Item in a group of tabs' context menu in the sidebar."), symbol: Symbol.edit) { controller.sidebar.list.renameGroup(group.id) }]
-        let close = [Item(String(localized: "Close Group", comment: "Item in a group of tabs' context menu in the sidebar: closes all its tabs, with Undo."), symbol: Symbol.close) { controller.closeGroupWithUndo(group.id) }]
+        var close = [Item(String(localized: "Close Group", comment: "Item in a group of tabs' context menu in the sidebar: closes all its tabs, with Undo."), symbol: Symbol.close) { controller.closeGroupWithUndo(group.id) }]
+        if controller.canPinAndCloseGroup(group.id) {
+            close.insert(Item(BrowserWindowController.pinAndCloseGroupTitle, symbol: Symbol.pin) { controller.pinAndCloseGroup(group.id) }, at: 0)
+        }
         return menu([view, organize, edit, close])
     }
 
