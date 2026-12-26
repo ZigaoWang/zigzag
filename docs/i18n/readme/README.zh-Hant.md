@@ -168,7 +168,7 @@ open Zigzag.xcodeproj
 
 執行 **Zigzag** scheme。Debug 建置會以一個獨立的 App「Zigzag Dev」執行，有自己的資料，所以絕不會碰到你平常用的 Zigzag。
 
-簽署是依我的團隊設定的。要在你的 Mac 上建置，改 `project.yml` 裡的兩個地方，然後再執行一次 `xcodegen generate`：
+若要建置偵錯版，請將 `Config/Local.example.xcconfig` 複製為 `Config/Local.xcconfig`，然後在副本中修改以下兩項。
 
 - `DEVELOPMENT_TEAM`：你自己的團隊 ID（Xcode › Settings › Accounts 裡看得到）。
 - Debug 的 `PRODUCT_BUNDLE_IDENTIFIER`：換成你自己的，例如 `com.yourname.zigzag.dev`，因為`wang.zigao.zigzag.dev` 是註冊在我的團隊底下的。

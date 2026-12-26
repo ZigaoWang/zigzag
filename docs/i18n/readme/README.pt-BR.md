@@ -168,7 +168,7 @@ open Zigzag.xcodeproj
 
 Execute o scheme **Zigzag**. Os builds de Debug rodam como um app separado, o “Zigzag Dev”, com dados próprios, então nunca mexem no seu Zigzag do dia a dia.
 
-A assinatura está configurada para a minha equipe. Para compilar no seu Mac, mude duas coisas em `project.yml` e execute `xcodegen generate` de novo:
+Para compilar no modo Debug, copie `Config/Local.example.xcconfig` para `Config/Local.xcconfig` e edite a cópia.
 
 - `DEVELOPMENT_TEAM`: o ID da sua própria equipe (Xcode › Ajustes › Contas mostra).
 - O `PRODUCT_BUNDLE_IDENTIFIER` do Debug: um seu, como `com.seunome.zigzag.dev`, já que `wang.zigao.zigzag.dev` está registrado na minha equipe.

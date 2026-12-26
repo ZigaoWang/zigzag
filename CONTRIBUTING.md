@@ -11,9 +11,9 @@ Everyone taking part is expected to follow the [Code of Conduct](CODE_OF_CONDUCT
 
 ## Build and run
 
-You need macOS 15.4 or later, Xcode 27 or later with the macOS 27 SDK, and XcodeGen. Before the first build, set your own
-`DEVELOPMENT_TEAM` and Debug `PRODUCT_BUNDLE_IDENTIFIER` in `project.yml`, as the README's "Build from source"
-says.
+You need macOS 15.4 or later, Xcode 27 or later with the macOS 27 SDK, and XcodeGen. For local signing, copy
+`Config/Local.example.xcconfig` to `Config/Local.xcconfig` and set your team ID and bundle identifier there.
+Git ignores the copy. Only Debug builds use it.
 
 ```sh
 brew install xcodegen

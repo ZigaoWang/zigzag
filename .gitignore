@@ -25,6 +25,7 @@ test-results/
 fastlane/test_output/
 
 # Signing and secrets
+/Config/Local.xcconfig
 *.p8
 *.p12
 *.pem

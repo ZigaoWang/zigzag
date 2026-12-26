@@ -168,7 +168,7 @@ open Zigzag.xcodeproj
 
 **Zigzag** şemasını çalıştırın. Debug derlemeleri, kendi verileriyle ayrı bir uygulama olan “Zigzag Dev” olarak çalışır; böylece günlük Zigzag’inize asla dokunmaz.
 
-İmzalama benim ekibim için ayarlı. Kendi Mac’inizde derlemek için `project.yml` içinde iki şeyi değiştirin ve `xcodegen generate` komutunu yeniden çalıştırın:
+Debug derlemesi için `Config/Local.example.xcconfig` dosyasını `Config/Local.xcconfig` olarak kopyalayın ve kopyayı düzenleyin.
 
 - `DEVELOPMENT_TEAM`: kendi ekip kimliğiniz (Xcode › Settings › Accounts bunu gösterir).
 - Debug `PRODUCT_BUNDLE_IDENTIFIER`: `com.yourname.zigzag.dev` gibi kendinize ait bir tanımlayıcı; çünkü `wang.zigao.zigzag.dev` benim ekibime kayıtlı.

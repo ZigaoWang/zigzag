@@ -1,0 +1,3 @@
+// Copy to Local.xcconfig and replace both values for Debug builds.
+DEVELOPMENT_TEAM = YOURTEAMID
+PRODUCT_BUNDLE_IDENTIFIER = com.yourname.zigzag.dev

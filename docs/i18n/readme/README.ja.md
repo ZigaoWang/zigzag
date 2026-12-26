@@ -168,7 +168,7 @@ open Zigzag.xcodeproj
 
 **Zigzag** スキームを実行します。Debugビルドは「Zigzag Dev」という別のAppとして、専用のデータで動くので、普段使いのZigzagには影響しません。
 
-署名の設定は私のチーム向けになっています。自分のMacでビルドするには、`project.yml` の2か所を変更して、もう一度 `xcodegen generate` を実行します。
+Debug ビルドでは、`Config/Local.example.xcconfig` を `Config/Local.xcconfig` にコピーして、コピー先を編集します。
 
 - `DEVELOPMENT_TEAM`：自分のチームID（Xcodeの「Settings › Accounts」で確認できます）。
 - Debugの `PRODUCT_BUNDLE_IDENTIFIER`：`com.yourname.zigzag.dev` のような自分のものにします。`wang.zigao.zigzag.dev` は私のチームに登録されているためです。

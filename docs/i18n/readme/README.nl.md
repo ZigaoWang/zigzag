@@ -168,7 +168,7 @@ open Zigzag.xcodeproj
 
 Draai het schema **Zigzag**. Debug-builds draaien als een aparte app, “Zigzag Dev”, met eigen gegevens, zodat ze nooit aan je dagelijkse Zigzag komen.
 
-De ondertekening is ingesteld voor mijn team. Om op jouw Mac te bouwen, wijzig je twee dingen in `project.yml` en voer je `xcodegen generate` opnieuw uit:
+Kopieer voor een Debug-build `Config/Local.example.xcconfig` naar `Config/Local.xcconfig` en pas de kopie aan.
 
 - `DEVELOPMENT_TEAM`: je eigen team-ID (Xcode › Settings › Accounts toont het).
 - De Debug-`PRODUCT_BUNDLE_IDENTIFIER`: een eigen ID, zoals `com.yourname.zigzag.dev`, omdat `wang.zigao.zigzag.dev` op mijn team is geregistreerd.

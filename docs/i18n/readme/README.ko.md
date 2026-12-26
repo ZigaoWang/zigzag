@@ -168,7 +168,7 @@ open Zigzag.xcodeproj
 
 **Zigzag** 스킴을 실행하세요. 디버그 빌드는 별도의 앱 ‘Zigzag Dev’로 실행되며 데이터도 따로 쓰므로, 평소 쓰는 Zigzag에는 영향을 주지 않습니다.
 
-서명은 제 팀 기준으로 설정되어 있습니다. 사용자의 Mac에서 빌드하려면 `project.yml`에서 두 가지를 바꾸고 `xcodegen generate`를 다시 실행하세요.
+Debug 빌드의 경우 `Config/Local.example.xcconfig`를 `Config/Local.xcconfig`로 복사한 다음 복사본을 수정하세요.
 
 - `DEVELOPMENT_TEAM`: 사용자의 팀 ID입니다(Xcode › Settings › Accounts에서 볼 수 있습니다).
 - Debug의 `PRODUCT_BUNDLE_IDENTIFIER`: `com.yourname.zigzag.dev`처럼 직접 정한 값입니다. `wang.zigao.zigzag.dev`는 제 팀에 등록되어 있기 때문입니다.

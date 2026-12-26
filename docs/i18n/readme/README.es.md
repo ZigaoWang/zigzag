@@ -190,8 +190,7 @@ open Zigzag.xcodeproj
 Ejecuta el esquema **Zigzag**. Las compilaciones de depuración se ejecutan como una app aparte, “Zigzag Dev”, con sus propios datos, así que nunca
 tocan tu Zigzag de todos los días.
 
-La firma está configurada para mi equipo. Para compilar en tu Mac, cambia dos cosas en `project.yml` y ejecuta
-`xcodegen generate` de nuevo:
+Para compilar en modo Debug, copia `Config/Local.example.xcconfig` a `Config/Local.xcconfig` y edita la copia.
 
 - `DEVELOPMENT_TEAM`: el ID de tu propio equipo (Xcode › Ajustes › Cuentas lo muestra).
 - El `PRODUCT_BUNDLE_IDENTIFIER` de Debug: uno tuyo, como `com.yourname.zigzag.dev`, ya que
