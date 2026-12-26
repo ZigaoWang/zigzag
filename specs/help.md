@@ -10,10 +10,10 @@
   Test: ReportChannelsTests.copyPutsTheAddressOnTheClipboard
 - Show Report → the report is written where Zigzag keeps its diagnostics and shown selected in Finder, to read or drag into an email or issue; the sheet stays.
   Test: ReportChannelsTests.showReportHasAFileToDrag
-- A debug recording is saved → Report a Problem has a Debug recording line with when it started, how long it ran and how big it is, never its path, and Show Debug Recording in Finder opens it; Email Report attaches the report, the crash reports and the newest recording in that order, skipping missing files.
+- A debug recording is saved → Report a Problem has a Debug recording line with when it started, how long it ran and how big it is, never its path, and Show Debug Recording in Finder reveals it. Email Report attaches only the report and available crash files. A recording can be dragged in by hand.
   Test: ReportChannelsTests.debugRecordingMetadataNamesOnlyTimeDurationAndSize
   Test: ReportChannelsTests.reportSheetRowShowsTheLatestRecordingSummary
-  Test: ReportChannelsTests.emailAttachmentsOrderReportCrashesThenRecordingAndSkipMissingFiles
+  Test: ReportChannelsTests.emailIncludesOnlyTheReportAndExistingCrashFiles
 - Email Report with a mail app → a new message with the report attached, and the sheet closes.
   No test yet.
 - Email Report when mail links open in a web browser (webmail) → the email still opens there, the report shows in Finder to drag in, and the sheet stays, with the address to copy. Zigzag never changes which app handles mail.

@@ -388,15 +388,10 @@ enum ProblemReport {
         "\nDebug recording: \(metadata?.summary ?? "none")\n"
     }
 
-    /// Files attached to the report email: the report first, then recent crash JSONs, then the latest debug recording if
-    /// one was saved. Webmail has no attachments, so this is also what Finder reveals to drag in.
-    nonisolated static func emailAttachments(report: URL, crashes: [URL] = CrashReports.recent.prefix(5).map(\.json),
-                                             recording: DebugRecording.Metadata? = DebugRecording.latest(), now: Date = Date()) -> [URL] {
-        var files = [report] + crashes.filter { FileManager.default.fileExists(atPath: $0.path) }
-        if let recording, recording.isCurrent(at: now), FileManager.default.fileExists(atPath: recording.url.path) {
-            files.append(recording.url)
-        }
-        return files
+    /// A debug recording can name sites from an unrelated session. The person writing can review
+    /// it in Finder and drag it into their message if they want to include it.
+    nonisolated static func emailAttachments(report: URL, crashes: [URL] = CrashReports.recent.prefix(5).map(\.json)) -> [URL] {
+        [report] + crashes.filter { FileManager.default.fileExists(atPath: $0.path) }
     }
 
     /// What went wrong lately, newest last: the heart of the report.

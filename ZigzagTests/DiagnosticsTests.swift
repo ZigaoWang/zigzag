@@ -301,7 +301,7 @@ struct ThrowInSwiftJobLogTests {
         #expect(ProblemReport.debugRecordingRow(nil) == nil)
     }
 
-    @Test func emailAttachmentsOrderReportCrashesThenRecordingAndSkipMissingFiles() throws {
+    @Test func emailIncludesOnlyTheReportAndExistingCrashFiles() throws {
         let base = FileManager.default.temporaryDirectory.appendingPathComponent("zigzag-attach-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: base) }
@@ -309,17 +309,11 @@ struct ThrowInSwiftJobLogTests {
         let crashA = base.appendingPathComponent("a.json")
         let missing = base.appendingPathComponent("missing.json")
         let crashB = base.appendingPathComponent("b.json")
-        let recording = DebugRecording.Metadata(url: base.appendingPathComponent("debug-recording.txt"), date: Date(), duration: 1, size: 1)
-        for url in [report, crashA, crashB, recording.url] {
-            try Data("x".utf8).write(to: url)
-        }
-        #expect(ProblemReport.emailAttachments(report: report, crashes: [crashA, missing, crashB], recording: recording)
-                == [report, crashA, crashB, recording.url])
-        #expect(ProblemReport.emailAttachments(report: report, crashes: [], recording: nil) == [report])
-        try FileManager.default.removeItem(at: recording.url)
-        #expect(ProblemReport.emailAttachments(report: report, crashes: [crashA, missing], recording: recording) == [report, crashA])
+        for url in [report, crashA, crashB] { try Data("x".utf8).write(to: url) }
+        #expect(ProblemReport.emailAttachments(report: report, crashes: [crashA, missing, crashB]) == [report, crashA, crashB])
+        #expect(ProblemReport.emailAttachments(report: report, crashes: []) == [report])
         let neverReport = base.appendingPathComponent("never.txt")
-        #expect(ProblemReport.emailAttachments(report: neverReport, crashes: [missing], recording: nil) == [neverReport])
+        #expect(ProblemReport.emailAttachments(report: neverReport, crashes: [missing]) == [neverReport])
     }
 
     @Test func helpHasZigzagOnGitHub() throws {

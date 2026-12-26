@@ -389,8 +389,7 @@ struct DebugRecordingTests {
         let later = cutoff.addingTimeInterval(1)
         #expect(DebugRecording.recordings(in: base, now: later).isEmpty)
         #expect(DebugRecording.latest(in: base, now: later) == nil)
-        let report = base.appendingPathComponent("report.txt")
-        #expect(ProblemReport.emailAttachments(report: report, crashes: [], recording: latest, now: later) == [report])
+        #expect(!latest.isCurrent(at: later))
     }
 
     @Test func launchRemovesAnExpiredRecordingWithoutAnotherSave() async throws {
