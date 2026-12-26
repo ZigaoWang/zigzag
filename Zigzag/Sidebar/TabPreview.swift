@@ -210,7 +210,7 @@ final class TabPreviewController {
             let work = DispatchWorkItem { [weak self, weak row] in
                 MainActor.assumeIsolated {
                     // Pressed meanwhile (a click or the start of a drag): no preview.
-                    guard let self, let row, !self.menuOpen, self.isPointer(over: row), NSEvent.pressedMouseButtons == 0,
+                    guard let self, let row, !self.menuOpen, self.isPointer(over: row), SidebarView.pressedButtons() == 0,
                           self.controller?.miniPlayer.isUnderPointer != true else { return }
                     self.present(tab, bookmark: bookmark, row: row)
                 }

@@ -3617,6 +3617,24 @@ struct SidebarIconsTests {
         try await Task.sleep(for: .seconds(Tokens.Motion.previewDelay * 1.5))
     }
 
+    @Test func pressingWhileWaitingForAPreviewKeepsItHidden() async throws {
+        try await withPreviews { controller, tabs in
+            let row = try #require(controller.sidebar.list.row(for: tabs[0]))
+            let previews = controller.previews
+            previews.debugRow = row
+            previews.hover(tabs[0], row: row, bookmark: nil)
+            let saved = SidebarView.pressedButtons
+            defer { SidebarView.pressedButtons = saved }
+            SidebarView.pressedButtons = { 1 }
+            try await Task.sleep(for: .seconds(Tokens.Motion.previewDelay * 1.5))
+            #expect(!previews.isShowing)
+
+            SidebarView.pressedButtons = saved
+            try await rest(on: row, tabs[0], in: controller)
+            #expect(previews.isShowing)
+        }
+    }
+
     /// A row's own menu keeps the page's card away as the Mac's menus do: the one about to come, the one that's out,
     /// and any other while it's open.
     @Test func noPreviewBesideARowsOpenMenu() async throws {
