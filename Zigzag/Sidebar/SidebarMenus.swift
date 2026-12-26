@@ -148,7 +148,7 @@ enum SidebarMenus {
         let pins = controller.markedPinRows(items)
         let folders = controller.markedFolderRows(items)
         let picked = controller.pickedSidebarItems(with: items)
-        let count = items.count
+        let fileCount = rows.count + pins.count + folders.count
         // Folders have no tile in the favorites grid, so the item counts only the rows it can take.
         let favoritesCount = items.filter(\.canBeFavorite).count
         // A private window's tabs never join the pins and favorites every window shares.
@@ -177,11 +177,11 @@ enum SidebarMenus {
                 controller.favoriteMarked(items)
             })
         }
-        if !isPrivate {
+        if !isPrivate, fileCount > 0 {
             // A folder cannot go inside itself or a folder inside it, so neither is offered.
             let blocked = Set(folders + folders.flatMap { Library.shared.subfolderIDs(of: $0) })
-            organize += folderItems(new: String(localized: "Add \(count) to New Folder", comment: "Menu item for several picked sidebar rows"),
-                                    add: String(localized: "Add \(count) to Folder", comment: "Menu item for several picked sidebar rows"),
+            organize += folderItems(new: String(localized: "Add \(fileCount) to New Folder", comment: "Menu item for several picked sidebar rows"),
+                                    add: String(localized: "Add \(fileCount) to Folder", comment: "Menu item for several picked sidebar rows"),
                                     folders: Library.shared.folders(in: manager.currentSpaceID).filter { !blocked.contains($0.id) },
                                     new: { controller.fileMarked(items, in: nil) }, into: { controller.fileMarked(items, in: $0.id) })
         }

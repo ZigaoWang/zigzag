@@ -715,6 +715,17 @@ struct SidebarRowMenuTests {
         }
     }
 
+    @Test func aGroupDoesNotCountTowardAddToFolder() throws {
+        try inWindow(["A", "B", "C", "D"], local: true) { controller, tabs, _ in
+            let id = try #require(controller.tabManager.makeGroup(with: [tabs[1], tabs[2]], name: "Reading"))
+            let group = SidebarItem.tabGroup(id)
+            let one = SidebarMenus.markedMenu(for: [group, .tab(tabs[3].id)], controller: controller)
+            #expect(titles(one).contains("Add 1 to New Folder"))
+            let two = SidebarMenus.markedMenu(for: [.tab(tabs[0].id), group, .tab(tabs[3].id)], controller: controller)
+            #expect(titles(two).contains("Add 2 to New Folder"))
+        }
+    }
+
     @Test func pickedTabsSleepTogether() throws {
         try inWindow(["A", "B", "C"], local: true) { controller, tabs, _ in
             tabs[1].ensureWebView()
