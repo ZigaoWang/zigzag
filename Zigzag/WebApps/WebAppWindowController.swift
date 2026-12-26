@@ -107,6 +107,7 @@ final class WebAppWindowController: NSWindowController, NSWindowDelegate {
         window.tabbingMode = .disallowed
         window.setFrame(frame, display: false)
         super.init(window: window)
+        DebugRecording.record(.windowOpened, "app window", site: tab.url?.host(), isPrivate: tab.isPrivate)
         window.delegate = self
         window.contentView = root
         window.title = app.name
@@ -444,6 +445,7 @@ final class WebAppWindowController: NSWindowController, NSWindowDelegate {
     }
 
     func windowWillClose(_ notification: Notification) {
+        DebugRecording.record(.windowClosed, "app window", site: tab.url?.host(), isPrivate: tab.isPrivate)
         isClosing = true
         // Closed while hidden (removed in Settings): nothing else would bring them back.
         showHiddenPopups()

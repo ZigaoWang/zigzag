@@ -68,10 +68,21 @@ final class ZigzagApplication: NSApplication {
 
     private func send(_ event: NSEvent) {
         if MCPKeyDelivery.stopsOnTheWayBack(event) { return }
+        // Coarse input shape only: never a key character, keycode or typed text.
+        DebugInput.observe(event)
         // Your own clicks and keys, for a page's pop-up that WebKit didn't count as clicked.
         PopupNotice.noteInput(event)
         // A finger's click beside a small control is that control's.
         super.sendEvent(TouchRetarget.shared.adjust(event))
+    }
+
+    /// Records the action's selector name (sanitized, never typed text) while a debug recording runs: menu items,
+    /// shortcuts and controls all arrive here.
+    override func sendAction(_ action: Selector, to target: Any?, from sender: Any?) -> Bool {
+        if DebugRecording.isRecording(), let name = DebugTrace.sanitizeActionName(NSStringFromSelector(action)) {
+            DebugRecording.record(.action, name)
+        }
+        return super.sendAction(action, to: target, from: sender)
     }
 
     #if DEBUG
