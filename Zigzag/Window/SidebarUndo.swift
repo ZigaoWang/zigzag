@@ -120,6 +120,7 @@ extension BrowserWindowController {
         }
         sidebarUndo.setActionName(name)
         checkFolds(after.tabs, groups: checkingGroupFold, nested: checkingNestedFold)
+        askBeforeRestoring(before.tabs, undoing: after.tabs)
     }
 
     private func checkFolds(_ tabs: TabManager.Arrangement, groups: Bool, nested: Set<UUID>) {
@@ -151,6 +152,21 @@ extension BrowserWindowController {
             controller.sidebarUndo.setActionName(name)
         }
         sidebarUndo.setActionName(name)
+        if movedTabs { askBeforeRestoring(before.tabs, undoing: after.tabs) }
+    }
+
+    /// An unpin can open pages that weren't there before. Ask before restoring either the folder or the tabs.
+    private func askBeforeRestoring(_ before: TabManager.Arrangement, undoing after: TabManager.Arrangement) {
+        guard after.openedPages(since: before) else { return }
+        sidebarUndo.confirmBeforeReplay { [weak self] proceed in
+            guard let self else { return }
+            guard tabManager.isUnchanged(since: after) else { proceed(); return }
+            let pages = tabManager.pagesClosedByRestoring(before, undoing: after)
+            askToLeave(pages) { [weak self] in
+                guard let self, tabManager.pagesClosedByRestoring(before, undoing: after).elementsEqual(pages, by: { $0 === $1 }) else { return }
+                proceed()
+            }
+        }
     }
 
     /// Whether this window's tabs are still as a change left them; if not, says why ⌘Z did nothing.
@@ -925,6 +941,10 @@ final class WindowUndoManager: UndoManager {
     private struct ReplayCheck {
         let allows: () -> Bool
     }
+    private struct Confirmation {
+        let ask: (@escaping () -> Void) -> Void
+    }
+    private static let confirmationKey = UserInfoKey(rawValue: "confirmBeforeReplay")
     private static let checkKey = UserInfoKey(rawValue: "checkBeforeReplay")
     private static var turns = 0
     private static let turnKey = UserInfoKey(rawValue: "turn")
@@ -956,6 +976,11 @@ final class WindowUndoManager: UndoManager {
         setActionUserInfoValue(ReplayCheck(allows: check), forKey: Self.checkKey)
     }
 
+    /// Leave the action on its stack until every page agrees. Stay leaves it available for another try.
+    func confirmBeforeReplay(_ ask: @escaping (@escaping () -> Void) -> Void) {
+        setActionUserInfoValue(Confirmation(ask: ask), forKey: Self.confirmationKey)
+    }
+
     private func allowsReplay(redo: Bool) -> Bool {
         let value = redo ? redoActionUserInfoValue(forKey: Self.checkKey) : undoActionUserInfoValue(forKey: Self.checkKey)
         return (value as? ReplayCheck)?.allows() ?? true
@@ -981,19 +1006,33 @@ final class WindowUndoManager: UndoManager {
 
     override func undo() {
         guard groupingLevel <= 1 else { skipped("Undo"); return }
-        guard allowsReplay(redo: false) else { return }
-        replayed = step(redo: false)
-        defer { replayed = nil }
-        guarded("Undo") { super.undo() }
+        requestReplay(redo: false)
     }
 
     override func redo() {
         guard groupingLevel == 0 || (groupingLevel == 1 && groupsByEvent) else { skipped("Redo"); return }
         if groupingLevel == 1 { endUndoGrouping() }
-        guard allowsReplay(redo: true) else { return }
-        replayed = step(redo: true)
+        requestReplay(redo: true)
+    }
+
+    private func requestReplay(redo: Bool) {
+        guard allowsReplay(redo: redo) else { return }
+        let value = redo ? redoActionUserInfoValue(forKey: Self.confirmationKey) : undoActionUserInfoValue(forKey: Self.confirmationKey)
+        guard let confirmation = value as? Confirmation else { replay(redo: redo); return }
+        let requested = turn(redo: redo)
+        confirmation.ask { [weak self] in
+            // An answer can arrive after another edit or even after the original step was undone and redone.
+            guard let self, requested != 0, turn(redo: redo) == requested,
+                  groupingLevel <= (redo ? 0 : 1), allowsReplay(redo: redo) else { return }
+            replay(redo: redo)
+        }
+    }
+
+    private func replay(redo: Bool) {
+        replayed = step(redo: redo)
         defer { replayed = nil }
-        guarded("Redo") { super.redo() }
+        if redo { guarded("Redo") { super.redo() } }
+        else { guarded("Undo") { super.undo() } }
     }
 
     /// A step AppKit can't replay (typing on text that has changed since, #786) raises; the steps are dropped instead.
