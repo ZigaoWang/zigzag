@@ -802,6 +802,32 @@ struct LiveBlockTests {
         }
     }
 
+    @Test(arguments: [false, true])
+    func aPopUpNeedsTheCameraGrantWhenTheMicrophoneQuestionIsAnswered(expires: Bool) async throws {
+        try await popUpInFront { popup, controller in
+            let start = Date(timeIntervalSince1970: Date().timeIntervalSince1970.rounded(.down)), profile = Profile.defaultID
+            SitePermissions.now = { start }
+            SitePermissions.setTemporaryGrant(for: .camera, origin: site, profile: profile)
+            let request = Task {
+                let subjects = SitePermissions.mediaTypes(for: .cameraAndMicrophone).map(PermissionSubject.media)
+                return await popup.ask(frame: site, subjects: subjects) { window in
+                    await SitePermissions.decide(frame: site, type: .cameraAndMicrophone, window: window,
+                                                 isPrivate: false, tab: nil, profile: profile)
+                }
+            }
+            try await waitForQuestion(in: controller)
+            #expect(StayBehind.madeKey === controller.window)
+            try #require(PermissionPrompt.debugShowing(in: controller)?.contains(String(localized: "Use your microphone")) == true)
+            // The expiry timer need not have fired yet.
+            let elapsed = SitePermissions.temporaryLifetime - (expires ? 0 : 1)
+            SitePermissions.now = { start.addingTimeInterval(elapsed) }
+            PermissionPrompt.debugFinish(PermissionAnswer(action: "allow", remember: false, scope: .page), in: controller)
+            let decision = await request.value
+            #expect(decision == (expires ? .deny : .grant))
+            #expect(StayBehind.madeKey === popup.window)
+        }
+    }
+
     /// Two questions from one pop-up take turns in the window behind it, which stays in front until both are answered.
     @Test func aPopUpWithTwoQuestionsComesBackAfterTheLast() async throws {
         try await popUpInFront { popup, controller in

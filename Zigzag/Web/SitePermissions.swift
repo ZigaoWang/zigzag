@@ -1419,10 +1419,18 @@ enum SitePermissions {
         }
         // A no for either kind already settles it; don't ask about the other.
         if let key, types.contains(where: { decision(key: key, type: $0, tab: tab, profile: profile) == false }) { return .deny }
-        var allowed = true
+        func existingAnswer(for type: WKMediaCaptureType) -> PermissionAnswer? {
+            guard let key else { return nil }
+            return knownAnswer(site: kept(permanentDecision(origin: key, type: type, profile: profile), for: tab),
+                               page: tab?.permissionAnswers.answer(key: key, kind: kind(type)),
+                               temporary: kept(temporaryAction(PermissionSubject.media(type), origin: key, profile: profile), for: tab) != nil)
+        }
+
+        var needsCameraGrant = false
         for type in types {
-            if let key, let known = decision(key: key, type: type, tab: tab, profile: profile) {
-                allowed = allowed && known
+            if let known = existingAnswer(for: type) {
+                guard known.action != "deny" else { return .deny }
+                if type == .camera { needsCameraGrant = known.scope != .page }
                 continue
             }
             noteAsked(type == .microphone ? .microphone : .camera, origin: page, isPrivate: isPrivate, profile: profile)
@@ -1440,13 +1448,7 @@ enum SitePermissions {
                                                     actions: [.deny, .allow], canRemember: key != nil,
                                                     remembersByDefault: remembersByDefault(PermissionSubject.media(type)),
                                                     scopes: key != nil ? [.page, .oneDay, .site] : nil, defaultScope: .site,
-                                                    answered: {
-                                                        key.flatMap { key in
-                                                            knownAnswer(site: kept(permanentDecision(origin: key, type: type, profile: profile), for: tab),
-                                                                        page: tab?.permissionAnswers.answer(key: key, kind: kind(type)),
-                                                                        temporary: kept(temporaryAction(PermissionSubject.media(type), origin: key, profile: profile), for: tab) != nil)
-                                                        }
-                                                    })
+                                                    answered: { existingAnswer(for: type) })
             // Esc or a closed window means "not now".
             guard let answer else { return .deny }
             let isAllowed = key.map {
@@ -1454,9 +1456,15 @@ enum SitePermissions {
                                profile: profile)
             } ?? (answer.action != "deny")
             if !isAllowed { return .deny }
-            allowed = allowed && isAllowed
+            if type == .camera {
+                needsCameraGrant = !isPrivate && tab?.isPrivate != true && (answer.scope == .oneDay || answer.scope == .site)
+            }
         }
-        return allowed ? .grant : .deny
+        // A camera grant can expire or be revoked while the microphone question waits. A pop-up's
+        // “This time” answer, on the other hand, is for this request and has no stored grant to check.
+        if type == .cameraAndMicrophone, needsCameraGrant, let key,
+           decision(origin: key, type: .camera, profile: profile) != true { return .deny }
+        return .grant
     }
 
     /// Screen sharing (getDisplayMedia), offered as in Safari: Don't Allow, Share Screen…, Share Window…. Either

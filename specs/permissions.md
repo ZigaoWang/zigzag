@@ -35,6 +35,8 @@
   Test: WebNotificationsTests.aClickShowsTheMini
 - Camera and microphone → two questions, one answer each; a call that wants both gets them only if both are allowed.
   Test: SiteControlsPermissionTests.aRequestForBothTakesTwoAnswers
+- A one-day camera grant expires while a pop-up is asking for the microphone → allowing the microphone does not start a call that needs both.
+  Test: LiveBlockTests.aPopUpNeedsTheCameraGrantWhenTheMicrophoneQuestionIsAnswered
 - Screen sharing → Don't Allow, Share Screen… or Share Window…, then macOS's own picker.
   Test: SitePermissionsPolicyTests.screenSharingOffersThreeActionsAndKeepsThem
 - A pop-up window's page asks for the camera, microphone, your location or your screen → the question comes in the window that opened the pop-up, which comes to the front; once it's answered, and any other the pop-up has there, the pop-up is in front again. A request a kept answer settles moves neither window.
