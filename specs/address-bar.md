@@ -173,9 +173,13 @@
 - While the bar moves, the content moves with your fingers once, not twice.
   Test: TopBarTests.thePagesOwnMovementMovesTheBar
   Test: TopBarTests.thePageScrollsBackByItsOwnMove
+- At double zoom, an eight-pixel page scroll moves the bar sixteen points. The page gives back the same eight pixels.
+  Test: TopBarTests.aZoomedPageAndItsBarShareOneScroll
 - Stop scrolling with the bar part way out → it slides the rest of the way to whichever end is nearer; while your fingers are still on the trackpad it stays.
   Test: TopBarTests.aBarLeftPartWayOutSettles
   Test: TopBarTests.fingersThatOnlyRestHoldTheBar
+- While a page glides after you lift your fingers, the bar waits for momentum to stop before settling, even if the page is slow to report its scroll.
+  Test: TopBarTests.momentumKeepsTheBarFromSettlingBetweenPageReports
 - Scroll back up in the same swipe, wheel burst or scroll bar drag that took the bar fully out → it stays out; the next one brings it back as you scroll up.
   Test: TopBarTests.aGestureThatClosedTheBarDoesNotReopenIt
   Test: TopBarTests.aScrollBarDragThatClosedTheBarDoesNotReopenIt
