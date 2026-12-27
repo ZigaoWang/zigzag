@@ -5549,17 +5549,20 @@ enum TabPictures {
         guard tab.drawnPictureBytes > 0 else { return }
         held.append(Held(tab: tab))
         let tabs = held.compactMap(\.tab)
-        let entries = tabs.map { (bytes: $0.pictureIsPacking ? 0 : $0.drawnPictureBytes, canPack: $0 !== tab && $0.pictureCanBePacked) }
-        for i in toPack(entries, budget: budget) { tabs[i].packPicture() }
+        let bytes = tabs.map { $0.pictureIsPacking ? 0 : $0.drawnPictureBytes }
+        let chosen = toPack(bytes, budget: budget) { tabs[$0] !== tab && tabs[$0].pictureCanBePacked }
+        for i in chosen { tabs[i].packPicture() }
     }
 
-    /// Which of `held` (least lately pictured first) to pack for all of them to take `budget` at most: the oldest that
-    /// can be, in turn.
-    nonisolated static func toPack(_ held: [(bytes: Int, canPack: Bool)], budget: Int) -> [Int] {
-        var total = held.reduce(0) { $0 + $1.bytes }
+    /// Oldest first. Checking whether a swipe needs a picture looks through windows and spaces, so ask only
+    /// while over budget and only for pictures that can free memory.
+    nonisolated static func toPack(_ bytes: [Int], budget: Int, canPack: (Int) -> Bool) -> [Int] {
+        var total = bytes.reduce(0, +)
         var going: [Int] = []
-        for (i, entry) in held.enumerated() where total > budget && entry.canPack {
-            total -= entry.bytes
+        for i in bytes.indices {
+            guard total > budget else { break }
+            guard bytes[i] > 0, canPack(i) else { continue }
+            total -= bytes[i]
             going.append(i)
         }
         return going

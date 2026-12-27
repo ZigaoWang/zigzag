@@ -182,6 +182,7 @@
   Test: BookmarkFolderTests.aPackedPictureKeepsItsCardsCopy
 - Tabs' own pictures drawn ready (to stand in on a switch, a swipe or a preview) → under the same budget, the tabs pictured last kept; past it, the oldest out of sight keep theirs compressed, drawn again ahead of a swipe that shows it, and a switch to one shows the page's color first, as with no picture. The tab in sight, each space's chosen tab with the pages beside it, and the page that opened the tab in sight always keep theirs.
   Test: BookmarkFolderTests.tabsPicturedLastKeepTheirPictureDrawnWithinTheBudget
+  Test: BookmarkFolderTests.picturePackingOnlyChecksWindowsWhileOverBudget
   Test: BookmarkFolderTests.eachSpacesChosenTabKeepsItsPictureDrawn
   Test: BookmarkFolderTests.theOpenerOfTheTabInSightKeepsItsPictureDrawn
 
