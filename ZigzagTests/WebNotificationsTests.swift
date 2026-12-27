@@ -118,6 +118,82 @@ struct WebNotificationsTests {
         }
     }
 
+    private func withGrant(_ body: (Tab, WKWebView, String, Date) async throws -> Void) async throws {
+        try await withIsolatedSitePermissions {
+            let suite = "zigzag-notification-delivery-\(UUID().uuidString)"
+            let defaults = try #require(UserDefaults(suiteName: suite))
+            SitePermissions.defaults = defaults
+            defer { defaults.removeScratchSuite(suite) }
+            let start = Date(timeIntervalSince1970: 1_800_000_000)
+            SitePermissions.now = { start }
+            let site = "https://messages.example"
+            let tab = Tab(url: nil, spaceID: UUID())
+            let page = tab.ensureWebView()
+            try #require(SitePermissions.rememberTemporary("allow", subject: "notifications", origin: site, profile: tab.profile.id))
+            try await body(tab, page, site, start.addingTimeInterval(SitePermissions.temporaryLifetime))
+        }
+    }
+
+    @Test(arguments: ["authorization", "icon", "submission"])
+    func aGrantMustStillBeCurrentWhenTheNotificationArrives(stage: String) async throws {
+        try await withGrant { tab, page, site, expiry in
+            var removed: [String] = [], submitted: [String] = []
+            let notifications = WebNotifications(withdraw: { removed += $0 })
+            let delivered = await notifications.deliver(id: "1", tag: "", origin: site, tab: tab, webView: page, frame: nil,
+                                                        authorize: {
+                if stage == "authorization" { SitePermissions.now = { expiry } }
+                return true
+            }, content: {
+                if stage == "icon" { SitePermissions.now = { expiry } }
+                return UNMutableNotificationContent()
+            }, submit: { request in
+                submitted.append(request.identifier)
+                if stage == "submission" { SitePermissions.now = { expiry } }
+            })
+            #expect(!delivered)
+            #expect(submitted.count == (stage == "submission" ? 1 : 0))
+            #expect(removed == submitted)
+        }
+    }
+
+    @Test func aReplacedNotificationCannotClearItsSuccessor() async throws {
+        try await withGrant { tab, page, site, _ in
+            var removed: [String] = [], sent: [String] = []
+            let notifications = WebNotifications(withdraw: { removed += $0 })
+            let first = await notifications.deliver(id: "1", tag: "mail", origin: site, tab: tab, webView: page, frame: nil,
+                                                    authorize: { true }, content: { UNMutableNotificationContent() }) { request in
+                let second = await notifications.deliver(id: "2", tag: "mail", origin: site, tab: tab, webView: page, frame: nil,
+                                                          authorize: { true }, content: { UNMutableNotificationContent() }) {
+                    sent.append($0.identifier)
+                }
+                #expect(second)
+                let attempt = try #require(request.content.userInfo["zigzagAttempt"] as? String)
+                notifications.answered(key: request.identifier, dismissed: true, attempt: attempt)
+                throw CancellationError()
+            }
+            #expect(!first)
+            #expect(removed.isEmpty)
+            notifications.removeAll(origin: site, profile: tab.profile.id)
+            #expect(sent.count == 1 && removed == sent)
+        }
+    }
+
+    @Test func aPrivateTabNeverStartsNotificationDelivery() async throws {
+        try await withGrant { tab, _, site, _ in
+            let privateTab = Tab(url: nil, spaceID: tab.spaceID)
+            privateTab.privateStore = WKWebsiteDataStore.nonPersistent()
+            let page = privateTab.ensureWebView()
+            try #require(privateTab.profile.id == tab.profile.id)
+            let notifications = WebNotifications(withdraw: { _ in Issue.record("Unexpected withdrawal") })
+            let delivered = await notifications.deliver(id: "1", tag: "", origin: site, tab: privateTab, webView: page,
+                                                        frame: nil, authorize: {
+                Issue.record("A private tab asked macOS for notification access")
+                return true
+            }, content: { UNMutableNotificationContent() }, submit: { _ in Issue.record("Unexpected delivery") })
+            #expect(!delivered)
+        }
+    }
+
     // MARK: macOS's own answer
 
     /// What System Settings › Notifications says of Zigzag, and what macOS's own question comes back with.
