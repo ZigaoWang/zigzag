@@ -156,6 +156,22 @@ struct SidebarIconsShots {
                 let card = root.cardFrame
                 if layout == "right" { #expect(card.maxX <= root.bounds.maxX - Tokens.Sidebar.foldedWidth, "\(name): card \(card)") }
                 else { #expect(card.minX >= Tokens.Sidebar.foldedWidth, "\(name): card \(card)") }
+                // Keep the same tabs, favorites and split as the icon-only reference.
+                for width: CGFloat in [80, 120, 212] {
+                    root.restoreCompactWidth(width)
+                    root.needsLayout = true
+                    root.layoutSubtreeIfNeeded()
+                    controller.layoutTrafficLights()
+                    pump(0.1)
+                    #expect(sidebar.showsCompactTitles && sidebar.bounds.width == width)
+                    #expect(sidebar.list.compactTitles)
+                    for tab in tabs.prefix(2) {
+                        let row = try #require(sidebar.list.row(for: tab))
+                        let frame = sidebar.convert(row.bounds, from: row)
+                        #expect(frame.minX >= 0 && frame.maxX <= width && frame.width > side)
+                    }
+                    try save(try render(sidebar), "compact-\(Int(width))-\(name)")
+                }
                 root.debugFullScreen = nil
             }
         }

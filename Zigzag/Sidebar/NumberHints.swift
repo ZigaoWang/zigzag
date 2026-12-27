@@ -319,7 +319,7 @@ final class NumberHints {
         guard let controller, let window = controller.window, window.attachedSheet == nil, !controller.desk.isVisible else { return false }
         if focused, !window.isKeyWindow || !NSApp.isActive { return false }
         // Not on the folded column's tiles (#737).
-        return controller.root.showsWholeSidebar || controller.root.isSidebarFloatingVisible
+        return controller.root.showsWholeSidebar || controller.root.isSidebarFloatingVisible || controller.sidebar.showsCompactTitles
     }
 
     /// As for the tabs' numbers, and only while there are space keys to show them on (more than one space, not in a

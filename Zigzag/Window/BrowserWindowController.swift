@@ -93,7 +93,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     /// A playing video you've left, in a small card over the page.
     lazy var miniPlayer = MiniPlayer(controller: self)
 
-    init(tabManager: TabManager, frame: NSRect?, sidebarVisible: Bool = true, sidebarFolded: Bool? = nil, sidebarWidth: CGFloat? = nil) {
+    init(tabManager: TabManager, frame: NSRect?, sidebarVisible: Bool = true, sidebarFolded: Bool? = nil, sidebarWidth: CGFloat? = nil, compactWidth: CGFloat? = nil) {
         self.tabManager = tabManager
         root = BrowserRootView(sidebar: sidebar)
         let rect = frame ?? BrowserWindowController.defaultFrame()
@@ -104,6 +104,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         window.sidebar = sidebar
         window.setFrame(rect, display: false)
         // Whole or folded, as the window was left (#737); hidden, it comes back that way.
+        if let compactWidth { root.restoreCompactWidth(compactWidth) }
         root.restoreSidebar(shown: sidebarVisible, folded: sidebarFolded)
         inPageMini.browser = self
         // A width saved before the toolbar's buttons grew can be narrower than they now need. With none given, the
@@ -3989,9 +3990,11 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         let barLightsX = root.barLightsX(lightHeight: lightHeight)
         // Folded to icons, one above the other down the column's middle (#737).
         let stacked = columnKeepsControls && !inBar && !fullScreen
-        window.trafficLightsColumn = stacked ? (x: dockedMinX, width: root.dockedWidth) : nil
+        let iconWidth = Tokens.Sidebar.foldedWidth
+        let iconX = onRight ? root.bounds.width - iconWidth : 0
+        window.trafficLightsColumn = stacked ? (x: iconX, width: iconWidth) : nil
         // The bar starts where the folded column ends; widened, the column starts at its container's edge.
-        let x = inBar ? root.topBarFrame.minX + barLightsX : stacked ? dockedMinX + round((root.dockedWidth - lightHeight) / 2)
+        let x = inBar ? root.topBarFrame.minX + barLightsX : stacked ? iconX + round((iconWidth - lightHeight) / 2)
             : (atDock && !(folded && floating) ? dockedMinX : container.minX) + metrics.lightsX
         // In the bar, on its middle line, wherever the bar starts or Autohide has it: not the sidebar's line, which is
         // still the docked one while it slides away.

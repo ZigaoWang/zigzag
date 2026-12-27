@@ -288,8 +288,8 @@ final class FavoritesView: NSView {
             onHeightChange?(false)
         }
     }
-    /// Folded and widened over the page (#1010): each tile a row across the view, its icon where it was and its
-    /// name beside it.
+    /// A column with titles, docked or widened over the page: the icon stays where it was,
+    /// with the name beside it.
     var showsTitles = false {
         didSet {
             guard showsTitles != oldValue else { return }
@@ -1079,6 +1079,7 @@ final class FavoriteTile: InteractiveView {
             } else {
                 numberHint?.show(false)
             }
+            if titledSide != nil { needsLayout = true }
             stateDidChange(animated: false)
         }
     }
@@ -1398,8 +1399,13 @@ final class FavoriteTile: InteractiveView {
             // Set again, the same name would be measured and faded from scratch.
             if label.stringValue != names[i] { label.stringValue = names[i] }
             let line = stacks ? square(ofPart: i) : bounds
-            // Up to the page's × while it shows on this line.
-            let room = closes && i == closingPart ? TabRowView.buttonEdge + Tokens.Sidebar.rowButton + Tokens.Space.x1 : SidebarRowView.inset
+            // Leave the end of this line for its × or the favorite's keyboard hint.
+            let room: CGFloat
+            if i == 0, number != nil, let hint = numberHint {
+                room = TabRowView.buttonEdge + hint.width + Tokens.Space.x1
+            } else {
+                room = closes && i == closingPart ? TabRowView.buttonEdge + Tokens.Sidebar.rowButton + Tokens.Space.x1 : SidebarRowView.inset
+            }
             var frame = NSRect(x: lead, y: line.minY + label.centeredY(in: line.height), width: max(0, bounds.width - lead - room), height: label.lineHeight)
             if titledTrailing {
                 frame.size.width = min(frame.width, label.inkWidth + Label.inset * 2)
@@ -1438,7 +1444,13 @@ final class FavoriteTile: InteractiveView {
         guard let hint = numberHint, number != nil else { return }
         let edge = Self.closeInset, height = NumberHintView.height
         hint.showsCommand = false
-        hint.frame = NSRect(x: bounds.width - edge - hint.width, y: isFlipped ? edge : bounds.height - height - edge, width: hint.width, height: height)
+        if titledSide != nil {
+            // As on a tab, opposite the icon and centered on the first page's line.
+            let x = titledTrailing ? TabRowView.buttonEdge : bounds.width - TabRowView.buttonEdge - hint.width
+            hint.frame = NSRect(x: x, y: round(square(ofPart: 0).midY - height / 2), width: hint.width, height: height)
+        } else {
+            hint.frame = NSRect(x: bounds.width - edge - hint.width, y: isFlipped ? edge : bounds.height - height - edge, width: hint.width, height: height)
+        }
     }
 
     /// VoiceOver says which favorite you're on, which are open and which of its pages play sound, as it does for tab rows.

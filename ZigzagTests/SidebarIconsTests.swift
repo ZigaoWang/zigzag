@@ -90,11 +90,10 @@ struct SidebarIconsTests {
                 let width = root.sidebarWidth
                 let column = Tokens.Sidebar.foldedWidth, narrowest = Tokens.Metric.sidebarMinWidth
                 #expect(root.sidebarForm == .full)
-                // Past the narrowest it stays the narrowest until halfway to the column, then folds.
-                drag(controller, to: [narrowest - 10])
-                #expect(root.sidebarForm == .full && root.sidebarWidth == narrowest)
-                drag(controller, to: [width])
-                drag(controller, to: [narrowest - 10, (narrowest + column) / 2 - 1])
+                drag(controller, to: [narrowest - 12])
+                #expect(root.isFolded && root.dockedWidth == narrowest - 12)
+                #expect(root.sidebarWidth == width)
+                drag(controller, to: [column])
                 #expect(root.sidebarForm == .folded && root.isFolded && controller.sidebar.isFolded)
                 #expect(root.sidebarContainer.frame.width == column && root.cardFrame.minX >= column)
                 // Folded or hidden it keeps the width it had.
@@ -104,7 +103,7 @@ struct SidebarIconsTests {
                 #expect(root.sidebarForm == .hidden && !root.chromeSidebarShown)
                 drag(controller, to: [column / 2 + 1])
                 #expect(root.sidebarForm == .folded)
-                drag(controller, to: [column, (narrowest + column) / 2 + 1])
+                drag(controller, to: [column, narrowest])
                 #expect(root.sidebarForm == .full && root.sidebarWidth == narrowest)
                 // Out from the narrowest it grows as before.
                 drag(controller, to: [narrowest + 32])
@@ -116,13 +115,39 @@ struct SidebarIconsTests {
         }
     }
 
+    @Test(arguments: [false, true])
+    func narrowTitlesKeepTheirOwnWidth(_ onRight: Bool) throws {
+        try with(["addressBarPlace": "off"]) {
+            try window(onRight: onRight) { controller, _ in
+                let root = controller.root
+                let full = root.sidebarWidth
+                for width: CGFloat in [80, 100, 160, 212] {
+                    drag(controller, to: [width])
+                    #expect(root.sidebarContainer.frame.width == width)
+                    #expect(root.columnFrame.width == width)
+                    #expect(root.sidebarWidth == full)
+                    #expect(root.columnFrame.minX == (onRight ? root.bounds.width - width : 0))
+                    #expect(BrowserRootView.defaults.double(forKey: BrowserRootView.compactWidthKey) == Double(width))
+                }
+                choose(.full, in: controller)
+                #expect(root.dockedWidth == full)
+                choose(.folded, in: controller)
+                #expect(root.dockedWidth == 212)
+                root.resizeHandle.onDoubleClick?()
+                settle(controller)
+                #expect(root.sidebarForm == .full && root.dockedWidth == Tokens.Metric.sidebarWidth)
+                #expect(root.columnWidth == Tokens.Sidebar.foldedWidth)
+            }
+        }
+    }
+
     @Test func theThresholdsAreHalfwayBetweenTheWidths() {
         let column = Tokens.Sidebar.foldedWidth, narrowest = Tokens.Metric.sidebarMinWidth
         #expect(BrowserRootView.dragForm(at: 0) == .hidden)
         #expect(BrowserRootView.dragForm(at: column / 2 - 0.5) == .hidden)
         #expect(BrowserRootView.dragForm(at: column / 2) == .folded)
-        #expect(BrowserRootView.dragForm(at: (narrowest + column) / 2 - 0.5) == .folded)
-        #expect(BrowserRootView.dragForm(at: (narrowest + column) / 2) == .full)
+        #expect(BrowserRootView.dragForm(at: narrowest - Tokens.Space.grid) == .folded)
+        #expect(BrowserRootView.dragForm(at: narrowest) == .full)
     }
 
     /// ⌃S and the toggle (#1028): open, the sidebar closes to the form When the sidebar is closed picks; closed, it
@@ -3784,7 +3809,7 @@ struct SidebarIconsTests {
                 let narrowest = Tokens.Metric.sidebarMinWidth, column = Tokens.Sidebar.foldedWidth
                 @MainActor func expected(_ reach: CGFloat) -> (BrowserRootView.SidebarForm, CGFloat?) {
                     if reach < column / 2 { return (.hidden, nil) }
-                    if reach < (narrowest + column) / 2 { return (.folded, nil) }
+                    if Tokens.Space.snap(reach) < narrowest { return (.folded, nil) }
                     return (.full, Tokens.Space.snap(min(max(reach, narrowest), Tokens.Metric.sidebarMaxWidth)))
                 }
                 // In from the whole sidebar to hidden, and out again, two points a step.
@@ -3793,6 +3818,11 @@ struct SidebarIconsTests {
                     var wrong: [String] = []
                     try press(controller, along: path) { root, reach in
                         let (form, width) = expected(reach)
+                        if form == .folded {
+                            let minimum = Tokens.Sidebar.compactMinWidth
+                            let columnWidth = reach < (minimum + column) / 2 ? column : max(minimum, Tokens.Space.snap(reach))
+                            if root.dockedWidth != columnWidth { wrong.append("\(reach): column \(root.dockedWidth)") }
+                        }
                         if root.sidebarForm != form || (width != nil && root.sidebarWidth != width) {
                             wrong.append("\(reach): \(root.sidebarForm) \(root.sidebarWidth)")
                         }

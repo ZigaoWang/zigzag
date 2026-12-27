@@ -44,6 +44,10 @@ class SidebarRowView: InteractiveView {
         needsLayout = true
     }
 
+    /// A title beside the icon in the narrow column, before it widens over the page.
+    var compactTitle = false { didSet { if compactTitle != oldValue { compactTitleChanged() } } }
+    func compactTitleChanged() { needsLayout = true }
+
     /// Space reserved at the trailing edge for accessory buttons.
     var trailingAccessoryWidth: CGFloat { 0 }
 
@@ -695,6 +699,12 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
         if isSplit { refreshAccessories() } else { showAccessories() }
     }
 
+    override func compactTitleChanged() {
+        super.compactTitleChanged()
+        numberHint?.showsCommand = !compactTitle
+        formChanged()
+    }
+
     /// With its icons alone and stacked (a split in the column widened, #1010): each page's title beside its icon.
     /// Its × goes with the titles: tucked back to icons, the one you're on keeps none past the column (#1028).
     var stacksTitles = false {
@@ -710,8 +720,8 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
     static func iconOnlyHeight(side: CGFloat, pages: Int) -> CGFloat { side * CGFloat(max(1, pages)) + Tokens.Sidebar.foldedGap * CGFloat(max(0, pages - 1)) }
 
     private func layoutIconOnly() {
-        // The open sidebar gives a narrow part of a group the small chip.
-        styleClose(chip: false)
+        // Leave room for the speaker badge even at the largest sidebar text size.
+        styleClose(chip: compactTitle && bounds.width - Self.buttonEdge - Tokens.Sidebar.rowButton < Self.textX)
         let side = Tokens.Sidebar.foldedTile, size = Tokens.Sidebar.favicon
         let scale = window?.backingScaleFactor ?? 2
         func pixel(_ v: CGFloat) -> CGFloat { (v * scale).rounded() / scale }
@@ -1403,6 +1413,7 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
             if let number {
                 let hint = numberHint ?? NumberHintView()
                 if numberHint == nil { numberHint = hint; addSubview(hint) }
+                hint.showsCommand = !compactTitle
                 hint.number = number
                 hint.show(true)
             } else {
@@ -1492,15 +1503,15 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
         let hovering = isHovered || touchRevealed
         let pointing = isSplit ? hovering && pointedPart != nil : hovering
         // A part too narrow for its icon and the × beside it keeps its icon until you point at it.
-        let resting = isSelected && !isBookmark && (!isSplit || closeFitsBesideIcon(part: closePart))
+        let resting = !compactTitle && isSelected && !isBookmark && (!isSplit || closeFitsBesideIcon(part: closePart))
         // In a split, each part's × is that page's own: none on a pinned part that isn't loaded.
         let unloaded = isSplit ? !partCloses(closingPage) : isBookmark && isUnloaded
         // Icons alone, no ×; stacked with titles (the column widened), each page's own on its line.
         let showClose = (pointing || resting) && !isLifted && !unloaded && renameField == nil && number == nil && (!iconOnly || stacksTitles)
-        if isSplit, closeButton.isHidden == showClose { needsLayout = true }
+        if isSplit || compactTitle, closeButton.isHidden == showClose { needsLayout = true }
         closeButton.isHidden = !showClose
         // A split's glyphs show as they're placed, in the parts with titles (`placePartGlyph`).
-        if !isSplit || shownMark(0) == nil { givenButton.isHidden = shownMark(0) == nil || iconOnly }
+        if (!isSplit && !compactTitle) || shownMark(0) == nil { givenButton.isHidden = shownMark(0) == nil || iconOnly }
         for (part, button) in partGivenButtons where shownMark(part) == nil { button.isHidden = true }
         unreadDot?.isHidden = !showsUnread
         if showsCapture, captureDot == nil {
@@ -2187,14 +2198,17 @@ final class FolderRowView: SidebarRowView, NSTextFieldDelegate {
         let column = bounds.width - Self.buttonEdge - Tokens.Sidebar.rowButton / 2
         chevron.frame = NSRect(x: round(column - side / 2), y: (bounds.height - side) / 2, width: side, height: side)
         folderIcon.frame = icon.frame
-        chevron.isHidden = iconOnly
+        // Keep the name readable when a group or folder is too narrow for both marks.
+        let markWidth = showsUnread ? TabRowView.unreadSide + Tokens.Space.x1 : 0
+        let nameWidth = chevron.frame.minX - Tokens.Space.x1 - markWidth - Self.textX
+        chevron.isHidden = iconOnly || (compactTitle && nameWidth < Tokens.Sidebar.splitTitleMin())
         layoutChip()
         unreadDot?.isHidden = iconOnly || !showsUnread
         if iconOnly { title.isHidden = true; return }
-        var end = chevron.frame.minX
+        var end = chevron.isHidden ? bounds.width - Self.inset + Tokens.Space.x1 : chevron.frame.minX
         if let dot = unreadDot, !dot.isHidden {
             let side = TabRowView.unreadSide
-            dot.frame = NSRect(x: round(chevron.frame.minX - Tokens.Space.x1 - side), y: round((bounds.height - side) / 2), width: side, height: side)
+            dot.frame = NSRect(x: round(end - Tokens.Space.x1 - side), y: round((bounds.height - side) / 2), width: side, height: side)
             end = dot.frame.minX
         }
         title.frame.size.width = max(0, end - Tokens.Space.x1 - title.frame.minX)

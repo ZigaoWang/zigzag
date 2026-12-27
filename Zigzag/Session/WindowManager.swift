@@ -45,6 +45,7 @@ nonisolated struct SessionState: Codable, Sendable {
         var sidebarWidth: Double
         /// Folded to its column of icons (#737), or folded when hidden; nil in older sessions.
         var sidebarFolded: Bool? = nil
+        var compactWidth: Double? = nil
         var currentSpaceID: UUID
         var spaces: [SpaceTabs]
         var bookmarkTabs: [BookmarkTabState]
@@ -388,7 +389,8 @@ final class WindowManager {
         }
         let inFront = placement == .front ? nil : Self.windowInFront
         let controller = makeController(manager: manager, frame: keyController?.nextWindowFrame, sidebarVisible: keyController?.root.isSidebarShown ?? true,
-                                        sidebarFolded: keyController?.root.showsFolded, sidebarWidth: keyController?.root.preferredSidebarWidth)
+                                        sidebarFolded: keyController?.root.showsFolded, sidebarWidth: keyController?.root.preferredSidebarWidth,
+                                        compactWidth: keyController?.root.compactWidth)
         let firstLaunch = url == nil && !isPrivate && Self.needsOnboarding && WelcomeWindowController.shared == nil
         if firstLaunch {
             // First launch is its own moment: the welcome window, then the browser.
@@ -452,9 +454,9 @@ final class WindowManager {
                                 frame: NSRect(origin: Headless.parkedOrigin, size: Headless.parkedSize))
     }
 
-    private func makeController(manager: TabManager, frame: NSRect?, sidebarVisible: Bool, sidebarFolded: Bool?, sidebarWidth: CGFloat?) -> BrowserWindowController {
+    private func makeController(manager: TabManager, frame: NSRect?, sidebarVisible: Bool, sidebarFolded: Bool?, sidebarWidth: CGFloat?, compactWidth: CGFloat?) -> BrowserWindowController {
         let controller = BrowserWindowController(tabManager: manager, frame: frame, sidebarVisible: sidebarVisible, sidebarFolded: sidebarFolded,
-                                                 sidebarWidth: sidebarWidth)
+                                                 sidebarWidth: sidebarWidth, compactWidth: compactWidth)
         controller.onClose = { [weak self] closed in self?.windowClosed(closed) }
         controller.onStateChange = { [weak self] in self?.scheduleSave() }
         controllers.append(controller)
@@ -692,6 +694,7 @@ final class WindowManager {
                                         sidebarVisible: controller.root.isSidebarShown,
                                         sidebarWidth: Double(controller.root.preferredSidebarWidth),
                                         sidebarFolded: controller.root.showsFolded,
+                                        compactWidth: Double(controller.root.compactWidth),
                                         currentSpaceID: manager.currentSpaceID,
                                         spaces: spaces, bookmarkTabs: bookmarkTabs,
                                         isFullScreen: controller.savesFullScreen,
@@ -1060,7 +1063,7 @@ final class WindowManager {
             let frame = WindowPlace.restored(windowState.frame, savedOn: windowState.displays)
                 ?? WindowPlace.free(BrowserWindowController.defaultFrame(), taken: controllers.compactMap { $0.window?.frame }, in: WindowPlace.areas)
             let controller = makeController(manager: manager, frame: frame, sidebarVisible: windowState.sidebarVisible, sidebarFolded: windowState.sidebarFolded,
-                                            sidebarWidth: CGFloat(windowState.sidebarWidth))
+                                            sidebarWidth: CGFloat(windowState.sidebarWidth), compactWidth: CGFloat(windowState.compactWidth ?? 0))
             return (controller, allIDs)
     }
 
