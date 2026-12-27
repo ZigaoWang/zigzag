@@ -4610,8 +4610,16 @@ struct SidebarIconsFuzzTests {
                 if root.isSidebarFloatingVisible { #expect(inside || root.debugIsHeld, "\(tag): out with the pointer away and nothing holding it") }
             }
             if root.isFolded, !sidebar.isWidened {
-                // A long column's scroller and the × of the tile under the pointer belong to it at rest.
-                let names = sidebar.debugNameExtents.filter { !($0.view is SlimScroller) && ($0.view.superview as? FavoriteTile)?.isHovered != true && !$0.view.isHiddenOrHasHiddenAncestor && ($0.view.superview as? SidebarRowView)?.isLeaving != true }
+                // A compact row, like a favorite, shows its own close button under the pointer.
+                let names = sidebar.debugNameExtents.filter { part in
+                    let view = part.view
+                    if view is SlimScroller || view.isHiddenOrHasHiddenAncestor { return false }
+                    if (view.superview as? FavoriteTile)?.isHovered == true { return false }
+                    if (view.superview as? SidebarRowView)?.isLeaving == true { return false }
+                    if sidebar.showsCompactTitles, let row = view.superview as? TabRowView,
+                       row.compactTitle, row.isHovered, view === row.closeButton, row.bounds.contains(view.frame) { return false }
+                    return true
+                }
                 #expect(names.isEmpty, "\(tag): names at rest \(names.map { "\(type(of: $0.view)) \($0.frame)" })")
                 let masks = (root.paneCards as [NSView] + [root.sidebarContainer]).filter { $0.layer?.mask?.name == BrowserRootView.cutKey }
                 #expect(masks.isEmpty, "\(tag): cut left at rest")
