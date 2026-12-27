@@ -409,7 +409,9 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
 
     /// The speaker's glyph: the ×'s symbol size and weight, centered on the speaker's body so playing and muted share one place.
     static func showSpeaker(_ button: IconButton, muted: Bool) {
-        if SpeakerBadge.isBadge(button) { SpeakerBadge.show(button, muted: muted); return }
+        let badge = SpeakerBadge.isBadge(button)
+        button.alignsGlyphToPixels = !badge
+        if badge { SpeakerBadge.show(button, muted: muted); return }
         let glyph = speakerGlyph(muted: muted)
         guard button.glyph !== glyph.image else { return }
         button.glyph = glyph.image
