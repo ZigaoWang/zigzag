@@ -52,16 +52,18 @@ struct WokenPageTests {
 
     /// The page at `kind`, scrolled to 6000, left and put to sleep (or its tab made again, as a relaunch does), then
     /// gone back to. `body` gets the tab, the time it was gone back to (ms since 1970), and the looks since.
-    private func woken(_ kind: Kind, _ way: Way, width: CGFloat = 1900, reply: (@Sendable (Int) -> Double)? = nil, seconds: Double = 4,
+    private func woken(_ kind: Kind, _ way: Way, width: CGFloat = 1900, refreshDelay: Double = 0, seconds: Double = 4,
                        during: ((Tab) async throws -> Void)? = nil,
                        _ body: (Tab, Double, [(ms: Double, look: Look)]) async throws -> Void) async throws {
         let html = kind.html
-        let asked = Counter()
+        // A cache miss can send WebKit back to the server for the restored document itself.
+        // Hold only the refresh Zigzag asks for once that document has committed.
+        let restored = Counter()
         let server = try LocalPageServer { _, path in
             if path == "/slow.png" { return .init(status: "404 Not Found", delay: 2) }
             guard path == "/page" else { return .html("<!doctype html><body>other") }
             var page = LocalPageServer.Reply.html(html)
-            page.delay = reply?(asked.next()) ?? 0
+            if restored.current > 0 { page.delay = refreshDelay }
             return page
         }
         let base = try await server.start()
@@ -116,6 +118,8 @@ struct WokenPageTests {
             controller.window?.orderBack(nil)
             #expect(await until { beside.pageShows })
         }
+        let committed = tab.changed.observe { if $0 == .document { _ = restored.next() } }
+        defer { committed.cancel() }
         let start = Date().timeIntervalSince1970 * 1000
         manager.select(tab)
         var looks: [(ms: Double, look: Look)] = []
@@ -565,9 +569,11 @@ struct WokenPageTests {
     /// A site slow to answer: the page as WebKit kept it is seen after a few seconds, and once you may have moved it, it
     /// isn't moved again.
     @Test func aSlowSitesKeptPageIsSeenMeanwhile() async throws {
-        try await woken(.plain, .sleep, reply: { $0 > 1 ? 5 : 0 }, seconds: 7) { tab, start, looks in
+        try await woken(.plain, .sleep, refreshDelay: 5, seconds: 7) { tab, start, looks in
             let what = "\(looks.map { "\(Int($0.ms)) \($0.look)" })"
             let shown = try #require(looks.first { $0.look.shows }, "\(what)")
+            #expect(shown.look.commits == 2, "the restored page was skipped: \(what)")
+            #expect(looks.last?.look.commits == 3, "the refresh did not arrive: \(what)")
             #expect(shown.ms < 1000 * (Tab.longestUnshown + 1.5), "\(what)")
             #expect(looks.filter { $0.ms > shown.ms }.allSatisfy { $0.look.shows }, "\(what)")
             let places = try await places(tab, since: start)
