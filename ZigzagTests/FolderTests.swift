@@ -1207,6 +1207,26 @@ struct FolderBulkTests {
         }
     }
 
+    @Test func anAnswerToAnEarlierUndoNeverUndoesANewerStep() throws {
+        let undo = WindowUndoManager()
+        undo.groupsByEvent = false
+        var answer: (() -> Void)?
+        undo.beginUndoGrouping()
+        undo.registerUndo(withTarget: undo) { _ in Issue.record("The earlier change should still be on the stack") }
+        undo.setActionName("Open All in Tabs")
+        undo.confirmBeforeReplay { answer = $0 }
+        undo.endUndoGrouping()
+        undo.undo()
+        let allow = try #require(answer)
+        undo.beginUndoGrouping()
+        undo.registerUndo(withTarget: undo) { _ in Issue.record("The newer change never asked to be undone") }
+        undo.setActionName("Rename")
+        undo.endUndoGrouping()
+        allow()
+        #expect(undo.undoActionName == "Rename")
+        undo.removeAllActions()
+    }
+
     /// ⌘Z with an undo group still open inside another (page text editing can leave one) is skipped, not an
     /// exception that quits Zigzag.
     @Test func undoWithAGroupLeftOpenIsSkippedNotACrash() {

@@ -308,7 +308,7 @@ enum ProcessCPU {
 
 /// How much memory a process holds, as Activity Monitor's Memory column counts it (its physical footprint).
 enum ProcessMemory {
-    static func footprint(_ pid: Int32) -> UInt64? {
+    nonisolated static func footprint(_ pid: Int32) -> UInt64? {
         guard pid > 0 else { return nil }
         var info = rusage_info_v4()
         let ok = withUnsafeMutablePointer(to: &info) { pointer in

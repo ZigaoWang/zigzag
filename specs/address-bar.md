@@ -138,6 +138,21 @@
 - Zigzag Mini, New Split View, Search History and a site's or extension's own search each want one thing → no list there.
   Test: LinkListTests.aSplitTakesNoList
 
+## New Split View's command bar
+- ⌃⇧= → the bar opens in the middle of the empty pane, not of the window, as high in it as ⌘T's is over a page.
+  Test: SplitCloseTests.newSplitViewsBarIsInTheMiddleOfItsPane
+  Test: CommandBarPlacementTests.inAPaneItIsCenteredInIt
+- In a narrow pane results show the title above the address, even when selected. A tab opens in Split View.
+  The bar stays inside the pane unless resizing leaves too little room for the field and a result.
+  Test: CommandBarArrivalTests.narrowSplitKeepsTheDestinationVisible
+  Test: CommandBarPlacementTests.anUnevenSplitKeepsTheFieldUsableAfterResizing
+  Test: SplitCloseTests.newSplitViewsBarIsInTheMiddleOfItsPane
+  Test: CommandBarPlacementTests.aNarrowBarStaysInItsPane
+- Drag it → it moves for this once; the next New Split View opens in its pane's middle, and ⌘T where it did.
+  Test: SplitCloseTests.draggingNewSplitViewsBarKeepsNoPlace
+- ⌘L with it open → the empty pane goes and the page's address is edited where it is.
+  Test: SplitCloseTests.newSplitViewUnderTheAddressBar
+
 ## Camera and microphone
 - A page using the camera or microphone → a button for each device in the address, orange and pressed; a click silences that device without ending the call and the button shows a slash, and another click turns it back on.
   Test: AddressCaptureTests.eachDeviceHasItsOwnButton

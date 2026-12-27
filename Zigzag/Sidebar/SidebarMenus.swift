@@ -232,6 +232,10 @@ enum SidebarMenus {
         return menu([page, organize, close])
     }
 
+    static var suspendOthersTitle: String {
+        String(localized: "Suspend Other Tabs", comment: "View › Tabs and sidebar menu item. Puts other background tabs in this space to sleep, keeping visible pages and the clicked tab awake.")
+    }
+
     /// "Suspend Page", or for several, how many (#342).
     static func suspendTitle(_ count: Int) -> String {
         count == 1 ? String(localized: "Suspend Page", comment: "Item in a tab's context menu in the sidebar: puts its page to sleep; it loads again when you click the tab.")
@@ -397,6 +401,9 @@ enum SidebarMenus {
                 return [keyed(Item(String(localized: "Reload Page", comment: "Item in a tab's context menu in the sidebar."), symbol: Symbol.reload) { live?.reload() }, #selector(C.reloadPage(_:)))]
             case .suspend:
                 return [keyed(Item(suspendTitle(1), symbol: Symbol.suspend) { controller.suspendWithToast([live].compactMap { $0 }) }, #selector(C.suspendPage(_:)))]
+            case .suspendOthers:
+                guard let live else { return [] }
+                return [keyed(Item(suspendOthersTitle, symbol: Symbol.suspend) { manager.suspendOthers(than: live) }, #selector(C.suspendOtherTabs(_:)))]
             case .duplicate:
                 return [keyed(Item(String(localized: "Duplicate Tab", comment: "Item in a tab's context menu in the sidebar."), symbol: Symbol.duplicate) { if let live { controller.duplicate(live) } }, #selector(C.duplicateTab(_:)))]
             case .copyLink:
@@ -470,7 +477,7 @@ enum SidebarMenus {
         let moves: [TabManager.ItemPlace] = [.favorites, .folder, .pinned, .tabs]
         let sections: [[TabManager.ItemAbility]] = [
             [.goBack, .keepCurrent, .detach, .leaveSplit, .separate] + (sounds ? [.mute] : []) + [.giveToAIApps, .markRead],
-            [.reload, .suspend, .duplicate] + (sounds ? [] : [.mute]) + [.copyLink],
+            [.reload, .suspend, .suspendOthers, .duplicate] + (sounds ? [] : [.mute]) + [.copyLink],
             [.move(words.across), .bookmark] + moves.filter { $0 != words.across }.map { .move($0) } + [.group, .pickedToTabs, .moveToSpace],
             [.openInSplit, .moveToWindow, .openInMini, .showAsTile],
             [.rename, .changeIcon],
@@ -498,6 +505,9 @@ enum SidebarMenus {
             }
         }
         let picked = controller.pickedSidebarItems(including: .folder(folder.id))
+        if picked.count == 1, controller.canUnpinGroup(folder) {
+            open.append(Item(BrowserWindowController.unpinGroupTitle, symbol: Symbol.unpin) { controller.unpinGroup(folder.id) })
+        }
         var organize = [Item(String(localized: "New Folder Inside", comment: "Item in a folder's context menu in the sidebar."), symbol: Symbol.newFolder) { controller.newFolder(inside: folder.id) },
                         Item(LiveFolderSheet.newTitle, symbol: LiveFolderSheet.symbol) { controller.newLiveFolder(inside: folder.id) }]
         if picked.count > 1 {
@@ -570,7 +580,10 @@ enum SidebarMenus {
             organize.append(moveToSpace(from: space) { controller.moveGroupToSpace(group.id, to: $0.id) })
         }
         let edit = [Item(String(localized: "Rename", comment: "Item in a group of tabs' context menu in the sidebar."), symbol: Symbol.edit) { controller.sidebar.list.renameGroup(group.id) }]
-        let close = [Item(String(localized: "Close Group", comment: "Item in a group of tabs' context menu in the sidebar: closes all its tabs, with Undo."), symbol: Symbol.close) { controller.closeGroupWithUndo(group.id) }]
+        var close = [Item(String(localized: "Close Group", comment: "Item in a group of tabs' context menu in the sidebar: closes all its tabs, with Undo."), symbol: Symbol.close) { controller.closeGroupWithUndo(group.id) }]
+        if controller.canPinAndCloseGroup(group.id) {
+            close.insert(Item(BrowserWindowController.pinAndCloseGroupTitle, symbol: Symbol.pin) { controller.pinAndCloseGroup(group.id) }, at: 0)
+        }
         return menu([view, organize, edit, close])
     }
 

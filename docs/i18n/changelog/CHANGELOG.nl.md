@@ -5,16 +5,11 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 ## [Unreleased]
 
 ### Nieuw
-- Met ⌘-klik en ⇧-klik kun je nu tabbladgroepen en losse tabbladen samen selecteren in de navigatiekolom. Sleep een groep naar een ander venster en de naam, de volgorde van de tabbladen en de indeling in hoofd- en onderliggende tabbladen blijven behouden. Met dank aan [datarip](https://github.com/datarip). ([#1071](https://github.com/ZigaoWang/zigzag/pull/1071))
+- Met AppleScript kun je nu tabgroepen maken en hernoemen, tabbladen toevoegen of uit een groep halen en opgeslagen groepen opvragen zonder de pagina’s te openen. ([#1077](https://github.com/ZigaoWang/zigzag/issues/1077))
 
 ### Opgelost
-- Met de adresbalk op Automatisch verbergen beweegt de balk nu als deel van de pagina: helemaal bovenaan schuift hij in beeld in plaats van te verspringen, hij gaat mee omlaag als je de pagina voorbij het begin trekt, en de pagina verspringt niet meer aan het eind. De bladwijzerbalk schuift mee. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
-- In Split View met de adresbalk op Automatisch verbergen heeft een pagina die in het andere deel laadt haar balk weer terug. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
-- In volledig scherm sluit Esc dat de pagina zelf gebruikt, zoals om een voorvertoning op Reddit te sluiten, niet meer ook het volledige scherm af. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#1013](https://github.com/ZigaoWang/zigzag/issues/1013))
-- Op drukke pagina’s zoals YouTube beweegt de aanwijzer soepeler over links. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
-- De navigatiekolom vanaf de schermrand haalt het browservenster niet meer voor de app waarin je bezig bent. Dat gebeurt alleen nog bij een klik, bij iets wat je kiest, of als een pagina die je daar sluit vraagt of je haar wilt verlaten. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))
-- De laadkaart blijft nu verborgen tot het dialoogvenster van de pagina helemaal is verdwenen. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
-- Als een profiel Direct gebruikt, gaan verzoeken om zoeksuggesties en andere verzoeken van dat profiel niet meer via de proxy van je Mac. Als Zigzag de lokale tunnel niet kan openen, mislukken die verzoeken. ([#1025](https://github.com/ZigaoWang/zigzag/issues/1025))
+- Als je tijdens het laden van een pagina de advertentieblokkering uitzet, past Zigzag de filters voor die pagina na het laden niet meer opnieuw toe. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Preventie van cross-sitetracking staat weer aan voor alle profielen. In Website-instellingen kun je per website ingesloten aanmelding toestaan of alle cookies van derden blokkeren. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#801](https://github.com/ZigaoWang/zigzag/issues/801))
 
 ## [1.1.0] - 2026-12-18
 
@@ -60,6 +55,12 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Instellingen › Uiterlijk › ‘Zoeken op de lege pagina’, uit tot je het aanzet, toont een zoekveld en je favorieten onder het logo als een space geen open tabblad heeft. Klik op het veld of begin te typen en de opdrachtbalk opent precies daar. Privévensters hebben alleen het veld. Met dank aan [ethdev279](https://github.com/ethdev279). ([#1035](https://github.com/ZigaoWang/zigzag/issues/1035))
 - Gebruik Zoek op bij een weblink, met een harde klik of een tik met drie vingers volgens de trackpadinstellingen van je Mac, om naast de link een voorvertoning van de pagina te zien. Klik op de voorvertoning om die in een tabblad te openen. In Instellingen › Zigzag Mini kan ‘Linkvoorvertoning’ die ook in een Mini over de pagina of in een Mini-venster tonen, en met ‘Klikken op een voorvertoning’ gebruik je de pagina daar meteen. Kies daar ‘Uit’ om de voorvertoning van je Mac zelf te houden. Met dank aan [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 - Instellingen › Navigatiekolom heeft ‘Spacenamen’, aan zoals voorheen: zet je het uit, dan verdwijnt de naam van de space boven je tabbladen en schuiven de tabbladen omhoog. Klik dan met rechts op een leeg deel van de navigatiekolom om de vastgezette tabbladen te verbergen of te sorteren. ([#1051](https://github.com/ZigaoWang/zigzag/issues/1051))
+- Met ⌘-klik en ⇧-klik kun je nu tabbladgroepen en losse tabbladen samen selecteren in de navigatiekolom. Sleep een groep naar een ander venster en de naam, de volgorde van de tabbladen en de indeling in hoofd- en onderliggende tabbladen blijven behouden. Met dank aan [datarip](https://github.com/datarip). ([#1071](https://github.com/ZigaoWang/zigzag/pull/1071))
+- Schakel ‘⌘1–⌘9 tellen alleen open tabbladen mee’ in bij Instellingen › Tabbladen om ongeopende favorieten en vastgezette pagina’s over te slaan. ([#1073](https://github.com/ZigaoWang/zigzag/issues/1073))
+- ‘Nieuwe Split View’ (⌃⇧=) opent de opdrachtbalk nu precies waar de volgende pagina verschijnt. ([#1055](https://github.com/ZigaoWang/zigzag/issues/1055))
+- ‘Zet groep vast en sluit deze’ bewaart de tabbladgroep als vastgezette map en sluit de tabbladen. Met ‘Maak groep los’ in het menu van de map haal je ze terug. ([#1074](https://github.com/ZigaoWang/zigzag/issues/1074))
+- Klik met de rechtermuisknop op een tabblad en kies ‘Zet andere tabbladen in slaapstand’ om de achtergrondtabbladen in deze space in slaapstand te zetten. Houd de aanwijzer in de navigatiekolom boven een geladen achtergrondtabblad om het geschatte geheugengebruik te zien. ([#1075](https://github.com/ZigaoWang/zigzag/issues/1075))
+- Je kunt de zijbalk nu smaller slepen terwijl het begin van elke tabtitel zichtbaar blijft. Sleep nog iets verder om alleen de pictogrammen te zien.
 
 ### Gewijzigd
 - Vastgezette pagina's en mappen die je in de zijbalk sleept, landen precies waar de lijn het aangeeft. Laat je los net onder de naam van een open map, dan komt de rij er bovenaan in; onder de laatste rij blijft hij er met een stap naar rechts in. Een gesloten map gaat open als je de sleep erop houdt, de lijst scrolt vlak bij de boven- of onderrand, een lege map houdt zijn plek, en één ⌘Z maakt een verplaatsing ongedaan. Met dank aan [datarip](https://github.com/datarip). ([#729](https://github.com/ZigaoWang/zigzag/pull/729))
@@ -860,6 +861,23 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Een browservenster dat een extensie opent, heeft nu de grootte en plaats waar de extensie om vraagt, zoals haar kleine vensters al hadden. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Als er nog niets is vastgezet, toont de lijn waar een tabblad wordt vastgezet wanneer je het boven ‘Nieuw tabblad’ sleept. Eerst werd het daar zonder enig teken vastgezet. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - ‘Druk af…’ en ‘Exporteer als pdf…’ laten Zigzag niet meer onverwacht stoppen als de pagina klaar is met afdrukken of bewaren. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Als je van bureaublad wisselt terwijl je een video in beeld-in-beeld bekijkt, verhuist het schermvullende venster van Zigzag niet meer mee. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))
+- Als een video naar de minispeler gaat vlak voordat het tabblad in de slaapstand gaat, blijft het tabblad nu wakker en speelt de video door. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
+- Je kunt nu in de zijbalk meerdere keren op × klikken om tabbladen een voor een te sluiten zonder de aanwijzer te verplaatsen. ([#1063](https://github.com/ZigaoWang/zigzag/issues/1063))
+- Met de adresbalk op Automatisch verbergen beweegt de balk nu als deel van de pagina: helemaal bovenaan schuift hij in beeld in plaats van te verspringen, hij gaat mee omlaag als je de pagina voorbij het begin trekt, en de pagina verspringt niet meer aan het eind. De bladwijzerbalk schuift mee. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
+- In Split View met de adresbalk op Automatisch verbergen heeft een pagina die in het andere deel laadt haar balk weer terug. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Als je met ‘Terug’ of ‘Vooruit’ opnieuw op een foutpagina komt en WebKit die moet herladen, blijven de volgende pagina’s via ‘Vooruit’ bereikbaar. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- In volledig scherm sluit Esc dat de pagina zelf gebruikt, zoals om een voorvertoning op Reddit te sluiten, niet meer ook het volledige scherm af. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#1013](https://github.com/ZigaoWang/zigzag/issues/1013))
+- Op drukke pagina’s zoals YouTube beweegt de aanwijzer soepeler over links. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- De navigatiekolom vanaf de schermrand haalt het browservenster niet meer voor de app waarin je bezig bent. Dat gebeurt alleen nog bij een klik, bij iets wat je kiest, of als een pagina die je daar sluit vraagt of je haar wilt verlaten. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))
+- De laadkaart blijft nu verborgen tot het dialoogvenster van de pagina helemaal is verdwenen. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Als een profiel Direct gebruikt, gaan verzoeken om zoeksuggesties en andere verzoeken van dat profiel niet meer via de proxy van je Mac. Als Zigzag de lokale tunnel niet kan openen, mislukken die verzoeken. Als Zigzag bij een directe verbinding het adres van een site niet kan vinden, stuurt het de naam niet meer naar de proxy van je Mac om het opnieuw te proberen. ([#1025](https://github.com/ZigaoWang/zigzag/issues/1025))
+- Bij extensies met een achtergrondproces worden updates die geen nieuwe rechten nodig hebben actief als je Zigzag opnieuw opent. Zo gebruiken pop-ups en automatisch invullen dezelfde versie als het achtergrondproces. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Als je een reservekopie met alleen de geschiedenis terugzet in bestaande profielen, wordt de navigatiekolom niet meer opnieuw geladen. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Lange lijsten op de bladwijzerpagina verspringen niet meer als de websitesymbolen worden geladen. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Als het sluiten van een tabblad een naastgelegen tabblad uit de slaapstand zou halen, keert Zigzag zo mogelijk terug naar een recent gebruikt tabblad dat in dezelfde space nog actief is. ([#1076](https://github.com/ZigaoWang/zigzag/issues/1076))
+- Websites in het zijpaneel van een extensie kunnen nu berichten naar die extensie sturen als de extensie dat toestaat. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
+- Een crash bij het opnieuw tekenen van een venster tijdens het afdrukken of opslaan als pdf is verholpen. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.0.1] - 2026-12-20
 

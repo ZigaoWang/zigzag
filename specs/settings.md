@@ -213,6 +213,10 @@
   Test: AppIconTintTests.turningItOffPutsTheNormalIconBack
   Test: AppIconTintTests.quittingPutsTheNormalIconBack
 
+## Number shortcuts
+- Settings › Tabs › Moving Around › ⌘1–⌘9 count only open tabs → off by default. Find a setting finds it by “cmd+1” or “number shortcuts”. The choice travels with Settings in iCloud sync and backups.
+  Test: SettingsSearchTests.numberShortcutsCanSkipUnopenedPages
+
 ## Mouse wheel
 - Smooth scrolling with a mouse wheel in Settings › Tabs, off by default → a wheel that clicks scrolls as in Safari: 40 points a click, at once, one wheel event for the page.
   Test: WheelGlideTests.offAWheelScrollsAsItAlwaysHas

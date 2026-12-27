@@ -331,10 +331,11 @@ enum AdBlockers {
     static func active(in profile: Profile, inPrivate: Bool = false, on document: URL? = nil) -> String? {
         guard #available(macOS 15.4, *) else { return nil }
         let installs = profile.installs
+        let blockers = installs.enabledAdBlockers
+        guard !blockers.isEmpty else { return nil }
         let offSites = ExtensionStore.extensionsOffSitesInEffect(in: profile)
-        return active(among: known.keys.filter { id in
-            guard installs.isEnabled(id), installs.isInstalled(id),
-                  PrivateAccess.sees(isPrivate: inPrivate, allowed: installs.allowsPrivate(id)) else { return false }
+        return active(among: blockers.filter { id in
+            guard PrivateAccess.sees(isPrivate: inPrivate, allowed: installs.allowsPrivate(id)) else { return false }
             return reachesYouTube(access: installs.siteAccess(id), approved: installs.state(id)?.grantedMatchPatterns,
                                   sites: installs.accessSites(id), excluded: installs.excludedSites(id), offSites: offSites)
                 && !isKept(id, from: document, in: installs, offSites: offSites)

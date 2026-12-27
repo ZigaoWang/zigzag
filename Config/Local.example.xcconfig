@@ -1,3 +1,10 @@
-// Copy to Local.xcconfig and replace both values for Debug builds.
-DEVELOPMENT_TEAM = YOURTEAMID
+// Copy this file to Local.xcconfig for ad hoc Debug builds without an Apple team.
+DEVELOPMENT_TEAM =
 PRODUCT_BUNDLE_IDENTIFIER = com.yourname.zigzag.dev
+CODE_SIGN_IDENTITY = -
+CODE_SIGN_STYLE = Manual
+ZIGZAG_APP_ENTITLEMENTS = Config/LocalDebug.entitlements
+
+// For a Personal Team, fill in the team ID and a unique bundle ID above.
+// Remove CODE_SIGN_IDENTITY and CODE_SIGN_STYLE to use automatic signing.
+// Keep ZIGZAG_APP_ENTITLEMENTS unless your team supports the full set of capabilities.

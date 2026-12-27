@@ -158,7 +158,7 @@ struct MainThreadResponsivenessTests {
 /// its CPU time and the time it was blocked (on a lock, a reply, the disk). Time it was ready to run but had no CPU,
 /// as when other test processes fill the Mac, is the machine's, not ours.
 nonisolated final class MainThreadWatch: @unchecked Sendable {
-    private let state = OSAllocatedUnfairLock(initialState: (running: false, longest: 0.0))
+    private let state = OSAllocatedUnfairLock(initialState: (running: false, longest: 0.0, stack: [UInt]()))
 
     /// The main thread's CPU time so far, and whether it's blocked now.
     static func sample(_ thread: thread_act_t) -> (cpu: Double, blocked: Bool) {
@@ -173,9 +173,10 @@ nonisolated final class MainThreadWatch: @unchecked Sendable {
     }
 
     /// Called on the main thread.
-    func start() {
+    func start(diagnoseAfter limit: Double = .infinity) {
         dispatchPrecondition(condition: .onQueue(.main))
-        state.withLock { $0 = (true, 0) }
+        if limit.isFinite { MainThreadStack.prepare() }
+        state.withLock { $0 = (true, 0, []) }
         let main = pthread_mach_thread_np(pthread_self())
         let thread = Thread { [self] in
             func now() -> Double { Double(DispatchTime.now().uptimeNanoseconds) / 1e9 }
@@ -187,20 +188,35 @@ nonisolated final class MainThreadWatch: @unchecked Sendable {
                 // Every millisecond until it runs: the time the main thread spent blocked. A gap counts only when it
                 // was blocked at both ends: this thread, kept off the CPU on a busy Mac, can't tell what came between.
                 var blocked = 0.0, last = asked, wasBlocked = Self.sample(main).blocked
+                var stack: [UInt]?
                 while ran.wait(timeout: .now() + .milliseconds(1)) == .timedOut {
                     let at = now(), isBlocked = Self.sample(main).blocked
                     if isBlocked, wasBlocked { blocked += at - last }
                     last = at
                     wasBlocked = isBlocked
+                    // Sample only after this wait already exceeds the allowed main-thread time.
+                    if stack == nil, at - asked >= limit, Self.sample(main).cpu - cpuBefore + blocked >= limit {
+                        stack = MainThreadStack.capture()
+                    }
                 }
                 let waited = now() - asked
                 let held = min(waited, Self.sample(main).cpu - cpuBefore + blocked)
-                state.withLock { $0.longest = max($0.longest, held) }
+                state.withLock { [stack] in
+                    if held > $0.longest {
+                        $0.longest = held
+                        $0.stack = stack ?? []
+                    }
+                }
                 Thread.sleep(forTimeInterval: 0.005)
             }
         }
         thread.qualityOfService = .userInteractive
         thread.start()
+    }
+
+    /// Resolve the frames after timing, so symbol lookup cannot affect the result.
+    var longestWaitStack: String {
+        MainThreadStack.frames(state.withLock { $0.stack }).prefix(32).map(\.text).joined(separator: "\n")
     }
 
     /// Stops watching and gives the longest wait, in seconds.

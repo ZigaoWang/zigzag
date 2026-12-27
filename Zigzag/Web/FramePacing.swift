@@ -370,7 +370,9 @@ enum FramePacing {
         const media = (root) => Array.from(root.querySelectorAll('*')).some((el) =>
           ((el.tagName === 'VIDEO' || el.tagName === 'AUDIO') && (!el.paused || el.played.length > 0)) || (el.shadowRoot && media(el.shadowRoot)));
         let played = false;
-        const playing = () => played || (played = media(document));
+        // Remember playback even after a feed removes the video. No need to search the page again (#1019).
+        const hasPlayed = () => played || window.__zigzagMedia?.played;
+        const playing = () => hasPlayed() || (played = media(document));
         const stilled = () => {
           if (down) { still = setTimeout(stilled, \(stillFor)); return; }
           // Waits for the field to lose focus, the page to be hidden, or the next scroll or click.
@@ -395,7 +397,7 @@ enum FramePacing {
           if (event.type === 'pointerdown') down = true;
           else if (typing()) return;
           if (!event.isTrusted) return;
-          if (!played) post({ pressed: true }).then((known) => { if (known === true) played = true; }, () => {});
+          if (!hasPlayed()) post({ pressed: true }).then((known) => { if (known === true) played = true; }, () => {});
           start(\(afterInput), 'input');
           if (!done && !settling && document.readyState === 'complete') answer(event);
         };
@@ -419,8 +421,9 @@ enum FramePacing {
     static let frameScript = WKUserScript(source: """
     (() => {
       if (window.__zigzagMedia) return;
-      window.__zigzagMedia = true;
+      const media = window.__zigzagMedia = { played: false };
       addEventListener('playing', () => {
+        media.played = true;
         window.webkit.messageHandlers.\(messageName).postMessage({ media: true }).catch(() => {});
       }, { capture: true, once: true });
     })();
@@ -690,6 +693,10 @@ enum FramePacing {
                 return replyHandler(FramePacing.received(body, site: site, from: webView).body, nil)
             }
             let pressed = body["pressed"] != nil, playing = body["playing"] as? Bool == true
+            if playing || FramePacing.played(webView) {
+                if pressed { return replyHandler(true, nil) }
+                return replyHandler(FramePacing.received(body, site: site, from: webView).body, nil)
+            }
             // WebKit sees media the page's script can't: in closed shadow roots and frames of any site.
             webView.requestMediaPlaybackState { state in
                 if state == .playing { FramePacing.mediaPlayed(in: webView) }

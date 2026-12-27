@@ -34,6 +34,9 @@ final class CommandRowView: InteractiveView {
             needsLayout = true
         }
     }
+    var inNarrowPane = false {
+        didSet { if inNarrowPane != oldValue { needsLayout = true } }
+    }
     private let action = Label("", font: Tokens.Font.small(), color: Tokens.Color.textSecondary)
     private let returnKey = KeyCap(symbol: "return")
     private var namesAction = false
@@ -57,13 +60,13 @@ final class CommandRowView: InteractiveView {
 
     required init?(coder: NSCoder) { fatalError() }
 
-    func configure(_ result: CommandResult, namesAction: Bool = false) {
+    func configure(_ result: CommandResult, namesAction: Bool = false, inSplit: Bool = false) {
         self.namesAction = namesAction
         titleRuns = result.titleRuns
         title.stringValue = result.title
         styleTitle(ink: title.textColor ?? Tokens.Color.textPrimary)
         detail.stringValue = result.detail
-        action.stringValue = result.actionLabel
+        action.stringValue = result.actionLabel(inSplit: inSplit)
         if let image = result.icon {
             icon.image = image
             icon.isHidden = false
@@ -110,7 +113,19 @@ final class CommandRowView: InteractiveView {
         symbolView.frame = icon.frame
         let hasAction = !action.stringValue.isEmpty
         action.isHidden = !(hasAction && (isSelected || namesAction))
-        returnKey.isHidden = !(hasAction && isSelected)
+        returnKey.isHidden = inNarrowPane || !(hasAction && isSelected)
+        // Keep the destination visible as the selection moves.
+        if inNarrowPane && !detail.stringValue.isEmpty { action.isHidden = true }
+        detail.isHidden = inNarrowPane && !action.isHidden
+        if inNarrowPane {
+            let x = Self.titleX - Label.inset
+            let width = max(0, bounds.width - inset - x)
+            let subtitle = action.isHidden ? detail : action
+            let height = title.lineHeight + (subtitle.stringValue.isEmpty ? 0 : subtitle.lineHeight)
+            title.frame = NSRect(x: x, y: floor((bounds.height - height) / 2), width: width, height: title.lineHeight)
+            subtitle.frame = NSRect(x: x, y: title.frame.maxY, width: width, height: subtitle.lineHeight)
+            return
+        }
         var right = bounds.width - inset
         // Every row with an action reserves its width, so titles don't shrink as the selection moves.
         if hasAction {
@@ -196,6 +211,12 @@ protocol CommandBarHost: AnyObject {
     var commandBarIsPrivate: Bool { get }
     /// The empty page's search field is where the bar opens: the bar takes its place at once, and leaves it at once.
     var commandBarStandsOnField: Bool { get }
+    /// New Split View's bar is open beside `tab`, or (nil) it isn't: the empty pane comes and goes with it (#1055).
+    func commandBarSplits(beside tab: Tab?)
+    /// The empty pane, in the overlay's coordinates; nil with none open.
+    var commandBarPane: NSRect? { get }
+    /// Where a click beside the bar closes it, for a bar over the page.
+    var commandBarClickArea: NSRect { get }
     /// Puts away whatever else floats here before the bar opens.
     func commandBarWillShow()
     /// Typing goes back to the page.
@@ -212,6 +233,9 @@ extension CommandBarHost {
     var commandBarAppearance: NSAppearance? { nil }
     var commandBarIsMovable: Bool { false }
     var commandBarStandsOnField: Bool { false }
+    func commandBarSplits(beside tab: Tab?) {}
+    var commandBarPane: NSRect? { nil }
+    var commandBarClickArea: NSRect { commandBarPageFrame }
     var commandBarBrowser: BrowserWindowController? { self as? BrowserWindowController }
     func commandBarOpen(_ kind: CommandResult.Kind, modifiers: NSEvent.ModifierFlags, editing: Bool) -> Bool { false }
     func commandBarDidHide() {}
@@ -409,6 +433,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         if !isVisible || mode != self.mode { isForEmptyWindow = mode == .newTab && host.commandBarTab == nil }
         if mode != .split { splitTab = nil } else if mode != self.mode || !isVisible { splitTab = host.commandBarTab }
         editedTab = mode == .editCurrent ? host.commandBarTab?.id : nil
+        let turnsSplit = isVisible && (mode == .split) != (self.mode == .split)
         self.mode = mode
         fetcher.isPrivate = host.commandBarIsPrivate
         fetcher.profile = host.commandBarProfile.id
@@ -419,23 +444,27 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         }
         let opening = !isVisible
         if opening { standsOnField = host.commandBarStandsOnField && !isAnchored }
+        if opening { host.commandBarWillShow() }
+        host.commandBarSplits(beside: splitTab)
+        if turnsSplit {
+            position = movesOnce ? .standard : CommandBarPlacement.load()
+            scrim.frame = clickArea
+        }
         if !isVisible {
-            host.commandBarWillShow()
             isVisible = true
             let sources = CommandBarSources.current
             if sources.favorites || sources.pinnedTabs {
                 _ = CommandBarSearchIndexStore.shared.prepare(profileID: host.commandBarProfile.id)
             }
-            // The host may have made room for the bar: the edge panel widens beside its card (#560).
-            let card = host.commandBarPageFrame
             // The history of the profile the bar is used in. It may have changed since the bar was last open: nothing
             // found then is reused.
             history.use(host.commandBarProfile.history)
             history.reset()
             completionAsked = nil
             // Another window may have moved it.
-            position = standsOnField ? .standard : CommandBarPlacement.load()
-            scrim.frame = isAnchored ? host.commandBarOverlay.bounds : card
+            position = movesOnce ? .standard : CommandBarPlacement.load()
+            // The host may have made room for the bar: the edge panel widens beside its card (#560).
+            scrim.frame = clickArea
             host.commandBarOverlay.addSubview(scrim)
             host.commandBarOverlay.addSubview(panel)
             scrim.show()
@@ -495,6 +524,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         isVisible = false
         dropReturn()
         splitTab = nil
+        host.commandBarSplits(beside: nil)
         // Kept only for the new tab bar; opening something clears it (`activate`). In a keyword, with the keyword.
         unsent = mode == .newTab && !typed.isEmpty ? (keyword.map { "\($0.keyword) \(typed)" } ?? typed, Date()) : nil
         endKeyword()
@@ -526,14 +556,19 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
     }
 
     func reposition() {
-        guard isVisible, let host else { return }
-        scrim.frame = isAnchored ? host.commandBarOverlay.bounds : host.commandBarPageFrame
+        guard isVisible, host != nil else { return }
+        scrim.frame = clickArea
         // The window got shorter than the list: drop the rows that no longer fit.
         if results.count > rowsThatFit { refreshResults(animated: false, source: "reposition") }
         panel.frame = panelFrame()
     }
 
     // MARK: Layout
+
+    private var clickArea: NSRect {
+        guard let host else { return .zero }
+        return isAnchored ? host.commandBarOverlay.bounds : host.commandBarClickArea
+    }
 
     private var listHeight: CGFloat {
         guard !results.isEmpty else { return 0 }
@@ -662,14 +697,16 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
     static let fullHeight = Tokens.Metric.commandBarFieldHeight + listInset * 2
         + Tokens.Metric.commandBarRowHeight * CGFloat(Tokens.Metric.commandBarMaxRows) + Tokens.Space.x4
 
-    /// Opened from the empty page's field, in its place: dragged from there, it's moved for this once, and where it was
-    /// dragged to over a page stays as it was.
+    /// Opened from the empty page's field, in its place.
     private var standsOnField = false
+    /// In a place of its own, that field's or New Split View's pane: a drag moves it for this once, and where ⌘T opens stays.
+    private var movesOnce: Bool { standsOnField || mode == .split }
 
     private func placement(in host: CommandBarHost) -> CommandBarPlacement {
         CommandBarPlacement(bounds: host.commandBarOverlay.bounds, page: host.commandBarPageFrame,
                             minimumHeight: Tokens.Metric.commandBarFieldHeight + Self.listInset * 2 + Tokens.Metric.commandBarRowHeight * CGFloat(Self.minimumRows),
-                            home: standsOnField ? EmptyPagePlan.fieldFrame(in: host.commandBarPageFrame) : nil)
+                            home: standsOnField ? EmptyPagePlan.fieldFrame(in: host.commandBarPageFrame) : nil,
+                            pane: mode == .split ? host.commandBarPane : nil)
     }
 
     private var isMovable: Bool { isVisible && !isAnchored && host?.commandBarIsMovable == true }
@@ -723,13 +760,13 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         guard dragStart != nil else { return }
         dragStart = nil
         guides.show(x: nil, y: nil)
-        if !standsOnField { CommandBarPlacement.save(position) }
+        if !movesOnce { CommandBarPlacement.save(position) }
     }
 
     /// Animates back to the default position unless Reduce Motion is on.
     private func resetPosition() {
         position = .standard
-        if !standsOnField { CommandBarPlacement.save(position) }
+        if !movesOnce { CommandBarPlacement.save(position) }
         let from = panel.frame
         refitRows()
         let to = panelFrame()
@@ -801,6 +838,13 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
 
     private func layoutPanel() {
         let b = panel.bounds
+        let narrowPane = mode == .split && b.width < CommandBarPlacement.compactBelow
+        if mode == .split, !isScoped {
+            let prompt = narrowPane ? String(localized: "Search", comment: "Short search prompt in a narrow split pane.") : Self.addressPrompt
+            if field.placeholderAttributedString?.string != prompt {
+                field.placeholderAttributedString = Self.placeholder(prompt, font: Self.barFont, color: Tokens.Color.textTertiary)
+            }
+        }
         // Over the address with nothing below it, it keeps the field's corners; with suggestions, the panel's.
         // In a slim strip or the bar above the page, a button's corners, as the field there has.
         let small = isAnchored && (fitsAnchor || anchorView is PaneAddressView)
@@ -826,7 +870,8 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
                 .font: font, .kern: Tokens.Font.voiceKern(font.pointSize), .foregroundColor: chipLabel.textColor ?? Tokens.Color.textPrimary,
             ])
             let ch = textHeight
-            let cw = ceil(chipLabel.inkWidth) + Label.inset * 2
+            let natural = ceil(chipLabel.inkWidth) + Label.inset * 2
+            let cw = narrowPane ? min(natural, floor(b.width / 3)) : natural
             chip.frame = NSRect(x: textX - Label.inset, y: round((fieldHeight - ch) / 2), width: cw, height: ch)
             chip.layer?.cornerRadius = 0
             chipLabel.frame = NSRect(x: 0, y: chipLabel.centeredY(in: ch), width: cw, height: chipLabel.lineHeight)
@@ -842,7 +887,8 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         if !hint.isHidden {
             let kw = hintKey.width, kh = Tokens.Metric.keyCapHeight
             hintKey.frame = NSRect(x: fieldRight - kw, y: round((fieldHeight - kh) / 2), width: kw, height: kh)
-            let hw = hint.textWidth + 4
+            let room = hintKey.frame.minX - Tokens.Space.x2 - Tokens.Space.x3 - fieldX - 48
+            let hw = narrowPane ? min(hint.textWidth + 4, max(0, room)) : hint.textWidth + 4
             hint.frame = NSRect(x: hintKey.frame.minX - Tokens.Space.x2 - hw, y: hint.centeredY(in: fieldHeight), width: hw, height: hint.lineHeight)
             fieldRight = hint.frame.minX - Tokens.Space.x3
         }
@@ -853,6 +899,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         divider.isHidden = true
         var y = fieldHeight + inset
         for row in rows {
+            row.inNarrowPane = narrowPane
             row.frame = NSRect(x: inset, y: y, width: b.width - inset * 2, height: rowHeight)
             y += rowHeight
         }
@@ -1001,7 +1048,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         // Before anything's typed they're all open tabs: saying so on each would tell nothing apart. New Split View
         // brings one beside the page rather than switching to it.
         let namesOpenPages = mode != .split && results.contains { !$0.isOpenPage }
-        for (row, result) in zip(rows, results) { row.isCompact = isAnchored; row.configure(result, namesAction: namesOpenPages && result.isOpenPage) }
+        for (row, result) in zip(rows, results) { row.isCompact = isAnchored; row.configure(result, namesAction: namesOpenPages && result.isOpenPage, inSplit: mode == .split) }
         selectedIndex = min(selectedIndex, max(0, results.count - 1))
         if !results.isEmpty { selectedIndex = 0 }
         updateSelection()
@@ -1055,7 +1102,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         fillSelected()
         // Focus stays in the field, so VoiceOver hears which row the arrows landed on.
         let result = results[selectedIndex]
-        Announcement.post([result.title, result.detail, result.actionLabel].filter { !$0.isEmpty }.joined(separator: ", "))
+        Announcement.post([result.title, result.detail, result.actionLabel(inSplit: mode == .split)].filter { !$0.isEmpty }.joined(separator: ", "))
     }
 
     /// A search suggestion reached with the keys goes in the field, caret at its end, to edit or send; any other row,
@@ -1609,6 +1656,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         let editing = mode == .editCurrent && host.commandBarTab != nil
         let searchedSite = scope
         let beside = mode == .split ? splitTab : nil
+        let isCommand = if case .action = result.kind { true } else { false }
         // An extension's keyword: the extension decides what happens, told where to open it.
         if case .omnibox(_, let content, _) = result.kind {
             let input = omniboxInput
@@ -1618,6 +1666,15 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
             dismiss(restoringFocus: false)
             unsent = nil
             if let controller, let webView = controller.selectedWebView { controller.window?.makeFirstResponder(webView) }
+            return
+        }
+        // What's picked opens in the empty pane, which stays until the page is in it.
+        if let beside, let controller, !isCommand {
+            controller.fillNewPane {
+                dismiss(restoringFocus: false)
+                openBeside(beside, result.kind, in: controller, searchedSite: searchedSite)
+            }
+            if let webView = controller.selectedWebView { controller.window?.makeFirstResponder(webView) }
             return
         }
         dismiss(restoringFocus: false)
@@ -1630,12 +1687,6 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         }
         if host.commandBarOpen(result.kind, modifiers: modifiers, editing: editing) { return }
         guard let controller else { return }
-        if let beside {
-            if case .action(let id) = result.kind { runAction(id); return }
-            openBeside(beside, result.kind, in: controller, searchedSite: searchedSite)
-            if let webView = controller.selectedWebView { controller.window?.makeFirstResponder(webView) }
-            return
-        }
         let manager = controller.tabManager
         let inBackground = modifiers.contains(.command)
         // ⌥↩ on Switch to Tab: a second copy of that page in a new tab instead.
@@ -1815,7 +1866,7 @@ extension CommandBarController {
         ["chip": chip.isHidden ? "" : chipLabel.stringValue, "typed": typed, "field": field.stringValue, "keyword": keyword?.keyword ?? "",
          "hint": hint.isHidden ? "" : hint.stringValue, "selected": selectedIndex,
          "rows": results.map { result in
-             ["title": result.title, "detail": result.detail, "action": result.actionLabel, "kind": String(describing: result.kind),
+             ["title": result.title, "detail": result.detail, "action": result.actionLabel(inSplit: mode == .split), "kind": String(describing: result.kind),
               "runs": result.titleRuns.map { "\($0.range.location)+\($0.range.length) \($0.styles.map(\.rawValue).sorted())" }] as [String: Any]
          }]
     }

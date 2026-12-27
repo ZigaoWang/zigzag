@@ -17,6 +17,8 @@ struct CommandBarPlacement {
     static let dragThreshold: CGFloat = 3
     /// Default margin on both sides of the page.
     static let pageMargin = Tokens.Space.x8
+    /// Below the width of the narrowest full-page bar, show compact results.
+    static let compactBelow = Tokens.Metric.pageMinWidth - pageMargin * 2
     /// Closest a dragged bar may come to the window edges.
     static let edgeMargin = Tokens.Space.x2
 
@@ -28,22 +30,42 @@ struct CommandBarPlacement {
     let minimumHeight: CGFloat
     /// The empty page's field the bar was opened from (`EmptyPagePlan`), its default there.
     let home: NSRect?
+    /// New Split View's empty pane: the default is in its middle.
+    let pane: NSRect?
 
-    init(bounds: NSRect, page: NSRect, minimumHeight: CGFloat, home: NSRect? = nil) {
+    init(bounds: NSRect, page: NSRect, minimumHeight: CGFloat, home: NSRect? = nil, pane: NSRect? = nil) {
         self.home = home
+        self.pane = pane
         self.bounds = bounds
         self.page = page
         self.minimumHeight = minimumHeight
     }
 
-    var width: CGFloat { home?.width ?? min(Tokens.Metric.commandBarWidth, page.width - Self.pageMargin * 2) }
-
-    /// Centered on the window, but never touching the page's edges.
-    var defaultX: CGFloat {
-        home?.minX ?? min(max(page.minX + Self.pageMargin, floor(bounds.midX - width / 2)), page.maxX - width - Self.pageMargin)
+    /// Give up the wide margins first, then fit the bar inside the new pane.
+    var width: CGFloat {
+        if let home { return home.width }
+        let widest = min(Tokens.Metric.commandBarWidth, page.width - Self.pageMargin * 2)
+        guard let pane else { return widest }
+        let preferred = max(Self.compactBelow, pane.width - Self.pageMargin * 2)
+        // After resizing an uneven split, the pane can be slimmer than the field and its controls.
+        let available = max(Self.compactBelow / 2, pane.width - Self.edgeMargin * 2)
+        return min(widest, preferred, available)
     }
 
-    var defaultTop: CGFloat { home?.minY ?? page.minY + max(Tokens.Space.x12, floor(page.height * 0.18)) }
+    /// Centered on the window, or the pane, but never touching the page's edges.
+    var defaultX: CGFloat {
+        let margin = pane == nil ? Self.pageMargin : Self.edgeMargin
+        return home?.minX ?? min(max(page.minX + margin, floor((pane ?? bounds).midX - width / 2)), page.maxX - width - margin)
+    }
+
+    var defaultTop: CGFloat {
+        let area = pane ?? page
+        let top = area.minY + max(Tokens.Space.x12, floor(area.height * 0.18))
+        guard pane != nil else { return home?.minY ?? top }
+        // Keep the field and one result on screen even in a short bottom pane.
+        let oneRow = Tokens.Metric.commandBarFieldHeight + Tokens.Metric.commandBarRowHeight + Tokens.Space.x4 * 2
+        return max(page.minY, min(top, page.maxY - oneRow))
+    }
 
     /// The default bar's center x and top.
     var guideX: CGFloat { defaultX + width / 2 }

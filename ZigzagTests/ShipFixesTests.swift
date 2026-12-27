@@ -463,10 +463,24 @@ struct BookmarkFolderTests {
     /// tabs.md: tabs' drawn pictures stay within a budget of bytes, the tabs pictured last kept; past it the oldest out
     /// of sight are packed, never one in sight.
     @Test func tabsPicturedLastKeepTheirPictureDrawnWithinTheBudget() {
-        let held: [(bytes: Int, canPack: Bool)] = [(10, true), (10, false), (10, true), (10, true), (10, false)]
-        #expect(TabPictures.toPack(held, budget: 30) == [0, 2])
-        #expect(TabPictures.toPack(held, budget: 50).isEmpty)
-        #expect(TabPictures.toPack(held, budget: 0) == [0, 2, 3])
+        let bytes = [10, 10, 10, 10, 10]
+        let canPack: (Int) -> Bool = { $0 != 1 && $0 != 4 }
+        #expect(TabPictures.toPack(bytes, budget: 30, canPack: canPack) == [0, 2])
+        #expect(TabPictures.toPack(bytes, budget: 50, canPack: canPack).isEmpty)
+        #expect(TabPictures.toPack(bytes, budget: 0, canPack: canPack) == [0, 2, 3])
+    }
+
+    @Test func picturePackingOnlyChecksWindowsWhileOverBudget() {
+        var checked: [Int] = []
+        let bytes = [0, 20, 15, 30]
+        let canPack: (Int) -> Bool = { i in
+            checked.append(i)
+            return i != 1
+        }
+        #expect(TabPictures.toPack(bytes, budget: 65, canPack: canPack).isEmpty)
+        #expect(checked.isEmpty)
+        #expect(TabPictures.toPack(bytes, budget: 50, canPack: canPack) == [2])
+        #expect(checked == [1, 2])
     }
 
     /// A tab's picture packed: kept compressed at its size, no longer drawn, its blankness known; drawn again when asked.

@@ -81,10 +81,12 @@ enum ExtensionStore {
     // MARK: Packages
 
     /// What we remember about an extension's package, the same for every profile.
-    struct Package: Codable {
+    struct Package: Codable, Equatable {
         var version: String
         /// A downloaded update that asks for more than the current version, waiting for the person's approval.
         var pendingVersion: String?
+        /// A store update that needs no additional grants, to activate before WebKit starts.
+        var nextLaunchVersion: String?
         /// For an unpacked extension: the folder it's read from.
         var unpackedPath: String?
         /// Which browser's package this is: "chromium" for the store's and a folder's, "firefox" for an .xpi.
@@ -97,7 +99,9 @@ enum ExtensionStore {
         /// The scheme its pages are at (ExtensionOrigin): "chrome-extension" for a Chrome extension added since #668.
         /// Nil, as in every record from before, is WebKit's "webkit-extension", kept so what it stored stays.
         var pageScheme: String?
-        fileprivate static let keys = ["version", "pendingVersion", "unpackedPath", "kind", "firefoxID", "fromFile", "pageScheme"]
+        var updatesFromStore: Bool { unpackedPath == nil && fromFile != true && kind == ExtensionKind.chromium.rawValue }
+
+        fileprivate static let keys = ["version", "pendingVersion", "nextLaunchVersion", "unpackedPath", "kind", "firefoxID", "fromFile", "pageScheme"]
 
         init(version: String, pendingVersion: String? = nil, unpackedPath: String? = nil,
              kind: String = ExtensionKind.chromium.rawValue, firefoxID: String? = nil, fromFile: Bool? = nil, pageScheme: String? = nil) {
@@ -110,13 +114,14 @@ enum ExtensionStore {
             self.pageScheme = pageScheme
         }
 
-        private enum CodingKeys: String, CodingKey { case version, pendingVersion, unpackedPath, kind, firefoxID, fromFile, pageScheme }
+        private enum CodingKeys: String, CodingKey { case version, pendingVersion, nextLaunchVersion, unpackedPath, kind, firefoxID, fromFile, pageScheme }
 
         /// A record that has no `kind` is a Chrome one, as every record written before Firefox packages existed.
         init(from decoder: Decoder) throws {
             let fields = try decoder.container(keyedBy: CodingKeys.self)
             version = try fields.decode(String.self, forKey: .version)
             pendingVersion = try fields.decodeIfPresent(String.self, forKey: .pendingVersion)
+            nextLaunchVersion = try fields.decodeIfPresent(String.self, forKey: .nextLaunchVersion)
             unpackedPath = try fields.decodeIfPresent(String.self, forKey: .unpackedPath)
             kind = try fields.decodeIfPresent(String.self, forKey: .kind) ?? ExtensionKind.chromium.rawValue
             firefoxID = try fields.decodeIfPresent(String.self, forKey: .firefoxID)
@@ -1215,12 +1220,13 @@ enum ExtensionStore {
     // MARK: Updating
 
     /// What checking one extension came to.
-    enum UpdateOutcome: Equatable { case upToDate, updated, waitingForApproval, failed }
+    enum UpdateOutcome: Equatable { case upToDate, updated, nextLaunch, waitingForApproval, failed }
 
     /// What checking every extension came to, said in Settings › Extensions (#406).
     struct UpdateCheck: Equatable {
         var checked = 0
         var updated = 0
+        var hasDeferredUpdate = false
         /// Extensions whose update asks for more access, in the order checked.
         var waiting: [String] = []
         var failed = 0
@@ -1230,6 +1236,7 @@ enum ExtensionStore {
             switch outcome {
             case .upToDate: break
             case .updated: updated += 1
+            case .nextLaunch: hasDeferredUpdate = true
             case .waitingForApproval: waiting.append(id)
             case .failed: failed += 1
             }
@@ -1239,6 +1246,7 @@ enum ExtensionStore {
             guard checked > 0 else { return String(localized: "No extensions from the Chrome Web Store to check.", comment: "Toast after Check for Updates in Settings › Extensions when only extensions from a folder are installed.") }
             var parts: [String] = []
             if updated > 0 { parts.append(String(localized: "Updated \(updated) extensions.", comment: "Toast after Check for Updates in Settings › Extensions: how many extensions were updated.")) }
+            if hasDeferredUpdate { parts.append(String(localized: "Restart Zigzag to finish updating extensions.", comment: "An extension update will take effect when Zigzag next starts.")) }
             if !waiting.isEmpty { parts.append(String(localized: "\(waiting.count) updates need your approval.", comment: "Toast after Check for Updates in Settings › Extensions: how many updates ask for more access and wait for you.")) }
             if failed > 0 { parts.append(String(localized: "Couldn’t check \(failed) extensions.", comment: "Toast after Check for Updates in Settings › Extensions: how many extensions the Chrome Web Store didn't answer for.")) }
             return parts.isEmpty ? String(localized: "All extensions are up to date.", comment: "Toast after Check for Updates in Settings › Extensions when nothing changed.") : parts.reduce("") { Words.sentences($0, $1) }
@@ -1287,7 +1295,11 @@ enum ExtensionStore {
         let task = Task { @MainActor in
             var check = UpdateCheck(), leftOut = 0
             for id in updateCandidates(packageIDs) {
-                if !force, isInUse(id) { leftOut += 1 } else { check.add(await updateIfNewer(id), for: id) }
+                if let outcome = await updateIfNewer(id, force: force) {
+                    check.add(outcome, for: id)
+                } else {
+                    leftOut += 1
+                }
             }
             UserDefaults.standard.set(checkedAt(check, leftOut: leftOut, now: Date()), forKey: lastUpdateKey)
             return check
@@ -1302,25 +1314,24 @@ enum ExtensionStore {
     /// unpacked one is the person's own folder, read where it is, and a .crx from a file could be an older version
     /// the store would undo.
     static func updateCandidates(_ ids: [String]) -> [String] {
-        ids.filter { id in
-            let record = package(id)
-            return record?.unpackedPath == nil && record?.fromFile != true && record.flatMap { ExtensionKind(rawValue: $0.kind) } == .chromium
-        }
+        ids.filter { package($0)?.updatesFromStore == true }
     }
 
     /// Asks the store for the latest version only; downloads it when it's newer. An update that asks for
-    /// nothing new replaces the running version; one that asks for more waits for approval.
+    /// nothing new replaces the running version; one that asks for more waits for approval. Nil leaves
+    /// this extension for the next check in an hour.
     @discardableResult
-    static func updateIfNewer(_ id: String) async -> UpdateOutcome {
-        // A Firefox package came from a file, not the Chrome Web Store: its ID names no listing there, so it is not
-        // asked, and nothing pretends a check happened.
-        guard kind(of: id) == .chromium, !isFromFile(id) else { return .upToDate }
-        guard #available(macOS 15.4, *), let current = package(id) else { return .failed }
+    static func updateIfNewer(_ id: String, force: Bool = false) async -> UpdateOutcome? {
+        guard let current = package(id) else { return nil }
+        guard current.updatesFromStore else { return .upToDate }
+        guard #available(macOS 15.4, *) else { return .failed }
+        if !force, isInUse(id) { return nil }
         // A package is shared by the profiles that have it: the first one's Secure DNS checks it.
         let profile = profiles(with: id).first?.id
         if let profile { ProfileProxy.ready(profile) }
         guard let latest = await latestVersion(of: id, current: current.version, profile: profile) else { return .failed }
         guard isVersion(latest, newerThan: current.version) else { return .upToDate }
+        if latest == current.nextLaunchVersion, isValidVersion(latest), packageDirectory(for: id, version: latest) != nil { return .nextLaunch }
         guard latest != current.pendingVersion else { return .waitingForApproval }
         guard case .success(let package) = await download(id, profile: profile) else { return .failed }
         // Package must match the store's version; never accept an older one.
@@ -1328,13 +1339,50 @@ enum ExtensionStore {
             try? FileManager.default.removeItem(at: package.folder)
             return .failed
         }
+        return await finishUpdate(package, for: id, replacing: current, inUse: !force && isInUse(id))
+    }
+
+    /// During the download a popup or panel may have opened, or the extension may have been
+    /// removed or replaced. Even a manual check must leave a different installation alone.
+    @available(macOS 15.4, *)
+    static func finishUpdate(_ package: (folder: URL, version: String), for id: String, replacing original: Package,
+                             inUse: Bool) async -> UpdateOutcome? {
+        guard !inUse, self.package(id) == original else {
+            try? FileManager.default.removeItem(at: package.folder)
+            return nil
+        }
         guard store(package, for: id), let old = packageDirectory(for: id), let new = packageDirectory(for: id, version: package.version) else { return .failed }
         if asksForMore(new, than: old) {
-            update(id) { $0.pendingVersion = package.version }
+            update(id) { $0.pendingVersion = package.version; $0.nextLaunchVersion = nil }
             ExtensionCenter.noteChanged()
             return .waitingForApproval
         }
+        // WebKit can keep the old worker after a reload, even as the popup and content scripts
+        // move to the new package. Switch all three together on a fresh registration at launch.
+        if (manifest(in: old)?["background"] as? [String: Any])?["service_worker"] is String {
+            guard let candidate = try? await ExtensionLoader.load(new), candidate.version == package.version else { return .failed }
+            guard self.package(id) == original else { return nil }
+            update(id) { $0.nextLaunchVersion = package.version; $0.pendingVersion = nil }
+            return self.package(id)?.nextLaunchVersion == package.version ? .nextLaunch : .failed
+        }
         return await switchVersion(of: id, to: package.version) ? .updated : .failed
+    }
+
+    /// Before any profile loads its extensions. Never promote an update that needs approval,
+    /// or remove the working package until the new version is safely recorded.
+    static func activateWorkerUpdates() {
+        for id in packageIDs {
+            guard let current = package(id), let version = current.nextLaunchVersion else { continue }
+            guard current.updatesFromStore, current.pendingVersion == nil,
+                  isValidVersion(version), isVersion(version, newerThan: current.version),
+                  let old = packageDirectory(for: id), let new = packageDirectory(for: id, version: version),
+                  manifest(in: new)?["version"] as? String == version, !asksForMore(new, than: old) else {
+                update(id) { $0.nextLaunchVersion = nil }
+                continue
+            }
+            update(id) { $0.version = version; $0.nextLaunchVersion = nil }
+            if package(id)?.version == version { removeVersions(of: id, keeping: [version]) }
+        }
     }
 
     /// Approves a held-back update: its new permissions are granted and it replaces the running version. What was
@@ -1367,7 +1415,7 @@ enum ExtensionStore {
     @discardableResult
     static func switchVersion(of id: String, to version: String, in profiles: [Profile]? = nil) async -> Bool {
         guard #available(macOS 15.4, *), let previous = package(id)?.version else { return false }
-        update(id) { $0.version = version; $0.pendingVersion = nil }
+        update(id) { $0.version = version; $0.pendingVersion = nil; $0.nextLaunchVersion = nil }
         // Every profile running it moves to the new version together; if one can't load it, all go back.
         let running = (profiles ?? self.profiles(with: id)).filter { $0.installs.isEnabled(id) }
         var loadedEverywhere = true
@@ -1671,7 +1719,14 @@ enum ExtensionShims {
         ResourceType: names(['MAIN_FRAME', 'SUB_FRAME', 'STYLESHEET', 'SCRIPT', 'IMAGE', 'FONT', 'OBJECT', 'XMLHTTPREQUEST', 'PING', 'CSP_REPORT', 'MEDIA', 'WEBSOCKET', 'WEBTRANSPORT', 'WEBBUNDLE', 'OTHER']),
       });
       fill('i18n', { detectLanguage: done({ isReliable: false, languages: [] }) });
-      fill('storage', { managed: { get: done({}), getBytesInUse: done(0), onChanged: event() } });
+      // With no managed settings, an object passed to get supplies the defaults. Auto Tab Discard passes
+      // the result on to storage.local.get to decide when to set its alarm (#1075).
+      const managedGet = (...args) => {
+        const keys = args[0];
+        const defaults = keys && typeof keys === 'object' && !Array.isArray(keys) ? JSON.parse(JSON.stringify(keys)) : {};
+        return done(defaults)(...args);
+      };
+      fill('storage', { managed: { get: managedGet, getBytesInUse: done(0), onChanged: event() } });
       // WebKit refuses a whole set of rules when one names a header it doesn't know (Claude sets its own on its API
       // calls). As close to Chrome as it gets: the unknown header is left out and the rest of the rules still apply.
       const dnr = api.declarativeNetRequest;

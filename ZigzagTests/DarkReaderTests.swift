@@ -446,7 +446,6 @@ struct DarkReaderTests {
             DarkPages.mode = .off
             let html = """
             <html data-theme="dark"><head><style>
-            html { transition: background-color 20s linear; }
             html[data-theme=dark] { background: #14161a; color: #e6e6e6; }
             html[data-theme=light] { background: #ffffff; color: #1a1a1a; }
             body { margin: 0; min-height: 600px; }
@@ -458,12 +457,28 @@ struct DarkReaderTests {
             let webView = await page(html, in: window)
             let dark = await until { (try? await state(webView))?["native"] as? Bool == true }
             #expect(dark)
-            _ = try await js(webView, "document.documentElement.dataset.theme = 'light'; document.getElementById('note').style.opacity = 1")
+            // A transparent root also measures as dark on the canvas. Start the fade only after
+            // the page has its own opaque background so we measure the theme change, not the load.
+            let start = try await js(webView, """
+            const root = document.documentElement;
+            root.style.transition = 'background-color 20s linear';
+            await new Promise(requestAnimationFrame);
+            await new Promise(requestAnimationFrame);
+            const color = getComputedStyle(root).backgroundColor;
+            root.dataset.theme = 'light';
+            document.getElementById('note').style.opacity = 1;
+            return color;
+            """) as? String
+            try #require(start == "rgb(20, 22, 26)")
             let light = await until(3) {
                 let s = try? await state(webView)
                 return s?["native"] as? Bool == false && s?["color"] as? String == "#ffffff"
             }
             #expect(light)
+            let fading = try await js(webView, """
+            return document.documentElement.getAnimations().some(a => a.transitionProperty === 'background-color');
+            """) as? Bool
+            #expect(fading == true)
             #expect(try await lightness(webView, "getComputedStyle(document.documentElement).backgroundColor") < 0.5)
             #expect(try await js(webView, "return parseFloat(getComputedStyle(document.getElementById('note')).opacity)") as? Double ?? 1 < 0.5)
         }

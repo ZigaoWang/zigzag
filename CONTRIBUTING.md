@@ -11,15 +11,22 @@ Everyone taking part is expected to follow the [Code of Conduct](CODE_OF_CONDUCT
 
 ## Build and run
 
-You need macOS 15.4 or later, Xcode 27 or later with the macOS 27 SDK, and XcodeGen. For local signing, copy
-`Config/Local.example.xcconfig` to `Config/Local.xcconfig` and set your team ID and bundle identifier there.
-Git ignores the copy. Only Debug builds use it.
+You need macOS 15.4 or later, Xcode 27 or later with the macOS 27 SDK, and XcodeGen.
+For a local build without an Apple team, copy the example below and replace `yourname` in the bundle ID.
+Git ignores `Config/Local.xcconfig`. Only Debug builds use it.
 
 ```sh
 brew install xcodegen
+cp -n Config/Local.example.xcconfig Config/Local.xcconfig
 scripts/generate.sh
 open Zigzag.xcodeproj
 ```
+
+For a Personal Team, set `DEVELOPMENT_TEAM` to your team ID in the copy and remove
+`CODE_SIGN_IDENTITY` and `CODE_SIGN_STYLE` to let Xcode sign automatically. Keep
+`ZIGZAG_APP_ENTITLEMENTS = Config/LocalDebug.entitlements` for both setups. This leaves out iCloud
+sync, push notifications and the shared password keychain group. You can also point this setting
+at your own entitlements file, relative to the project root. The helper tools keep their own entitlements.
 
 Run the **Zigzag** scheme. Debug builds are a separate app, "Zigzag Dev", with their own bundle ID, settings,
 data and saved logins, so they never touch the Zigzag you use every day.

@@ -115,6 +115,11 @@ final class BridgeTabState: BridgeNamespace {
             throw BridgeError("Cannot find the tab for this request.")
         }
         switch fn {
+        case "setAutoDiscardable":
+            guard let value = args.dropFirst(2).first as? Bool else { throw BridgeError("autoDiscardable must be a boolean.") }
+            guard tab.autoDiscardable != value else { return false }
+            tab.autoDiscardable = value
+            return true
         case "discard":
             return await discard(tab)
         case "getValue", "setValue", "removeValue":
@@ -156,7 +161,7 @@ final class BridgeTabState: BridgeNamespace {
     /// permission, a web page's address and title too, except on a site where extensions are off.
     private func facts(_ tab: Tab, for context: WKWebExtensionContext) -> [String: Any] {
         let shown = tab.webView?.window != nil
-        var facts: [String: Any] = ["discarded": Self.isDiscarded(tab),
+        var facts: [String: Any] = ["discarded": Self.isDiscarded(tab), "autoDiscardable": tab.autoDiscardable,
                                     "lastAccessed": ((shown ? Date() : tab.lastActivated).timeIntervalSince1970 * 1000).rounded()]
         if let url = (tab as any WKWebExtensionTab).url?(for: context), ["http", "https"].contains(url.scheme?.lowercased()),
            context.hasPermission(.tabs),

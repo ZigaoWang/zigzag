@@ -43,6 +43,45 @@ struct CommandBarPlacementTests {
         #expect(p.origin(for: .standard).x == floor(600 - p.width / 2))
     }
 
+    /// The right half of the page, 8pt from the left one, or its bottom quarter.
+    private func inPane(_ width: CGFloat, _ height: CGFloat = 900, sidebar: CGFloat = 240, quarter: Bool = false) -> (bar: CommandBarPlacement, pane: NSRect) {
+        let one = placement(width, height, sidebar: sidebar), page = one.page
+        let x = page.minX + floor((page.width - 8) / 2) + 8, y = quarter ? page.minY + floor((page.height - 8) / 2) + 8 : page.minY
+        let pane = NSRect(x: x, y: y, width: page.maxX - x, height: page.maxY - y)
+        return (CommandBarPlacement(bounds: one.bounds, page: page, minimumHeight: Self.minimum, pane: pane), pane)
+    }
+
+    /// New Split View's bar: centered in the empty pane, its margins kept, as high in it as over a page.
+    @Test func inAPaneItIsCenteredInIt() {
+        for (width, bar) in [(1440, 524), (1800, 640), (2400, 640)] as [(CGFloat, CGFloat)] {
+            let (p, pane) = inPane(width)
+            #expect(p.width == bar, "\(width)")
+            #expect(abs(p.guideX - pane.midX) <= 1, "\(width)")
+            #expect(p.defaultTop == pane.minY + floor(pane.height * 0.18))
+        }
+        let (p, pane) = inPane(1440, quarter: true)
+        #expect(p.defaultTop == pane.minY + floor(pane.height * 0.18))
+    }
+
+    /// A narrow pane gives up its margins before its bar gets smaller.
+    @Test func aNarrowBarStaysInItsPane() {
+        for width in [568, 620, 700, 760, 820, 900] as [CGFloat] {
+            let (p, pane) = inPane(width, sidebar: 216), x = p.origin(for: .standard).x
+            #expect(x >= pane.minX + CommandBarPlacement.edgeMargin && x + p.width <= pane.maxX - CommandBarPlacement.edgeMargin, "\(width)")
+            #expect(abs(p.guideX - pane.midX) <= 1)
+            #expect(p.width == min(pane.width - 16, CommandBarPlacement.compactBelow))
+        }
+    }
+
+    @Test func anUnevenSplitKeepsTheFieldUsableAfterResizing() {
+        let page = NSRect(x: 220, y: 8, width: 360, height: 400)
+        let pane = NSRect(x: 510, y: 330, width: 70, height: 78)
+        let bar = CommandBarPlacement(bounds: page, page: page, minimumHeight: Self.minimum, pane: pane)
+        #expect(bar.width >= 148)
+        #expect(bar.defaultX >= page.minX && bar.defaultX + bar.width <= page.maxX)
+        #expect(bar.defaultTop + Tokens.Metric.commandBarFieldHeight + Tokens.Metric.commandBarRowHeight + 16 <= page.maxY)
+    }
+
     @Test func nearAGuideSnapsOntoIt() {
         let p = placement(1440, 900)
         let home = p.origin(for: .standard)

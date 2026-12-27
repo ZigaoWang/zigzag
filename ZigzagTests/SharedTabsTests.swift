@@ -270,6 +270,23 @@ import Testing
         }
     }
 
+    @Test func skippingASleepingNeighborDoesNotTakeAnotherWindowsPage() throws {
+        try shared { a, b in
+            for _ in 0..<4 { _ = a.newTab(url: nil, spaceID: space, select: false) }
+            let tabs = a.tabs(in: space)
+            a.select(tabs[0])
+            a.select(tabs[1])
+            a.select(tabs[2])
+            b.select(tabs[1])
+            tabs[3].ensureWebView()
+            tabs[3].suspend(because: "test", chosen: true)
+            try #require(tabs[3].isAsleep)
+            a.close(tabs[2])
+            #expect(a.selectedTab === tabs[0] && b.selectedTab === tabs[1])
+            #expect(tabs[3].isAsleep)
+        }
+    }
+
     /// Suspend Page is only offered where it would do something.
     @Test func aTabAnotherWindowShowsCantBeSuspendedHere() {
         shared { a, b in

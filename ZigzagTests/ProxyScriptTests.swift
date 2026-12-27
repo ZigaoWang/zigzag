@@ -498,6 +498,30 @@ struct ProxyTunnelTests {
         #expect(tunnel.debugBadHops.isEmpty)
     }
 
+    @Test func directExchangesBytesWithTheResolvedPeer() async throws {
+        let site = try await PacServer(script: "", failing: 0)
+        defer { site.stop() }
+        let port = try #require(NWEndpoint.Port(rawValue: UInt16(site.port)))
+        let queue = DispatchQueue(label: "zigzag-test-direct")
+        #expect(ProxyLink(direct: "127.0.0.1\0.invalid", port: port, queue: queue) == nil)
+        let link = try #require(ProxyLink(direct: "127.0.0.1", port: port, queue: queue))
+        defer { link.cancel() }
+        try await link.open(timeout: 5)
+        #expect(link.remoteAddress == "127.0.0.1")
+        try await link.send(Data("GET / HTTP/1.0\r\n\r\n".utf8))
+        #expect(try await link.readHead().0.hasPrefix("HTTP/1.1 200 OK"))
+        link.cancel()
+        await #expect(throws: (any Error).self) { try await link.send(Data([1])) }
+    }
+
+    @Test func encryptedResolversAcceptOnlyNumericBootstrapAddresses() throws {
+        for resolver in [SecureDNSResolver.cloudflare, .google, .quad9] {
+            _ = try resolver.privacyContext()
+        }
+        let invalid = SecureDNSResolver(url: SecureDNSResolver.google.url, addresses: ["dns.example"])
+        #expect(throws: URLError.self) { _ = try invalid.privacyContext() }
+    }
+
     /// A site's connection left without a network for a moment ends, so the page connects again; one whose network
     /// comes back in that time carries on.
     @Test func aConnectionWithoutANetworkEnds() async throws {
@@ -628,7 +652,8 @@ struct ProxyTunnelTests {
         page.load(URLRequest(url: url))
         for _ in 0..<200 where page.title != "through" {
             try await Task.sleep(for: .milliseconds(50))
-            if !page.isLoading, page.title != "through", page.estimatedProgress >= 1 { break }
+            // WebKit can publish the title after progress reaches 1. Only stop early if no page arrived.
+            if !page.isLoading, page.url == nil, page.estimatedProgress >= 1 { break }
         }
         return page.title
     }

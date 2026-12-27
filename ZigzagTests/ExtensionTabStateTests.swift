@@ -33,6 +33,7 @@ struct ExtensionTabStateTests {
     /// A profile with one extension of `kind`, with a popup and a background or not, a window on it with four loaded
     /// tabs, and a page of the extension's.
     private func world(_ kind: ExtensionKind, permissions: [String] = ["tabs", "sessions", "storage"], popup: String? = nil, background: String? = nil,
+                       packageScheme: String? = nil, prepare: (URL) throws -> Void = { _ in },
                        _ body: (WKWebView, TabManager, [Tab], WKWebExtensionContext, Profile) async throws -> Void) async throws {
         let server = try LocalPageServer { _, path in .html("<!doctype html><title>\(path)</title><p>\(path)</p>") }
         let site = try await server.start()
@@ -40,6 +41,7 @@ struct ExtensionTabStateTests {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("zigzag-tab-state-\(UUID().uuidString)")
         let package = folder.appendingPathComponent("Probe", isDirectory: true)
         try Self.write(package, permissions: permissions, popup: popup, background: background)
+        try prepare(package)
         ExtensionStore.rootOverride = folder.appendingPathComponent("Extensions", isDirectory: true)
         ExtensionStore.forgetWhatWasRead()
         let before = Library.shared.snapshot
@@ -57,7 +59,18 @@ struct ExtensionTabStateTests {
         while !profile.extensions.finishedLoading { await Task.yield() }
         let id = ExtensionStore.unpackedID(for: package)
         _ = await ExtensionStore.loadUnpacked(package, in: profile)
-        ExtensionStore.update(id) { $0.kind = kind.rawValue }
+        if packageScheme != nil {
+            let destination = ExtensionStore.folder(for: id).appendingPathComponent("versions/1.0")
+            try FileManager.default.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try FileManager.default.copyItem(at: package, to: destination)
+        }
+        ExtensionStore.update(id) {
+            $0.kind = kind.rawValue
+            if let packageScheme {
+                $0.unpackedPath = nil
+                $0.pageScheme = packageScheme
+            }
+        }
         profile.extensions.unload(id)
         _ = await profile.extensions.load(id)
         let context = try #require(profile.extensions.context(for: id))
@@ -128,6 +141,149 @@ struct ExtensionTabStateTests {
                 const all = (await browser.tabs.query({ discarded: false })).sort((x, y) => x.lastAccessed - y.lastAccessed);
                 return [all.map((t) => new URL(t.url).pathname), all.every((t) => t.lastAccessed > 1e12 && t.lastAccessed <= Date.now() + 1000)];
                 """, in: page) == #"[["/a","/c","/d"],true]"#)
+        }
+    }
+
+    /// Auto Tab Discard asks for host access but not the tabs permission. Protecting a tab needs neither.
+    @Test func anExtensionCanKeepOneTabOutOfAutomaticSleep() async throws {
+        guard #available(macOS 15.4, *) else { return }
+        try await world(.chromium, permissions: ["storage"]) { page, _, tabs, context, _ in
+            let protected = try await run("""
+                const tab = (await browser.tabs.query({}))[1];
+                const heard = [];
+                browser.tabs.onUpdated.addListener((id, change) => {
+                  if (id === tab.id && change.autoDiscardable !== undefined) heard.push(change.autoDiscardable);
+                });
+                const result = await browser.tabs.update(tab.id, { autoDiscardable: false });
+                await browser.tabs.update(tab.id, { autoDiscardable: false });
+                const kept = await browser.tabs.query({ active: false, discarded: false, autoDiscardable: false });
+                return [tab.autoDiscardable, result.autoDiscardable, !!result.url, kept.length, kept[0].id === tab.id, heard];
+                """, in: page)
+            #expect(protected == "[true,false,false,1,true,[false]]")
+            #expect(tabs.map(\.autoDiscardable) == [true, false, true, true])
+
+            // Another extension page has its own JavaScript world. It sees the same choice and can undo it.
+            let other = WKWebView(frame: .zero, configuration: try #require(context.webViewConfiguration))
+            other.load(URLRequest(url: context.baseURL.appendingPathComponent("page.html")))
+            #expect(await until { other.title == "page" && !other.isLoading })
+            let allowed = try await run("""
+                const [tab] = await browser.tabs.query({ autoDiscardable: false });
+                const current = await browser.tabs.get(tab.id);
+                const changed = await new Promise(resolve => chrome.tabs.update(tab.id, { autoDiscardable: true }, resolve));
+                return [current.autoDiscardable, changed.autoDiscardable, (await browser.tabs.query({ autoDiscardable: true })).length];
+                """, in: other)
+            #expect(allowed == "[false,true,4]")
+            #expect(tabs[1].autoDiscardable)
+        }
+    }
+
+    /// A worker gets the package overlay, while the extension page gets the document-start script.
+    /// With only autoDiscardable in the update, WebKit receives an empty set of native changes.
+    @Test func aWorkerCanUpdateOnlyAutoDiscardable() async throws {
+        guard #available(macOS 15.4, *) else { return }
+        try await world(.chromium, permissions: ["storage"], background: """
+            chrome.runtime.onMessage.addListener((message, sender, reply) => {
+              if (!message || message.protect === undefined) return;
+              const id = message.protect;
+              (async () => {
+                const tab = await chrome.tabs.update(id, { autoDiscardable: false });
+                return [tab.id === id, tab.autoDiscardable, tab.active];
+              })().then(reply, error => reply(error.message));
+              return true;
+            });
+            """) { page, manager, tabs, context, _ in
+            try await context.loadBackgroundContent()
+            let result = try await run("""
+                const { id } = (await chrome.tabs.query({}))[1];
+                const answer = await chrome.runtime.sendMessage({ protect: id });
+                return [answer, (await chrome.tabs.get(id)).autoDiscardable];
+                """, in: page)
+            #expect(result == "[[true,false,false],false]")
+            #expect(tabs.map(\.autoDiscardable) == [true, false, true, true])
+            #expect(manager.selectedTab === tabs[3])
+        }
+    }
+
+    /// Auto Tab Discard 0.7.8 (#1075) uses a module worker, host access without "tabs", and managed
+    /// defaults passed to local storage before scheduling its alarm. Only the four local pages are accessible.
+    @Test func aDiscardWorkerCanScheduleAndSuspendBackgroundPages() async throws {
+        guard #available(macOS 15.4, *) else { return }
+        let worker = """
+            const ready = new Promise(resolve => {
+              chrome.storage.managed.get({period: 600, mode: 'time-based'}, defaults => {
+                chrome.storage.local.get(defaults, resolve);
+              });
+            }).then(async settings => {
+              if (settings.mode !== 'time-based' || !settings.period) return false;
+              await chrome.alarms.create('check', {periodInMinutes: settings.period / 180});
+              return Boolean(await chrome.alarms.get('check'));
+            });
+            chrome.runtime.onMessage.addListener((message, sender, reply) => {
+              if (message.cmd !== 'discard-window') return;
+              (async () => {
+                const scheduled = await ready;
+                const tabs = await chrome.tabs.query({currentWindow: true, url: '*://*/*', active: false, discarded: false});
+                const candidates = tabs.filter(t => t.autoDiscardable);
+                await Promise.all(candidates.map(t => chrome.tabs.discard(t.id)));
+                return [scheduled, tabs.length, candidates.length];
+              })().then(reply, error => reply(error.message));
+              return true;
+            });
+            """
+        try await world(.chromium, permissions: ["storage", "alarms"], background: worker, prepare: { package in
+            let url = package.appendingPathComponent("manifest.json")
+            var manifest = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+            manifest["host_permissions"] = ["http://127.0.0.1/*"]
+            manifest["background"] = ["page": "background.html", "service_worker": "bg.js", "type": "module"]
+            try JSONSerialization.data(withJSONObject: manifest).write(to: url)
+            try Data(#"<script type="module" src="bg.js"></script>"#.utf8).write(to: package.appendingPathComponent("background.html"))
+        }) { page, manager, tabs, context, _ in
+            context.setPermissionStatus(.grantedExplicitly, for: try WKWebExtension.MatchPattern(string: "http://127.0.0.1/*"))
+            try await context.loadBackgroundContent()
+            let result = try await run("""
+                const [first] = await chrome.tabs.query({active: false});
+                await chrome.tabs.update(first.id, {autoDiscardable: false});
+                return await chrome.runtime.sendMessage({cmd: 'discard-window'});
+                """, in: page)
+            #expect(result == "[true,3,2]")
+            #expect(tabs.map(\.isAsleep) == [false, true, true, false])
+            #expect(manager.selectedTab === tabs[3])
+        }
+    }
+
+    @Test func automaticSleepProtectionStaysInTheSameProfileAndPrivateStore() {
+        let library = Library.shared
+        let before = library.snapshot
+        let info = library.addProfile(name: "Tab protection")
+        defer {
+            library.removeProfile(info.id)
+            library.finishedRemovingProfile(info.id)
+            library.restore(before)
+        }
+        let tab = Tab(url: nil, spaceID: library.spaces[0].id)
+        tab.autoDiscardable = false
+        tab.privateStore = .nonPersistent()
+        #expect(tab.autoDiscardable)
+        tab.autoDiscardable = false
+        tab.settleProfile()
+        #expect(!tab.autoDiscardable)
+        tab.setSpace(library.addSpace(name: "Other", profile: info.id).id)
+        #expect(tab.autoDiscardable)
+    }
+
+    @Test func aProtectedTabCanStillBeDiscardedByName() async throws {
+        guard #available(macOS 15.4, *) else { return }
+        try await world(.chromium) { page, _, tabs, _, _ in
+            let result = try await run("""
+                \(Self.byPath)
+                const tab = await at('/a');
+                await browser.tabs.update(tab.id, { autoDiscardable: false });
+                const picked = await browser.tabs.discard();
+                const named = await browser.tabs.discard(tab.id);
+                return [picked.id !== tab.id, named.discarded, named.autoDiscardable];
+                """, in: page)
+            #expect(result == "[true,true,false]")
+            #expect(tabs[0].isAsleep)
         }
     }
 
@@ -351,6 +507,130 @@ struct ExtensionTabStateTests {
             host.performAction(button, tab: tabs[3], in: controller)
             #expect(await until { host.isPopupShown(for: button.id) })
             #expect(try await run("return localStorage.loads", in: page) == #""1""#)
+        }
+    }
+
+    /// A password manager can show its popup long before its worker answers. A second load would
+    /// disconnect the waiting popup and lose the reply.
+    @Test func aShownPopupKeepsItsWorkerConnectionWhileWaiting() async throws {
+        guard #available(macOS 15.4, *) else { return }
+        let worker = """
+        browser.runtime.onConnect.addListener(port => {
+          if (port.name !== 'waiting-popup') return;
+          port.onMessage.addListener(value => setTimeout(() => port.postMessage(value), 1500));
+        });
+        """
+        let popup = """
+        const load = localStorage.loads = String(Number(localStorage.loads || 0) + 1);
+        const port = browser.runtime.connect({ name: 'waiting-popup' });
+        port.onMessage.addListener(value => { localStorage.answered = value; });
+        port.postMessage(load);
+        """
+        try await world(.chromium, popup: "counted.html", background: worker, prepare: { package in
+            try Data(popup.utf8).write(to: package.appendingPathComponent("count.js"))
+        }) { page, manager, tabs, context, profile in
+            let controller = try #require(manager.host as? BrowserWindowController)
+            let host = profile.extensions
+            let button = try #require(host.actions(for: tabs[3]).first { $0.id == context.uniqueIdentifier })
+            for attempt in 1...2 {
+                host.performAction(button, tab: tabs[3], in: controller)
+                try #require(await until { host.isPopupShown(for: button.id) })
+                let result = try await run("""
+                    for (let i = 0; i < 100 && Number(localStorage.answered || 0) < \(attempt); i++)
+                      await new Promise(resolve => setTimeout(resolve, 50));
+                    return [Number(localStorage.loads), Number(localStorage.answered)];
+                    """, in: page)
+                #expect(result == "[\(attempt),\(attempt)]")
+                host.closePopups(in: controller.window)
+                try #require(await until { !host.isPopupShown(for: button.id) })
+            }
+        }
+    }
+
+    /// Both the field script and the popup must match the running worker while an update waits for launch.
+    @Test(arguments: [ExtensionOrigin.webKit, ExtensionOrigin.chrome])
+    func aWorkerUpdateKeepsThePageAndPopupTogetherUntilRelaunch(scheme: String) async throws {
+        guard #available(macOS 15.4, *) else { return }
+        func writeVersion(_ version: String, to folder: URL) throws {
+            try Self.write(folder, permissions: ["tabs", "storage"], popup: "counted.html")
+            let url = folder.appendingPathComponent("manifest.json")
+            var manifest = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+            manifest["version"] = version
+            manifest["background"] = ["service_worker": "worker/main.js", "type": "module"]
+            let sites = ["http://127.0.0.1/*"]
+            manifest["host_permissions"] = sites
+            manifest["content_scripts"] = [["matches": sites, "js": ["field.js"], "run_at": "document_start"]]
+            manifest["web_accessible_resources"] = [["matches": sites, "resources": ["inline-\(version).js"]]]
+            try JSONSerialization.data(withJSONObject: manifest).write(to: url)
+            let worker = folder.appendingPathComponent("worker")
+            try FileManager.default.createDirectory(at: worker, withIntermediateDirectories: true)
+            let script = """
+            import { version } from './chunk-\(version).js';
+            browser.runtime.onMessage.addListener((message, sender, reply) => {
+              if (message === 'version') reply(version);
+            });
+            """
+            try Data(script.utf8).write(to: worker.appendingPathComponent("main.js"))
+            try Data("export const version = '\(version)';".utf8).write(to: worker.appendingPathComponent("chunk-\(version).js"))
+            let request = "browser.runtime.sendMessage('version').then(v => "
+            let field = """
+            const loaded = import(browser.runtime.getURL('/inline-\(version).js'));
+            const ready = new Promise(resolve => document.addEventListener('DOMContentLoaded', resolve, {once: true}));
+            Promise.all([loaded, ready]).then(([mod]) => mod.check()).then(v => document.title = 'field-' + v)
+              .catch(error => document.title = 'failed-' + error.message);
+            """
+            try Data(field.utf8).write(to: folder.appendingPathComponent("field.js"))
+            let inline = "export const check = () => browser.runtime.sendMessage('version');"
+            try Data(inline.utf8).write(to: folder.appendingPathComponent("inline-\(version).js"))
+            try Data((request + "localStorage.answer = browser.runtime.getManifest().version + ':' + v);").utf8).write(to: folder.appendingPathComponent("count.js"))
+        }
+        try await world(.chromium, permissions: ["tabs", "storage"], packageScheme: scheme, prepare: { try writeVersion("1.0", to: $0) }) {
+            _, manager, tabs, original, profile in
+            let id = original.uniqueIdentifier
+            let controller = try #require(manager.host as? BrowserWindowController)
+            let host = profile.extensions
+            let tab = tabs[3]
+            let site = try #require(tab.webView)
+            let version = "1.0"
+            for afterDownload in [false, true] {
+                if afterDownload {
+                    let folder = ExtensionStore.folder(for: id).appendingPathComponent("download")
+                    try writeVersion("2.0", to: folder)
+                    let current = try #require(ExtensionStore.package(id))
+                    let outcome = await ExtensionStore.finishUpdate((folder, "2.0"), for: id, replacing: current, inUse: false)
+                    try #require(outcome == .nextLaunch)
+                    #expect(ExtensionStore.package(id)?.nextLaunchVersion == "2.0")
+                }
+                let context = try #require(host.context(for: id))
+                #expect(context.webExtension.version == version)
+                #expect(context === original)
+                context.setPermissionStatus(.grantedExplicitly, for: try WKWebExtension.MatchPattern(string: "http://127.0.0.1/*"))
+                _ = try await site.evaluateJavaScript("document.title = 'waiting'")
+                site.reload()
+                _ = await until { site.title == "field-\(version)" || site.title?.hasPrefix("failed-") == true }
+                #expect(site.title == "field-\(version)")
+                let page = WKWebView(frame: .zero, configuration: try #require(context.webViewConfiguration))
+                page.load(URLRequest(url: context.baseURL.appendingPathComponent("page.html")))
+                try #require(await until { page.title == "page" && !page.isLoading })
+                _ = try await page.evaluateJavaScript("localStorage.removeItem('answer')")
+                let button = try #require(host.actions(for: tab).first { $0.id == id })
+                host.performAction(button, tab: tab, in: controller)
+                try #require(await until { host.isPopupShown(for: id) })
+                let result = try await run("""
+                    for (let i = 0; i < 100 && localStorage.answer !== '\(version):\(version)'; i++)
+                      await new Promise(resolve => setTimeout(resolve, 50));
+                    return localStorage.answer;
+                    """, in: page)
+                #expect(result == "\"\(version):\(version)\"")
+                host.closePopups(in: controller.window)
+                try #require(await until { !host.isPopupShown(for: id) })
+            }
+            host.unload(id)
+            ExtensionStore.forgetWhatWasRead()
+            ExtensionStore.activateWorkerUpdates()
+            #expect(ExtensionStore.package(id)?.version == "2.0")
+            #expect(ExtensionStore.package(id)?.nextLaunchVersion == nil)
+            #expect(ExtensionStore.packageDirectory(for: id, version: "1.0") == nil)
         }
     }
 

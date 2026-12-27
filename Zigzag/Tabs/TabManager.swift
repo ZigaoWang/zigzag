@@ -1800,7 +1800,8 @@ final class TabManager {
 
     /// Unpins a pinned group (#209) back into a tab group, with its folder's name and fold state.
     private func unpin(_ folder: BookmarkFolder, returning bookmarkID: UUID, toIndex index: Int?, in space: UUID) -> Tab? {
-        let ids = Library.shared.allBookmarkIDs(inFolder: folder.id)
+        // Only direct members belong to this group. Subfolders keep their own pages when the folder goes.
+        let ids = folder.bookmarkIDs
         var pages: [(id: UUID, tab: Tab)] = []
         for id in ids {
             let icon = Library.shared.bookmark(id)?.icon
@@ -2082,7 +2083,7 @@ final class TabManager {
         if closed.bookmarkID == nil, let back = returnTo, !back.isClosed, !isShownElsewhere(back) {
             // A tab you opened yourself and closed before switching: back to the tab you were on, as in Chrome and Safari.
             selectQuietly(back, claiming: false)
-        } else if closed.bookmarkID == nil, let next = heir(closing: closed, at: index, in: list, openerCounts: openerCounts) {
+        } else if closed.bookmarkID == nil, let next = heir(closing: closed, at: index, in: list, openerCounts: openerCounts, recent: recent) {
             selectQuietly(next, claiming: false)
         } else if closed.bookmarkID != nil, let opener = closed.opener, list.contains(where: { $0 === opener }), !isShownElsewhere(opener) {
             selectQuietly(opener, claiming: false)
@@ -2101,7 +2102,7 @@ final class TabManager {
     }
 
     /// Chrome's choice after closing an ordinary tab that stood at `index` in `list` (as it is without it).
-    private func heir(closing closed: Tab, at index: Int, in list: [Tab], openerCounts: Bool) -> Tab? {
+    private func heir(closing closed: Tab, at index: Int, in list: [Tab], openerCounts: Bool, recent: [Tab]) -> Tab? {
         let free = { (tab: Tab) in !tab.isClosed && !self.isShownElsewhere(tab) }
         if openerCounts, let opener = closed.opener, !opener.isClosed, opener.spaceID == closed.spaceID,
            self.tab(with: opener.id) === opener {
@@ -2111,7 +2112,13 @@ final class TabManager {
         }
         let start = min(index, list.count)
         let shown = { (tab: Tab) in free(tab) && !self.isFoldedAway(tab) }
-        return list[start...].first(where: shown) ?? list[..<start].reversed().first(where: shown)
+        let neighbor = list[start...].first(where: shown) ?? list[..<start].reversed().first(where: shown)
+        // Moving a tab also uses this path. Only an actual close can skip a sleeping neighbor (#1076).
+        guard closed.isClosed, let neighbor, panes(of: neighbor).contains(where: \.isAsleep) else { return neighbor }
+        return recent.first { tab in
+            tab.spaceID == closed.spaceID && tab.isLoaded && shown(tab)
+                && panes(of: tab).allSatisfy { $0.isLoaded && free($0) }
+        } ?? neighbor
     }
 
     /// Out of sight in the sidebar: in a shut group, or under a folded tab.
@@ -2626,7 +2633,7 @@ final class TabManager {
         case leaveSplit, separate, mute, giveToAIApps
         /// A live folder's page: read or unread.
         case markRead
-        case reload, suspend, duplicate, copyLink
+        case reload, suspend, suspendOthers, duplicate, copyLink
         case move(ItemPlace), bookmark, group, pickedToTabs, moveToSpace
         case openInSplit, moveToWindow, openInMini, showAsTile
         case rename, changeIcon
@@ -2778,6 +2785,7 @@ final class TabManager {
             can.formUnion([.mute, .duplicate, .close])
             if live.url != nil { can.insert(.reload) }
             if maySuspend(live) { can.insert(.suspend) }
+            if canSuspendOthers(than: live) { can.insert(.suspendOthers) }
             // Only tabs you give them (#607): given here, or taken back.
             if AgentControl.shared.isGiven(live.id) || (AIAppsSetting.isGivenOnly && AgentControl.canGive(live, isPrivate: isPrivate)) { can.insert(.giveToAIApps) }
             if canOpenInMini(live) { can.insert(.openInMini) }
@@ -2999,6 +3007,16 @@ final class TabManager {
         guard current.url != nil else { return false }
         guard case .pinned(let id) = resolved(.tab(current.id)), let kept = Library.shared.pinnedSplit(containing: id) else { return true }
         return !isPrivate && !Library.shared.isLivePage(id) && TileShape.joining(kept.shape.regions, onRight: true) != nil
+    }
+
+    /// The split on screen once a new page has come beside `current` (New Split View), `page` standing for it: in the
+    /// split of tabs or the kept split there while it has room, else the two side by side, as `beside` has it.
+    func newSplit(beside current: Tab, holding page: UUID) -> SplitPair {
+        let pair = SplitPair(left: current.id, right: page)
+        guard let shown = split(for: current), let place = TileShape.joining(shown.shape.regions, onRight: true) else { return pair }
+        let isKept = current.bookmarkID.flatMap { Library.shared.pinnedSplit(containing: $0) } != nil
+        guard isKept || panes(of: current).allSatisfy({ $0.bookmarkID == nil && $0.spaceID == current.spaceID }) else { return pair }
+        return shown.adding(page, place) ?? pair
     }
 
     func dropOnMiddle(_ page: RowPage, onto target: RowPage, onRight: Bool) {
@@ -3387,6 +3405,10 @@ final class TabManager {
                 && now.tabs.keys.filter(ids.contains).count == ids.count
         }
 
+        func openedPages(since before: Arrangement) -> Bool {
+            tabs.keys.contains { before.tabs[$0] == nil }
+        }
+
         /// The same tabs, in the same places.
         func isSame(as other: Arrangement, checkingGroupFold: Bool = false,
                     checkingNestedFold: Set<UUID> = []) -> Bool {
@@ -3450,12 +3472,21 @@ final class TabManager {
         restore(target, undoing: done)
     }
 
+    /// Only tabs created by the step being undone. A tab closed and reopened since has a new ID.
+    func pagesClosedByRestoring(_ target: Arrangement, undoing done: Arrangement) -> [Tab] {
+        pagesToClose(target: reopened(target), done: reopened(done))
+    }
+
+    private func pagesToClose(target: Arrangement, done: Arrangement) -> [Tab] {
+        allTabs.filter { target.tabs[$0.id] == nil && done.tabs[$0.id] != nil }
+    }
+
     /// Puts the tabs back as `target` had them, undoing `done`: tabs `done` made are closed, kept pages it closed open
     /// again at the page they were on, and tabs opened since stay.
     func restore(_ target: Arrangement, undoing done: Arrangement) {
         let target = reopened(target), done = reopened(done)
         let now = arrangement
-        let undone = allTabs.filter { target.tabs[$0.id] == nil && done.tabs[$0.id] != nil }
+        let undone = pagesToClose(target: target, done: done)
         if !undone.isEmpty {
             // As closing several does, the one you're on last, so ⇧⌘T brings each back.
             closedLimit = max(closedLimit, undone.count + 50)
@@ -3821,7 +3852,7 @@ final class TabManager {
         let memory = MemoryPressure.shared.level
         let candidates = live.map {
             TabSleep.Candidate(id: $0.id, unseen: now - $0.lastSeen,
-                               mustStay: selectedIDs.contains($0.id) || $0.isPlayingAudio || $0.isInUse || $0.notifiesUser,
+                               mustStay: !$0.autoDiscardable || selectedIDs.contains($0.id) || $0.isPlayingAudio || $0.isInUse || $0.notifiesUser,
                                hasTypedText: $0.pageState?.hasTypedText == true, hasChosenFile: $0.holdsChosenFile,
                                isFavorite: $0.isFavorite, keptAwake: KeepAwake.isOn(for: $0.url), isLoading: $0.isLoading)
         }
@@ -3850,6 +3881,52 @@ final class TabManager {
         guard tab.isLoaded, !tab.isClosed, tab.url != nil, !isShownElsewhere(tab) else { return false }
         guard let selected = selectedTab, panes(of: selected).contains(where: { $0 === tab }) else { return true }
         return panes(of: selected).count > 1 || awayTarget(from: selected, leaving: [tab]) != nil
+    }
+
+    /// Suspend Other Tabs leaves the clicked split and every visible pane alone. Look up the windows'
+    /// splits once per pass, then check visibility again as each queued page goes to sleep.
+    private func tabsToKeep(around tab: Tab) -> Set<UUID> {
+        var keeping = Set(panes(of: tab).map(\.id))
+        for window in store.managers { keeping.formUnion(window.allTabsShownNow.map(\.id)) }
+        for mini in MiniWindowController.all where !mini.startedWithoutPage { keeping.insert(mini.tab.id) }
+        return keeping
+    }
+
+    private func canSuspendInBackground(_ tab: Tab, in space: UUID) -> Bool {
+        tab.spaceID == space && tab.isLoaded && !tab.isClosed && !tab.isLoading && tab.url != nil && !tab.isFavorite
+            && !tab.isPlayingAudio && !tab.isInUse && !tab.holdsChosenFile
+            && tab.pageState?.hasTypedText != true && !KeepAwake.isOn(for: tab.url) && !tab.notifiesUser
+    }
+
+    func canSuspendOthers(than tab: Tab) -> Bool {
+        guard !isInvalidated, tab.spaceID == currentSpaceID, self.tab(with: tab.id) === tab else { return false }
+        let keeping = tabsToKeep(around: tab)
+        return SitePermissions.reading { KeepAwake.reading {
+            currentTabs.contains { !keeping.contains($0.id) && canSuspendInBackground($0, in: currentSpaceID) }
+                || bookmarkTabs.values.contains { !keeping.contains($0.id) && canSuspendInBackground($0, in: currentSpaceID) }
+        } }
+    }
+
+    func suspendOthers(than tab: Tab) {
+        guard !isInvalidated, tab.spaceID == currentSpaceID, self.tab(with: tab.id) === tab else { return }
+        let keeping = tabsToKeep(around: tab)
+        let space = currentSpaceID
+        SitePermissions.reading { KeepAwake.reading {
+            for page in currentTabs + Array(bookmarkTabs.values) where !keeping.contains(page.id) && canSuspendInBackground(page, in: space) {
+                // Switching spaces leaves the batch running. Moving or revisiting a page takes it out.
+                let seen = page.lastSeen
+                let stillEligible: (Tab) -> Bool = { [weak self, weak store = self.store] page in
+                    guard let self, let store, !self.isInvalidated, self.store === store, page.store === store,
+                          self.tab(with: page.id) === page, page.lastSeen == seen,
+                          !store.managers.contains(where: { $0.isShowing(page) }) else { return false }
+                    return self.canSuspendInBackground(page, in: space)
+                }
+                TabSleep.queue.add(page.id) { [weak page] in
+                    guard let page, Self.mayStillSleep(page) else { return }
+                    page.suspend(because: "Suspend Other Tabs", chosen: true, refused: nil, stillEligible: stillEligible)
+                }
+            }
+        } }
     }
 
     /// Puts tabs to sleep that you chose (Suspend Page), as Zigzag puts one to sleep: its page let go, where you were

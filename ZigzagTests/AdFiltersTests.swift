@@ -500,12 +500,16 @@ struct AdFiltersTests {
             example.net##+js(set-flag, zigzagFlag, ${window.zigzagRan=2})
             """#)
         Self.serveEverything(filters: sneaky)
+        // Let the lists arrive first. The engine can report ready before it has any scriptlets.
+        Server.answers[AdFilterSources.scriptlets(revision: Self.pinned[0]).absoluteString]?.delay = 0.3
         Server.answers[AdFilterSources.lists[1].urls[0].absoluteString] = .init(status: 200, body: Self.list("Test quick fixes", ""))
         Server.answers[AdFilterSources.lists[2].urls[0].absoluteString] = .init(status: 200, body: Self.list("Test unbreak", ""))
         let (engine, directory) = makeEngine()
         defer { try? FileManager.default.removeItem(at: directory) }
         engine.start()
         try await waitUntilReady(engine)
+        try await until { engine.status.scriptlets == 54 }
+        try #require(engine.status.scriptlets == 54)
         let expected = ["https://www.youtube.com/": "a`);window.zigzagRan=1;(`", "https://example.org/": "$'$`$&", "https://example.net/": "${window.zigzagRan=2}"]
         for (address, value) in expected {
             let script = try #require(await engine.injection(for: URL(string: address)!).page.first, "\(address)")
@@ -661,6 +665,28 @@ struct AdFiltersTests {
         #expect(controller.userScripts.count == 1)
         #expect(controller.userScripts.first === other)
         #expect(PageFilters.hosts(in: controller).isEmpty)
+    }
+
+    @Test func clearingFiltersDiscardsUnfinishedMatches() async {
+        let controller = WKUserContentController()
+        let first = URL(string: "https://first.example/")!
+        let next = URL(string: "https://next.example/")!
+        await PageFilters.prepare(controller, for: first, mainFrame: true, wanted: true, generation: 1) {
+            PageFilters.clear(controller)
+            return AdInjection(page: ["window.stale = true"])
+        }
+        #expect(PageFilters.hosts(in: controller).isEmpty)
+        #expect(controller.userScripts.isEmpty)
+
+        await PageFilters.prepare(controller, for: first, mainFrame: false, wanted: true, generation: 1) {
+            await PageFilters.prepare(controller, for: next, mainFrame: true, wanted: true, generation: 1) {
+                AdInjection(page: ["window.current = true"])
+            }
+            return AdInjection(page: ["window.stale = true"])
+        }
+        #expect(PageFilters.hosts(in: controller) == ["next.example"])
+        #expect(controller.userScripts.count == 1)
+        #expect(controller.userScripts.first?.source.contains("window.current") == true)
     }
 
     /// A scriptlet's helpers stay its own: a page that looks for uBlock Origin's names on its window finds none.
@@ -862,6 +888,14 @@ struct AdFiltersTests {
         }
         let youTube = "https://www.youtube.com/embed/x", scores = "https://www.hltv.org/matches", other = "https://example.com/"
         let everywhere = ExtensionInstalls.State(grantedMatchPatterns: ["<all_urls>"])
+        #expect(AdBlockers.active(in: profile) == nil)
+        #expect(isActive(everywhere, on: youTube))
+        profile.installs.update(id) { $0.enabled = false }
+        #expect(AdBlockers.active(in: profile) == nil)
+        profile.installs.update(id) { $0.enabled = true }
+        #expect(AdBlockers.active(in: profile) == "uBlock Origin Lite")
+        profile.installs.remove(id)
+        #expect(AdBlockers.active(in: profile) == nil)
         for address in [nil, youTube, scores, other] { #expect(isActive(everywhere, on: address), "\(address ?? "")") }
 
         // It's excluded from the site, or was turned off on it.

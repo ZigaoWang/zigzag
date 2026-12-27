@@ -54,11 +54,22 @@ import WebKit
         #expect(info.topMargin == 36 && info.leftMargin == 36)
     }
 
+    /// WebKit can draw the window frame from its print thread. Even a didSet on contentView
+    /// gives Swift a main-actor getter that traps when AppKit reads it there.
+    @Test func thePrintThreadReadsAppKitsContentViewGetter() throws {
+        let popup = PopupWindowController.asking(configuration: WKWebViewConfiguration(), features: WKWindowFeatures(), parent: nil, opener: nil)
+        defer { popup.discardHeldPage() }
+        let window = try #require(popup.window)
+        let getter = #selector(getter: NSWindow.contentView)
+        let original = try #require(class_getInstanceMethod(NSWindow.self, getter))
+        #expect(class_getInstanceMethod(BrowserWindow.self, getter) == original)
+        #expect(class_getInstanceMethod(type(of: window), getter) == original)
+    }
+
     /// A page saved as a PDF says it's done on the main thread, though WebKit prints it on one of its own; a see-through
     /// page has the window behind it drawn from there too.
     @Test(arguments: [false, true]) func aPageSavesAsAPDFAndSaysSo(seeThrough: Bool) async throws {
-        let window = NSWindow(contentRect: NSRect(x: -6000, y: 200, width: 600, height: 400), styleMask: [.titled], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        let window = BrowserWindow(contentRect: NSRect(x: -6000, y: 200, width: 600, height: 400))
         defer { window.close() }
         let webView = WKWebView(frame: NSRect(x: 0, y: 0, width: 600, height: 400)), holder = PageHolder(holding: webView)
         holder.frame = webView.frame

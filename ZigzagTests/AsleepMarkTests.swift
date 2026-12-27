@@ -36,6 +36,18 @@ import Testing
         #expect(SleepMemory.note(.energy, freed: nil) == "Asleep to save energy.")
     }
 
+    @Test func aPreviewCountsEachPageOnceAndSamplesOnlyItsOwnProcesses() async {
+        let views = (0..<4).map { _ in NSObject() }
+        let pages = zip(views, [Int32(7), 7, 7, 8]).map { PreviewProcess(view: ObjectIdentifier($0), pid: $1) }
+        let estimates = await PreviewProcess.estimates(for: [pages[0], pages[1]], among: Set(pages)) { pid in
+            #expect(pid == 7)
+            return 600 << 20
+        }
+        #expect(estimates == [pages[0]: "About 200 MB of memory", pages[1]: "About 200 MB of memory"])
+        let unavailable = await PreviewProcess.estimates(for: [pages[0]], among: []) { _ in nil }
+        #expect(unavailable.isEmpty)
+    }
+
     @Test func anAwakeTabSaysNothing() {
         #expect(Tab(url: URL(string: "https://example.com"), spaceID: UUID()).asleepNote == nil)
     }

@@ -41,6 +41,8 @@ final class BrowserWindow: NSWindow {
         autorecalculatesKeyViewLoop = true
         // AppKit resets the buttons on every title bar layout; move them back.
         TrafficLightKeeper.install(in: self) { [weak self] in self?.layoutTrafficLights() }
+        // Watch the frame once. AppKit reads contentView on WebKit’s print thread, so its getter must stay inherited.
+        TouchPress.watch(self)
     }
 
     private var buttonSpacing: CGFloat?
@@ -86,11 +88,6 @@ final class BrowserWindow: NSWindow {
 
     override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect {
         isParked ? frameRect : super.constrainFrameRect(frameRect, to: screen)
-    }
-
-    /// Fingers skip `sendEvent`; the whole frame is watched for them (`TouchPress`).
-    override var contentView: NSView? {
-        didSet { TouchPress.watch(self) }
     }
 
     #if DEBUG

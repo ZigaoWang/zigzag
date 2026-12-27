@@ -155,6 +155,21 @@ struct FileViewerShots {
 
     // MARK: Zoom
 
+    @Test func aRestoredZoomCanResetBeforeQuickLookCreatesItsView() {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("Reading.docx")
+        let viewer = QuickLookViewerView(source: file, name: file.lastPathComponent, isPrivate: true)
+        defer { viewer.close() }
+        #expect(!viewer.canResetZoom)
+        viewer.setZoom(0.67)
+        #expect(!viewer.zooms)
+        #expect(viewer.canResetZoom)
+        var saved: CGFloat?
+        viewer.onZoom = { saved = $0 }
+        viewer.setZoom(1)
+        #expect(saved == 1)
+        #expect(!viewer.canResetZoom)
+    }
+
     /// A browser window off screen with `tab` in front, light or dark.
     private func window(dark: Bool) async throws -> (BrowserWindowController, Tab, TabManager) {
         let space = Library.shared.spaces[0].id
@@ -239,9 +254,12 @@ struct FileViewerShots {
             #expect(again !== viewer)
             #expect(again.zoom == kept)
             // ⌘0: fitting the width again; a narrower window still shows the whole page across.
+            let reset = NSMenuItem(title: "", action: #selector(BrowserWindowController.actualSize(_:)), keyEquivalent: "")
+            #expect(controller.validateMenuItem(reset))
             controller.actualSize(nil)
             #expect(again.zoom == 1)
             let page = try await zoomedPage(again)
+            #expect(again.zoom == 1)
             let window = try #require(controller.window)
             window.setContentSize(NSSize(width: 560, height: Self.size.height))
             controller.root.layoutSubtreeIfNeeded()
