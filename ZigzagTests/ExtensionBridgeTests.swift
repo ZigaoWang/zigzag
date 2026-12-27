@@ -2322,6 +2322,40 @@ struct ExtensionSidePanelTests {
         }
     }
 
+    @Test func disablingTheDefaultOnlyClosesPanelsThatDependOnIt() async throws {
+        try await inWindow { _, bridge, id in
+            let first = WindowManager.shared.newWindow(showCommandBar: false, placement: .behind)
+            defer { first.window?.close() }
+            let second = WindowManager.shared.newWindow(showCommandBar: false, placement: .behind)
+            defer { second.window?.close() }
+            func set(_ options: [String: Any]) async throws {
+                _ = try await bridge.call("setOptions", args: [options], extensionID: id)
+            }
+
+            try await set(["tabId": 1, "enabled": true, "path": "panel.html?tab=1"])
+            try #require(bridge.open(id, in: first, tab: 1))
+            try #require(bridge.open(id, in: second))
+            let page = try #require(first.root.sidePanel.webView)
+            try await set(["enabled": false])
+            #expect(first.root.sidePanel.webView === page)
+            #expect(!second.root.showsSidePanel)
+            try await set(["tabId": 1, "enabled": false])
+            #expect(!first.root.showsSidePanel)
+
+            // A path alone inherits the default enabled state. A tab override can use the default path.
+            try await set(["enabled": true])
+            try await set(["tabId": 2, "path": "panel.html?tab=2"])
+            try await set(["tabId": 3, "enabled": true])
+            try #require(bridge.open(id, in: first, tab: 2))
+            try #require(bridge.open(id, in: second, tab: 3))
+            try await set(["enabled": false])
+            #expect(!first.root.showsSidePanel)
+            #expect(second.root.showsSidePanel)
+            bridge.release(id)
+            #expect(!second.root.showsSidePanel)
+        }
+    }
+
     @Test func reopeningThePanelStartsANewContext() async throws {
         try await inWindow { controller, bridge, id in
             let panel = controller.root.sidePanel

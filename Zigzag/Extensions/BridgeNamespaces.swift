@@ -2619,7 +2619,12 @@ final class BridgeSidePanel: BridgeNamespace {
             }
             if let path = options.string("path") { paths[extensionID] = path }
             if let enabled = options["enabled"] as? Bool {
-                if enabled { disabled.remove(extensionID) } else { disabled.insert(extensionID); close(extensionID) }
+                if enabled {
+                    disabled.remove(extensionID)
+                } else {
+                    disabled.insert(extensionID)
+                    close(extensionID, onlyDisabled: true)
+                }
             }
             return nil
         case "getOptions":
@@ -2692,8 +2697,10 @@ final class BridgeSidePanel: BridgeNamespace {
               let configuration = context.webViewConfiguration,
               let url = URL(string: path, relativeTo: context.baseURL)?.absoluteURL, url.host() == context.baseURL.host() else { return false }
         let root = controller.root
-        // A tab's own page is reported as that tab's; the page for every tab, as no tab's.
-        let panelTab = tab.flatMap { tabPaths[extensionID]?[$0] } != nil ? tab : nil
+        // An explicitly enabled tab can use the default path and still stay open when the default is disabled.
+        let panelTab: Int? = tab.flatMap { id in
+            tabPaths[extensionID]?[id] != nil || tabEnabled[extensionID]?[id] == true ? id : nil
+        }
         // Already showing that very page (its query too: Claude's names its tab), for the same tab.
         if root.showsSidePanel, host.showsSidePanel(of: extensionID, in: controller), root.sidePanel.webView?.url == url,
            root.sidePanel.tabID == panelTab { return true }
@@ -2734,9 +2741,12 @@ final class BridgeSidePanel: BridgeNamespace {
         controller.root.setSidePanelShown(false)
     }
 
-    private func close(_ extensionID: String) {
+    private func close(_ extensionID: String, onlyDisabled: Bool = false) {
         guard let host else { return }
-        for controller in WindowManager.shared.controllers where host.showsSidePanel(of: extensionID, in: controller) { hide(in: controller) }
+        for controller in WindowManager.shared.controllers where host.showsSidePanel(of: extensionID, in: controller) {
+            if onlyDisabled && isEnabled(extensionID, tab: controller.root.sidePanel.tabID) { continue }
+            hide(in: controller)
+        }
     }
 
     func release(_ extensionID: String) {
