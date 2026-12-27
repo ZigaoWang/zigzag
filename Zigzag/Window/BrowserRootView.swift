@@ -3573,18 +3573,22 @@ final class BrowserRootView: SpaceFrameView {
         if target > 0, !(autohidesBar && barHoldsAddress) { target = 0 }
         guard abs(target - barOffset) > 0.01 else { return }
         let was = barOffset
+        func placeBar() {
+            barOffset = target
+            needsLayout = true
+            layoutSubtreeIfNeeded()
+            refreshGlassFrame()
+            refreshGlassOcclusion()
+        }
+        // While scrolling, the gesture drives each frame. Only a settling animation needs snapshots.
+        guard animated, window != nil, !Tokens.Motion.reduceMotion else { placeBar(); return }
         // The Bookmarks Bar's row is under the bar and travels with it.
         let strips: [NSView] = bookmarksBarShown ? [topBar, bookmarksBar] : [topBar]
         let oldFrames = strips.map(\.frame)
         let cards = paneCards.filter { !$0.isHidden }
         let oldTops = cards.map(\.pageTopForBar)
-        barOffset = target
-        needsLayout = true
-        layoutSubtreeIfNeeded()
+        placeBar()
         let newFrames = strips.map(\.frame)
-        refreshGlassFrame()
-        refreshGlassOcclusion()
-        guard animated, window != nil, !Tokens.Motion.reduceMotion else { return }
         // The bar and the page travel together, so nothing is left behind as a hole.
         let curve = Tokens.Motion.Role.drawer.curve(entering: target < was)
         Tokens.Motion.withoutAnimation { for (strip, frame) in zip(strips, oldFrames) { strip.frame = frame } }
