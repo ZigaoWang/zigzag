@@ -572,6 +572,30 @@ struct ExtensionScriptTests {
         #expect(context.evaluateScript("chrome.runtime.lastError === undefined").toBool())
     }
 
+    @Test func managedStorageKeepsDefaultsForTheLocalSettingsRead() {
+        let context = Self.compatibilityWorld(permissions: ["storage"])
+        context.evaluateScript("""
+        var settings, defaults = { mode: 'time-based', period: 600, tmp_disable: 0, sites: ['example.org'] };
+        chrome.storage.local = { get: (keys, callback) => callback({ ...keys, period: 300 }) };
+        chrome.storage.managed.get(defaults, values => chrome.storage.local.get(values, result => { settings = result; }));
+        defaults.sites.push('example.net');
+        """)
+        #expect(context.evaluateScript("settings === undefined").toBool())
+        context.evaluateScript("__flush()")
+        #expect(context.evaluateScript("settings.mode === 'time-based' && settings.period === 300 && settings.tmp_disable === 0").toBool())
+        #expect(context.evaluateScript("settings.sites.join()").toString() == "example.org")
+    }
+
+    @Test func managedStorageOnlyUsesObjectDefaults() {
+        let context = Self.compatibilityWorld(permissions: ["storage"])
+        context.evaluateScript("""
+        var answers;
+        Promise.all([undefined, null, 'mode', ['mode'], { enabled: false }].map(keys => chrome.storage.managed.get(keys)))
+          .then(values => { answers = JSON.stringify(values); });
+        """)
+        #expect(context.evaluateScript("answers").toString() == #"[{},{},{},{},{"enabled":false}]"#)
+    }
+
     /// WebKit can't disable single static rules; the call succeeds silently so backgrounds that treat failure as fatal keep running.
     @Test func unknownStaticRuleSwitchingKeepsMainsQuietAnswer() {
         let context = JSContext()!

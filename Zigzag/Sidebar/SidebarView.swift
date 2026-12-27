@@ -1328,6 +1328,7 @@ final class SidebarView: NSView {
         didSet {
             guard isFolded != oldValue else { return }
             for pane in [main, panes.left, panes.right] { pane.list.iconOnly = isFolded }
+            matchColumnTitles()
             favorites.foldedSide = isFolded ? Tokens.Sidebar.foldedTile : nil
             pinnedTiles.foldedSide = isFolded ? Tokens.Sidebar.foldedTile : nil
             addressClip.isHidden = isFolded
@@ -1353,11 +1354,7 @@ final class SidebarView: NSView {
     var isWidened = false {
         didSet {
             guard isWidened != oldValue else { return }
-            matchLists()
-            favorites.showsTitles = isWidened
-            pinnedTiles.showsTitles = isWidened
-            favorites.iconsTrailing = isWidened && isOnRight
-            pinnedTiles.iconsTrailing = isWidened && isOnRight
+            matchColumnTitles()
             if isWidened {
                 hideFoldedLabel()
             } else {
@@ -1365,6 +1362,23 @@ final class SidebarView: NSView {
                 if isFolded { onTucked?() }
             }
             needsLayout = true
+        }
+    }
+
+    /// The column at rest, even while its wider overlay is out.
+    var dockedColumnWidth: CGFloat = Tokens.Sidebar.foldedWidth
+    var showsCompactTitles: Bool { isFolded && !isWidened && bounds.width >= Tokens.Sidebar.compactMinWidth }
+
+    /// Only redress the rows when crossing a width boundary or changing sides, never on every drag tick.
+    private func matchColumnTitles() {
+        let compact = showsCompactTitles
+        let titled = isFolded && (isWidened || compact)
+        let trailing = titled && isOnRight
+        guard list.compactTitles != compact || favorites.showsTitles != titled || favorites.iconsTrailing != trailing else { return }
+        matchLists()
+        for grid in [favorites, pinnedTiles] {
+            grid.showsTitles = titled
+            grid.iconsTrailing = trailing
         }
     }
 
@@ -1386,7 +1400,10 @@ final class SidebarView: NSView {
         DispatchQueue.main.asyncAfter(deadline: .now() + Tokens.Motion.columnWiden.duration * 2, execute: work)
     }
 
-    private func match(_ pane: SpacePane) { pane.list.showTitles(isWidened, iconsTrailing: isWidened && isOnRight) }
+    private func match(_ pane: SpacePane) {
+        let compact = showsCompactTitles, wide = isFolded && isWidened
+        pane.list.showTitles(wide, iconsTrailing: isOnRight && (wide || compact), compact: compact)
+    }
 
     // MARK: The widened column's edge travelling (#1010)
 
@@ -1409,6 +1426,9 @@ final class SidebarView: NSView {
                 let frame = part.convert(part.bounds, to: self)
                 let near = isOnRight ? width - frame.maxX : frame.minX, far = isOnRight ? width - frame.minX : frame.maxX
                 if near >= column / 2 {
+                    // A compact column keeps its titles as the edge travels back over them.
+                    if dockedColumnWidth >= Tokens.Sidebar.compactMinWidth, part is Label,
+                       view is SidebarRowView || view is FavoriteTile || view is FoldedControlRow { continue }
                     // A field past the column shrinks with the edge as a fill does, what's in it fading; a button fades whole.
                     if !(part is IconButton || part is ClearTabsButton), far <= width - pad + 0.5, !part.subviews.isEmpty, (part.layer?.cornerRadius ?? 0) > 0 {
                         wide.append((part, frame))
@@ -1436,9 +1456,9 @@ final class SidebarView: NSView {
     /// A wide part's frame with the sidebar's edge at `edge`: as far short of it as it's laid out widened, and at the
     /// column's as the column lays it out, a tile or a line centered there, so it lands without a jump.
     private func reach(_ frame: NSRect, edge: CGFloat) -> NSRect {
-        let column = Tokens.Sidebar.foldedWidth, width = bounds.width
+        let column = dockedColumnWidth, width = bounds.width
         let near = isOnRight ? width - frame.maxX : frame.minX, wide = isOnRight ? frame.minX : width - frame.maxX
-        let open = isOnRight ? width - edge : edge, rest = near < column / 2 ? near : Tokens.Sidebar.edge
+        let open = isOnRight ? width - edge : edge, rest = near < Tokens.Sidebar.foldedWidth / 2 ? near : Tokens.Sidebar.edge
         let part = min(1, max(0, (open - column) / max(1, width - column)))
         let length = max(1, open - (rest + (wide - rest) * part) - near)
         return NSRect(x: isOnRight ? frame.maxX - length : frame.minX, y: frame.minY, width: length, height: frame.height)
@@ -2143,10 +2163,12 @@ final class SidebarView: NSView {
     private func layoutFolded() {
         let pad = Tokens.Sidebar.edge, width = bounds.width, b = Self.toolbarButton
         let tile = Tokens.Sidebar.foldedTile
-        // Widened, everything keeps its place in the column; only the tiles reach across.
-        let column = Tokens.Sidebar.foldedWidth, across = isWidened ? max(tile, width - pad * 2) : tile
-        // On the right the column is the widened sidebar's trailing end.
-        let columnX = isWidened && isOnRight ? width - column : 0
+        matchColumnTitles()
+        // Keep the icon column against the outside edge. Titles use the remaining room,
+        // but only widening over the page brings out the full address and navigation controls.
+        let titled = isWidened || showsCompactTitles
+        let column = Tokens.Sidebar.foldedWidth, across = titled ? max(tile, width - pad * 2) : tile
+        let columnX = titled && isOnRight ? width - column : 0
         // The bar above the page has its own toggle and the page's buttons, not ours to place.
         let head = foldedHead(), inColumn = isWidened || trafficLightsWidth == 0
         sidebarButton.isHidden = !holdsAddress || !inColumn
@@ -2178,7 +2200,7 @@ final class SidebarView: NSView {
         foldedSpaceButton.frame = NSRect(x: columnX + pad, y: miniRoom + step, width: tile, height: tile)
         foldedSpaceGhost.frame = foldedSpaceButton.frame
         // Widened, each of the foot's buttons is a row: the button where it stands, its name beside it (#1010).
-        showControlRows(isWidened)
+        showControlRows(titled)
         placeControlRows(pad: pad, across: across)
 
         // The favorites and pinned tiles, at most half the column, then a hairline, then the list.
@@ -2298,7 +2320,7 @@ final class SidebarView: NSView {
         guard let hit, hit.isDescendant(of: self), !onEdge else { hideFoldedLabel(); return }
         if tucksBack {
             // On its way back only the column itself turns it round, not what is left of the names.
-            let x = convert(point, from: nil).x, column = Tokens.Sidebar.foldedWidth
+            let x = convert(point, from: nil).x, column = dockedColumnWidth
             guard isOnRight ? x >= bounds.width - column : x <= column else { return }
         }
         if mouse, widenForPointer() { return }
@@ -5060,6 +5082,7 @@ final class FoldedControlRow: InteractiveView {
         wantsLayer = true
         layer?.cornerRadius = Tokens.Sidebar.rowRadius
         layer?.cornerCurve = .continuous
+        title.fadesTail = true
         addSubview(title)
         // The button is the element; this is only more of it to press.
         setAccessibilityElement(false)
@@ -5115,5 +5138,6 @@ final class FoldedControlRow: InteractiveView {
         let width = min(max(0, bounds.width - start - Tokens.Sidebar.rowInset), ceil(title.fittingSize.width))
         title.isHidden = title.stringValue.isEmpty
         title.frame = NSRect(x: iconTrailing ? bounds.width - start - width : start, y: title.centeredY(in: bounds.height), width: width, height: title.lineHeight)
+        title.fadeTail()
     }
 }

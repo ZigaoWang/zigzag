@@ -278,6 +278,8 @@ enum Tokens {
         /// The sidebar folded to icons (#737): the icon column either side of a favicon (40 at Medium), so every icon
         /// stays where the docked sidebar has it; its tiles square, `edge` in from either side.
         static var foldedWidth: CGFloat { iconColumn * 2 + favicon }
+        /// A narrow column with enough room for an icon and the start of a title.
+        static let compactMinWidth: CGFloat = 80
         static var foldedTile: CGFloat { foldedWidth - edge * 2 }
         /// Between two of the column's sections, tile to tile: a hairline with `sectionGap / 2` either side.
         static var foldedBreak: CGFloat { sectionGap + Metric.hairline }

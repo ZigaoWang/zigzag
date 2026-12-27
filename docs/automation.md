@@ -587,11 +587,52 @@ Each `tab` has a `URL`, a `name` (or `title`), an `id` that stays the same until
 `pinned`, `favorite`, the `space` it belongs to, and the page's `text` and `source`. Reading the text of a tab Zigzag
 put to sleep wakes it and waits for its page to load.
 
+Read a tab’s `group id` and `group name` without waking it. Both return empty text (`""`) for an ungrouped tab.
+The ID is a UUID that stays the same when you rename a group, so scripts can tell groups with the same name apart.
+
+```applescript
+tell application "Zigzag" to get {group id, group name} of current tab of window 1
+```
+
 The commands are `make`, `close` (or `delete`), `reload`, `go back`, `go forward`, `do JavaScript` and Chrome's
 `execute`, along with the standard `count`, `exists` and `quit`. Setting a tab's `URL` takes it there, and setting a
 window's `current tab` switches to that tab and its space.
 
 Only web addresses (http and https) can be opened from a script. Files open with the standard `open` command.
+
+### Work with tab groups
+
+Pass tab IDs, not their sidebar positions. The IDs last until Zigzag quits. The group ID stays the same when
+you rename a group. This example uses three ordinary tabs in the same space.
+
+```applescript
+tell application "Zigzag"
+    set w to window 1
+    set tabIDs to id of every tab of w
+    set researchID to group tabs {item 1 of tabIDs, item 2 of tabIDs} in w named "Research"
+    assign tab (item 3 of tabIDs) in w to group researchID
+    rename tab group researchID in w named "Reading"
+    ungroup tab (item 3 of tabIDs) in w
+end tell
+```
+
+Grouping keeps the tabs in sidebar order. Assigning a tab puts it at the end of the group.
+Ungrouping moves just that tab out and leaves it open. These commands reject a pinned tab, a favorite,
+a tab in a split or a tab with a parent or children before moving anything.
+
+### List saved tab groups
+
+A window’s `saved tab groups` are the groups saved with Pin Group or Pin and Close Group in the spaces that
+window can show. Reading the list leaves closed and sleeping tabs alone. Each group keeps its original UUID
+when you rename its folder. Ordinary bookmark folders are excluded.
+
+```applescript
+tell application "Zigzag"
+    repeat with g in saved tab groups of window 1
+        log {group id of g, group name of g, space of g}
+    end repeat
+end tell
+```
 
 ### List your tabs
 

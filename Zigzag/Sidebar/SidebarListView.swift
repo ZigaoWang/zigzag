@@ -691,17 +691,19 @@ final class SidebarListView: NSView {
         }
     }
 
-    /// Folded and widened over the page (#1010): the same rows in the same places, each with its title beside its
-    /// icon. A split keeps its pages one above the other, each with its title.
+    /// The column can show titles at its resting width or widened over the page. Both keep split pages stacked.
     private(set) var showsTitles = false
+    private(set) var compactTitles = false
     /// Widened on the right: each row its mirror image, the icon trailing where the column has it.
     private(set) var iconsTrailing = false
 
-    /// Both at once, so each row is dressed once.
-    func showTitles(_ shows: Bool, iconsTrailing trailing: Bool) {
-        guard shows != showsTitles || trailing != iconsTrailing else { return }
+    /// Apply the new width and side together so each row is dressed once.
+    func showTitles(_ widened: Bool, iconsTrailing trailing: Bool, compact: Bool = false) {
+        let shows = widened || compact
+        guard shows != showsTitles || compact != compactTitles || trailing != iconsTrailing else { return }
         let came = shows && !showsTitles
         showsTitles = shows
+        compactTitles = compact
         iconsTrailing = trailing
         for (item, view) in rows { dress(view, for: item) }
         needsLayout = true
@@ -755,16 +757,17 @@ final class SidebarListView: NSView {
                                             options: .alignAllEdgesNearest)
     }
 
-    /// Widened, a row of one page is the open sidebar's row at the tile's height; a split stays stacked, titled.
+    /// At a compact width a single tab uses a stacked page's layout too, with the speaker on the icon.
     /// Again whenever its pages change: a row becomes a split or stops being one after it's dressed (#1028).
     private func dressStack(_ view: NSView) {
-        let stacked = (view as? TabRowView)?.isSplit == true
+        let stacked = (view as? TabRowView).map { $0.isSplit || compactTitles } ?? false
         (view as? SidebarRowView)?.iconOnly = iconOnly && (!showsTitles || stacked)
     }
 
     private func dress(_ view: NSView, for item: SidebarItem) {
         // Titles first going back, last coming out, so a row's buttons are worked out once.
         let stacks = iconOnly && showsTitles
+        (view as? SidebarRowView)?.compactTitle = iconOnly && compactTitles
         if !stacks { (view as? TabRowView)?.stacksTitles = false }
         dressStack(view)
         if stacks { (view as? TabRowView)?.stacksTitles = true }
@@ -777,8 +780,8 @@ final class SidebarListView: NSView {
         }
         if let separator = view as? SeparatorRowView {
             separator.iconOnly = iconOnly
-            separator.isWidened = iconOnly && showsTitles
-            separator.clearLeads = iconOnly && showsTitles && iconsTrailing
+            separator.isWidened = iconOnly && showsTitles && !compactTitles
+            separator.clearLeads = separator.isWidened && iconsTrailing
             // Clear's fill is over the rows it stands between.
             separator.layer?.zPosition = iconOnly ? 1 : 0
         }

@@ -5,25 +5,11 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 ## [Unreleased]
 
 ### Novità
-- Con ⌘-clic e ⇧-clic ora puoi selezionare gruppi di pannelli insieme a singoli pannelli nella barra laterale. Se trascini un gruppo in un’altra finestra, il gruppo mantiene il nome, l’ordine e l’annidamento dei pannelli. Grazie a [datarip](https://github.com/datarip). ([#1071](https://github.com/ZigaoWang/zigzag/pull/1071))
-- In Impostazioni › Pannelli, attiva “⌘1–⌘9 contano solo i pannelli aperti” per saltare i preferiti e le pagine fissate che non hai aperto. ([#1073](https://github.com/ZigaoWang/zigzag/issues/1073))
-- «Nuova vista divisa» (⌃⇧=) ora apre la barra dei comandi proprio dove apparirà la prossima pagina. ([#1055](https://github.com/ZigaoWang/zigzag/issues/1055))
-- «Fissa e chiudi gruppo» salva il gruppo come cartella fissata e chiude i pannelli. Per riaprirli, scegli «Non fissare gruppo» dal menu della cartella. ([#1074](https://github.com/ZigaoWang/zigzag/issues/1074))
+- Ora con AppleScript puoi creare e rinominare gruppi di schede, aggiungere o rimuovere schede e vedere i gruppi salvati senza aprirne le pagine. ([#1077](https://github.com/ZigaoWang/zigzag/issues/1077))
 - Con Aiuto › Avvia registrazione diagnostica (10 secondi) puoi registrare per qualche secondo cosa stava facendo Zigzag quando si è verificato un problema. Il file resta sul Mac finché non lo condividi. Per condividerlo, trascinalo dal Finder nell’email o nella segnalazione su GitHub. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
 
 ### Correzioni
-- Se cambi scrivania mentre guardi un video in Picture in Picture, la finestra di Zigzag a tutto schermo rimane sulla scrivania di partenza. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))
-- Se un video passa al mini player proprio mentre la scheda sta per andare in sospensione, ora la scheda rimane attiva e la riproduzione continua. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
-- Ora puoi fare clic più volte sulla × nella barra laterale per chiudere i pannelli uno dopo l’altro senza spostare il puntatore. ([#1063](https://github.com/ZigaoWang/zigzag/issues/1063))
-- Con la barra degli indirizzi su Nascondi automaticamente, la barra ora si muove come parte della pagina: in cima alla pagina entra scorrendo invece di comparire di colpo, scende con la pagina se la tiri oltre l’inizio, e la pagina non salta più alla fine. La barra dei segnalibri scorre insieme. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
-- Nella vista divisa con la barra degli indirizzi su Nascondi automaticamente, una pagina che si carica nell’altro riquadro ha di nuovo la sua barra. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
-- Se torni a una pagina di errore con Indietro o Avanti e WebKit deve ricaricarla, le pagine successive restano accessibili con Avanti. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
-- A tutto schermo, Esc usato dalla pagina stessa, ad esempio per chiudere un’anteprima su Reddit, non esce più anche dal tutto schermo. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#1013](https://github.com/ZigaoWang/zigzag/issues/1013))
-- Il puntatore scorre più fluidamente sui link nelle pagine ricche di contenuti come YouTube. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
-- La barra laterale dal bordo dello schermo non porta più la finestra del browser davanti all’app che stai usando. Succede solo con un clic, con qualcosa che scegli o se una pagina che chiudi lì chiede se vuoi lasciarla. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))
-- La scheda di caricamento resta nascosta finché la finestra di dialogo della pagina non è del tutto scomparsa. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
-- Quando un profilo usa la modalità Diretto, le richieste di suggerimenti di ricerca e le altre richieste del profilo non passano più dal proxy del Mac. Se Zigzag non riesce ad avviare il tunnel locale, queste richieste non vanno a buon fine. ([#1025](https://github.com/ZigaoWang/zigzag/issues/1025))
-- Quando ripristini un backup della sola cronologia nei profili esistenti, la barra laterale non viene più ricaricata. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Se disattivi il blocco degli annunci mentre una pagina si sta caricando, Zigzag non riapplica più i filtri della pagina al termine del caricamento. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 
@@ -69,6 +55,12 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Impostazioni › Aspetto › “Ricerca nella pagina vuota”, disattivato finché non lo attivi, mette un campo di ricerca e i tuoi preferiti sotto il logo quando uno spazio non ha pannelli aperti. Fai clic sul campo o inizia a scrivere e la barra dei comandi si apre proprio lì. Le finestre private hanno solo il campo. Grazie a [ethdev279](https://github.com/ethdev279). ([#1035](https://github.com/ZigaoWang/zigzag/issues/1035))
 - Usa Cerca su un link web, con un clic deciso o un tocco con tre dita secondo le impostazioni del trackpad del Mac, per vedere un’anteprima della sua pagina accanto al link. Fai clic sull’anteprima per aprirla in un pannello. In Impostazioni › Zigzag Mini, “Anteprima dei link” può mostrarla in un Mini sopra la pagina o in una finestra Mini, e “Clic su un’anteprima” ti permette di usare la pagina lì. Scegli “No” per tenere l’anteprima del Mac. Grazie a [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 - Impostazioni › Barra laterale ha “Nomi degli spazi”, attivo come prima: se lo disattivi, il nome dello spazio sparisce da sopra i pannelli e i pannelli salgono. In quel caso, fai clic destro su un punto vuoto della barra laterale per nascondere o ordinare i pannelli fissati. ([#1051](https://github.com/ZigaoWang/zigzag/issues/1051))
+- Con ⌘-clic e ⇧-clic ora puoi selezionare gruppi di pannelli insieme a singoli pannelli nella barra laterale. Se trascini un gruppo in un’altra finestra, il gruppo mantiene il nome, l’ordine e l’annidamento dei pannelli. Grazie a [datarip](https://github.com/datarip). ([#1071](https://github.com/ZigaoWang/zigzag/pull/1071))
+- In Impostazioni › Pannelli, attiva “⌘1–⌘9 contano solo i pannelli aperti” per saltare i preferiti e le pagine fissate che non hai aperto. ([#1073](https://github.com/ZigaoWang/zigzag/issues/1073))
+- «Nuova vista divisa» (⌃⇧=) ora apre la barra dei comandi proprio dove apparirà la prossima pagina. ([#1055](https://github.com/ZigaoWang/zigzag/issues/1055))
+- «Fissa e chiudi gruppo» salva il gruppo come cartella fissata e chiude i pannelli. Per riaprirli, scegli «Non fissare gruppo» dal menu della cartella. ([#1074](https://github.com/ZigaoWang/zigzag/issues/1074))
+- Fai clic con il tasto destro su un pannello e scegli “Sospendi gli altri pannelli” per sospendere i pannelli in background in questo spazio. Passa il puntatore su un pannello in esecuzione nella barra laterale per vedere una stima della memoria utilizzata. ([#1075](https://github.com/ZigaoWang/zigzag/issues/1075))
+- Ora puoi restringere la barra laterale mantenendo visibile l’inizio del titolo di ogni pannello. Restringila ancora un po’ per vedere solo le icone.
 
 ### Modifiche
 - Le pagine fissate e le cartelle trascinate nella barra laterale finiscono esattamente dove mostra la linea. Rilasciata appena sotto il nome di una cartella aperta, la riga entra in cima; sotto la sua ultima riga, un passo a destra la tiene dentro. Una cartella chiusa si apre se ci tieni sopra il trascinamento, l'elenco scorre vicino al bordo superiore o inferiore, una cartella vuota mantiene il suo posto e un solo ⌘Z annulla lo spostamento. Grazie a [datarip](https://github.com/datarip). ([#729](https://github.com/ZigaoWang/zigzag/pull/729))
@@ -869,6 +861,23 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Una finestra del browser aperta da un’estensione ora ha la dimensione e la posizione richieste dall’estensione, come già accadeva per le sue finestre piccole. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Se non c’è ancora nulla di fissato, trascinando un pannello sopra “Nuovo pannello” la linea mostra dove verrà fissato. Prima veniva fissato lì senza alcun segno. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - “Stampa…” ed “Esporta come PDF…” non chiudono più Zigzag in modo imprevisto quando la pagina ha finito di essere stampata o salvata. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Se cambi scrivania mentre guardi un video in Picture in Picture, la finestra di Zigzag a tutto schermo rimane sulla scrivania di partenza. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))
+- Se un video passa al mini player proprio mentre la scheda sta per andare in sospensione, ora la scheda rimane attiva e la riproduzione continua. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
+- Ora puoi fare clic più volte sulla × nella barra laterale per chiudere i pannelli uno dopo l’altro senza spostare il puntatore. ([#1063](https://github.com/ZigaoWang/zigzag/issues/1063))
+- Con la barra degli indirizzi su Nascondi automaticamente, la barra ora si muove come parte della pagina: in cima alla pagina entra scorrendo invece di comparire di colpo, scende con la pagina se la tiri oltre l’inizio, e la pagina non salta più alla fine. La barra dei segnalibri scorre insieme. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
+- Nella vista divisa con la barra degli indirizzi su Nascondi automaticamente, una pagina che si carica nell’altro riquadro ha di nuovo la sua barra. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Se torni a una pagina di errore con Indietro o Avanti e WebKit deve ricaricarla, le pagine successive restano accessibili con Avanti. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- A tutto schermo, Esc usato dalla pagina stessa, ad esempio per chiudere un’anteprima su Reddit, non esce più anche dal tutto schermo. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#1013](https://github.com/ZigaoWang/zigzag/issues/1013))
+- Il puntatore scorre più fluidamente sui link nelle pagine ricche di contenuti come YouTube. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- La barra laterale dal bordo dello schermo non porta più la finestra del browser davanti all’app che stai usando. Succede solo con un clic, con qualcosa che scegli o se una pagina che chiudi lì chiede se vuoi lasciarla. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))
+- La scheda di caricamento resta nascosta finché la finestra di dialogo della pagina non è del tutto scomparsa. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Quando un profilo usa la modalità Diretto, le richieste di suggerimenti di ricerca e le altre richieste del profilo non passano più dal proxy del Mac. Se Zigzag non riesce ad avviare il tunnel locale, queste richieste non vanno a buon fine. Se in modalità diretta non riesce a risolvere l’indirizzo di un sito, Zigzag non invia più il nome al proxy del Mac per riprovare. ([#1025](https://github.com/ZigaoWang/zigzag/issues/1025))
+- Per le estensioni con un processo in background, gli aggiornamenti che non richiedono nuovi permessi entrano in vigore al prossimo avvio di Zigzag. Le finestre a comparsa e il riempimento automatico usano così la stessa versione del processo. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Quando ripristini un backup della sola cronologia nei profili esistenti, la barra laterale non viene più ricaricata. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Gli elenchi lunghi nella pagina dei segnalibri non si spostano più durante il caricamento delle icone dei siti. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Se chiudendo un pannello si riattiverebbe un pannello vicino sospeso, Zigzag torna, quando possibile, a un pannello recente ancora in esecuzione nello stesso spazio. ([#1076](https://github.com/ZigaoWang/zigzag/issues/1076))
+- I siti web incorporati nel pannello laterale di un’estensione ora possono inviarle messaggi se l’estensione lo consente. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
+- Risolto un arresto anomalo durante il ridisegno di una finestra mentre si stampava o si salvava un PDF. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.0.1] - 2026-12-20
 

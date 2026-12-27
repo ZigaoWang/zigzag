@@ -166,6 +166,8 @@
   Test: PageBrowserGlobalTests.aTabsPageHasNoBrowser
 - A site an extension lists in `externally_connectable` → `chrome.runtime` with only `sendMessage`, `connect` and `lastError`, and WebKit's own `browser.runtime`; other sites get neither.
   Test: PageBrowserGlobalTests.onlyAListedSiteGetsChromesMessagingAndContentScriptsKeepTheirs
+- A site framed directly by a Chrome extension’s side panel → Chrome’s messaging names only on URLs the extension lists in `externally_connectable`. The panel keeps its full extension API (#668).
+  Test: ExtensionOriginTests.onlyListedSidePanelFramesGetChromeMessaging
 - An extension asking for a site its site access doesn't cover (`permissions.request`) right after you used it → the more-access sheet asks; Allow grants it, Don't Allow or no recent use answers false.
   Test: ExtensionPermissionRequestTests.sitesOutsideAccessAreAskedAbout
 - That sheet still up as its window closes → the extension is told no, and never left waiting.
@@ -299,6 +301,12 @@
 ## Tabs asleep
 - An extension that puts tabs to sleep (`tabs.discard`) → the tab sleeps as one Zigzag puts to sleep does, looks like any other tab, and loads again when you go to it. One on screen, playing sound, in a call, holding text you typed or a file you picked, on a site kept awake or one that sends you notifications stays awake, and the extension is told it couldn't.
   Test: ExtensionTabStateTests.aDiscardedTabSleepsAndSaysSo
+- An extension sets `autoDiscardable` to false with `tabs.update` → the tab stays out of idle and low-memory sleep, and `tabs.discard()` picks another tab. An explicit discard by ID still works. Extension pages see the same choice in `tabs.get` and `tabs.query` until the tab closes or changes profile.
+  Test: ExtensionTabStateTests.anExtensionCanKeepOneTabOutOfAutomaticSleep
+  Test: ExtensionTabStateTests.aWorkerCanUpdateOnlyAutoDiscardable
+  Test: ExtensionTabStateTests.aProtectedTabCanStillBeDiscardedByName
+  Test: ExtensionTabStateTests.automaticSleepProtectionStaysInTheSameProfileAndPrivateStore
+  Test: TabSleepTests.automaticSleepSkipsAnExtensionProtectedTab
 - An extension asks for tabs → each says whether it's asleep (`discarded`) and when you were last on it (`lastAccessed`), and a query for tabs asleep, or awake, gives only those. Pinned tabs and favorites count as pinned, and a tab playing sound as audible.
   Test: ExtensionTabStateTests.aDiscardedTabSleepsAndSaysSo
 - An extension with the tabs permission ("See the sites you visit") asks for tabs, or for windows with their tabs → each web page's address and title come with it on every site, as in Chrome, whatever sites it can reach; not on a site where extensions are off. Without that permission, only on sites it can reach.
@@ -332,6 +340,9 @@
 - An `alarms` call, `downloads.open` or `identity.getAccounts` without a callback → returns a promise, as in Chrome MV3; with one → the callback gets the answer.
   Test: ExtensionScriptTests.alarmCallsReturnPromisesAsInChrome
   Test: ExtensionScriptTests.bridgedCallsChromeAnswersWithAPromiseReturnOne
+- With no managed settings, `storage.managed.get` returns a copy of any defaults the extension supplied, so Auto Tab Discard can read its timer settings.
+  Test: ExtensionScriptTests.managedStorageKeepsDefaultsForTheLocalSettingsRead
+  Test: ExtensionScriptTests.managedStorageOnlyUsesObjectDefaults
 - `webNavigation.getAllFrames` for a tab asleep → no frames; for a tab or frame that isn't there, it and `getFrame` → null, not an error, as in Chrome; frames come with Chrome's frameType, documentLifecycle and parentDocumentId.
   Test: ExtensionScriptTests.framesOfAMissingOrSleepingTabAnswerAsInChrome
 - `proxy.settings.set` with a PAC script, which Zigzag can't run → refused and nothing changes; with a callback, it gets no answer and reads why in runtime.lastError, as Chrome gives a failed call's.

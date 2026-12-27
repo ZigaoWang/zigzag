@@ -1804,8 +1804,18 @@ final class BrowserRootView: SpaceFrameView {
     /// The column shows: folded, or sliding in or out.
     private var showsColumn: Bool { (isFolded || columnSlides) && !isImmersive }
     /// The docked sidebar's width as the window shows it: the column's while folded.
-    var dockedWidth: CGFloat { isFolded ? Self.foldedWidth : sidebarWidth }
+    var dockedWidth: CGFloat { isFolded ? columnWidth : sidebarWidth }
     static var foldedWidth: CGFloat { Tokens.Sidebar.foldedWidth }
+    /// Zero keeps the icon column sized to the current text size. The expanded width is independent.
+    static let compactWidthKey = "SidebarCompactWidth"
+    private(set) var compactWidth = CGFloat(BrowserRootView.defaults.double(forKey: BrowserRootView.compactWidthKey))
+    var columnWidth: CGFloat {
+        (Tokens.Sidebar.compactMinWidth..<Tokens.Metric.sidebarMinWidth).contains(compactWidth) ? compactWidth : Self.foldedWidth
+    }
+
+    func restoreCompactWidth(_ width: CGFloat) {
+        compactWidth = width
+    }
     /// The sidebar's width, kept across windows and launches: dragging its edge sets it, double-clicking that edge
     /// puts it back to the default (#431).
     var preferredSidebarWidth: CGFloat = BrowserRootView.storedSidebarWidth
@@ -1836,6 +1846,7 @@ final class BrowserRootView: SpaceFrameView {
     }
 
     private func saveSidebarWidth() {
+        Self.defaults.set(Double(compactWidth), forKey: Self.compactWidthKey)
         Self.defaults.set(Double(preferredSidebarWidth), forKey: Self.sidebarWidthKey)
         // Unset, the closed form reads the last drag's: settled before a drag changes that (#1028).
         if !SidebarClosedForm.isStored(in: Self.defaults) { SidebarClosedForm.stored(in: Self.defaults).store(in: Self.defaults) }
@@ -1849,6 +1860,7 @@ final class BrowserRootView: SpaceFrameView {
     var onSlide: ((TimeInterval, CAMediaTimingFunction) -> Void)?
     var onSidebarWidthChange: ((CGFloat) -> Void)?
     /// The width when a drag on the sidebar's edge began, kept if the drag closes it.
+    private var compactWidthBeforeDrag: CGFloat = 0
     private var widthBeforeDrag: CGFloat = Tokens.Metric.sidebarMinWidth
     /// The form when it began: one it ends closed in becomes the closed form, not one it only passed.
     private var formBeforeDrag: SidebarForm?
@@ -2026,6 +2038,7 @@ final class BrowserRootView: SpaceFrameView {
             guard let self else { return }
             // The width you chose, which a narrow window may be showing less of.
             self.widthBeforeDrag = self.preferredSidebarWidth
+            self.compactWidthBeforeDrag = self.compactWidth
             self.formBeforeDrag = self.sidebarForm
             self.isDraggingSidebarEdge = true
         }
@@ -2043,17 +2056,28 @@ final class BrowserRootView: SpaceFrameView {
                 self.layoutSubtreeIfNeeded()
                 return
             }
-            // Past its narrowest it folds to its column of icons, and well past that it closes, as a Mac sidebar
-            // does (#737); dragged back out in the same drag, it comes back. It keeps the width it had for later.
+            // Keep the two widths independent even when a single drag crosses both layouts.
             let form = Self.dragForm(at: x)
-            if form != .full {
-                if self.sidebarForm == .full { self.sidebarWidth = self.widthBeforeDrag }
-                self.setSidebarForm(form, animated: true)
+            if form == .folded {
+                let minimum = Tokens.Sidebar.compactMinWidth
+                let width = x < (Self.foldedWidth + minimum) / 2 ? 0 : max(minimum, Tokens.Space.snap(x))
+                if self.sidebarForm == .folded && self.compactWidth == width { return }
+                self.compactWidth = width
+                self.sidebarWidth = self.widthBeforeDrag
+                self.setSidebarForm(.folded, animated: self.sidebarForm == .hidden)
+                self.needsLayout = true
+                self.layoutSubtreeIfNeeded()
                 return
             }
+            if form == .hidden {
+                self.sidebarWidth = self.widthBeforeDrag
+                self.setSidebarForm(.hidden, animated: true)
+                return
+            }
+            self.compactWidth = self.compactWidthBeforeDrag
             if self.sidebarForm != .full {
-                self.sidebarWidth = Tokens.Metric.sidebarMinWidth
-                self.setSidebarForm(.full, animated: true)
+                self.sidebarWidth = Tokens.Space.snap(min(x, Self.widestSidebar(in: self.bounds.width)))
+                self.setSidebarForm(.full, animated: self.sidebarForm == .hidden)
                 return
             }
             let width = Tokens.Space.snap(min(max(x, Tokens.Metric.sidebarMinWidth), Self.widestSidebar(in: self.bounds.width)))
@@ -2069,6 +2093,7 @@ final class BrowserRootView: SpaceFrameView {
             // Folded (#737), the whole sidebar again, at its usual width as the whole sidebar's edge resets it.
             if self.isFolded { self.setSidebarForm(.full, animated: true) }
             self.sidebarWidth = Tokens.Metric.sidebarWidth
+            self.compactWidth = 0
             self.saveSidebarWidth()
             self.needsLayout = true
             self.layoutSubtreeIfNeeded()
@@ -3329,7 +3354,7 @@ final class BrowserRootView: SpaceFrameView {
     var sidebarFrame: NSRect {
         // The column on its way out keeps its width, just past the window's edge.
         if columnSlides, !isFolded {
-            return Self.mirrored(NSRect(x: bounds.minX - Self.foldedWidth, y: bounds.minY, width: Self.foldedWidth, height: bounds.height), in: bounds, if: sidebarOnRight)
+            return Self.mirrored(NSRect(x: bounds.minX - columnWidth, y: bounds.minY, width: columnWidth, height: bounds.height), in: bounds, if: sidebarOnRight)
         }
         if isFolded { return showsWidened ? floatingFrame : columnFrame }
         let frame = Self.sidebarFrame(in: bounds, width: dockedWidth, visible: chromeSidebarShown, revealed: sidebarRevealed, onRight: sidebarOnRight)
@@ -3341,7 +3366,7 @@ final class BrowserRootView: SpaceFrameView {
     }
 
     /// The folded column, docked along the window's edge.
-    var columnFrame: NSRect { Self.sidebarFrame(in: bounds, width: Self.foldedWidth, visible: true, revealed: false, onRight: sidebarOnRight) }
+    var columnFrame: NSRect { Self.sidebarFrame(in: bounds, width: columnWidth, visible: true, revealed: false, onRight: sidebarOnRight) }
 
     /// The sidebar out over the page. Hidden: the floating card, a frame's inset in. Folded: the column widened where
     /// it stands, from the window's edge and its whole height, so nothing in it moves (#1010).
@@ -3465,6 +3490,7 @@ final class BrowserRootView: SpaceFrameView {
         sidebarContainer.frame = sidebarFrame
         // Folded, the column widened over the page while the pointer rests on it, on the window's own ground (#1010).
         sidebarContainer.isFloating = !chromeSidebarShown && !leavesDocked && !columnSlides
+        sidebarContainer.sidebar.dockedColumnWidth = columnWidth
         sidebarContainer.sidebar.isFolded = showsColumn
         sidebarContainer.sidebar.isWidened = showsWidened
         sidebarContainer.sidebar.tucksBack = columnState == .tucking
@@ -3777,11 +3803,11 @@ final class BrowserRootView: SpaceFrameView {
     private var leavesDocked = false
 
     /// What a drag of the sidebar's edge to `x` from the window's edge leaves (#737): hidden short of half the column,
-    /// folded short of halfway from the column to the sidebar's narrowest, else the whole sidebar.
+    /// compact until the full toolbar fits, then the whole sidebar.
     static func dragForm(at x: CGFloat) -> SidebarForm {
         let column = Tokens.Sidebar.foldedWidth
         if x < column / 2 { return .hidden }
-        return x < (Tokens.Metric.sidebarMinWidth + column) / 2 ? .folded : .full
+        return Tokens.Space.snap(x) < Tokens.Metric.sidebarMinWidth ? .folded : .full
     }
 
     /// A new or restored window's sidebar, before it shows: `folded` nil keeps the one the last drag left.
@@ -3928,7 +3954,7 @@ final class BrowserRootView: SpaceFrameView {
         let duration = Self.together {
             Tokens.Motion.withoutAnimation { sidebarContainer.frame = target }
             // In from just past the window's edge; out from where it stood.
-            let from = shows ? (sidebarOnRight ? Self.foldedWidth : -Self.foldedWidth) : oldSidebar.minX - target.minX
+            let from = shows ? (sidebarOnRight ? columnWidth : -columnWidth) : oldSidebar.minX - target.minX
             return Tokens.Motion.slide(sidebarContainer, fromOffsetX: from, curve: curve, fromKeyboard: true)
         }
         if barOnScreen, duration > 0 {

@@ -233,6 +233,66 @@ struct CRXFileInstallTests {
         }
     }
 
+    @Test func anUpdateWaitsIfTheExtensionWasOpenedOrReplacedDuringTheDownload() async throws {
+        guard #available(macOS 15.4, *) else { return }
+        let work = try Workspace()
+        defer { work.cleanUp() }
+        let id = CRXPackageTests.id
+        let original = ExtensionStore.Package(version: "1.0")
+        let download = work.folder.appendingPathComponent("download", isDirectory: true)
+        let installed = ExtensionStore.folder(for: id).appendingPathComponent("versions/2.0")
+        func stage(_ folder: URL, version: String, permissions: [String]) throws {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let manifest = try XPIArchive.json(["manifest_version": 3, "name": "Test", "version": version, "permissions": permissions])
+            try manifest.write(to: folder.appendingPathComponent("manifest.json"))
+        }
+        func finish(with current: ExtensionStore.Package?, inUse: Bool) async throws {
+            if let current { ExtensionStore.save(current, for: id) }
+            try stage(download, version: "2.0", permissions: ["tabs"])
+            let result = await ExtensionStore.finishUpdate((download, "2.0"), for: id, replacing: original, inUse: inUse)
+            #expect(result == nil)
+            #expect(ExtensionStore.package(id) == current)
+            #expect(!FileManager.default.fileExists(atPath: download.path))
+            #expect(!FileManager.default.fileExists(atPath: installed.path))
+        }
+        // Removed, opened, updated elsewhere, or replaced from a file under the same ID and version.
+        try await finish(with: nil, inUse: false)
+        try await finish(with: original, inUse: true)
+        try await finish(with: .init(version: "3.0"), inUse: false)
+        try await finish(with: .init(version: "1.0", fromFile: true), inUse: false)
+
+        // Once idle, the same download reaches the ordinary permission check.
+        ExtensionStore.save(original, for: id)
+        try stage(ExtensionStore.folder(for: id).appendingPathComponent("versions/1.0"), version: "1.0", permissions: [])
+        try stage(download, version: "2.0", permissions: ["tabs"])
+        let result = await ExtensionStore.finishUpdate((download, "2.0"), for: id, replacing: original, inUse: false)
+        #expect(result == .waitingForApproval)
+        #expect(ExtensionStore.package(id)?.pendingVersion == "2.0")
+    }
+
+    @Test func launchNeverActivatesAMissingOrMorePrivilegedWorkerUpdate() throws {
+        let work = try Workspace()
+        defer { work.cleanUp() }
+        let id = CRXPackageTests.id
+        func stage(_ version: String, permissions: [String]) throws {
+            let folder = ExtensionStore.folder(for: id).appendingPathComponent("versions/\(version)")
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let manifest = try XPIArchive.json(["manifest_version": 3, "name": "Test", "version": version, "permissions": permissions])
+            try manifest.write(to: folder.appendingPathComponent("manifest.json"))
+        }
+        try stage("1.0", permissions: [])
+        try stage("2.0", permissions: ["tabs"])
+        for version in ["2.0", "3.0", "../2.0"] {
+            var record = ExtensionStore.Package(version: "1.0")
+            record.nextLaunchVersion = version
+            ExtensionStore.save(record, for: id)
+            ExtensionStore.activateWorkerUpdates()
+            #expect(ExtensionStore.package(id)?.version == "1.0")
+            #expect(ExtensionStore.package(id)?.nextLaunchVersion == nil)
+            #expect(ExtensionStore.packageDirectory(for: id) != nil)
+        }
+    }
+
     @Test func aCRXFileInstallsUnderItsKeysIDAndIsntUpdatedFromTheStore() async throws {
         guard #available(macOS 15.4, *) else { return }
         let work = try Workspace()

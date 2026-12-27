@@ -146,6 +146,15 @@ final class ExtensionInstalls {
     var installedIDs: [String] { installedRead.value(at: ExtensionStore.generation) { ExtensionStore.packageIDs.filter { state($0) != nil } } }
 
     // Worked out once from what was read, until extension files change (ExtensionStore.forgetWhatWasRead).
+    private var blockersRead = Remembered<[String]>()
+
+    /// Checked for every frame. Site and private browsing permissions still depend on the document.
+    var enabledAdBlockers: [String] {
+        blockersRead.value(at: ExtensionStore.generation) {
+            AdBlockers.known.keys.filter { isEnabled($0) && isInstalled($0) }
+        }
+    }
+
     private var installedRead = Remembered<[String]>()
     private var declaresRead = Remembered<[String: Bool]>()
     private var connectableRead = Remembered<[String: [String]]>()

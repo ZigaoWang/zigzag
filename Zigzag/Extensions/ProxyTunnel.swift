@@ -55,7 +55,7 @@ nonisolated final class ProxyTunnel: @unchecked Sendable {
     private let ignoringSystemProxies: Bool
     /// Secure DNS (#996): direct connections look names up only through this resolver.
     let resolver: SecureDNSResolver?
-    private let privacy: NWParameters.PrivacyContext?
+    private let privacy: nw_privacy_context_t?
     /// How long a lookup may take before the resolver itself is checked, and the check; tests give their own.
     private let lookupGrace: TimeInterval
     private let resolverCheck: @Sendable (SecureDNSResolver) async -> Bool
@@ -74,10 +74,13 @@ nonisolated final class ProxyTunnel: @unchecked Sendable {
          headTimeLimit: TimeInterval = 10, maxConnections: Int = 512, bypassingLoopback: Bool = true, ignoringSystemProxies: Bool = false,
          resolver: SecureDNSResolver? = nil, lookupGrace: TimeInterval = 1.5,
          resolverCheck: @escaping @Sendable (SecureDNSResolver) async -> Bool = { await ProxyTunnel.reaches($0) }) throws {
+        if (ignoringSystemProxies || resolver != nil) && !ZZDirectAvailable() {
+            throw TunnelError("Direct connections unavailable")
+        }
         self.resolver = resolver
         self.lookupGrace = lookupGrace
         self.resolverCheck = resolverCheck
-        privacy = resolver?.privacyContext()
+        privacy = try resolver?.privacyContext()
         self.bypassingLoopback = bypassingLoopback
         self.ignoringSystemProxies = ignoringSystemProxies
         self.headTimeLimit = headTimeLimit
@@ -494,11 +497,7 @@ nonisolated final class ProxyTunnel: @unchecked Sendable {
         return await withTaskGroup(of: Bool.self) { group in
             for host in hosts {
                 group.addTask {
-                    let tls = NWProtocolTLS.Options()
-                    sec_protocol_options_set_tls_server_name(tls.securityProtocolOptions, name)
-                    let parameters = NWParameters(tls: tls)
-                    parameters.preferNoProxies = true
-                    let link = ProxyLink(NWConnection(host: NWEndpoint.Host(host), port: port, using: parameters), queue: .global())
+                    guard let link = ProxyLink(direct: host, port: port, tlsName: name, queue: .global()) else { return false }
                     defer { link.cancel() }
                     return await withTaskCancellationHandler {
                         (try? await link.open(timeout: timeout)) != nil
@@ -562,14 +561,19 @@ nonisolated final class ProxyTunnel: @unchecked Sendable {
     /// `askIfNeeded`: a proxy that wants a sign-in is asked about once, then tried again.
     private func open(_ hop: ProxyHop, host: String, port: Int, askIfNeeded: Bool = true) async throws -> (ProxyLink, Data) {
         let server = hop.server ?? (host, port)
-        let parameters: NWParameters = if case .https = hop { NWParameters(tls: NWProtocolTLS.Options()) } else { .tcp }
-        if hop == .direct, ignoringSystemProxies { parameters.preferNoProxies = true }
-        let secure = hop == .direct && privacy != nil && Self.usesSecureDNS(host) ? resolver : nil
-        if let privacy, secure != nil { parameters.setPrivacyContext(privacy) }
+        let secure = hop == .direct && Self.usesSecureDNS(host) ? resolver : nil
         // WebKit tries a failed connection again several times: those fail with the first.
         if secure != nil, lookupJustFailed(host) { throw SecureDNSUnreachable() }
         guard let endpointPort = NWEndpoint.Port(rawValue: UInt16(server.port)) else { throw POSIXError(.EINVAL) }
-        let link = ProxyLink(NWConnection(host: NWEndpoint.Host(server.host), port: endpointPort, using: parameters), queue: queue)
+        let link: ProxyLink
+        if hop == .direct && (ignoringSystemProxies || secure != nil) {
+            guard let direct = ProxyLink(direct: server.host, port: endpointPort, privacy: secure == nil ? nil : privacy,
+                                         queue: queue) else { throw TunnelError("Direct connections unavailable") }
+            link = direct
+        } else {
+            let parameters: NWParameters = if case .https = hop { NWParameters(tls: NWProtocolTLS.Options()) } else { .tcp }
+            link = ProxyLink(NWConnection(host: NWEndpoint.Host(server.host), port: endpointPort, using: parameters), queue: queue)
+        }
         // Network.framework waits out a resolver that can't be reached: a lookup still under way is checked on.
         let watch = secure.map { resolver in
             Task { [weak self, lookupGrace] in
@@ -665,7 +669,6 @@ nonisolated struct TunnelError: Error, CustomStringConvertible {
     init(_ description: String) { self.description = description }
 }
 
-/// An NWConnection with async reads and writes.
 /// A value set once, from any thread.
 nonisolated final class ProxyBox<T>: @unchecked Sendable {
     private let lock = NSLock()
@@ -675,14 +678,102 @@ nonisolated final class ProxyBox<T>: @unchecked Sendable {
     func set(_ value: T) -> Bool { lock.withLock { if stored != nil { return false }; stored = value; return true } }
 }
 
+/// The listening side and explicit proxy hops use NWConnection. Only Direct needs the C API's stricter routing.
+nonisolated private enum ProxySocket: @unchecked Sendable {
+    case network(NWConnection)
+    case direct(nw_connection_t)
+
+    func start(on queue: DispatchQueue, opened: @escaping @Sendable (Error?) -> Void) {
+        switch self {
+        case .network(let link):
+            link.stateUpdateHandler = { state in
+                switch state {
+                case .ready: opened(nil)
+                case .failed(let error), .waiting(let error): opened(error)
+                case .cancelled: opened(POSIXError(.ECANCELED))
+                default: break
+                }
+            }
+            link.start(queue: queue)
+        case .direct(let link):
+            nw_connection_set_queue(link, queue)
+            nw_connection_set_state_changed_handler(link) { state, error in
+                switch state {
+                case nw_connection_state_ready: opened(nil)
+                case nw_connection_state_failed, nw_connection_state_waiting:
+                    if let error { opened(nw_error_copy_cf_error(error).takeRetainedValue()) }
+                    else { opened(POSIXError(.ECONNABORTED)) }
+                case nw_connection_state_cancelled: opened(POSIXError(.ECANCELED))
+                default: break
+                }
+            }
+            nw_connection_start(link)
+        }
+    }
+
+    var remoteAddress: String? {
+        switch self {
+        case .network(let link):
+            guard case .hostPort(let host, _)? = link.currentPath?.remoteEndpoint else { return nil }
+            if case .name = host { return nil }
+            return "\(host)"
+        case .direct(let link):
+            guard let path = nw_connection_copy_current_path(link),
+                  let remote = nw_path_copy_effective_remote_endpoint(path),
+                  nw_endpoint_get_type(remote) == nw_endpoint_type_address else { return nil }
+            let address = nw_endpoint_copy_address_string(remote)
+            defer { free(address) }
+            return String(cString: address)
+        }
+    }
+
+    func watchViability(_ update: @escaping @Sendable (Bool) -> Void) {
+        switch self {
+        case .network(let link): link.viabilityUpdateHandler = update
+        case .direct(let link): nw_connection_set_viability_changed_handler(link, update)
+        }
+    }
+
+    func send(_ data: Data?, sent: @escaping @Sendable (Error?) -> Void) {
+        switch self {
+        case .network(let link):
+            link.send(content: data, contentContext: data == nil ? .finalMessage : .defaultMessage, isComplete: true,
+                      completion: .contentProcessed { sent($0) })
+        case .direct(let link): ZZSendBytes(link, data) { sent($0) }
+        }
+    }
+
+    func receive(_ received: @escaping @Sendable (Data?, Bool, Error?) -> Void) {
+        switch self {
+        case .network(let link):
+            link.receive(minimumIncompleteLength: 1, maximumLength: 65_536) { data, _, done, error in received(data, done, error) }
+        case .direct(let link): ZZReceiveBytes(link) { received($0, $1, $2) }
+        }
+    }
+
+    func cancel() {
+        switch self {
+        case .network(let link): link.cancel()
+        case .direct(let link): nw_connection_cancel(link)
+        }
+    }
+}
+
 nonisolated final class ProxyLink: @unchecked Sendable {
-    private let connection: NWConnection
+    private let connection: ProxySocket
     private let queue: DispatchQueue
     /// Bytes read past what a caller asked for.
     private var buffer = Data()
 
     init(_ connection: NWConnection, queue: DispatchQueue) {
-        self.connection = connection
+        self.connection = .network(connection)
+        self.queue = queue
+    }
+
+    init?(direct host: String, port: NWEndpoint.Port, tlsName: String? = nil, privacy: nw_privacy_context_t? = nil, queue: DispatchQueue) {
+        guard !host.isEmpty, !host.utf8.contains(0), tlsName?.utf8.contains(0) != true,
+              let link = ZZDirectConnection(host, port.rawValue, tlsName, privacy) else { return nil }
+        self.connection = .direct(link)
         self.queue = queue
     }
 
@@ -697,17 +788,16 @@ nonisolated final class ProxyLink: @unchecked Sendable {
                 connection.cancel()
                 continuation.resume(throwing: error)
             }
-            connection.stateUpdateHandler = { [connection] state in
-                switch state {
-                case .ready: if once.claim() { continuation.resume() }
-                case .failed(let error), .waiting(let error):
-                    connection.cancel()
-                    if once.claim() { continuation.resume(throwing: error) }
-                case .cancelled: if once.claim() { continuation.resume(throwing: POSIXError(.ECANCELED)) }
-                default: break
+            connection.start(on: queue) { [connection] error in
+                guard once.claim() else {
+                    if error != nil { connection.cancel() }
+                    return
                 }
+                if let error {
+                    connection.cancel()
+                    continuation.resume(throwing: error)
+                } else { continuation.resume() }
             }
-            connection.start(queue: queue)
             queue.asyncAfter(deadline: .now() + timeout) { [connection] in
                 guard once.claim() else { return }
                 connection.cancel()
@@ -717,17 +807,9 @@ nonisolated final class ProxyLink: @unchecked Sendable {
     }
 
     /// Whether the connection is still looking up its name: its remote end is a name, not yet an address.
-    var isLookingUp: Bool {
-        guard let remote = connection.currentPath?.remoteEndpoint else { return true }
-        if case .hostPort(.name, _) = remote { return true }
-        return false
-    }
+    var isLookingUp: Bool { remoteAddress == nil }
 
-    /// The address an open connection reached; nil when that isn't known.
-    var remoteAddress: String? {
-        guard !isLookingUp, case .hostPort(let host, _)? = connection.currentPath?.remoteEndpoint else { return nil }
-        return "\(host)"
-    }
+    var remoteAddress: String? { connection.remoteAddress }
 
     /// How many times an open connection's network came or went.
     private var viabilityTurn = 0
@@ -735,7 +817,7 @@ nonisolated final class ProxyLink: @unchecked Sendable {
     /// Once open: ends the connection when it has had no network for `grace` seconds. After a move to another network
     /// one can stay open with nothing arriving, and the page behind it would wait on it.
     func endWhenNotViable(for grace: TimeInterval = 2) {
-        connection.viabilityUpdateHandler = { [weak self] viable in self?.viabilityChanged(viable, grace: grace) }
+        connection.watchViability { [weak self] viable in self?.viabilityChanged(viable, grace: grace) }
     }
 
     /// Called on `queue`.
@@ -756,15 +838,15 @@ nonisolated final class ProxyLink: @unchecked Sendable {
 
     func send(_ data: Data) async throws {
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-            connection.send(content: data, completion: .contentProcessed { error in
+            connection.send(data) { error in
                 if let error { continuation.resume(throwing: error) } else { continuation.resume() }
-            })
+            }
         }
     }
 
     /// Closes the sending side.
     func finish() {
-        connection.send(content: nil, contentContext: .finalMessage, isComplete: true, completion: .idempotent)
+        connection.send(nil) { _ in }
     }
 
     /// The next bytes, and whether the other side is done sending.
@@ -774,11 +856,7 @@ nonisolated final class ProxyLink: @unchecked Sendable {
             buffer = Data()
             return (data, false)
         }
-        return try await withCheckedThrowingContinuation { continuation in
-            connection.receive(minimumIncompleteLength: 1, maximumLength: 65_536) { data, _, done, error in
-                if let error, data == nil { continuation.resume(throwing: error) } else { continuation.resume(returning: (data, done)) }
-            }
-        }
+        return try await receiveMore()
     }
 
     /// Exactly `count` bytes.
@@ -812,7 +890,7 @@ nonisolated final class ProxyLink: @unchecked Sendable {
 
     private func receiveMore() async throws -> (Data?, Bool) {
         try await withCheckedThrowingContinuation { continuation in
-            connection.receive(minimumIncompleteLength: 1, maximumLength: 65_536) { data, _, done, error in
+            connection.receive { data, done, error in
                 if let error, data == nil { continuation.resume(throwing: error) } else { continuation.resume(returning: (data, done)) }
             }
         }

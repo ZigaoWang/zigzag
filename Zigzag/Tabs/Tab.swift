@@ -309,7 +309,13 @@ final class Tab: NSObject {
     /// The last ⇧ or ⌥ link click the page kept, for its own navigation right after (#322).
     var followedClick: (url: URL, activation: LinkActivation, at: Date)?
     /// Set for tabs in a private window: their own throwaway storage, and nothing remembered.
-    var privateStore: WKWebsiteDataStore? { didSet { if privateStore !== oldValue { refreshChosenIcon() } } }
+    var privateStore: WKWebsiteDataStore? {
+        didSet {
+            guard privateStore !== oldValue else { return }
+            autoDiscardable = true
+            refreshChosenIcon()
+        }
+    }
     var isPrivate: Bool { privateStore != nil }
 
     /// What makes a fresh start count as used (#433): a page in an everyday browser window, not a private window,
@@ -400,7 +406,11 @@ final class Tab: NSObject {
     }
 
     /// The profile its page is made in: its space's. `settleProfile` moves the page when the two come apart.
-    private(set) var profile: Profile
+    private(set) var profile: Profile {
+        didSet { if oldValue !== profile { autoDiscardable = true } }
+    }
+    /// An extension can keep this tab out of automatic sleep until it closes or leaves the profile.
+    var autoDiscardable = true
     /// The profile a link it sends to a browser window opens on. A private page's stay in its window, and AI apps' open
     /// as yours.
     var linkProfile: Profile? { isPrivate || keepsToAIApps ? nil : profile }
@@ -1035,8 +1045,12 @@ final class Tab: NSObject {
 
     /// Playback or a call can start while the page answers or its snapshot is taken. Check again just before
     /// releasing it. Suspend Page can still put a paused tab kept only for its sound to sleep.
-    private func canSuspend(chosen: Bool, refused: ((StaysAwake) -> Void)?) -> Bool {
-        guard chosen else { return !isPlayingAudio && !isInUse }
+    private func canSuspend(chosen: Bool, because reason: String?, refused: ((StaysAwake) -> Void)?) -> Bool {
+        guard chosen else {
+            // A tab may have been protected while its page state or snapshot was being read.
+            guard !isPlayingAudio, !isInUse else { return false }
+            return autoDiscardable || reason == TabSleep.extensionReason || reason == EnergyWatch.sleepReason
+        }
         guard let why = staysAwake else { return true }
         refused?(why)
         return false
@@ -1046,15 +1060,22 @@ final class Tab: NSObject {
     /// `because`: why, for Help › Report a Problem. `chosen`: you asked (Suspend Page): a page still loading sleeps
     /// too, and `refused` hears what kept it awake.
     func suspend(because reason: String? = nil, chosen: Bool = false, refused: ((StaysAwake) -> Void)? = nil) {
-        guard let webView, canSuspend(chosen: chosen, refused: refused) else { return }
+        suspend(because: reason, chosen: chosen, refused: refused, stillEligible: nil)
+    }
+
+    /// A batch can outlive its original selection. Check before asking the page and again after its snapshot.
+    func suspend(because reason: String?, chosen: Bool, refused: ((StaysAwake) -> Void)?, stillEligible: ((Tab) -> Bool)?) {
+        guard let webView, stillEligible?(self) != false, canSuspend(chosen: chosen, because: reason, refused: refused) else { return }
         sleepTicket += 1
         let ticket = sleepTicket
         readPageState(includingSession: true) { [weak self] state in
-            self?.sleep(webView, ticket: ticket, state: state, because: reason, chosen: chosen, refused: refused)
+            self?.sleep(webView, ticket: ticket, state: state, because: reason, chosen: chosen, refused: refused, stillEligible: stillEligible)
         }
         // A page stuck in a loop (what EnergyWatch sleeps) never answers: what was read as you left it decides.
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.answerWait(chosen: chosen, because: reason)) { [weak self] in
-            MainActor.assumeIsolated { self?.sleep(webView, ticket: ticket, state: self?.pageState, because: reason, chosen: chosen, refused: refused) }
+            MainActor.assumeIsolated {
+                self?.sleep(webView, ticket: ticket, state: self?.pageState, because: reason, chosen: chosen, refused: refused, stillEligible: stillEligible)
+            }
         }
     }
 
@@ -1091,7 +1112,7 @@ final class Tab: NSObject {
     }
 
     private func sleep(_ webView: BrowserWebView, ticket: Int, state: PageState?, because reason: String?, chosen: Bool,
-                       refused: ((StaysAwake) -> Void)?) {
+                       refused: ((StaysAwake) -> Void)?, stillEligible: ((Tab) -> Bool)?) {
         guard sleepTicket == ticket, self.webView === webView else { return }
         sleepTicket += 1
         guard state?.hasTypedText != true else { refused?(.typedText); return }
@@ -1117,7 +1138,7 @@ final class Tab: NSObject {
             guard let self, self.webView === webView else { return }
             self.captureSnapshot { [weak self] in
                 guard let self, self.webView === webView, TabManager.mayStillSleep(self),
-                      self.canSuspend(chosen: chosen, refused: refused) else { return }
+                      stillEligible?(self) != false, self.canSuspend(chosen: chosen, because: reason, refused: refused) else { return }
                 self.goToSleep(webView, state: state, whole: whole, because: reason, chosen: chosen)
             }
         }
@@ -1274,6 +1295,8 @@ final class Tab: NSObject {
     var place: PagePlace?
     /// A restored page arrives first as WebKit kept it, then is asked for again: it isn't shown before the page asked for.
     private var awaitsReload = false
+    /// Only the automatic refresh of the cached document, before that navigation starts.
+    private weak var restoreRefresh: WKNavigation?
     /// The document being scrolled back to where you were as it loads, nil once it's there, or you or the page moved it.
     private var placingCommit: Int?
     /// The last document `putBackPlace` took on: `restorePageState` leaves its scroll alone.
@@ -2002,8 +2025,10 @@ final class Tab: NSObject {
         if quickLookViewer != nil { reloadDocument() }
     }
     func reloadFromOrigin() {
+        // An extension can reload a sleeping tab. Restoring its session starts the navigation.
+        guard let webView else { ensureWebView(); return }
         if writtenPage != nil { reload(); return }
-        if quickLookViewer != nil { reloadDocument() } else { webView?.reloadFromOrigin() }
+        if quickLookViewer != nil { reloadDocument() } else { webView.reloadFromOrigin() }
     }
     func stopLoading() {
         webView?.stopLoading()
@@ -4163,7 +4188,7 @@ extension Tab: WKNavigationDelegate {
         let reloadsRestored = restoredPage == .reloads
         if reloadsRestored {
             restoredPage = nil
-            webView.reload()
+            restoreRefresh = webView.reload()
         }
         // The reload starts as quietly as the restored page would have.
         if !reloadsRestored { startsQuietly = false }
@@ -4913,6 +4938,13 @@ extension Tab: WKUIDelegate {
     @objc(_webView:runBeforeUnloadConfirmPanelWithMessage:initiatedByFrame:completionHandler:)
     func webView(_ webView: WKWebView, runBeforeUnloadConfirmPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo,
                  completionHandler: @escaping (Bool) -> Void) {
+        // WebKit can carry a restored document's old user activation across a close. Revalidating that
+        // untouched copy mustn't ask to leave it again. A click or key in the new view still gets the prompt.
+        if webView === self.webView, awaitsReload, let refresh = restoreRefresh, !hasStarted(refresh),
+           !leaving.isAsking, !PageInput.hasBeenUsed(webView) {
+            restoreRefresh = nil
+            return completionHandler(true)
+        }
         // Asked already: by Zigzag, for another site, or for the load this one replaces (`loadedAgain`).
         let replaces = loadedAgain?.load.map { !hasStarted($0) } == true && leaving.hasAgreed(webView)
         if !leaving.isAsking, replaces || leaving.agreedLoad != nil { return completionHandler(true) }
@@ -5542,17 +5574,20 @@ enum TabPictures {
         guard tab.drawnPictureBytes > 0 else { return }
         held.append(Held(tab: tab))
         let tabs = held.compactMap(\.tab)
-        let entries = tabs.map { (bytes: $0.pictureIsPacking ? 0 : $0.drawnPictureBytes, canPack: $0 !== tab && $0.pictureCanBePacked) }
-        for i in toPack(entries, budget: budget) { tabs[i].packPicture() }
+        let bytes = tabs.map { $0.pictureIsPacking ? 0 : $0.drawnPictureBytes }
+        let chosen = toPack(bytes, budget: budget) { tabs[$0] !== tab && tabs[$0].pictureCanBePacked }
+        for i in chosen { tabs[i].packPicture() }
     }
 
-    /// Which of `held` (least lately pictured first) to pack for all of them to take `budget` at most: the oldest that
-    /// can be, in turn.
-    nonisolated static func toPack(_ held: [(bytes: Int, canPack: Bool)], budget: Int) -> [Int] {
-        var total = held.reduce(0) { $0 + $1.bytes }
+    /// Oldest first. Checking whether a swipe needs a picture looks through windows and spaces, so ask only
+    /// while over budget and only for pictures that can free memory.
+    nonisolated static func toPack(_ bytes: [Int], budget: Int, canPack: (Int) -> Bool) -> [Int] {
+        var total = bytes.reduce(0, +)
         var going: [Int] = []
-        for (i, entry) in held.enumerated() where total > budget && entry.canPack {
-            total -= entry.bytes
+        for i in bytes.indices {
+            guard total > budget else { break }
+            guard bytes[i] > 0, canPack(i) else { continue }
+            total -= bytes[i]
             going.append(i)
         }
         return going

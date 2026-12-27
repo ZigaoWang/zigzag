@@ -5,25 +5,11 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 ## [Unreleased]
 
 ### Nowe
-- Za pomocą ⌘-klik i ⇧-klik możesz teraz zaznaczać grupy kart razem z pojedynczymi kartami na pasku bocznym. Po przeciągnięciu grupy do innego okna jej nazwa, kolejność kart i ich zagnieżdżenie pozostają bez zmian. Dziękujemy [datarip](https://github.com/datarip). ([#1071](https://github.com/ZigaoWang/zigzag/pull/1071))
-- W sekcji Ustawienia › Karty włącz opcję „⌘1–⌘9 liczą tylko otwarte karty”, aby pomijać ulubione i przypięte strony, które nie są otwarte. ([#1073](https://github.com/ZigaoWang/zigzag/issues/1073))
-- „Nowy Split View” (⌃⇧=) otwiera teraz pasek poleceń dokładnie tam, gdzie pojawi się kolejna strona. ([#1055](https://github.com/ZigaoWang/zigzag/issues/1055))
-- Opcja „Przypnij i zamknij grupę” zapisuje grupę jako przypięty folder i zamyka jej karty. Aby je przywrócić, wybierz „Odepnij grupę” w menu folderu. ([#1074](https://github.com/ZigaoWang/zigzag/issues/1074))
+- Za pomocą AppleScript można teraz tworzyć grupy kart i zmieniać ich nazwy, dodawać karty do grup i wyjmować je z nich oraz wyświetlać listę zapisanych grup bez otwierania stron. ([#1077](https://github.com/ZigaoWang/zigzag/issues/1077))
 - Opcja „Pomoc › Rozpocznij zapis diagnostyczny (10 sekund)” pozwala przez kilka sekund rejestrować, co robił Zigzag w chwili wystąpienia problemu. Plik zostaje na Macu, dopóki go nie udostępnisz. Aby dołączyć go do raportu, przeciągnij go z Findera do wiadomości e-mail lub zgłoszenia na GitHubie. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
 
 ### Naprawiono
-- Jeśli zmienisz biurko podczas oglądania wideo w trybie „Obraz w obrazie”, pełnoekranowe okno Zigzag pozostaje na poprzednim biurku. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))
-- Gdy film trafia do miniodtwarzacza tuż przed uśpieniem karty, karta pozostaje teraz aktywna, a odtwarzanie trwa dalej. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
-- Teraz możesz klikać × na pasku bocznym, aby zamykać kolejne karty bez przesuwania wskaźnika. ([#1063](https://github.com/ZigaoWang/zigzag/issues/1063))
-- Gdy pasek adresu jest ustawiony na Ukrywaj automatycznie, pasek porusza się teraz jak część strony: na samej górze strony wsuwa się, zamiast wskakiwać, schodzi w dół ze stroną pociągniętą poza jej początek, a strona nie przeskakuje już na końcu. Pasek zakładek przesuwa się razem z nim. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
-- W Split View z paskiem adresu ustawionym na Ukrywaj automatycznie strona wczytana w drugim panelu znów ma swój pasek. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
-- Gdy wracasz na stronę błędu za pomocą przycisku „Wstecz” lub „Dalej” i WebKit musi ją wczytać ponownie, kolejne strony nadal są dostępne pod przyciskiem „Dalej”. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
-- Na pełnym ekranie Esc użyty przez samą stronę, na przykład do zamknięcia podglądu na Reddicie, nie wyłącza już pełnego ekranu. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#1013](https://github.com/ZigaoWang/zigzag/issues/1013))
-- Na stronach z dużą ilością treści, takich jak YouTube, wskaźnik przesuwa się płynniej nad linkami. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
-- Pasek boczny z krawędzi ekranu nie wysuwa już okna przeglądarki przed aplikację, z której korzystasz. Robi to tylko kliknięcie, wybrana przez ciebie czynność albo zamykana tam strona, która pyta, czy ją opuścić. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))
-- Karta ładowania pozostaje ukryta, aż okno dialogowe strony całkowicie zniknie. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
-- Gdy profil korzysta z opcji „Bezpośrednio”, zapytania o podpowiedzi wyszukiwania i inne żądania tego profilu omijają teraz serwer proxy Maca. Jeśli Zigzag nie może otworzyć lokalnego tunelu, te żądania kończą się niepowodzeniem. ([#1025](https://github.com/ZigaoWang/zigzag/issues/1025))
-- Przywracanie kopii zapasowej zawierającej tylko historię do istniejących profili nie odświeża już paska bocznego. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Po wyłączeniu blokowania reklam podczas wczytywania strony Zigzag nie włącza już ponownie jej filtrów po zakończeniu wczytywania. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 
@@ -69,6 +55,12 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Ustawienia › Wygląd › „Wyszukiwanie na pustej stronie”, na początku wyłączone, pokazuje pod logo pole wyszukiwania i twoje ulubione, gdy w przestrzeni nie ma otwartej karty. Kliknij pole lub zacznij pisać, a pasek poleceń otworzy się dokładnie w tym miejscu. Okna prywatne mają tylko pole. Dziękujemy [ethdev279](https://github.com/ethdev279). ([#1035](https://github.com/ZigaoWang/zigzag/issues/1035))
 - Użyj funkcji Sprawdź na linku, mocnym kliknięciem lub stuknięciem trzema palcami, zależnie od ustawień gładzika Maca, aby zobaczyć podgląd strony obok linku. Kliknij podgląd, aby otworzyć go w karcie. W Ustawieniach › Zigzag Mini „Podgląd linków” może pokazywać go w Mini nad stroną lub w oknie Mini, a „Kliknięcie podglądu” pozwala korzystać ze strony od razu w podglądzie. Wybierz tam „Wyłączone”, aby zostawić podgląd samego Maca. Dziękujemy [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 - W Ustawienia › Pasek boczny jest opcja „Nazwy przestrzeni”, włączona jak dotąd: po wyłączeniu nazwa przestrzeni znika znad kart, a karty przesuwają się w górę. Przypięte karty można wtedy ukryć lub posortować, klikając prawym przyciskiem puste miejsce paska bocznego. ([#1051](https://github.com/ZigaoWang/zigzag/issues/1051))
+- Za pomocą ⌘-klik i ⇧-klik możesz teraz zaznaczać grupy kart razem z pojedynczymi kartami na pasku bocznym. Po przeciągnięciu grupy do innego okna jej nazwa, kolejność kart i ich zagnieżdżenie pozostają bez zmian. Dziękujemy [datarip](https://github.com/datarip). ([#1071](https://github.com/ZigaoWang/zigzag/pull/1071))
+- W sekcji Ustawienia › Karty włącz opcję „⌘1–⌘9 liczą tylko otwarte karty”, aby pomijać ulubione i przypięte strony, które nie są otwarte. ([#1073](https://github.com/ZigaoWang/zigzag/issues/1073))
+- „Nowy Split View” (⌃⇧=) otwiera teraz pasek poleceń dokładnie tam, gdzie pojawi się kolejna strona. ([#1055](https://github.com/ZigaoWang/zigzag/issues/1055))
+- Opcja „Przypnij i zamknij grupę” zapisuje grupę jako przypięty folder i zamyka jej karty. Aby je przywrócić, wybierz „Odepnij grupę” w menu folderu. ([#1074](https://github.com/ZigaoWang/zigzag/issues/1074))
+- Kliknij kartę prawym przyciskiem i wybierz „Uśpij pozostałe karty”, aby uśpić karty działające w tle w tej przestrzeni. Najedź na działającą kartę na pasku bocznym, aby zobaczyć szacowane zużycie pamięci. ([#1075](https://github.com/ZigaoWang/zigzag/issues/1075))
+- Teraz możesz zwęzić pasek boczny tak, by nadal było widać początek tytułu każdej karty. Zwęź go jeszcze trochę, a zostaną same ikony.
 
 ### Zmieniono
 - Przypięte strony i foldery przeciągane na pasku bocznym trafiają dokładnie tam, gdzie pokazuje linia. Upuszczony tuż pod nazwą otwartego folderu wiersz trafia na jego początek; pod ostatnim wierszem krok w prawo zostawia go w środku. Zamknięty folder otwiera się, gdy przytrzymasz nad nim przeciąganie, lista przewija się przy górnej lub dolnej krawędzi, pusty folder zachowuje swoje miejsce, a jedno ⌘Z cofa przeniesienie. Podziękowania dla [datarip](https://github.com/datarip). ([#729](https://github.com/ZigaoWang/zigzag/pull/729))
@@ -869,6 +861,23 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Okno przeglądarki otwierane przez rozszerzenie ma teraz rozmiar i położenie, o które prosi rozszerzenie, tak jak wcześniej jego małe okna. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Gdy nic nie jest jeszcze przypięte, przeciągnięcie karty nad „Nowa karta” pokazuje linię w miejscu, w którym zostanie przypięta. Wcześniej była tam przypinana bez żadnego znaku. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - „Drukuj…” i „Eksportuj jako PDF…” nie powodują już nieoczekiwanego zamknięcia Zigzag, gdy strona kończy się drukować lub zapisywać. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Jeśli zmienisz biurko podczas oglądania wideo w trybie „Obraz w obrazie”, pełnoekranowe okno Zigzag pozostaje na poprzednim biurku. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))
+- Gdy film trafia do miniodtwarzacza tuż przed uśpieniem karty, karta pozostaje teraz aktywna, a odtwarzanie trwa dalej. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
+- Teraz możesz klikać × na pasku bocznym, aby zamykać kolejne karty bez przesuwania wskaźnika. ([#1063](https://github.com/ZigaoWang/zigzag/issues/1063))
+- Gdy pasek adresu jest ustawiony na Ukrywaj automatycznie, pasek porusza się teraz jak część strony: na samej górze strony wsuwa się, zamiast wskakiwać, schodzi w dół ze stroną pociągniętą poza jej początek, a strona nie przeskakuje już na końcu. Pasek zakładek przesuwa się razem z nim. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
+- W Split View z paskiem adresu ustawionym na Ukrywaj automatycznie strona wczytana w drugim panelu znów ma swój pasek. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Gdy wracasz na stronę błędu za pomocą przycisku „Wstecz” lub „Dalej” i WebKit musi ją wczytać ponownie, kolejne strony nadal są dostępne pod przyciskiem „Dalej”. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Na pełnym ekranie Esc użyty przez samą stronę, na przykład do zamknięcia podglądu na Reddicie, nie wyłącza już pełnego ekranu. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#1013](https://github.com/ZigaoWang/zigzag/issues/1013))
+- Na stronach z dużą ilością treści, takich jak YouTube, wskaźnik przesuwa się płynniej nad linkami. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- Pasek boczny z krawędzi ekranu nie wysuwa już okna przeglądarki przed aplikację, z której korzystasz. Robi to tylko kliknięcie, wybrana przez ciebie czynność albo zamykana tam strona, która pyta, czy ją opuścić. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))
+- Karta ładowania pozostaje ukryta, aż okno dialogowe strony całkowicie zniknie. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Gdy profil korzysta z opcji „Bezpośrednio”, zapytania o podpowiedzi wyszukiwania i inne żądania tego profilu omijają teraz serwer proxy Maca. Jeśli Zigzag nie może otworzyć lokalnego tunelu, te żądania kończą się niepowodzeniem. Jeśli w trybie bezpośrednim nie uda się ustalić adresu witryny, Zigzag nie wysyła już jej nazwy do serwera proxy Maca, aby ponowić próbę. ([#1025](https://github.com/ZigaoWang/zigzag/issues/1025))
+- Aktualizacje rozszerzeń z procesem w tle, które nie wymagają nowych uprawnień, wchodzą w życie przy kolejnym uruchomieniu Zigzag. Okna wyskakujące i autouzupełnianie korzystają dzięki temu z tej samej wersji co proces w tle. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Przywracanie kopii zapasowej zawierającej tylko historię do istniejących profili nie odświeża już paska bocznego. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Długie listy na stronie zakładek nie przeskakują już podczas wczytywania ikon witryn. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Jeśli zamknięcie karty wybudziłoby sąsiednią kartę, Zigzag w miarę możliwości wraca do ostatnio używanej karty, która nadal działa w tej samej przestrzeni. ([#1076](https://github.com/ZigaoWang/zigzag/issues/1076))
+- Witryny osadzone w panelu bocznym rozszerzenia mogą teraz wysyłać do niego wiadomości, jeśli rozszerzenie na to zezwala. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
+- Naprawiono awarię podczas odświeżania okna w trakcie drukowania lub zapisywania pliku PDF. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.0.1] - 2026-12-20
 

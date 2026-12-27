@@ -157,6 +157,7 @@
   No test yet.
 - A page finishes printing, or saving with Export as PDF… → the window says so and Zigzag goes on, though WebKit prints on a thread of its own.
   Test: PagePrintingTests.aPageSavesAsAPDFAndSaysSo
+  Test: PagePrintingTests.thePrintThreadReadsAppKitsContentViewGetter
 - ⌘P, or File › Print…, in an installed app's window → prints its page.
   Test: WebAppWindowTests.theAppsMenuBarPrintsItsPage
 - An empty tab in front → Copy Link, Copy Link as Markdown, Print…, Export as PDF…, Use Selection for Find and Jump to Selection are gray.

@@ -5,25 +5,11 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 ## [Unreleased]
 
 ### Novo
-- Com ⌘-clique e ⇧-clique, agora você pode selecionar grupos de abas junto com abas individuais na barra lateral. Ao arrastar um grupo para outra janela, o nome do grupo, a ordem e o aninhamento das abas são mantidos. Obrigado a [datarip](https://github.com/datarip). ([#1071](https://github.com/ZigaoWang/zigzag/pull/1071))
-- Em Ajustes › Abas, ative “⌘1–⌘9 contam apenas as abas abertas” para pular os favoritos e as páginas fixadas que não estão abertos. ([#1073](https://github.com/ZigaoWang/zigzag/issues/1073))
-- “Nova Split View” (⌃⇧=) agora abre a barra de comandos no lugar onde a próxima página vai aparecer. ([#1055](https://github.com/ZigaoWang/zigzag/issues/1055))
-- “Fixar e fechar grupo” salva o grupo como uma pasta fixada e fecha as abas. Para reabri-las, escolha “Desafixar grupo” no menu da pasta. ([#1074](https://github.com/ZigaoWang/zigzag/issues/1074))
+- Agora você pode usar o AppleScript para criar e renomear grupos de abas, adicionar ou remover abas dos grupos e listar os grupos salvos sem abrir as páginas. ([#1077](https://github.com/ZigaoWang/zigzag/issues/1077))
 - Com Ajuda › Iniciar registro de diagnóstico (10 segundos), você pode salvar um breve registro do que o Zigzag fazia quando ocorreu um problema. O arquivo fica no Mac até você compartilhá-lo. Para anexá-lo ao relatório, arraste-o do Finder para o e-mail ou para a issue no GitHub. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
 
 ### Corrigido
-- Ao trocar de mesa com um vídeo em Picture in Picture, a janela do Zigzag em tela cheia permanece na mesa original. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))
-- Se um vídeo passar para o mini player logo antes de a aba ser suspensa, a aba agora permanece ativa e o vídeo continua tocando. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
-- Agora você pode clicar várias vezes no × da barra lateral para fechar uma aba após a outra sem mover o cursor. ([#1063](https://github.com/ZigaoWang/zigzag/issues/1063))
-- Com a barra de endereço em Ocultar automaticamente, a barra agora se move como parte da página: no topo da página ela entra deslizando em vez de aparecer de repente, desce com a página puxada além do início, e a página não salta mais no final. A barra de marcadores desliza junto. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
-- No Split View com a barra de endereço em Ocultar automaticamente, uma página que carrega no outro painel volta a ter sua barra. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
-- Se você voltar a uma página de erro com Voltar ou Avançar e o WebKit precisar recarregá-la, o histórico de Avançar será mantido. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
-- Em tela cheia, o Esc usado pela própria página, como para fechar uma prévia no Reddit, não sai mais da tela cheia. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#1013](https://github.com/ZigaoWang/zigzag/issues/1013))
-- O ponteiro se move com mais fluidez sobre links em páginas com muito conteúdo, como o YouTube. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
-- A barra lateral da borda da tela não traz mais a janela do navegador para a frente do app que você está usando. Só um clique, algo que você escolhe ou uma página fechada ali que pergunta se você quer sair fazem isso. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))
-- O cartão de carregamento fica oculto até a caixa de diálogo da página desaparecer por completo. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
-- Quando um perfil usa o modo Direto, as solicitações de sugestões de busca e as demais solicitações do perfil não passam mais pelo proxy do Mac. Se o Zigzag não conseguir iniciar o túnel local, essas solicitações falham. ([#1025](https://github.com/ZigaoWang/zigzag/issues/1025))
-- Ao restaurar em perfis existentes um backup que contém apenas o histórico, a barra lateral não é mais recarregada. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Se você desativar o bloqueio de anúncios enquanto uma página estiver carregando, o Zigzag não voltará a aplicar os filtros dessa página ao terminar o carregamento. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 
@@ -69,6 +55,12 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Ajustes › Aparência › “Busca na página vazia”, desativado até você ativar, coloca um campo de busca e seus favoritos abaixo do logotipo quando um espaço não tem abas abertas. Clique no campo ou comece a digitar, e a barra de comandos abre ali mesmo. Janelas privadas têm só o campo. Agradecimentos a [ethdev279](https://github.com/ethdev279). ([#1035](https://github.com/ZigaoWang/zigzag/issues/1035))
 - Use Buscar em um link da web, com um clique forte ou um toque com três dedos conforme os ajustes do trackpad do seu Mac, para pré-visualizar a página ao lado do link. Clique na pré-visualização para abri-la em uma aba. Em Ajustes › Zigzag Mini, “Pré-visualização de links” pode mostrá-la em um Mini sobre a página ou em uma janela Mini, e “Ao clicar em uma pré-visualização” permite usar a página ali mesmo. Escolha “Desativado” ali para manter a pré-visualização do próprio Mac. Agradecimentos a [ghostflyby](https://github.com/ghostflyby). ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 - Ajustes › Barra lateral tem “Nomes dos espaços”, ativado como antes: desative e o nome do espaço some de cima das abas, que sobem. Nesse caso, clique com o botão direito em uma parte vazia da barra lateral para ocultar ou ordenar as abas fixadas. ([#1051](https://github.com/ZigaoWang/zigzag/issues/1051))
+- Com ⌘-clique e ⇧-clique, agora você pode selecionar grupos de abas junto com abas individuais na barra lateral. Ao arrastar um grupo para outra janela, o nome do grupo, a ordem e o aninhamento das abas são mantidos. Obrigado a [datarip](https://github.com/datarip). ([#1071](https://github.com/ZigaoWang/zigzag/pull/1071))
+- Em Ajustes › Abas, ative “⌘1–⌘9 contam apenas as abas abertas” para pular os favoritos e as páginas fixadas que não estão abertos. ([#1073](https://github.com/ZigaoWang/zigzag/issues/1073))
+- “Nova Split View” (⌃⇧=) agora abre a barra de comandos no lugar onde a próxima página vai aparecer. ([#1055](https://github.com/ZigaoWang/zigzag/issues/1055))
+- “Fixar e fechar grupo” salva o grupo como uma pasta fixada e fecha as abas. Para reabri-las, escolha “Desafixar grupo” no menu da pasta. ([#1074](https://github.com/ZigaoWang/zigzag/issues/1074))
+- Clique com o botão direito em uma aba e escolha “Suspender as outras abas” para suspender as abas em segundo plano neste espaço. Passe o cursor sobre uma aba em execução na barra lateral para ver uma estimativa do uso de memória. ([#1075](https://github.com/ZigaoWang/zigzag/issues/1075))
+- Agora você pode estreitar a barra lateral sem perder de vista o início do título de cada aba. Arraste um pouco mais para ver só os ícones.
 
 ### Alterado
 - Páginas fixadas e pastas arrastadas na barra lateral caem exatamente onde a linha mostra. Solte logo abaixo do nome de uma pasta aberta e a linha entra no topo dela; abaixo da última linha, um passo para a direita a mantém dentro. Uma pasta fechada abre quando você segura o arraste sobre ela, a lista rola perto da borda de cima ou de baixo, uma pasta vazia mantém seu lugar e um ⌘Z desfaz a mudança. Agradecimentos a [datarip](https://github.com/datarip). ([#729](https://github.com/ZigaoWang/zigzag/pull/729))
@@ -869,6 +861,23 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Uma janela do navegador aberta por uma extensão agora tem o tamanho e a posição que a extensão pede, como já acontecia com as janelas pequenas dela. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Quando ainda não há nada fixado, arrastar uma aba para cima de “Nova aba” mostra a linha onde ela será fixada. Antes, ela era fixada ali sem nenhum sinal. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - “Imprimir…” e “Exportar como PDF…” não fazem mais o Zigzag fechar inesperadamente quando a página termina de ser impressa ou salva. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Ao trocar de mesa com um vídeo em Picture in Picture, a janela do Zigzag em tela cheia permanece na mesa original. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))
+- Se um vídeo passar para o mini player logo antes de a aba ser suspensa, a aba agora permanece ativa e o vídeo continua tocando. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
+- Agora você pode clicar várias vezes no × da barra lateral para fechar uma aba após a outra sem mover o cursor. ([#1063](https://github.com/ZigaoWang/zigzag/issues/1063))
+- Com a barra de endereço em Ocultar automaticamente, a barra agora se move como parte da página: no topo da página ela entra deslizando em vez de aparecer de repente, desce com a página puxada além do início, e a página não salta mais no final. A barra de marcadores desliza junto. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
+- No Split View com a barra de endereço em Ocultar automaticamente, uma página que carrega no outro painel volta a ter sua barra. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Se você voltar a uma página de erro com Voltar ou Avançar e o WebKit precisar recarregá-la, o histórico de Avançar será mantido. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Em tela cheia, o Esc usado pela própria página, como para fechar uma prévia no Reddit, não sai mais da tela cheia. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#1013](https://github.com/ZigaoWang/zigzag/issues/1013))
+- O ponteiro se move com mais fluidez sobre links em páginas com muito conteúdo, como o YouTube. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- A barra lateral da borda da tela não traz mais a janela do navegador para a frente do app que você está usando. Só um clique, algo que você escolhe ou uma página fechada ali que pergunta se você quer sair fazem isso. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))
+- O cartão de carregamento fica oculto até a caixa de diálogo da página desaparecer por completo. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Quando um perfil usa o modo Direto, as solicitações de sugestões de busca e as demais solicitações do perfil não passam mais pelo proxy do Mac. Se o Zigzag não conseguir iniciar o túnel local, essas solicitações falham. Se não conseguir resolver o endereço de um site no modo direto, o Zigzag não envia mais o nome do site ao proxy do Mac para tentar de novo. ([#1025](https://github.com/ZigaoWang/zigzag/issues/1025))
+- Nas extensões com um processo em segundo plano, as atualizações sem novas permissões entram em vigor na próxima vez que você abrir o Zigzag. Assim, os pop-ups e o preenchimento automático usam a mesma versão do processo. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Ao restaurar em perfis existentes um backup que contém apenas o histórico, a barra lateral não é mais recarregada. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- As listas longas na página de favoritos não pulam mais quando os ícones dos sites são carregados. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Se fechar uma aba fosse reativar uma aba suspensa ao lado, o Zigzag agora volta, quando possível, a uma aba recente que ainda esteja em execução no mesmo espaço. ([#1076](https://github.com/ZigaoWang/zigzag/issues/1076))
+- Os sites incorporados ao painel lateral de uma extensão agora podem enviar mensagens a ela se a extensão permitir. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
+- Corrigida uma falha que podia fechar o Zigzag ao redesenhar uma janela durante a impressão ou ao salvar em PDF. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.0.1] - 2026-12-20
 

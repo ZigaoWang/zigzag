@@ -1,4 +1,5 @@
 import AppKit
+import WebKit
 import Testing
 @testable import Zigzag
 
@@ -89,11 +90,10 @@ struct SidebarIconsTests {
                 let width = root.sidebarWidth
                 let column = Tokens.Sidebar.foldedWidth, narrowest = Tokens.Metric.sidebarMinWidth
                 #expect(root.sidebarForm == .full)
-                // Past the narrowest it stays the narrowest until halfway to the column, then folds.
-                drag(controller, to: [narrowest - 10])
-                #expect(root.sidebarForm == .full && root.sidebarWidth == narrowest)
-                drag(controller, to: [width])
-                drag(controller, to: [narrowest - 10, (narrowest + column) / 2 - 1])
+                drag(controller, to: [narrowest - 12])
+                #expect(root.isFolded && root.dockedWidth == narrowest - 12)
+                #expect(root.sidebarWidth == width)
+                drag(controller, to: [column])
                 #expect(root.sidebarForm == .folded && root.isFolded && controller.sidebar.isFolded)
                 #expect(root.sidebarContainer.frame.width == column && root.cardFrame.minX >= column)
                 // Folded or hidden it keeps the width it had.
@@ -103,7 +103,7 @@ struct SidebarIconsTests {
                 #expect(root.sidebarForm == .hidden && !root.chromeSidebarShown)
                 drag(controller, to: [column / 2 + 1])
                 #expect(root.sidebarForm == .folded)
-                drag(controller, to: [column, (narrowest + column) / 2 + 1])
+                drag(controller, to: [column, narrowest])
                 #expect(root.sidebarForm == .full && root.sidebarWidth == narrowest)
                 // Out from the narrowest it grows as before.
                 drag(controller, to: [narrowest + 32])
@@ -115,13 +115,39 @@ struct SidebarIconsTests {
         }
     }
 
+    @Test(arguments: [false, true])
+    func narrowTitlesKeepTheirOwnWidth(_ onRight: Bool) throws {
+        try with(["addressBarPlace": "off"]) {
+            try window(onRight: onRight) { controller, _ in
+                let root = controller.root
+                let full = root.sidebarWidth
+                for width: CGFloat in [80, 100, 160, 212] {
+                    drag(controller, to: [width])
+                    #expect(root.sidebarContainer.frame.width == width)
+                    #expect(root.columnFrame.width == width)
+                    #expect(root.sidebarWidth == full)
+                    #expect(root.columnFrame.minX == (onRight ? root.bounds.width - width : 0))
+                    #expect(BrowserRootView.defaults.double(forKey: BrowserRootView.compactWidthKey) == Double(width))
+                }
+                choose(.full, in: controller)
+                #expect(root.dockedWidth == full)
+                choose(.folded, in: controller)
+                #expect(root.dockedWidth == 212)
+                root.resizeHandle.onDoubleClick?()
+                settle(controller)
+                #expect(root.sidebarForm == .full && root.dockedWidth == Tokens.Metric.sidebarWidth)
+                #expect(root.columnWidth == Tokens.Sidebar.foldedWidth)
+            }
+        }
+    }
+
     @Test func theThresholdsAreHalfwayBetweenTheWidths() {
         let column = Tokens.Sidebar.foldedWidth, narrowest = Tokens.Metric.sidebarMinWidth
         #expect(BrowserRootView.dragForm(at: 0) == .hidden)
         #expect(BrowserRootView.dragForm(at: column / 2 - 0.5) == .hidden)
         #expect(BrowserRootView.dragForm(at: column / 2) == .folded)
-        #expect(BrowserRootView.dragForm(at: (narrowest + column) / 2 - 0.5) == .folded)
-        #expect(BrowserRootView.dragForm(at: (narrowest + column) / 2) == .full)
+        #expect(BrowserRootView.dragForm(at: narrowest - Tokens.Space.grid) == .folded)
+        #expect(BrowserRootView.dragForm(at: narrowest) == .full)
     }
 
     /// ⌃S and the toggle (#1028): open, the sidebar closes to the form When the sidebar is closed picks; closed, it
@@ -3658,6 +3684,41 @@ struct SidebarIconsTests {
         }
     }
 
+    @Test func aPreviewOnlyShowsMemoryForTheCurrentPageProcess() async throws {
+        try await withPreviews { controller, tabs in
+            let tab = tabs[0], view = tab.ensureWebView()
+            view.loadHTMLString("<title>Reading</title>", baseURL: nil)
+            try #require(await until { view.title == "Reading" && !view.isLoading })
+            let card = TabPreviewView(), width = Tokens.Metric.previewWidth
+            let words = "About 180 MB of memory"
+            if let page = PreviewProcess.current(view) {
+                let old = PreviewProcess(view: page.view, pid: page.pid + 1)
+                #expect(card.show(tab: tab, bookmark: nil, memory: [old: words]) == nil)
+                #expect(card.footerHeight(width: width) == TabPreviewView.footerHeight)
+                #expect(card.show(tab: tab, bookmark: nil, memory: [page: words]) == words)
+                #expect(card.footerHeight(width: width) > TabPreviewView.footerHeight)
+                let row = try #require(controller.sidebar.list.row(for: tab))
+                try await rest(on: row, tab, in: controller)
+                if ProcessMemory.footprint(page.pid) != nil {
+                    #expect(row.accessibilityHelp()?.contains("of memory") == true)
+                }
+                // A result still on its way mustn't reopen a dismissed card or put the old help back.
+                controller.previews.hover(tab, row: row, bookmark: nil)
+                controller.previews.hide()
+                try await Task.sleep(for: .milliseconds(100))
+                #expect(!controller.previews.isShowing && !controller.previews.isTicking)
+                #expect(row.accessibilityHelp()?.contains("of memory") != true)
+            }
+            let restored = Tab(url: tab.url, spaceID: tab.spaceID)
+            restored.isRestored = true
+            #expect(card.show(tab: restored, bookmark: nil) == nil)
+            #expect(restored.webView == nil && restored.notLoadedNote != nil)
+            #expect(card.footerHeight(width: width) > TabPreviewView.footerHeight)
+            #expect(card.show(tab: nil, bookmark: nil) == nil)
+            #expect(card.footerHeight(width: width) == TabPreviewView.footerHeight)
+        }
+    }
+
     /// The card names the page it shows as its row does: a pinned page by its own name, the page it moved on to by its
     /// title, and a tab leading a split with it by the tab's.
     @Test func thePreviewIsNamedForThePageItShows() async throws {
@@ -3748,7 +3809,7 @@ struct SidebarIconsTests {
                 let narrowest = Tokens.Metric.sidebarMinWidth, column = Tokens.Sidebar.foldedWidth
                 @MainActor func expected(_ reach: CGFloat) -> (BrowserRootView.SidebarForm, CGFloat?) {
                     if reach < column / 2 { return (.hidden, nil) }
-                    if reach < (narrowest + column) / 2 { return (.folded, nil) }
+                    if Tokens.Space.snap(reach) < narrowest { return (.folded, nil) }
                     return (.full, Tokens.Space.snap(min(max(reach, narrowest), Tokens.Metric.sidebarMaxWidth)))
                 }
                 // In from the whole sidebar to hidden, and out again, two points a step.
@@ -3757,6 +3818,11 @@ struct SidebarIconsTests {
                     var wrong: [String] = []
                     try press(controller, along: path) { root, reach in
                         let (form, width) = expected(reach)
+                        if form == .folded {
+                            let minimum = Tokens.Sidebar.compactMinWidth
+                            let columnWidth = reach < (minimum + column) / 2 ? column : max(minimum, Tokens.Space.snap(reach))
+                            if root.dockedWidth != columnWidth { wrong.append("\(reach): column \(root.dockedWidth)") }
+                        }
                         if root.sidebarForm != form || (width != nil && root.sidebarWidth != width) {
                             wrong.append("\(reach): \(root.sidebarForm) \(root.sidebarWidth)")
                         }
@@ -4544,8 +4610,16 @@ struct SidebarIconsFuzzTests {
                 if root.isSidebarFloatingVisible { #expect(inside || root.debugIsHeld, "\(tag): out with the pointer away and nothing holding it") }
             }
             if root.isFolded, !sidebar.isWidened {
-                // A long column's scroller and the × of the tile under the pointer belong to it at rest.
-                let names = sidebar.debugNameExtents.filter { !($0.view is SlimScroller) && ($0.view.superview as? FavoriteTile)?.isHovered != true && !$0.view.isHiddenOrHasHiddenAncestor && ($0.view.superview as? SidebarRowView)?.isLeaving != true }
+                // A compact row, like a favorite, shows its own close button under the pointer.
+                let names = sidebar.debugNameExtents.filter { part in
+                    let view = part.view
+                    if view is SlimScroller || view.isHiddenOrHasHiddenAncestor { return false }
+                    if (view.superview as? FavoriteTile)?.isHovered == true { return false }
+                    if (view.superview as? SidebarRowView)?.isLeaving == true { return false }
+                    if sidebar.showsCompactTitles, let row = view.superview as? TabRowView,
+                       row.compactTitle, row.isHovered, view === row.closeButton, row.bounds.contains(view.frame) { return false }
+                    return true
+                }
                 #expect(names.isEmpty, "\(tag): names at rest \(names.map { "\(type(of: $0.view)) \($0.frame)" })")
                 let masks = (root.paneCards as [NSView] + [root.sidebarContainer]).filter { $0.layer?.mask?.name == BrowserRootView.cutKey }
                 #expect(masks.isEmpty, "\(tag): cut left at rest")

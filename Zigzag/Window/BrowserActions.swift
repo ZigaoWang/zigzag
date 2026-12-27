@@ -351,7 +351,7 @@ extension BrowserWindowController: NSMenuItemValidation {
 
     private func setZoom(_ zoom: CGFloat) {
         if let document = selectedTab?.quickLookViewer {
-            guard document.zooms else { return }
+            guard zoom == 1 ? document.canResetZoom : document.zooms else { return }
             document.setZoom(zoom)
         } else {
             guard let webView = selectedWebView, let url = selectedTab?.url else { return }
@@ -991,6 +991,11 @@ extension BrowserWindowController: NSMenuItemValidation {
         }
     }
 
+    @objc func suspendOtherTabs(_ sender: Any?) {
+        guard let selectedTab else { return }
+        tabManager.suspendOthers(than: selectedTab)
+    }
+
     @objc func suspendPage(_ sender: Any?) {
         guard let tab = selectedTab else { return }
         suspendWithToast([tab])
@@ -1117,12 +1122,15 @@ extension BrowserWindowController: NSMenuItemValidation {
         case #selector(viewSource(_:)): return tab.map(Self.hasSource) ?? false
         case #selector(zoomIn(_:)), #selector(zoomOut(_:)), #selector(actualSize(_:)):
             // A document Quick Look draws out of process zooms only by its own pinch, and Settings not at all.
-            return tab != nil && tab?.settingsView == nil && tab?.quickLookViewer?.zooms != false
+            guard let tab, tab.settingsView == nil else { return false }
+            guard let document = tab.quickLookViewer else { return true }
+            return item.action == #selector(actualSize(_:)) ? document.canResetZoom : document.zooms
         case #selector(findNextMatch(_:)), #selector(findPreviousMatch(_:)):
             // Settings finds in its own field.
             return tab != nil && findBar.hasQuery && tab?.settingsView == nil && findsText
         case #selector(stopLoading(_:)): return tab?.isLoading ?? false
         case #selector(suspendPage(_:)): return tab.map(tabManager.maySuspend) ?? false
+        case #selector(suspendOtherTabs(_:)): return tab.map { tabManager.canSuspendOthers(than: $0) } ?? false
         case #selector(newSplitView(_:)): return (commandBar.isVisible && commandBar.mode == .split) || tab.map(tabManager.takesNewSplit) == true
         case #selector(closeSplitView(_:)): return tab.map { tabManager.split(for: $0) != nil } ?? false
         case #selector(showNextTabInPane(_:)), #selector(showPreviousTabInPane(_:)):

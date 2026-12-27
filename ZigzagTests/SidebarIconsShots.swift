@@ -156,6 +156,26 @@ struct SidebarIconsShots {
                 let card = root.cardFrame
                 if layout == "right" { #expect(card.maxX <= root.bounds.maxX - Tokens.Sidebar.foldedWidth, "\(name): card \(card)") }
                 else { #expect(card.minX >= Tokens.Sidebar.foldedWidth, "\(name): card \(card)") }
+                // Keep the same tabs, favorites and split as the icon-only reference.
+                for width: CGFloat in [80, 120, 212] {
+                    root.restoreCompactWidth(width)
+                    root.needsLayout = true
+                    root.layoutSubtreeIfNeeded()
+                    controller.layoutTrafficLights()
+                    pump(0.1)
+                    #expect(sidebar.showsCompactTitles && sidebar.bounds.width == width)
+                    #expect(sidebar.list.compactTitles)
+                    for tab in tabs.prefix(2) {
+                        let row = try #require(sidebar.list.row(for: tab))
+                        let frame = sidebar.convert(row.bounds, from: row)
+                        #expect(frame.minX >= 0 && frame.maxX <= width && frame.width > side)
+                    }
+                    let windowImage = try render(content)
+                    let crop = CGRect(x: layout == "right" ? content.bounds.width - width : 0, y: 0,
+                                      width: width, height: content.bounds.height).applying(CGAffineTransform(scaleX: 2, y: 2))
+                    let columnImage = try #require(windowImage.cgImage?.cropping(to: crop))
+                    try save(NSBitmapImageRep(cgImage: columnImage), "compact-\(Int(width))-\(name)")
+                }
                 root.debugFullScreen = nil
             }
         }
@@ -182,6 +202,11 @@ struct SidebarIconsShots {
                     return tab
                 }
                 manager.select(tabs[0])
+                // A running page gives the card its memory estimate where WebKit reports a process.
+                tabs[1].ensureWebView()
+                for _ in 0..<100 where tabs[1].webView?.isLoading == true {
+                    try await Task.sleep(for: .milliseconds(20))
+                }
                 tabs[1].debugUseSnapshot(NSImage(size: NSSize(width: 960, height: 600), flipped: false) { rect in
                     NSColor(srgbRed: 0.96, green: 0.95, blue: 0.92, alpha: 1).setFill(); rect.fill()
                     NSColor.systemOrange.setFill(); NSRect(x: 0, y: rect.height - 40, width: rect.width, height: 40).fill()
@@ -208,6 +233,14 @@ struct SidebarIconsShots {
                 try save(try render(content), "card-\(onRight ? "right" : "left")-\(dark ? "dark" : "light")")
                 controller.previews.hide()
                 controller.previews.debugRow = nil
+                if !onRight {
+                    let menu = SidebarMenus.itemMenu(for: .tab(tabs[0].id), controller: controller)
+                    #expect(menu.items.contains { $0.title == SidebarMenus.suspendOthersTitle })
+                    let panel = try #require(MenuPanel.show(menu: menu, from: controller.sidebar.foldedSpaceButton))
+                    defer { panel.close(animated: false) }
+                    pump(0.35)
+                    try save(try render(panel), "suspend-\(dark ? "dark" : "light")")
+                }
             }
         }
     }

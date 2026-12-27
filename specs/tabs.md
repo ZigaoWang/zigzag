@@ -15,9 +15,14 @@
   Test: EverydayFlowsTests.aReopenedPinnedPageClosesBackToTheTabYouWereOn
   Test: TabCloseSelectionTests.reopenedTabsKeepWhereTheNewTabBeforeThemCameFrom
   Test: EverydayFlowsTests.commandTThenCommandWGoesBackToThePinOrFavoriteYouWereOn
-- ⌘W on any other tab you switched to → the tab below, else the one above; never the one you used last.
+- ⌘W on any other tab you switched to → the tab below, else the one above.
   Test: TabCloseSelectionTests.closingGoesToTheTabBelowNotTheOneYouWereOnBefore
   Test: EverydayFlowsTests.aLinkOpenedBehindThenClosedGoesToTheNext
+- If that neighbor would wake a sleeping page, including a split partner, prefer a recent tab in the same space whose panes are already loaded and available here. Otherwise keep the neighbor (#1076).
+  Test: TabCloseSelectionTests.closingAfterSwitchingBackSkipsASleepingNeighbor
+  Test: TabCloseSelectionTests.closingDoesNotWakeASleepingSplitPartner
+  Test: TabCloseSelectionTests.closingStillUsesTheNeighborWhenNoOtherPageIsAwake
+  Test: SharedTabsTests.skippingASleepingNeighborDoesNotTakeAnotherWindowsPage
 - ⌘W on a pinned tab or favorite → it unloads and stays; next time it opens fresh at its saved address.
   Test: TabCloseSelectionTests.closingAPinnedPageOrFavoriteUnloadsItAndKeepsIt
   Test: TabCloseSelectionTests.aClosedPinnedPageOrFavoriteStaysInTheSidebar
@@ -177,6 +182,7 @@
   Test: BookmarkFolderTests.aPackedPictureKeepsItsCardsCopy
 - Tabs' own pictures drawn ready (to stand in on a switch, a swipe or a preview) → under the same budget, the tabs pictured last kept; past it, the oldest out of sight keep theirs compressed, drawn again ahead of a swipe that shows it, and a switch to one shows the page's color first, as with no picture. The tab in sight, each space's chosen tab with the pages beside it, and the page that opened the tab in sight always keep theirs.
   Test: BookmarkFolderTests.tabsPicturedLastKeepTheirPictureDrawnWithinTheBudget
+  Test: BookmarkFolderTests.picturePackingOnlyChecksWindowsWhileOverBudget
   Test: BookmarkFolderTests.eachSpacesChosenTabKeepsItsPictureDrawn
   Test: BookmarkFolderTests.theOpenerOfTheTabInSightKeepsItsPictureDrawn
 
@@ -844,6 +850,13 @@
   Test: TabSleepTests.aChosenFileHoldsATabForHalfAnHourAtMost
 - A tab whose page would ask before you leave it → sleeping never asks, and closing it asleep closes at once.
   Test: LeavePageTests.aSleepingTabNeverAsks
+- Suspend Other Tabs in View › Tabs or a tab’s context menu → put other background tabs and open pins in this space to sleep in small batches. Leave the clicked split, visible pages in every window, favorites, sites kept awake and busy pages alone. Switching spaces lets the original batch finish. A page moved or visited while waiting stays awake.
+  Test: MenuShortcutsTests.suspendOtherTabsKeepsVisibleAndProtectedPages
+  Test: MenuShortcutsTests.anotherTabSelectedWhileWaitingStaysAwake
+  Test: MenuShortcutsTests.switchingSpacesLeavesTheOriginalBatchRunning
+  Test: MenuShortcutsTests.aTabVisitedAndLeftWhileWaitingStaysAwake
+  Test: MenuShortcutsTests.aPageCanLeaveTheBatchWhileItsStateIsBeingRead
+  Test: SharedTabsTests.aTabAnotherWindowShowsCantBeSuspendedHere
 - Suspend Page on a running tab → it sleeps now, and you move to its opener or a neighbor.
   Test: SidebarRowMenuTests.theTabYoureOnGoesOutOfSightAsItSleeps
 - A busy tab holding a file you picked → only pointed out, never said to be asleep while it isn't.
@@ -1058,6 +1071,8 @@
   Test: FramePacingTests.aVideoInADialogFromAMediaSourceKeepsThePageInSight
   Test: FramePacingTests.aClickThatPausesTheVideoNeverHidesThePage
   Test: FramePacingTests.aRouteChangeKeepsThePageWaiting
+- Once the main frame has reported playback, another click and the pause after it need no further media query or page-wide search, even after a feed removes the clip (#1019).
+  Test: FramePacingTests.aKnownPlayerNeedsNoFurtherSearch
 - A page held near 60 → only that page's setting changes; other pages, new ones, and Zigzag's own sidebar, swipes and animations keep the display's full rate.
   Test: FramePacingTests.holdingAPageLeavesZigzagAtTheFullRate
 - The same report, for a site held for late answers → says so: answering clicks late.

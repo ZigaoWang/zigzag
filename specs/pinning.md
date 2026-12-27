@@ -73,11 +73,17 @@
   Test: SidebarRowMenuTests.groupsAreOneItemOrOneSubmenu
   Test: SidebarRowMenuTests.pinAndCloseGroupAndUnpinGroupEachUndoInOneStep
   Test: LeavePageTests.everyWayToCloseSeveralAsksAndStayKeepsThemAll
+- Undo after choosing Leave on a group member → reopen the page without a second Leave prompt. Reloading it by hand still asks.
+  Test: LeavePageTests.undoingPinAndCloseGroupAfterLeaveRestoresTheDraftPage
 - Unpin Group on a single pinned group folder → bring the group back into Tabs. Keep its current page selected or show its first page. Neither command appears in private windows.
   Test: SidebarRowMenuTests.aSavedGroupReopensFromTheLibraryAlone
   Test: SidebarRowMenuTests.unpinGroupKeepsTheSelectedPage
   Test: SidebarRowMenuTests.onlyASinglePinnedGroupOffersUnpinGroup
   Test: SidebarRowMenuTests.privateWindowsLeavePinnedGroupsAlone
+- Undo Unpin Group or redo Pin and Close Group → ask before closing pages with unsaved changes. Stay keeps the group and the same Undo or Redo available. A delayed answer never undoes another change.
+  Test: LeavePageTests.undoingUnpinGroupAsksBeforeClosingAPageItOpened
+  Test: LeavePageTests.redoingPinAndCloseGroupKeepsRedoWhenAPageStays
+  Test: FolderBulkTests.anAnswerToAnEarlierUndoNeverUndoesANewerStep
 - Pin Split View on a page of a split → both pages are pinned and stay a split.
   Test: SavePathTests.aSplitViewMovesAsOne
 - Pin Tab or Pin Split View from a tab's menu, or ⌘D → the Edit menu says Undo Pin Tab; after Unpin Tab, Undo Unpin Tab.
@@ -261,6 +267,9 @@
   Test: SidebarRowMenuTests.aPinnedPageThatWanderedOffLeadsWithGoingBackOrKeepingIt
 - Rest on it, or on a pinned tab split with a tab that leads → the page preview names each page it shows: the pinned name is only for the pinned page.
   Test: SidebarIconsTests.thePreviewIsNamedForThePageItShows
+- Rest on a running tab → its preview shows about how much memory its page uses, also in VoiceOver help. Pages sharing a process split its footprint evenly. A split shows each page’s estimate under its address. No figure when unavailable. Sleeping and restored tabs keep their own notes without waking.
+  Test: AsleepMarkTests.aPreviewCountsEachPageOnceAndSamplesOnlyItsOwnProcesses
+  Test: SidebarIconsTests.aPreviewOnlyShowsMemoryForTheCurrentPageProcess
 - Separate from Pinned Tab, or Separate from Favorite → the page it wandered to becomes a tab of its own and the pinned page or favorite stays, unloaded; one ⌘Z puts the page back in it, and in its split.
   Test: ItemConsistencyTests.everyActionComesOutTheSame
 - The × on a pinned tab that wandered off → it says Back to Pinned Page and goes back; a middle-click still unloads.
@@ -279,6 +288,8 @@
   Test: FolderRankTests.aPagePutBackAfterAnotherWasPinnedKeepsItsSideOfAFolder
   Test: FolderRankTests.aLiveFolderPutBackKeepsOtherFoldersOnTheirRow
   Test: SidebarRowMenuTests.theStepBeforeARemovedSplitStillUndoes
+- Unpin Group → only the group's own pages become tabs. Subfolders move up one level with their pages and splits still pinned. Moving the whole folder to Tabs brings its subfolders’ pages too, keeping nested groups together.
+  Test: SidebarRowMenuTests.unpinningAGroupKeepsItsSubfoldersIntact
 - Unpin a page of a pinned group → the whole group comes back as a group of tabs.
   Test: PinnedGroupTests.pinningAGroupOfTabsKeepsItWholeAsOneFolder
 - The pinned section folded with the chevron by the space's name → only the pinned pages that are open and the page you're on show, each under the folders on its way; one asleep or not loaded since Zigzag reopened doesn't.

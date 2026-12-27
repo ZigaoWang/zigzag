@@ -13,25 +13,11 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 ## [Unreleased]
 
 ### 新功能
-- 在边栏中，⌘-点击和 ⇧-点击现在可以同时选中分组和单个标签页。把分组拖到另一个窗口时，分组名称、标签页顺序和嵌套关系都会保留。感谢 [datarip](https://github.com/datarip)。([#1071](https://github.com/ZigaoWang/zigzag/pull/1071))
-- 在“设置 › 标签页”中打开“⌘1–⌘9 只给已打开的标签页编号”，即可跳过未打开的收藏和固定页面。([#1073](https://github.com/ZigaoWang/zigzag/issues/1073))
-- 选择“新建分屏浏览”（⌃⇧=）后，现在会立即分屏，命令栏就在新分屏里。 ([#1055](https://github.com/ZigaoWang/zigzag/issues/1055))
-- 选择“固定并关闭分组”可将分组固定为文件夹，并关闭组内的标签页。要恢复这些标签页，在文件夹菜单中选择“取消固定分组”即可。 ([#1074](https://github.com/ZigaoWang/zigzag/issues/1074))
+- 现在可以用 AppleScript 创建标签页分组、给分组改名，也可以把标签页移入或移出分组。查看已保存的分组列表时不会打开里面的网页。 ([#1077](https://github.com/ZigaoWang/zigzag/issues/1077))
 - 选择“帮助 › 开始调试记录（10 秒）”可以记录问题发生时 Zigzag 的运行情况。记录只保存在你的 Mac 上，是否共享由你决定。要随报告一起提交，请将文件从“访达”拖进电子邮件或 GitHub 议题。感谢 [Lakeland97](https://github.com/Lakeland97)。([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
 
 ### 修复
-- 用画中画播放视频时切换桌面，Zigzag 的全屏窗口不会再跟着视频一起移到新桌面。感谢 [Lakeland97](https://github.com/Lakeland97)。([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))
-- 如果视频恰好在标签页即将休眠时转到迷你播放器，标签页现在会保持唤醒，视频也会继续播放。([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
-- 现在可以连续点按边栏里的 ×，不用移动鼠标指针就能逐个关闭标签页。([#1063](https://github.com/ZigaoWang/zigzag/issues/1063))
-- 地址栏设为“自动隐藏”时，现在会像页面的一部分一样移动：到页面最顶部时滑入，不再突然跳出；把页面往下拉过顶部时跟着一起下移；到页面底部时内容也不再跳动。书签栏会一起滑动。 ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
-- 在分屏浏览中将地址栏设为“自动隐藏”时，另一侧加载新页面后，它的地址栏会重新出现。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
-- 用“后退”或“前进”再次打开错误页面时，即使 WebKit 需要重新加载页面，“前进”记录也不会再消失。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
-- 全屏时，如果网页自己用到了 Esc，例如关闭 Reddit 的预览，不会再同时退出全屏。感谢 [Lakeland97](https://github.com/Lakeland97)。([#1013](https://github.com/ZigaoWang/zigzag/issues/1013))
-- 在 YouTube 等内容较多的网页上，鼠标移过链接时更流畅了。感谢 [Lakeland97](https://github.com/Lakeland97)。([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
-- 屏幕边缘的边栏不再把浏览器窗口带到你正在使用的 App 前面。只有点按、你选择的操作，或在那里关闭的网页询问是否离开时，窗口才会到前面来。感谢 [Lakeland97](https://github.com/Lakeland97)。([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))
-- 页面对话框完全淡出后，加载卡片才会出现，不会再遮住对话框。([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
-- 个人资料设为“直连”后，获取搜索建议等请求不再经过 Mac 的代理。如果 Zigzag 无法启动本地隧道，这些请求会失败。([#1025](https://github.com/ZigaoWang/zigzag/issues/1025))
-- 将只包含历史记录的备份恢复到已有的个人资料时，边栏不会再刷新。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 修复了网页加载过程中关闭广告拦截后，该页的过滤规则有时又会生效的问题。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 
@@ -77,6 +63,12 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - “设置 › 外观 › 在空白页面显示搜索”（默认关闭）会在空间没有打开标签页时，在标志下方显示搜索栏和你的收藏。点按搜索栏或直接开始输入，命令栏就会在原位打开。无痕浏览窗口只有搜索栏。感谢 [ethdev279](https://github.com/ethdev279)。([#1035](https://github.com/ZigaoWang/zigzag/issues/1035))
 - 在网页链接上使用“查询”（按 Mac 触控板设置，用力点按或三指轻点），链接旁边就会出现它的网页预览。点按预览即可在标签页中打开。在“设置 › Zigzag Mini”中，“链接预览”可以改为在页面上的 Mini 或 Mini 窗口中显示，“点按预览时”可以让你直接在预览里操作网页。选择“关闭”则保留 Mac 自带的预览。感谢 [ghostflyby](https://github.com/ghostflyby)。 ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 - “设置 › 边栏”新增“空间名称”，和以前一样默认打开：关闭后，标签页上方的空间名称会消失，标签页随之上移。这时右键点按边栏的空白处，就能隐藏已固定标签页或给它们排序。 ([#1051](https://github.com/ZigaoWang/zigzag/issues/1051))
+- 在边栏中，⌘-点击和 ⇧-点击现在可以同时选中分组和单个标签页。把分组拖到另一个窗口时，分组名称、标签页顺序和嵌套关系都会保留。感谢 [datarip](https://github.com/datarip)。([#1071](https://github.com/ZigaoWang/zigzag/pull/1071))
+- 在“设置 › 标签页”中打开“⌘1–⌘9 只给已打开的标签页编号”，即可跳过未打开的收藏和固定页面。([#1073](https://github.com/ZigaoWang/zigzag/issues/1073))
+- 选择“新建分屏浏览”（⌃⇧=）后，现在会立即分屏，命令栏就在新分屏里。 ([#1055](https://github.com/ZigaoWang/zigzag/issues/1055))
+- 选择“固定并关闭分组”可将分组固定为文件夹，并关闭组内的标签页。要恢复这些标签页，在文件夹菜单中选择“取消固定分组”即可。 ([#1074](https://github.com/ZigaoWang/zigzag/issues/1074))
+- 右键点击标签页，选择「让其他标签页休眠」，就能让当前空间里在后台运行的标签页休眠。将指针移到边栏中正在运行的标签页上，可以查看大致的内存占用。 ([#1075](https://github.com/ZigaoWang/zigzag/issues/1075))
+- 把侧栏拖窄后，仍能看到每个标签页标题的前几个字。再往里拖一点，就只显示图标。
 
 ### 更改
 - 在侧边栏拖动固定页面和文件夹时，会正好落在线条指示的位置。在打开的文件夹名称正下方松开，会放进它的最上面；在它最后一行下方，往右移一格就留在文件夹里。拖着停在关着的文件夹上它会打开，靠近列表上下边缘时列表会滚动，空文件夹保持原位，一次 ⌘Z 就能撤销移动。感谢 [datarip](https://github.com/datarip)。([#729](https://github.com/ZigaoWang/zigzag/pull/729))
@@ -877,6 +869,23 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 扩展打开的浏览器窗口现在会使用扩展要求的大小和位置，和它打开的小窗口一样。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 还没有固定任何内容时，把标签页拖到“新建标签页”上方会显示一条线，标出它将固定的位置。以前没有任何提示就固定了。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 使用“打印…”和“导出为 PDF…”时，页面打印或保存完成后 Zigzag 不会再意外退出。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 用画中画播放视频时切换桌面，Zigzag 的全屏窗口不会再跟着视频一起移到新桌面。感谢 [Lakeland97](https://github.com/Lakeland97)。([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))
+- 如果视频恰好在标签页即将休眠时转到迷你播放器，标签页现在会保持唤醒，视频也会继续播放。([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
+- 现在可以连续点按边栏里的 ×，不用移动鼠标指针就能逐个关闭标签页。([#1063](https://github.com/ZigaoWang/zigzag/issues/1063))
+- 地址栏设为“自动隐藏”时，现在会像页面的一部分一样移动：到页面最顶部时滑入，不再突然跳出；把页面往下拉过顶部时跟着一起下移；到页面底部时内容也不再跳动。书签栏会一起滑动。 ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
+- 在分屏浏览中将地址栏设为“自动隐藏”时，另一侧加载新页面后，它的地址栏会重新出现。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 用“后退”或“前进”再次打开错误页面时，即使 WebKit 需要重新加载页面，“前进”记录也不会再消失。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 全屏时，如果网页自己用到了 Esc，例如关闭 Reddit 的预览，不会再同时退出全屏。感谢 [Lakeland97](https://github.com/Lakeland97)。([#1013](https://github.com/ZigaoWang/zigzag/issues/1013))
+- 在 YouTube 等内容较多的网页上，鼠标移过链接时更流畅了。感谢 [Lakeland97](https://github.com/Lakeland97)。([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- 屏幕边缘的边栏不再把浏览器窗口带到你正在使用的 App 前面。只有点按、你选择的操作，或在那里关闭的网页询问是否离开时，窗口才会到前面来。感谢 [Lakeland97](https://github.com/Lakeland97)。([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))
+- 页面对话框完全淡出后，加载卡片才会出现，不会再遮住对话框。([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 个人资料设为“直连”后，获取搜索建议等请求不再经过 Mac 的代理。如果 Zigzag 无法启动本地隧道，这些请求会失败。直连模式下，如果域名解析失败，Zigzag 不会再把域名发给 Mac 的系统代理重试。([#1025](https://github.com/ZigaoWang/zigzag/issues/1025))
+- 使用后台服务的扩展如果不需要新权限，更新会在下次启动 Zigzag 时生效，避免弹窗和自动填充用上新版本，后台还在跑旧版本。([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 将只包含历史记录的备份恢复到已有的个人资料时，边栏不会再刷新。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 书签很多时，书签页里的列表不会再随着网站图标加载而上下跳动。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 关闭标签页时，如果旁边的标签页正在休眠，Zigzag 会优先切回当前空间里最近用过且仍在运行的标签页。 ([#1076](https://github.com/ZigaoWang/zigzag/issues/1076))
+- 扩展程序侧边面板里嵌入的网页，现在可以在扩展程序允许的情况下向它发送消息。 ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
+- 修复了打印或另存为 PDF 时，窗口重绘可能导致 Zigzag 闪退的问题。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.0.1] - 2026-12-20
 

@@ -388,13 +388,14 @@ The rules behind them, from animations.dev, Emil Kowalski's writing and Apple's 
   toggle at its outer end where the bar keeps it while the sidebar is hidden, so it stays put as the sidebar comes
   and goes. The command bar stays centered on the window (New Split View's in its empty pane). Changing sides, the sidebar slides across
   while the pages glide the other way (`gentle`).
-- **Sidebar folded to icons** (#737): the sidebar's narrowest width, not a setting. Dragged narrower than
-  `Metric.sidebarMinWidth` it snaps to a column `Sidebar.foldedWidth` wide (40 at Medium: the icon column either side of a
-  favicon, so no icon moves sideways as it folds), the same `SidebarView` with `isFolded`; further in it hides
-  (`BrowserRootView.dragForm`, each snap halfway between the widths). ⌃S hides it and brings it back as it was
+- **Narrow sidebar**. Below the 216 pt needed for the full toolbar, the window controls stack vertically and
+  the tabs keep their icons and as much of each title as fits. This width is saved separately so widening the
+  column over the page still gives the full toolbar room. Halfway between `Sidebar.compactMinWidth` (80 pt)
+  and `Sidebar.foldedWidth` (40 pt at Medium), dragging inward snaps to icons. Past half the icon width it
+  hides. Double-clicking the edge resets both widths. ⌃S hides it and brings it back as it was
   (`SidebarForm`: full, folded, hidden), each window keeping its own. Folded is the sidebar shown
   (`sidebarVisible`, `chromeSidebarShown`), only narrow; what needs the whole of it asks `showsWholeSidebar`. The traffic lights stand one
-  above the other down its middle, the title bar's band narrowed to the column (`BrowserWindow.trafficLightsColumn`)
+  above the other on the icons’ center line, the title bar's band narrowed to the icon column (`BrowserWindow.trafficLightsColumn`)
   so the page beside it keeps its clicks; the first tile `Sidebar.foldedHeadGap` under them. The rows draw their icons alone in `Sidebar.foldedTile` squares (`SidebarRowView.iconOnly`), a split's pages
   stacked; the favorites are one column of the same squares; the space's name, Clear and what's playing go; a
   hairline stands for each section's line. Tiles sit `Sidebar.foldedGap` apart; sections

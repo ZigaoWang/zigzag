@@ -5,25 +5,11 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 ## [Unreleased]
 
 ### 새로운 기능
-- 이제 사이드바에서 ⌘-클릭과 ⇧-클릭으로 탭 그룹과 개별 탭을 함께 선택할 수 있습니다. 그룹을 다른 윈도우로 끌어도 그룹 이름과 탭 순서, 탭의 중첩 구조가 유지됩니다. [datarip](https://github.com/datarip) 님께 감사드립니다. ([#1071](https://github.com/ZigaoWang/zigzag/pull/1071))
-- 설정 › 탭에서 ‘⌘1–⌘9로 열린 탭만 세기’를 켜면 열려 있지 않은 즐겨찾기와 고정된 페이지를 건너뜁니다. ([#1073](https://github.com/ZigaoWang/zigzag/issues/1073))
-- 이제 ‘새로운 Split View’(⌃⇧=)를 선택하면 다음 페이지가 표시될 자리에 명령 막대가 열립니다. ([#1055](https://github.com/ZigaoWang/zigzag/issues/1055))
-- ‘그룹 고정 후 닫기’를 선택하면 탭 그룹이 폴더로 고정되고 그룹의 탭이 닫힙니다. 폴더 메뉴에서 ‘그룹 고정 해제’를 선택하면 탭이 다시 열립니다. ([#1074](https://github.com/ZigaoWang/zigzag/issues/1074))
+- 이제 AppleScript로 탭 그룹을 만들거나 이름을 바꾸고 그룹에 탭을 추가하거나 그룹에서 뺄 수 있습니다. 페이지를 열지 않고도 저장된 그룹 목록을 확인할 수 있습니다. ([#1077](https://github.com/ZigaoWang/zigzag/issues/1077))
 - 도움말 메뉴에서 ‘진단 기록 시작(10초)’을 선택하면 문제가 발생했을 때 Zigzag가 어떤 작업을 하고 있었는지 잠시 기록합니다. 직접 공유하기 전까지 기록은 Mac에만 저장됩니다. 보고서에 첨부하려면 Finder에서 이메일이나 GitHub 이슈로 파일을 끌어다 놓으세요. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
 
 ### 수정 사항
-- PIP 모드로 비디오를 재생하면서 데스크탑을 전환해도 Zigzag의 전체 화면 윈도우가 더 이상 따라오지 않습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))
-- 탭이 잠자기 상태로 전환되기 직전에 동영상이 미니 플레이어로 이동하면 이제 탭이 깨어 있어 동영상이 계속 재생됩니다. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
-- 이제 사이드바에서 ×를 연달아 클릭하면 포인터를 움직이지 않고도 탭을 하나씩 닫을 수 있습니다. ([#1063](https://github.com/ZigaoWang/zigzag/issues/1063))
-- 주소 막대가 ‘자동으로 가리기’일 때 이제 막대가 페이지의 일부처럼 움직입니다. 페이지 맨 위에서 갑자기 나타나지 않고 미끄러져 들어오고, 페이지를 맨 위 너머로 당기면 함께 내려가며, 페이지 끝에서 내용이 튀지 않습니다. 책갈피 막대도 함께 움직입니다. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
-- Split View에서 주소 막대가 ‘자동으로 가리기’일 때, 사용 중이 아닌 쪽에서 페이지가 로드되면 그 막대가 다시 나타납니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
-- ‘뒤로’나 ‘앞으로’로 오류 페이지를 다시 열 때 WebKit이 페이지를 새로 고쳐도 ‘앞으로’ 기록이 사라지지 않습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
-- 전체 화면에서 Reddit의 미리보기를 닫을 때처럼 페이지가 Esc를 직접 사용하는 경우, 더 이상 전체 화면이 종료되지 않습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#1013](https://github.com/ZigaoWang/zigzag/issues/1013))
-- YouTube처럼 콘텐츠가 많은 페이지에서 링크 위로 포인터를 움직일 때 끊김이 줄었습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
-- 화면 가장자리 사이드바가 더 이상 사용 중인 앱 앞으로 브라우저 윈도우를 가져오지 않습니다. 클릭하거나 무언가를 선택할 때, 또는 그곳에서 닫은 페이지가 나갈지 물을 때만 앞으로 나옵니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))
-- 페이지의 대화상자가 서서히 사라지는 동안에는 로딩 카드가 나타나지 않습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
-- 프로필에서 ‘직접’을 선택하면 검색 제안을 비롯한 해당 프로필의 요청이 더 이상 Mac의 프록시를 거치지 않습니다. Zigzag에서 로컬 터널을 열 수 없으면 해당 요청은 실패합니다. ([#1025](https://github.com/ZigaoWang/zigzag/issues/1025))
-- 기존 프로필에 방문 기록만 담긴 백업을 복원해도 사이드바를 다시 불러오지 않습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 페이지를 불러오는 중에 광고 차단을 꺼도 로딩이 끝나면 해당 페이지의 필터가 다시 적용되던 문제를 해결했습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 
@@ -69,6 +55,12 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - 설정 › 모양 › '빈 페이지에 검색 표시'를 켜면 스페이스에 열린 탭이 없을 때 로고 아래에 검색 필드와 즐겨찾기가 표시됩니다. 처음에는 꺼져 있습니다. 필드를 클릭하거나 입력을 시작하면 바로 그 자리에서 명령 막대가 열립니다. 개인 정보 보호 윈도우에는 필드만 있습니다. [ethdev279](https://github.com/ethdev279) 님께 감사드립니다. ([#1035](https://github.com/ZigaoWang/zigzag/issues/1035))
 - 웹 링크에서 찾아보기를 사용하면(Mac의 트랙패드 설정에 따라 세게 클릭하거나 세 손가락으로 탭) 링크 옆에 페이지 미리보기가 나타납니다. 미리보기를 클릭하면 탭에서 열립니다. 설정 › Zigzag Mini의 ‘링크 미리보기’에서 페이지 위의 Mini나 Mini 윈도우에 표시할 수도 있고, ‘미리보기를 클릭하면’에서 그 자리에서 페이지를 사용하도록 할 수 있습니다. ‘끔’을 선택하면 Mac의 기본 미리보기를 그대로 씁니다. [ghostflyby](https://github.com/ghostflyby) 님께 감사드립니다. ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 - 설정 › 사이드바에 '스페이스 이름'이 생겼습니다. 지금까지처럼 켜져 있으며, 끄면 탭 위의 스페이스 이름이 사라지고 탭이 위로 올라옵니다. 그때는 사이드바의 빈 곳을 오른쪽 클릭해 고정된 탭을 가리거나 정렬할 수 있습니다. ([#1051](https://github.com/ZigaoWang/zigzag/issues/1051))
+- 이제 사이드바에서 ⌘-클릭과 ⇧-클릭으로 탭 그룹과 개별 탭을 함께 선택할 수 있습니다. 그룹을 다른 윈도우로 끌어도 그룹 이름과 탭 순서, 탭의 중첩 구조가 유지됩니다. [datarip](https://github.com/datarip) 님께 감사드립니다. ([#1071](https://github.com/ZigaoWang/zigzag/pull/1071))
+- 설정 › 탭에서 ‘⌘1–⌘9로 열린 탭만 세기’를 켜면 열려 있지 않은 즐겨찾기와 고정된 페이지를 건너뜁니다. ([#1073](https://github.com/ZigaoWang/zigzag/issues/1073))
+- 이제 ‘새로운 Split View’(⌃⇧=)를 선택하면 다음 페이지가 표시될 자리에 명령 막대가 열립니다. ([#1055](https://github.com/ZigaoWang/zigzag/issues/1055))
+- ‘그룹 고정 후 닫기’를 선택하면 탭 그룹이 폴더로 고정되고 그룹의 탭이 닫힙니다. 폴더 메뉴에서 ‘그룹 고정 해제’를 선택하면 탭이 다시 열립니다. ([#1074](https://github.com/ZigaoWang/zigzag/issues/1074))
+- 탭을 오른쪽 클릭하고 ‘다른 탭 잠재우기’를 선택하면 이 스페이스의 백그라운드 탭을 잠재울 수 있습니다. 사이드바에서 실행 중인 탭 위에 포인터를 올리면 예상 메모리 사용량이 표시됩니다. ([#1075](https://github.com/ZigaoWang/zigzag/issues/1075))
+- 사이드바를 좁혀도 각 탭 제목의 앞부분이 보입니다. 조금 더 좁히면 아이콘만 남습니다.
 
 ### 변경 사항
 - 사이드바에서 고정 페이지와 폴더를 드래그하면 선이 보여 주는 곳에 정확히 놓입니다. 열린 폴더 이름 바로 아래에 놓으면 맨 위로 들어가고, 마지막 행 아래에서는 오른쪽으로 한 칸 옮기면 폴더 안에 남습니다. 닫힌 폴더 위에서 드래그를 잠시 멈추면 폴더가 열리고, 목록 위나 아래 가장자리에 가까워지면 목록이 스크롤되며, 빈 폴더는 자리를 지키고, ⌘Z 한 번으로 이동을 되돌릴 수 있습니다. [datarip](https://github.com/datarip) 님께 감사드립니다. ([#729](https://github.com/ZigaoWang/zigzag/pull/729))
@@ -869,6 +861,23 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - 확장 프로그램이 여는 브라우저 윈도우도 이제 작은 윈도우처럼 확장 프로그램이 요청한 크기와 위치로 열립니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 아직 고정된 항목이 없을 때 탭을 ‘새로운 탭’ 위로 드래그하면 고정될 자리에 선이 나타납니다. 이전에는 아무 표시 없이 고정되었습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - ‘프린트…’나 ‘PDF로 내보내기…’에서 페이지 프린트나 저장이 끝날 때 Zigzag가 예기치 않게 종료되던 문제를 해결했습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- PIP 모드로 비디오를 재생하면서 데스크탑을 전환해도 Zigzag의 전체 화면 윈도우가 더 이상 따라오지 않습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))
+- 탭이 잠자기 상태로 전환되기 직전에 동영상이 미니 플레이어로 이동하면 이제 탭이 깨어 있어 동영상이 계속 재생됩니다. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
+- 이제 사이드바에서 ×를 연달아 클릭하면 포인터를 움직이지 않고도 탭을 하나씩 닫을 수 있습니다. ([#1063](https://github.com/ZigaoWang/zigzag/issues/1063))
+- 주소 막대가 ‘자동으로 가리기’일 때 이제 막대가 페이지의 일부처럼 움직입니다. 페이지 맨 위에서 갑자기 나타나지 않고 미끄러져 들어오고, 페이지를 맨 위 너머로 당기면 함께 내려가며, 페이지 끝에서 내용이 튀지 않습니다. 책갈피 막대도 함께 움직입니다. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
+- Split View에서 주소 막대가 ‘자동으로 가리기’일 때, 사용 중이 아닌 쪽에서 페이지가 로드되면 그 막대가 다시 나타납니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- ‘뒤로’나 ‘앞으로’로 오류 페이지를 다시 열 때 WebKit이 페이지를 새로 고쳐도 ‘앞으로’ 기록이 사라지지 않습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 전체 화면에서 Reddit의 미리보기를 닫을 때처럼 페이지가 Esc를 직접 사용하는 경우, 더 이상 전체 화면이 종료되지 않습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#1013](https://github.com/ZigaoWang/zigzag/issues/1013))
+- YouTube처럼 콘텐츠가 많은 페이지에서 링크 위로 포인터를 움직일 때 끊김이 줄었습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- 화면 가장자리 사이드바가 더 이상 사용 중인 앱 앞으로 브라우저 윈도우를 가져오지 않습니다. 클릭하거나 무언가를 선택할 때, 또는 그곳에서 닫은 페이지가 나갈지 물을 때만 앞으로 나옵니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))
+- 페이지의 대화상자가 서서히 사라지는 동안에는 로딩 카드가 나타나지 않습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 프로필에서 ‘직접’을 선택하면 검색 제안을 비롯한 해당 프로필의 요청이 더 이상 Mac의 프록시를 거치지 않습니다. Zigzag에서 로컬 터널을 열 수 없으면 해당 요청은 실패합니다. 직접 연결 모드에서 사이트 주소를 찾지 못해도 다시 시도하기 위해 Mac의 프록시로 사이트 이름을 보내지 않습니다. ([#1025](https://github.com/ZigaoWang/zigzag/issues/1025))
+- 백그라운드 작업을 실행하는 확장 프로그램에서 새 권한이 필요 없는 업데이트는 다음에 Zigzag를 열 때 적용됩니다. 팝업과 자동 완성이 백그라운드 작업과 같은 버전으로 실행됩니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 기존 프로필에 방문 기록만 담긴 백업을 복원해도 사이드바를 다시 불러오지 않습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 책갈피 페이지에서 목록이 길어도 사이트 아이콘이 로드될 때 스크롤 위치가 바뀌지 않습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 탭을 닫을 때 옆 탭이 잠자기 상태라면 같은 스페이스에서 최근 사용한 탭 중 아직 실행 중인 탭이 있을 경우 해당 탭으로 돌아갑니다. ([#1076](https://github.com/ZigaoWang/zigzag/issues/1076))
+- 확장 프로그램의 측면 패널에 삽입된 웹사이트가 해당 확장 프로그램의 허용을 받으면 메시지를 보낼 수 있습니다. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
+- 인쇄하거나 PDF로 저장하는 중에 창을 다시 그리면 앱이 종료될 수 있는 문제를 수정했습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.0.1] - 2026-12-20
 

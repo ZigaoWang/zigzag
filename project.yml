@@ -27,10 +27,9 @@ settings:
     MARKETING_VERSION: "1.1.0"
     ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     SPARKLE_PUBLIC_KEY: ""
-    CURRENT_PROJECT_VERSION: "229"
+    CURRENT_PROJECT_VERSION: "230"
     ENABLE_HARDENED_RUNTIME: YES
     DEAD_CODE_STRIPPING: YES
-    CODE_SIGN_STYLE: Manual
     # Every word Zigzag says is in Resources/Localizable.xcstrings (and the permission prompts in InfoPlist.xcstrings):
     # the compiler lists each String(localized:) it finds, so the catalog can be kept in step with the code.
     SWIFT_EMIT_LOC_STRINGS: YES
@@ -40,11 +39,6 @@ settings:
       # The dev build is its own app, "Zigzag Dev", with its own settings, data and website logins, so it never
       # touches the Zigzag you use day to day.
       APP_DISPLAY_NAME: Zigzag Dev
-      # A real identity, so the signature stays the same across builds and apps that check who they're
-      # talking to (1Password's browser integration) keep trusting it.
-      CODE_SIGN_IDENTITY: "Apple Development"
-      # Xcode registers the App ID and makes the development profile the Keychain access group needs.
-      CODE_SIGN_STYLE: Automatic
       SWIFT_OPTIMIZATION_LEVEL: "-O"
       ENABLE_HARDENED_RUNTIME: NO
     Release:
@@ -241,10 +235,11 @@ targets:
               public.filename-extension: [crx]
     settings:
       base:
-        CODE_SIGN_ENTITLEMENTS: Zigzag/Zigzag.entitlements
         # Catching an Objective-C exception needs Objective-C (App/ObjCExceptions.m).
         SWIFT_OBJC_BRIDGING_HEADER: Zigzag/Zigzag-Bridging-Header.h
       configs:
+        Debug:
+          CODE_SIGN_ENTITLEMENTS: "$(ZIGZAG_APP_ENTITLEMENTS)"
         # Releases add passkeys: Apple granted the browser passkey entitlement to wang.zigao.zigzag only, so the dev
         # build (its own bundle id) can't carry it. The two files are the same apart from that key.
         Release:

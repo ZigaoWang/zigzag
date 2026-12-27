@@ -47,6 +47,97 @@ import Testing
         await until { tab.webView?.url == url && tab.webView?.isLoading == false }
     }
 
+    @Test func suspendOtherTabsKeepsVisibleAndProtectedPages() async throws {
+        try await inWindow((0..<7).map { URL(string: "about:blank#\($0)") }) { controller, tabs in
+            let manager = controller.tabManager
+            let key = NSMenuItem(title: "", action: #selector(BrowserWindowController.suspendOtherTabs(_:)), keyEquivalent: "")
+            #expect(!controller.validateMenuItem(key))
+            manager.makeSplit(tabs[0], with: tabs[1])
+            manager.select(tabs[0])
+            for tab in tabs.dropFirst() { tab.ensureWebView() }
+            manager.bookmarkTab(tabs[3], in: space)
+            tabs[4].isInMiniPlayer = true
+            defer { tabs[4].isInMiniPlayer = false }
+            let other = Library.shared.addSpace(name: "Other").id
+            manager.move(tabs[6], to: 0, in: other)
+            try #require(await until { tabs.allSatisfy { !$0.isLoading } })
+            try #require(controller.validateMenuItem(key))
+            let menu = SidebarMenus.itemMenu(for: .tab(tabs[5].id), controller: controller)
+            let item = try #require(menu.items.first { $0.title == "Suspend Other Tabs" })
+            NSApp.sendAction(try #require(item.action), to: item.target, from: item)
+            try #require(await until { tabs[2].isAsleep && tabs[3].isAsleep })
+            #expect(tabs[3].bookmarkID != nil)
+            #expect([0, 1, 4, 5, 6].allSatisfy { tabs[$0].isLoaded })
+            #expect(manager.selectedTab === tabs[0])
+            #expect(manager.panes(of: tabs[0]).count == 2)
+            controller.suspendOtherTabs(nil)
+            try #require(await until { tabs[5].isAsleep })
+            #expect(!controller.validateMenuItem(key))
+            #expect(tabs[4].isLoaded && tabs[6].isLoaded)
+        }
+    }
+
+    @Test func anotherTabSelectedWhileWaitingStaysAwake() async throws {
+        try await inWindow((0..<3).map { URL(string: "about:blank#\($0)") }) { controller, tabs in
+            for tab in tabs { tab.ensureWebView() }
+            try #require(await until { tabs.allSatisfy { !$0.isLoading } })
+            controller.suspendOtherTabs(nil)
+            controller.tabManager.select(tabs[1])
+            try #require(await until { tabs[2].isAsleep })
+            #expect(tabs[0].isLoaded && tabs[1].isLoaded)
+        }
+    }
+
+    @Test func switchingSpacesLeavesTheOriginalBatchRunning() async throws {
+        try await inWindow((0..<5).map { URL(string: "about:blank#\($0)") }) { controller, tabs in
+            let manager = controller.tabManager
+            let other = Library.shared.addSpace(name: "Other").id
+            manager.move(tabs[4], to: 0, in: other)
+            for tab in tabs { tab.ensureWebView() }
+            try #require(await until { tabs.allSatisfy { !$0.isLoading } })
+            controller.suspendOtherTabs(nil)
+            manager.move(tabs[1], to: 1, in: other)
+            manager.switchToSpace(other)
+            manager.select(tabs[4])
+            try #require(await until { tabs[2].isAsleep && tabs[3].isAsleep })
+            #expect(manager.selectedTab === tabs[4])
+            #expect([0, 1, 4].allSatisfy { tabs[$0].isLoaded })
+        }
+    }
+
+    @Test func aTabVisitedAndLeftWhileWaitingStaysAwake() async throws {
+        try await inWindow((0..<4).map { URL(string: "about:blank#\($0)") }) { controller, tabs in
+            for tab in tabs { tab.ensureWebView() }
+            try #require(await until { tabs.allSatisfy { !$0.isLoading } })
+            controller.suspendOtherTabs(nil)
+            controller.tabManager.select(tabs[1])
+            controller.tabManager.select(tabs[2])
+            try #require(await until { tabs[3].isAsleep })
+            #expect([0, 1, 2].allSatisfy { tabs[$0].isLoaded })
+        }
+    }
+
+    @Test func aPageCanLeaveTheBatchWhileItsStateIsBeingRead() async throws {
+        try await pages(["Front", "Background"]) { urls in
+            try await inWindow(urls) { controller, tabs in
+                let page = tabs[1]
+                let original = page.spaceID
+                let other = Library.shared.addSpace(name: "Other").id
+                page.ensureWebView()
+                try #require(await until { page.hasLoadedOnce && !page.isLoading })
+                var checkedAfterMoving = false
+                page.suspend(because: "Suspend Other Tabs", chosen: true, refused: nil) { tab in
+                    if tab.spaceID == original { return true }
+                    checkedAfterMoving = true
+                    return false
+                }
+                controller.tabManager.move(page, to: 0, in: other)
+                try #require(await until { checkedAfterMoving })
+                #expect(page.isLoaded)
+            }
+        }
+    }
+
     /// The keys of the menu bar's items for an action, as "⌥⌘w".
     private func keys(_ action: Selector) -> [String] {
         func find(_ menu: NSMenu) -> [NSMenuItem] {
@@ -133,7 +224,7 @@ import Testing
                                   "Tabs ›", "Spaces ›", "Split View ›", "Developer ›", "-", "Enter Full Screen"])
         func sub(_ title: String) throws -> [String] { try outline(#require(view.items.first { $0.title == title }?.submenu)) }
         #expect(try sub("Tabs") == ["Next Tab", "Previous Tab", "-", "Move Tab Up", "Move Tab Down", "Nest Tab", "Unnest Tab", "-",
-                                    "Duplicate Tab", "Move Tab to New Window", "Suspend Page", "-",
+                                    "Duplicate Tab", "Move Tab to New Window", "Suspend Page", "Suspend Other Tabs", "-",
                                     SidebarMenus.collapseAllFoldersTitle, SidebarMenus.expandAllFoldersTitle])
         #expect(try sub("Spaces") == ["Next Space", "Previous Space", "Switch Space…", "-", "New Space", "Edit Space…"])
         #expect(try sub("Split View") == ["New Split View", "-", "Stack Vertically", "Separate Tabs", PaneHeaderView.zoomTitle(false), "-",

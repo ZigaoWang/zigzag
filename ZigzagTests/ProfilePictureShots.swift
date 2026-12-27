@@ -19,7 +19,7 @@ struct ProfilePictureShots {
         NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
         for (row, dark) in [false, false, true, true].enumerated() {
             NSAppearance(named: dark ? .darkAqua : .aqua)?.performAsCurrentDrawingAppearance {
-                (dark ? NSColor(white: 0.14, alpha: 1) : NSColor(white: 0.96, alpha: 1)).setFill()
+                NSColor(white: dark ? 0.14 : 0.96, alpha: 1).setFill()
                 NSRect(x: 0, y: cell * CGFloat(3 - row), width: size.width, height: cell).fill()
                 let side = sides[row % 2]
                 for (column, color) in colors.enumerated() {

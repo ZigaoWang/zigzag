@@ -33,6 +33,16 @@ import WebKit
         #expect(tab.notLoadedNote == "Not loaded yet. Loads when you click it.")
     }
 
+    @Test func reloadFromOriginWakesASleepingTab() throws {
+        let tab = restored()
+        defer { tab.close() }
+        tab.ensureWebView()
+        tab.suspend(because: "test")
+        try #require(tab.isAsleep && !tab.isLoaded)
+        tab.reloadFromOrigin()
+        #expect(tab.isLoaded && !tab.isAsleep)
+    }
+
     @Test func aLoadedTabSaysNothing() {
         let tab = restored()
         tab.ensureWebView()
