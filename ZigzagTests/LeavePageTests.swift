@@ -1940,7 +1940,15 @@ import WebKit
     }
 
     /// Esc, pressed in `window`.
-    private func pressEsc(in window: NSWindow) throws {
+    private func pressEsc(in window: NSWindow, on tab: Tab) async throws {
+        // The sheet is in the view hierarchy before its next-turn keyboard handoff.
+        // Escape in the sidebar or in another pane must leave this question open.
+        let focused = await until {
+            guard let view = window.firstResponder as? NSView else { return false }
+            return [tab.webView, tab.pageCover].compactMap { $0 }.contains { view.isDescendant(of: $0) }
+        }
+        try #require(focused, "The page never received keyboard focus before Escape")
+
         NSApp.sendEvent(try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
                                                       windowNumber: window.windowNumber, context: nil, characters: "\u{1b}",
                                                       charactersIgnoringModifiers: "\u{1b}", isARepeat: false, keyCode: 53)))
@@ -1957,7 +1965,7 @@ import WebKit
             #expect(await until { asking(controller) })
             let sheet = try #require(viewer.subviews.last as? PageDialogSheet, "under the viewer, where it can't be seen")
             #expect(sheet.frame == viewer.bounds)
-            try pressEsc(in: window)
+            try await pressEsc(in: window, on: tab)
             #expect(await until { !asking(controller) })
             try await Task.sleep(for: .milliseconds(300))
             #expect(tab.pdfViewer === viewer && viewer.window === window)
@@ -1975,7 +1983,7 @@ import WebKit
             tab.reload()
             #expect(await until { asking(controller) })
             #expect(reader.subviews.last is PageDialogSheet, "under Reader, where it can't be seen")
-            try pressEsc(in: window)
+            try await pressEsc(in: window, on: tab)
             #expect(await until { !asking(controller) && !tab.isLoading })
             #expect(controller.readerHere === reader)
 
