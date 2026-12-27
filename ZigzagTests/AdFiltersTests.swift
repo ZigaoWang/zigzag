@@ -663,6 +663,28 @@ struct AdFiltersTests {
         #expect(PageFilters.hosts(in: controller).isEmpty)
     }
 
+    @Test func clearingFiltersDiscardsUnfinishedMatches() async {
+        let controller = WKUserContentController()
+        let first = URL(string: "https://first.example/")!
+        let next = URL(string: "https://next.example/")!
+        await PageFilters.prepare(controller, for: first, mainFrame: true, wanted: true, generation: 1) {
+            PageFilters.clear(controller)
+            return AdInjection(page: ["window.stale = true"])
+        }
+        #expect(PageFilters.hosts(in: controller).isEmpty)
+        #expect(controller.userScripts.isEmpty)
+
+        await PageFilters.prepare(controller, for: first, mainFrame: false, wanted: true, generation: 1) {
+            await PageFilters.prepare(controller, for: next, mainFrame: true, wanted: true, generation: 1) {
+                AdInjection(page: ["window.current = true"])
+            }
+            return AdInjection(page: ["window.stale = true"])
+        }
+        #expect(PageFilters.hosts(in: controller) == ["next.example"])
+        #expect(controller.userScripts.count == 1)
+        #expect(controller.userScripts.first?.source.contains("window.current") == true)
+    }
+
     /// A scriptlet's helpers stay its own: a page that looks for uBlock Origin's names on its window finds none.
     @Test func aScriptletsHelpersAreNotOnThePagesWindow() async throws {
         var all = try #require(try JSONSerialization.jsonObject(with: Self.scriptlets) as? [String: Any])

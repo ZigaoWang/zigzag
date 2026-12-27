@@ -731,6 +731,7 @@ enum PageFilters {
 
     private final class Installed {
         var generation = -1
+        var revision = 0
         var page: String?
         var hosts: Set<String> = []
     }
@@ -743,6 +744,13 @@ enum PageFilters {
 
     /// Readies the filters for a document at `url`: the page itself (`mainFrame`) or one of its frames.
     static func prepare(_ controller: WKUserContentController, for url: URL, mainFrame: Bool, wanted: Bool, engine: AdEngine = .shared) async {
+        await prepare(controller, for: url, mainFrame: mainFrame, wanted: wanted, generation: engine.status.generation) {
+            await engine.injection(for: url)
+        }
+    }
+
+    static func prepare(_ controller: WKUserContentController, for url: URL, mainFrame: Bool, wanted: Bool,
+                        generation: Int, injection: () async -> AdInjection) async {
         guard ["http", "https"].contains(url.scheme?.lowercased() ?? ""), let host = url.host()?.lowercased(), !host.isEmpty else { return }
         guard wanted else {
             // A frame that goes without leaves the page its own.
@@ -754,7 +762,6 @@ enum PageFilters {
             installed.setObject(record, forKey: controller)
             return record
         }()
-        let generation = engine.status.generation
         // A new set of lists, or a page on another host: the scripts for the page before it go.
         if record.generation != generation || mainFrame && record.page != host {
             clear(controller)
@@ -762,9 +769,10 @@ enum PageFilters {
         }
         if mainFrame { record.page = host }
         guard !record.hosts.contains(host) else { return }
-        let injection = await engine.injection(for: url)
-        // Something changed while the engine was asked (a clear, the same host from a frame): the newest answer stands.
-        guard record.generation == generation, !record.hosts.contains(host) else { return }
+        // A navigation or a change in site settings can clear scripts without changing the filter lists.
+        let revision = record.revision
+        let injection = await injection()
+        guard record.revision == revision, !record.hosts.contains(host) else { return }
         if record.hosts.count >= maxHosts { clear(controller) }
         record.hosts.insert(host)
         scripts(for: injection, host: host).forEach(controller.addUserScript)
@@ -772,8 +780,11 @@ enum PageFilters {
 
     /// Takes Zigzag's filters out of a set of page scripts, leaving the others as they were.
     static func clear(_ controller: WKUserContentController) {
-        installed.object(forKey: controller)?.hosts = []
-        installed.object(forKey: controller)?.page = nil
+        if let record = installed.object(forKey: controller) {
+            record.revision += 1
+            record.hosts.removeAll()
+            record.page = nil
+        }
         OwnScripts.remove(from: controller, where: isOurs)
     }
 
