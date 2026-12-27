@@ -303,13 +303,15 @@ struct TourShots {
                 manager.select(manager.newTab(url: URL(string: "about:blank"), spaceID: space))
                 let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: size.width, height: size.height))
                 defer { controller.window?.close() }
-                controller.window?.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+                let window = try #require(controller.window)
+                window.orderBack(nil)
+                window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
                 controller.root.frame = NSRect(origin: .zero, size: size)
                 controller.root.layoutSubtreeIfNeeded()
                 GuidedTour.start(in: controller)
                 pump(0.8)
                 let tour = try #require(GuidedTour.debugCurrent)
-                let content = try #require(controller.window?.contentView)
+                let content = try #require(window.contentView)
                 let look = dark ? "dark" : "light"
                 let cases: [(String, () -> Void)] = narrow
                     ? [("narrow", { tour.debugShowCard(keys: ["⌘", "D"], title: "Pin this page", note: "It stays at the top of the sidebar", count: "Step 2 of 7") })]
@@ -320,6 +322,10 @@ struct TourShots {
                 for (kind, show) in cases {
                     show()
                     pump(0.3)
+                    // Each step replaces the keycaps. Commit their new layers before sampling the offscreen window.
+                    window.layoutIfNeeded()
+                    window.displayIfNeeded()
+                    CATransaction.flush()
                     let shot = "card-\(kind)-\(look)"
                     let rep = try save(content, shot)
                     let card = tour.debugCardView
