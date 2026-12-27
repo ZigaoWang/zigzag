@@ -1907,6 +1907,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     #if DEBUG
     /// The pointer in window coordinates for tests, which have no real pointer over their window.
     var debugPointerInWindow: NSPoint?
+    var debugPointerPressed = false
     /// The moves the pages were given while a test held the pointer, and where.
     var debugPageMoves: [(page: WKWebView, at: NSPoint)] = []
     #endif
@@ -1927,13 +1928,18 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     /// WebKit hears of the pointer only when it moves: a page moved under a still pointer gets a move where it is,
     /// so its hover, the cursor and the link address follow at once (#645).
     func refreshPageHover() {
-        guard let window, NSEvent.pressedMouseButtons == 0 else { return }
+        guard let window else { return }
         var point = window.mouseLocationOutsideOfEventStream
         var front = window.isVisible && window.isKeyWindow && NSApp.isActive
+        var pressed = NSEvent.pressedMouseButtons != 0
         #if DEBUG
-        if let debugPointerInWindow { point = debugPointerInWindow; front = true }
+        if let debugPointerInWindow {
+            point = debugPointerInWindow
+            front = true
+            pressed = debugPointerPressed
+        }
         #endif
-        guard front, let frameView = window.contentView?.superview,
+        guard front, !pressed, let frameView = window.contentView?.superview,
               let hit = frameView.hitTest(frameView.convert(point, from: nil)) else { return }
         let pages = tabManager.selectedTab.map { tabManager.panes(of: $0) } ?? []
         guard let webView = pages.compactMap(\.webView).first(where: { hit === $0 || hit.isDescendant(of: $0) }),

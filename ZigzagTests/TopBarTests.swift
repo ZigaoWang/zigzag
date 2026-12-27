@@ -1650,6 +1650,14 @@ struct TopBarTests {
         for _ in 0..<100 where controller.debugPageMoves.isEmpty { try await Task.sleep(for: .milliseconds(20)) }
         #expect(controller.debugPageMoves.count == 1)
         #expect(controller.debugPageMoves.first?.page === webView && controller.debugPageMoves.first?.at == point)
+        // Holding a button suppresses hover even when the pointer is over the page.
+        controller.debugPageMoves.removeAll()
+        controller.debugPointerPressed = true
+        controller.refreshPageHover()
+        #expect(controller.debugPageMoves.isEmpty)
+        controller.debugPointerPressed = false
+        controller.refreshPageHover()
+        #expect(controller.debugPageMoves.count == 1)
         // Over the sidebar, not the page: the page isn't given one.
         controller.debugPageMoves.removeAll()
         controller.debugPointerInWindow = NSPoint(x: frame.minX - 20, y: frame.midY)
