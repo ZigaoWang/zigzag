@@ -461,6 +461,9 @@ struct TourShots {
                 manager.select(manager.newTab(url: URL(string: "about:blank"), spaceID: space))
                 let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: size.width, height: size.height))
                 defer { controller.window?.close() }
+                // The answer monitor accepts keys only from the window showing the question.
+                let window = try #require(controller.window)
+                window.orderBack(nil)
                 controller.window?.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
                 controller.root.frame = NSRect(origin: .zero, size: size)
                 controller.root.layoutSubtreeIfNeeded()
@@ -576,10 +579,10 @@ struct TourShots {
                 for code: UInt16 in [53, 36] {
                     if !tour.debugAsksToEnd { _ = (tour.debugEnd as? InteractiveView)?.accessibilityPerformPress(); pump(0.3) }
                     #expect(tour.debugAsksToEnd, "\(shot) asks before key \(code)")
-                    let window = try #require(controller.window)
-                    let key = try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: window.windowNumber,
+                    let key = try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
                                                             context: nil, characters: code == 53 ? "\u{1b}" : "\r", charactersIgnoringModifiers: code == 53 ? "\u{1b}" : "\r",
                                                             isARepeat: false, keyCode: code))
+                    try #require(key.window === window)
                     NSApp.sendEvent(key)
                     pump(0.3)
                     #expect(!tour.debugAsksToEnd && GuidedTour.debugCurrent === tour && !tour.debugIsEnding, "\(shot) key \(code) kept going")
