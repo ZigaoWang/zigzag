@@ -587,6 +587,13 @@ Each `tab` has a `URL`, a `name` (or `title`), an `id` that stays the same until
 `pinned`, `favorite`, the `space` it belongs to, and the page's `text` and `source`. Reading the text of a tab Zigzag
 put to sleep wakes it and waits for its page to load.
 
+Read a tab’s `group id` and `group name` without waking it. Both return empty text (`""`) for an ungrouped tab.
+The ID is a UUID that stays the same when you rename a group, so scripts can tell groups with the same name apart.
+
+```applescript
+tell application "Zigzag" to get {group id, group name} of current tab of window 1
+```
+
 The commands are `make`, `close` (or `delete`), `reload`, `go back`, `go forward`, `do JavaScript` and Chrome's
 `execute`, along with the standard `count`, `exists` and `quit`. Setting a tab's `URL` takes it there, and setting a
 window's `current tab` switches to that tab and its space.

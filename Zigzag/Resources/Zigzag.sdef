@@ -170,6 +170,12 @@
 			<property name="space" code="ZSpc" type="text" access="r" description="The name of the tab's space.">
 				<cocoa key="scriptSpace"/>
 			</property>
+			<property name="group id" code="ZGrI" type="text" access="r" description="The tab group's UUID, unchanged when renamed. Empty for an ungrouped tab.">
+				<cocoa key="scriptGroupID"/>
+			</property>
+			<property name="group name" code="ZGrN" type="text" access="r" description="The name of the tab's group. Empty for an ungrouped tab.">
+				<cocoa key="scriptGroupName"/>
+			</property>
 			<responds-to command="close">
 				<cocoa method="handleCloseScriptCommand:"/>
 			</responds-to>

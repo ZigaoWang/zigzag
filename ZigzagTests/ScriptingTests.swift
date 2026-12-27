@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import Testing
 @testable import Zigzag
@@ -53,6 +54,38 @@ struct ScriptingTests {
     @Test func privateWindowsAreNeverListed() {
         let windows = [("work", false), ("private", true), ("home", false)]
         #expect(Scripting.scriptable(windows, isPrivate: \.1).map(\.0) == ["work", "home"])
+    }
+
+    @Test(.serialized, arguments: [false, true])
+    func groupPropertiesFollowRenamesWithoutWakingTabs(isPrivate: Bool) throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space, isPrivate: isPrivate)
+        defer { manager.invalidate() }
+        let first = Tab(url: nil, spaceID: space)
+        let sleeping = Tab(url: URL(string: "https://example.invalid/"), spaceID: space)
+        let other = Tab(url: nil, spaceID: space)
+        manager.adopt([first, sleeping, other], in: space)
+        manager.select(first)
+        let controller = BrowserWindowController(tabManager: manager, frame: nil)
+        defer { controller.window?.close() }
+        let tab = ScriptTab(sleeping, in: controller)
+        #expect(tab.scriptGroupID.isEmpty && tab.scriptGroupName.isEmpty)
+        let group = try #require(manager.makeGroup(with: [sleeping], name: "Research"))
+        let second = try #require(manager.makeGroup(with: [other], name: "Research"))
+        let peer = ScriptTab(other, in: controller)
+        #expect(tab.scriptGroupID == (isPrivate ? "" : group.uuidString))
+        #expect(peer.scriptGroupID == (isPrivate ? "" : second.uuidString))
+        #expect(tab.scriptGroupName == (isPrivate ? "" : "Research"))
+        manager.renameGroup(group, to: "Notes")
+        #expect(tab.scriptGroupID == (isPrivate ? "" : group.uuidString))
+        #expect(tab.scriptGroupName == (isPrivate ? "" : "Notes"))
+        #expect(peer.scriptGroupName == (isPrivate ? "" : "Research"))
+        manager.ungroup(group)
+        #expect(tab.scriptGroupID.isEmpty && tab.scriptGroupName.isEmpty)
+        #expect(sleeping.webView == nil)
+        #expect(manager.selectedTab === first)
     }
 
     @Test func javaScriptWaitsForTheSetting() {

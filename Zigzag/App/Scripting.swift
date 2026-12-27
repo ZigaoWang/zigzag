@@ -318,6 +318,15 @@ final class ScriptTab: NSObject {
     @objc var scriptFavorite: Bool { tab.isFavorite }
     @objc var scriptSpace: String { Library.shared.space(tab.spaceID)?.name ?? "" }
 
+    private var scriptGroup: TabGroup? {
+        guard let manager = controller?.tabManager, !manager.isPrivate, !tab.isPrivate,
+              tab.bookmarkID == nil, let id = tab.groupID else { return nil }
+        return manager.group(id)
+    }
+
+    @objc var scriptGroupID: String { scriptGroup?.id.uuidString ?? "" }
+    @objc var scriptGroupName: String { scriptGroup?.name ?? "" }
+
     /// The page's text, as Safari's `text` is. Not a web page (Settings, History, an extension's): none to give.
     @objc var scriptText: String { read(Scripting.textSource) }
     @objc var scriptSource: String { read(Scripting.htmlSource) }
