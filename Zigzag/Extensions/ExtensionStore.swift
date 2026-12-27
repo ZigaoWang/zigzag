@@ -81,7 +81,7 @@ enum ExtensionStore {
     // MARK: Packages
 
     /// What we remember about an extension's package, the same for every profile.
-    struct Package: Codable {
+    struct Package: Codable, Equatable {
         var version: String
         /// A downloaded update that asks for more than the current version, waiting for the person's approval.
         var pendingVersion: String?
@@ -97,6 +97,8 @@ enum ExtensionStore {
         /// The scheme its pages are at (ExtensionOrigin): "chrome-extension" for a Chrome extension added since #668.
         /// Nil, as in every record from before, is WebKit's "webkit-extension", kept so what it stored stays.
         var pageScheme: String?
+        var updatesFromStore: Bool { unpackedPath == nil && fromFile != true && kind == ExtensionKind.chromium.rawValue }
+
         fileprivate static let keys = ["version", "pendingVersion", "unpackedPath", "kind", "firefoxID", "fromFile", "pageScheme"]
 
         init(version: String, pendingVersion: String? = nil, unpackedPath: String? = nil,
@@ -1287,7 +1289,11 @@ enum ExtensionStore {
         let task = Task { @MainActor in
             var check = UpdateCheck(), leftOut = 0
             for id in updateCandidates(packageIDs) {
-                if !force, isInUse(id) { leftOut += 1 } else { check.add(await updateIfNewer(id), for: id) }
+                if let outcome = await updateIfNewer(id, force: force) {
+                    check.add(outcome, for: id)
+                } else {
+                    leftOut += 1
+                }
             }
             UserDefaults.standard.set(checkedAt(check, leftOut: leftOut, now: Date()), forKey: lastUpdateKey)
             return check
@@ -1302,20 +1308,18 @@ enum ExtensionStore {
     /// unpacked one is the person's own folder, read where it is, and a .crx from a file could be an older version
     /// the store would undo.
     static func updateCandidates(_ ids: [String]) -> [String] {
-        ids.filter { id in
-            let record = package(id)
-            return record?.unpackedPath == nil && record?.fromFile != true && record.flatMap { ExtensionKind(rawValue: $0.kind) } == .chromium
-        }
+        ids.filter { package($0)?.updatesFromStore == true }
     }
 
     /// Asks the store for the latest version only; downloads it when it's newer. An update that asks for
-    /// nothing new replaces the running version; one that asks for more waits for approval.
+    /// nothing new replaces the running version; one that asks for more waits for approval. Nil leaves
+    /// this extension for the next check in an hour.
     @discardableResult
-    static func updateIfNewer(_ id: String) async -> UpdateOutcome {
-        // A Firefox package came from a file, not the Chrome Web Store: its ID names no listing there, so it is not
-        // asked, and nothing pretends a check happened.
-        guard kind(of: id) == .chromium, !isFromFile(id) else { return .upToDate }
-        guard #available(macOS 15.4, *), let current = package(id) else { return .failed }
+    static func updateIfNewer(_ id: String, force: Bool = false) async -> UpdateOutcome? {
+        guard let current = package(id) else { return nil }
+        guard current.updatesFromStore else { return .upToDate }
+        guard #available(macOS 15.4, *) else { return .failed }
+        if !force, isInUse(id) { return nil }
         // A package is shared by the profiles that have it: the first one's Secure DNS checks it.
         let profile = profiles(with: id).first?.id
         if let profile { ProfileProxy.ready(profile) }
@@ -1327,6 +1331,18 @@ enum ExtensionStore {
         guard package.version == latest else {
             try? FileManager.default.removeItem(at: package.folder)
             return .failed
+        }
+        return await finishUpdate(package, for: id, replacing: current, inUse: !force && isInUse(id))
+    }
+
+    /// During the download a popup or panel may have opened, or the extension may have been
+    /// removed or replaced. Even a manual check must leave a different installation alone.
+    @available(macOS 15.4, *)
+    static func finishUpdate(_ package: (folder: URL, version: String), for id: String, replacing original: Package,
+                             inUse: Bool) async -> UpdateOutcome? {
+        guard !inUse, self.package(id) == original else {
+            try? FileManager.default.removeItem(at: package.folder)
+            return nil
         }
         guard store(package, for: id), let old = packageDirectory(for: id), let new = packageDirectory(for: id, version: package.version) else { return .failed }
         if asksForMore(new, than: old) {
