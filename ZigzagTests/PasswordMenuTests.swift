@@ -99,6 +99,16 @@ struct PasswordMenuTests {
         #expect(heard.kinds.contains("focus"))
     }
 
+    @Test func aPhoneNumberCanAlsoBeAPasskeyField() async throws {
+        let (webView, window, heard, _) = await page(#"<input id="phone" type="tel" autocomplete="tel webauthn">"#)
+        defer { window.close() }
+        let (x, y) = try await spot("#phone", in: webView)
+        try await click(webView, x: x, y: y)
+        let focus = try #require(heard.focuses.last)
+        #expect(focus["isForm"] as? Bool == true)
+        #expect(focus["passkeys"] as? Bool == true)
+    }
+
     @Test func aClickOnTheBoxAroundTheFieldOpensTheMenu() async throws {
         // A field with an icon in its box, as many sign-ins have: the page focuses the field for a click on the box.
         let (webView, window, heard, _) = await page("""
