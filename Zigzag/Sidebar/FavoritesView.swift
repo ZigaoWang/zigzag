@@ -316,7 +316,7 @@ final class FavoritesView: NSView {
     var onHeightChange: ((_ gliding: Bool) -> Void)?
     /// A tile is being carried: where the pointer is, in screen points. Returns true while it's over the tab list,
     /// where it would become a tab again.
-    var onDragBegin: ((Bookmark) -> Void)?
+    var onDragBegin: ((Bookmark, NSPoint) -> Void)?
     var onDragMove: ((Bookmark, NSPoint) -> Bool)?
     /// The wheel or trackpad while it's off the grid: how far the list under it should move.
     var onDragScroll: ((CGFloat) -> Void)?
@@ -621,8 +621,8 @@ final class FavoritesView: NSView {
         let multiple = total > 1
         draggingIDs = moving
         // Captured before the copy is carried: a trackpad swipe can switch the space before the first move.
-        onDragBegin?(favorite)
         let start = window.convertPoint(toScreen: event.locationInWindow)
+        onDragBegin?(favorite, start)
         let row = TabRowView.carried(favorite, icon: tile.iconImage, partners: tile.partners, partnerIcons: tile.partnerIconImages)
         let rowSize = NSSize(width: bounds.width, height: Tokens.Sidebar.rowHeight)
         // As a row it's held just past its icon, as if it had been picked up there.
@@ -635,7 +635,8 @@ final class FavoritesView: NSView {
         if !multiple { tile.alphaValue = CarriedCopy.faint }
         copy.lift()
         let carried = TabManager.RowPage.pinned(favorite.id)
-        let privateSource = (window.windowController as? BrowserWindowController)?.tabManager.isPrivate == true
+        let sourceController = window.windowController as? BrowserWindowController
+        let privateSource = sourceController?.tabManager.isPrivate == true
         var last = start
         var inside = true
         isDragging = true
@@ -681,9 +682,9 @@ final class FavoritesView: NSView {
             if let (_, list) = SidebarListView.list(at: last), list.lineScreenRect != nil {
                 copy.hangClearOfLine()
             }
-            // A card drag also asks the target window directly: the card grids' bar or the list's line, and the drop
+            // The sidebar under the pointer is asked directly: the card grids' bar or the list's line, and the drop
             // that follows it, come from this answer whichever grid the drag started in. A private window refuses the
-            // set before any aim is made.
+            // set before any aim is made. Off every sidebar the source grids let their targets go.
             if !privateSource, let (controller, list) = SidebarListView.list(at: last), let targetWindow = list.window {
                 let localPoint = targetWindow.convertPoint(fromScreen: last)
                 let overCards = controller.listDragOverFavorites(
@@ -696,8 +697,16 @@ final class FavoritesView: NSView {
                 } else if overCards {
                     list.externalHover(at: nil)
                 } else {
-                    list.externalHover(at: last, allowsPinned: true, carrying: .bookmark(favorite.id))
+                    let sameWindow = targetWindow === window
+                    let nestX = sameWindow
+                        ? SidebarListView.nestX(pointer: last.x, grabbedAt: start.x, depth: 0)
+                        : nil
+                    list.externalHover(at: last, allowsPinned: true, carrying: .bookmark(favorite.id),
+                                       joining: sameWindow && !multiple ? .pinned(favorite.id) : nil,
+                                       nestX: nestX)
                 }
+            } else {
+                sourceController?.clearCardDropTargets()
             }
         }) { released in
             self.isDragging = false

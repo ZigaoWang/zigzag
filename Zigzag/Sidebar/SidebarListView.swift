@@ -2953,7 +2953,8 @@ final class SidebarListView: NSView {
     /// Returns the target it resolved, for the window carrying it to use at the drop: the same value the line shows.
     @discardableResult
     func externalHover(at screenPoint: NSPoint?, allowsPinned: Bool = false, allowsTabs: Bool = true,
-                       carrying: SidebarItem? = nil, joining: TabManager.RowPage? = nil, leaving: Bool = false) -> SidebarDrop? {
+                       carrying: SidebarItem? = nil, joining: TabManager.RowPage? = nil, leaving: Bool = false,
+                       nestX: CGFloat? = nil) -> SidebarDrop? {
         lastExternalHover = (screenPoint, allowsPinned, allowsTabs, carrying, joining, leaving)
         if screenPoint == nil { externalGroupRow = nil }
         scrollForOutside(at: screenPoint)
@@ -3000,7 +3001,7 @@ final class SidebarListView: NSView {
                     }
                 }
                 let pinned = dragSnapshot(carrying: carrying, carried: carried)
-                if let drop = pinned.drop(at: local, nestX: local.x) {
+                if let drop = pinned.drop(at: local, nestX: nestX ?? local.x) {
                     externalRefused = drop.folder.map { Library.shared.folder($0)?.live != nil } == true
                     if !externalRefused {
                         resolved = drop

@@ -425,6 +425,9 @@
 - A row dropped between tiles → it's a tile there; a tile dropped among the rows, in no folder → it's a row there; each one ⌘Z.
   Test: AppearanceSwitchesTests.aRowDroppedBetweenTilesBecomesATileInOneUndo
   Test: AppearanceSwitchesTests.aTileDroppedAmongTheRowsBecomesARowInOneUndo
+- A tile let go at a top-level gap, under the space's name or above a root folder or after an open folder's last page → it lands at the root as a row. At a folder seam, a sideways move of one indent from where the card was picked up sets it in under that folder, as a row drag does; a card from another window follows the target list's indent.
+  Test: SidebarCardDragTests.aPinnedTileCarriedToTheTopLevelGapLandsAsARootRow
+  Test: SidebarCardDragTests.aPinnedTileCarriedToTheRootGapAboveWorkStaysAtRoot
 - A tab, a favorite or a page taken out of a folder dropped among the rows, in no folder → a row there, the setting on or off; pinned from a menu, by the star or with ⌘D it's as the setting says.
   Test: AppearanceSwitchesTests.whatIsDroppedAmongTheRowsIsARowWhateverTheSetting
 - A page dropped on a tile's or a row's middle, either side of it → the two are a tile or a row as that one was.

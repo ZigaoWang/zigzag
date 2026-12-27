@@ -1865,3 +1865,167 @@ extension SidebarCardDragTests {
         }
     }
 }
+
+extension SidebarCardDragTests {
+    /// A root pinned tile carried from its grid to the top-level gap under the space's name lands as a root row,
+    /// with the fixture's folders above and below it and the list scrolled to its start.
+    @Test func aPinnedTileCarriedToTheTopLevelGapLandsAsARootRow() throws {
+        try withLibrary {
+            let space = Library.shared.addSpace(name: "Tile root drop").id
+            @MainActor func page(_ title: String, _ path: String) throws -> Bookmark {
+                try #require(Library.shared.addBookmark(url: URL(string: "https://example.com/\(path)")!, title: title, to: space))
+            }
+            var news: [Bookmark] = []
+            for i in 1...10 { news.append(try page("News \(i)", "news\(i)")) }
+            let a = try page("A", "a"), b = try page("B", "b"), c = try page("C", "c")
+            let d = try page("D", "d"), e = try page("E", "e"), f = try page("F", "f")
+            var reading: [Bookmark] = []
+            for i in 1...12 { reading.append(try page("R\(i)", "r\(i)")) }
+            let s1 = try page("S1", "s1"), s2 = try page("S2", "s2")
+            let work = try #require(Library.shared.addFolder(named: "Work", with: [a.id, e.id], in: space))
+            let docs = try #require(Library.shared.addFolder(named: "Docs", with: [b.id, c.id], in: space, parent: .some(work.id)))
+            let _ = try #require(Library.shared.addFolder(named: "Old", with: [d.id], in: space, parent: .some(docs.id)))
+            let _ = try #require(Library.shared.addFolder(named: "Reading", with: reading.map(\.id), in: space))
+            let _ = try #require(Library.shared.addFolder(named: "New Folder", with: [], in: space))
+            let _ = try #require(Library.shared.addFolder(named: "Daring Fireball", with: news.map(\.id), in: space))
+            let saved = SidebarView.pinnedTabsAsTiles
+            defer { SidebarView.pinnedTabsAsTiles = saved }
+            SidebarView.pinnedTabsAsTiles = true
+            let manager = TabManager(spaceID: space)
+            defer { manager.invalidate() }
+            let controller = window(manager)
+            defer { controller.window?.close() }
+            controller.window?.orderFront(nil)
+            controller.reloadPinnedTiles()
+            controller.sidebar.layoutSubtreeIfNeeded()
+            let grid = controller.sidebar.pinnedTiles
+            let list = controller.sidebar.list
+            list.reload(animated: false)
+            list.layoutSubtreeIfNeeded()
+            #expect(Set(grid.tileIDs).isSuperset(of: [f.id, s1.id, s2.id]), "root pages are tiles: \(grid.tileIDs)")
+            let frames = rows(list)
+            let header = try #require(frames["header"])
+            let window = try #require(controller.window)
+            let top = window.convertPoint(fromScreen: screenPoint(NSPoint(x: header.midX, y: header.maxY + 2), in: window))
+            let tile = try #require(grid.tile(for: f.id) as? FavoriteTile)
+            let start = tile.convert(NSPoint(x: tile.bounds.midX, y: tile.bounds.midY), to: nil)
+            let down = try #require(NSEvent.mouseEvent(with: .leftMouseDown, location: start, modifierFlags: [],
+                                                       timestamp: ProcessInfo.processInfo.systemUptime,
+                                                       windowNumber: window.windowNumber, context: nil, eventNumber: 0,
+                                                       clickCount: 1, pressure: 1))
+            let finger = TouchCarry()
+            TouchCarry.starting = finger
+            defer { TouchCarry.starting = nil; finger.cancel() }
+            #expect(tile.onDragStart?(down) == true)
+            finger.move(to: start)
+            finger.move(to: top)
+            let hover = list.externalDropTarget
+            #expect(hover?.section == .bookmarks && hover?.folder == nil,
+                    "top gap resolves to the root: \(String(describing: hover))")
+            #expect(grid.isDropTarget, "the tile grid draws the top-level line: \(grid.debugDropState())")
+            finger.release(at: top)
+            controller.sidebar.layoutSubtreeIfNeeded()
+            list.layoutSubtreeIfNeeded()
+            #expect(Library.shared.folderID(containing: f.id) == nil,
+                    "F is at the root, in \(String(describing: Library.shared.folderID(containing: f.id)))")
+            #expect(Library.shared.bookmark(f.id)?.tile == false,
+                    "F lands as a row, tile \(String(describing: Library.shared.bookmark(f.id)?.tile)); rows \(list.debugRows().map(\.0))")
+            #expect(!grid.tileIDs.contains(f.id), "F left the tile grid: \(grid.tileIDs)")
+            let names = list.debugRows().map(\.0)
+            #expect(names.contains("pin:F"), "F has a row at the root: \(names)")
+            #expect(Library.shared.bookmarks(in: space).map(\.id).first == f.id,
+                    "F moved to the top of the page order: \(Library.shared.bookmarks(in: space).map(\.title))")
+        }
+    }
+}
+
+extension SidebarCardDragTests {
+    /// A root tile carried to the gap above Work, just below an open folder's last page, stays at the root
+    /// instead of stepping into that open folder from the pointer's x.
+    @Test func aPinnedTileCarriedToTheRootGapAboveWorkStaysAtRoot() throws {
+        try withLibrary {
+            let space = Library.shared.addSpace(name: "Tile above Work").id
+            @MainActor func page(_ title: String, _ path: String) throws -> Bookmark {
+                try #require(Library.shared.addBookmark(url: URL(string: "https://example.com/\(path)")!, title: title, to: space))
+            }
+            let n1 = try page("N1", "n1"), n2 = try page("N2", "n2")
+            let a = try page("A", "a"), e = try page("E", "e")
+            let feed = try #require(Library.shared.addFolder(named: "Feed", with: [n1.id, n2.id], in: space))
+            let _ = try #require(Library.shared.addFolder(named: "Work", with: [a.id, e.id], in: space))
+            let f = try page("F", "f")
+            let saved = SidebarView.pinnedTabsAsTiles
+            defer { SidebarView.pinnedTabsAsTiles = saved }
+            SidebarView.pinnedTabsAsTiles = true
+            let manager = TabManager(spaceID: space)
+            defer { manager.invalidate() }
+            let controller = window(manager)
+            defer { controller.window?.close() }
+            controller.window?.orderFront(nil)
+            controller.reloadPinnedTiles()
+            controller.sidebar.layoutSubtreeIfNeeded()
+            let grid = controller.sidebar.pinnedTiles
+            let list = controller.sidebar.list
+            list.reload(animated: false)
+            list.layoutSubtreeIfNeeded()
+            let original = Library.shared.snapshot
+            let frames = rows(list)
+            let work = try #require(frames["folder:Work"])
+            let window = try #require(controller.window)
+            let gap = try #require(frames["pin:N2"])
+            let tile = try #require(grid.tile(for: f.id) as? FavoriteTile)
+            let start = tile.convert(NSPoint(x: tile.bounds.midX, y: tile.bounds.midY), to: nil)
+            // Drag straight down from the tile: no sideways move, so the seam stays at the root level.
+            let top = window.convertPoint(fromScreen: screenPoint(NSPoint(x: start.x, y: gap.maxY + 1), in: window))
+            let down = try #require(NSEvent.mouseEvent(with: .leftMouseDown, location: start, modifierFlags: [],
+                                                       timestamp: ProcessInfo.processInfo.systemUptime,
+                                                       windowNumber: window.windowNumber, context: nil, eventNumber: 0,
+                                                       clickCount: 1, pressure: 1))
+            let finger = TouchCarry()
+            TouchCarry.starting = finger
+            defer { TouchCarry.starting = nil; finger.cancel() }
+            #expect(tile.onDragStart?(down) == true)
+            finger.move(to: start)
+            finger.move(to: top)
+            let hover = list.externalDropTarget
+            #expect(hover?.folder == nil, "gap above Work resolves: \(String(describing: hover))")
+            finger.release(at: top)
+            controller.sidebar.layoutSubtreeIfNeeded()
+            list.layoutSubtreeIfNeeded()
+            #expect(Library.shared.bookmark(f.id)?.tile == false,
+                    "tile \(String(describing: Library.shared.bookmark(f.id)?.tile)), folder \(String(describing: Library.shared.folderID(containing: f.id)))")
+            #expect(Library.shared.folderID(containing: f.id) == nil,
+                    "F is at the root, in \(String(describing: Library.shared.folderID(containing: f.id)))")
+            #expect(list.debugRows().contains { $0.0 == "pin:F" }, "F has a root row: \(list.debugRows().map(\.0))")
+
+            // A sideways move one indent to the right sets it in under the open folder above, as a row drag does.
+            Library.shared.restore(original)
+            controller.reloadPinnedTiles()
+            controller.sidebar.layoutSubtreeIfNeeded()
+            list.reload(animated: false)
+            list.layoutSubtreeIfNeeded()
+            let framesAgain = rows(list)
+            let gapAgain = try #require(framesAgain["pin:N2"])
+            let tileAgain = try #require(grid.tile(for: f.id) as? FavoriteTile)
+            let startAgain = tileAgain.convert(NSPoint(x: tileAgain.bounds.midX, y: tileAgain.bounds.midY), to: nil)
+            let topAgain = window.convertPoint(fromScreen: screenPoint(
+                NSPoint(x: startAgain.x + SidebarListView.folderIndent + 2, y: gapAgain.maxY + 1), in: window))
+            let downAgain = try #require(NSEvent.mouseEvent(with: .leftMouseDown, location: startAgain, modifierFlags: [],
+                                                            timestamp: ProcessInfo.processInfo.systemUptime,
+                                                            windowNumber: window.windowNumber, context: nil, eventNumber: 0,
+                                                            clickCount: 1, pressure: 1))
+            let fingerAgain = TouchCarry()
+            TouchCarry.starting = fingerAgain
+            defer { TouchCarry.starting = nil; fingerAgain.cancel() }
+            #expect(tileAgain.onDragStart?(downAgain) == true)
+            fingerAgain.move(to: startAgain)
+            fingerAgain.move(to: topAgain)
+            let hoverAgain = list.externalDropTarget
+            #expect(hoverAgain?.folder == feed.id, "shifted right into Feed: \(String(describing: hoverAgain))")
+            fingerAgain.release(at: topAgain)
+            controller.sidebar.layoutSubtreeIfNeeded()
+            list.layoutSubtreeIfNeeded()
+            #expect(Library.shared.folderID(containing: f.id) == feed.id,
+                    "F is inside Feed, got \(String(describing: Library.shared.folderID(containing: f.id)))")
+        }
+    }
+}

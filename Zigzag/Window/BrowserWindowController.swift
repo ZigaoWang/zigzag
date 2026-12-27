@@ -694,6 +694,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     private var cardPickMonitor: Any?
     /// The card drag's whole set, frozen at the first move: a dot's space switch clears the live picks.
     private var cardDragItems: [SidebarItem]?
+    /// Where a card drag was picked up, on screen. Same-window drops measure the sideways move from here.
+    private var cardDragStartX: CGFloat?
     private weak var cardDragEndList: SidebarListView?
     private var cardDragEndLanding: SidebarDrop?
     /// The list whose top-level pinned page put the line in the pinned tile grid, while the grid holds it.
@@ -856,7 +858,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         }
         guard isOverList(point) else { return (false, nil) }
         guard let drop = sidebar.list.externalDropTarget
-                ?? sidebar.list.externalHover(at: point, allowsPinned: true, carrying: .bookmark(primary)) else {
+                ?? sidebar.list.externalHover(at: point, allowsPinned: true, carrying: .bookmark(primary),
+                                              nestX: cardNestX(for: point)) else {
             return (false, nil)
         }
         if drop.section == .bookmarks {
@@ -880,9 +883,17 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     }
 
     /// The source space and the whole set are fixed when a card drag begins, before a swipe can change the space.
-    private func cardDragBegan(_ grid: FavoritesView, primary: UUID) {
+    private func cardDragBegan(_ grid: FavoritesView, primary: UUID, at start: NSPoint) {
         favoriteDragOrigin = tabManager.currentSpaceID
+        cardDragStartX = start.x
         cardDragItems = sidebarOrdered(cardSetItems(grid, primary: primary))
+    }
+
+    /// A card drag in this window measures its sideways movement from where it was picked up, as a row drag does.
+    /// Another window has no pick-up point here and uses the target list's own indent instead.
+    private func cardNestX(for screenPoint: NSPoint) -> CGFloat? {
+        guard let cardDragStartX else { return nil }
+        return SidebarListView.nestX(pointer: screenPoint.x, grabbedAt: cardDragStartX, depth: 0)
     }
 
     /// Where a set comes from: the first tab, pinned page, folder or group in it that knows its space. The space
@@ -7934,7 +7945,8 @@ extension BrowserWindowController {
         let overTiles = own !== sidebar.pinnedTiles && dragOverPinnedTiles(at: overFavorites ? nil : local, carrying: page)
         let overOwn = local.map { own?.takes($0) == true } ?? false
         let over = other == nil && !overTiles && !overFavorites && !overOwn && isOverList(point)
-        sidebar.list.externalHover(at: over ? point : nil, allowsPinned: !tabManager.isPrivate, carrying: pulled ? nil : page.sidebarItem, joining: page, leaving: pulled)
+        sidebar.list.externalHover(at: over ? point : nil, allowsPinned: !tabManager.isPrivate, carrying: pulled ? nil : page.sidebarItem, joining: page, leaving: pulled,
+                                   nestX: pulled ? nil : cardNestX(for: point))
         // Over the page, a whole tile is offered a place beside it, or on the bookmarks bar, as its row is.
         if !pulled { listDragOverPage(at: other == nil && isOverPage(point) ? local : nil, item: page.sidebarItem) }
         favoriteSpring(at: local)
@@ -8019,6 +8031,7 @@ extension BrowserWindowController {
         if cancelled, let origin = favoriteDragOrigin { showSpaceWhileCarrying(origin) }
         favoriteDragOrigin = nil
         cardDragItems = nil
+        cardDragStartX = nil
         listDropFinished()
     }
 
@@ -8041,9 +8054,9 @@ extension BrowserWindowController {
             guard let self else { return 0 }
             return (isFavoriteGrid ? self.cardPick.pinned.count : self.cardPick.favorites.count) + self.sidebar.list.marked.count
         }
-        grid.onDragBegin = { [weak self] page in
+        grid.onDragBegin = { [weak self] page, start in
             guard let self else { return }
-            self.cardDragBegan(grid, primary: page.id)
+            self.cardDragBegan(grid, primary: page.id, at: start)
         }
         grid.onDragMove = { [weak self] page, point in
             guard let self else { return false }
@@ -8095,7 +8108,8 @@ extension BrowserWindowController {
             overCards = dragOverFavoritesGrid(at: local, carrying: page, multiple: multiple)
         }
         let overList = !overCards && !tabManager.isPrivate && isOverList(point)
-        sidebar.list.externalHover(at: overList ? point : nil, allowsPinned: true, carrying: .bookmark(primary))
+        sidebar.list.externalHover(at: overList ? point : nil, allowsPinned: true, carrying: .bookmark(primary),
+                                   nestX: cardNestX(for: point))
         favoriteSpring(at: local)
         sidebar.list.carryToEdge(at: overList ? point : nil)
         return overList
