@@ -1738,7 +1738,9 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
 
     /// AppKit's phases tell a new scroll gesture from the rest of one.
     func noteScrollGesture(_ event: NSEvent, inPane index: Int) {
-        var state = autohidePanes[index] ?? AutohidePaneState()
+        // AppKit can start a gesture before this page's first scroll report. Give both the same
+        // tab so the report keeps the fingers-down state until the gesture ends.
+        var state = autohidePanes[index] ?? AutohidePaneState(tab: shownPage(inPane: index).map(ObjectIdentifier.init))
         if event.phase == .began {
             beginAutohideGesture(state: &state)
             state.gestureActive = true

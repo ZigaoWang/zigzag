@@ -178,6 +178,7 @@
 - Stop scrolling with the bar part way out → it slides the rest of the way to whichever end is nearer; while your fingers are still on the trackpad it stays.
   Test: TopBarTests.aBarLeftPartWayOutSettles
   Test: TopBarTests.fingersThatOnlyRestHoldTheBar
+  Test: TopBarTests.theFirstScrollReportKeepsTheTrackpadGesture
 - While a page glides after you lift your fingers, the bar waits for momentum to stop before settling, even if the page is slow to report its scroll.
   Test: TopBarTests.momentumKeepsTheBarFromSettlingBetweenPageReports
 - Scroll back up in the same swipe, wheel burst or scroll bar drag that took the bar fully out → it stays out; the next one brings it back as you scroll up.

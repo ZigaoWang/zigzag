@@ -1066,6 +1066,30 @@ struct TopBarTests {
         return try #require(NSEvent(cgEvent: cg))
     }
 
+    @Test func theFirstScrollReportKeepsTheTrackpadGesture() async throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let (controller, manager, tab) = autohideWindow("first-gesture")
+        defer { controller.window?.close(); manager.invalidate() }
+        let page = try await loadRows(in: tab)
+        controller.debugPointerInWindow = NSPoint(x: 450, y: 100)
+        controller.noteScrollGesture(try fingers(1), inPane: 0)
+        // No change event before the pause. The first two reports arrive while the fingers rest.
+        _ = try await page.callAsyncJavaScript("""
+            const handler = window.webkit.messageHandlers.\(ScrollMessages.messageName);
+            handler.postMessage({y: 0, dy: 0, trusted: true});
+            handler.postMessage({y: 8, dy: 8, trusted: true});
+            """, arguments: [:], in: nil, contentWorld: .defaultClient)
+        let root = controller.root
+        for _ in 0..<100 where root.autohideOffset(at: 0) == 0 { try await Task.sleep(for: .milliseconds(10)) }
+        try #require(root.autohideOffset(at: 0) == 8)
+        controller.settleAutohide()
+        #expect(root.autohideOffset(at: 0) == 8)
+        controller.noteScrollGesture(try fingers(4), inPane: 0)
+        controller.settleAutohide()
+        #expect(root.autohideOffset(at: 0) == 0)
+    }
+
     @Test func momentumKeepsTheBarFromSettlingBetweenPageReports() async throws {
         let before = Library.shared.snapshot
         defer { Library.shared.restore(before) }
