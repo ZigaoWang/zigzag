@@ -54,7 +54,7 @@ struct SiteControlTests {
         SiteCookiePolicy.storeIfMade = { _ in nil }
         SiteCookiePolicy.storeForRevoke = { _ in nil }
         SiteCookiePolicy.logInteraction = { _, _, done in done() }
-        SiteCookiePolicy.clearStatistics = { _ in }
+        SiteCookiePolicy.clearStatistics = { _, _ in }
         KeepAwake.defaults = defaults
         PageFullScreen.defaults = defaults
         SiteUserAgents.defaults = defaults
@@ -359,7 +359,7 @@ struct SiteControlTests {
         SiteCookiePolicy.storeIfMade = { _ in store }
         SiteCookiePolicy.storeForRevoke = { _ in store }
         SiteCookiePolicy.logInteraction = { url, _, done in pendingLogs.append((url, done)) }
-        SiteCookiePolicy.clearStatistics = { _ in await clearGate.wait() }
+        SiteCookiePolicy.clearStatistics = { _, _ in await clearGate.wait() }
         defer {
             SiteCookiePolicy.defaults = savedPolicyDefaults
             SiteCookiePolicy.ruleStore = savedRuleStore
@@ -640,7 +640,7 @@ struct SiteCookiePromptTests {
         SiteCookiePolicy.storeIfMade = { _ in nil }
         SiteCookiePolicy.storeForRevoke = { _ in nil }
         SiteCookiePolicy.logInteraction = { _, _, done in done() }
-        SiteCookiePolicy.clearStatistics = { _ in }
+        SiteCookiePolicy.clearStatistics = { _, _ in }
         SiteControl.openTabs = { [] }
         SiteControl.reload = { _ in }
         SiteCookiePrompt.presentToast = { _, _, _ in }
@@ -760,7 +760,7 @@ struct SiteCookiePromptTests {
             SiteCookiePolicy.storeIfMade = { _ in store }
             SiteCookiePolicy.storeForRevoke = { _ in store }
             SiteCookiePolicy.logInteraction = { _, _, done in done() }
-            SiteCookiePolicy.clearStatistics = { _ in await cleared.bump() }
+            SiteCookiePolicy.clearStatistics = { _, _ in await cleared.bump() }
             var reloaded: [Tab] = []
             SiteControl.reload = { reloaded.append($0) }
             var toasts: [SiteCookiePolicy.Choice] = []

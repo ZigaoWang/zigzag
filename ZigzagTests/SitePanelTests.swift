@@ -114,7 +114,7 @@ struct SitePanelLayoutTests {
         SiteCookiePolicy.storeIfMade = { _ in nil }
         SiteCookiePolicy.storeForRevoke = { _ in nil }
         SiteCookiePolicy.logInteraction = { _, _, done in done() }
-        SiteCookiePolicy.clearStatistics = { _ in }
+        SiteCookiePolicy.clearStatistics = { _, _ in }
         SiteControl.openTabs = { [] }
         SiteControl.reload = { _ in }
         SiteCookiePrompt.presentToast = { _, _, _ in }

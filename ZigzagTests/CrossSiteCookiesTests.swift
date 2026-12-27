@@ -90,7 +90,7 @@ extension CrossSiteCookiesTests {
         SiteCookiePolicy.storeIfMade = { _ in nil }
         SiteCookiePolicy.storeForRevoke = { _ in nil }
         SiteCookiePolicy.logInteraction = { _, _, done in done() }
-        SiteCookiePolicy.clearStatistics = { _ in }
+        SiteCookiePolicy.clearStatistics = { _, _ in }
         defer {
             SiteCookiePolicy.defaults = savedDefaults
             SiteCookiePolicy.ruleStore = savedRuleStore
@@ -232,7 +232,7 @@ extension CrossSiteCookiesTests {
             let store = WKWebsiteDataStore.nonPersistent()
             var cleared = 0
             SiteCookiePolicy.storeForRevoke = { _ in store }
-            SiteCookiePolicy.clearStatistics = { _ in cleared += 1 }
+            SiteCookiePolicy.clearStatistics = { _, _ in cleared += 1 }
             #expect(SiteCookiePolicy.set(.blockThirdParty, forSite: "example.com", in: profile))
             await SiteCookiePolicy.waitUntilApplied(profile: profile)
             #expect(SiteCookiePolicy.forgetAll(in: profile))
@@ -248,7 +248,7 @@ extension CrossSiteCookiesTests {
             SiteCookiePolicy.storeIfMade = { _ in store }
             SiteCookiePolicy.storeForRevoke = { _ in store }
             SiteCookiePolicy.logInteraction = { url, _, done in logged.append(url.absoluteString); done() }
-            SiteCookiePolicy.clearStatistics = { _ in cleared += 1 }
+            SiteCookiePolicy.clearStatistics = { _, _ in cleared += 1 }
             #expect(SiteCookiePolicy.set(.allowSignIn, forSite: "login.example.com", in: profile))
             await SiteCookiePolicy.waitUntilApplied(profile: profile)
             let loggedAfterAllow = logged
@@ -306,16 +306,13 @@ extension CrossSiteCookiesTests {
         #expect(SiteCookiePolicy.cleaned("example.com.") == "example.com")
     }
 
-    @Test func webKitPrivateAPIFallsBackWhenSelectorsAreGone() async throws {
+    @Test func loggingStillCompletesWithoutTheWebKitSelector() {
         let store = WKWebsiteDataStore.nonPersistent()
         var done = false
-        try await WebKitPrivateAPI.$debugUnavailable.withValue(["_logUserInteraction:completionHandler:"]) {
+        WebKitPrivateAPI.$debugUnavailable.withValue(["_logUserInteraction:completionHandler:"]) {
             WebKitPrivateAPI.logUserInteraction(for: URL(string: "https://example.com")!, in: store) { done = true }
         }
         #expect(done)
-        try await WebKitPrivateAPI.$debugUnavailable.withValue(["_clearResourceLoadStatistics:"]) {
-            await WebKitPrivateAPI.clearResourceLoadStatistics(in: store)
-        }
     }
 
     @Test func ipv6SiteURLIsBracketed() throws {
@@ -338,7 +335,7 @@ extension CrossSiteCookiesTests {
             SiteCookiePolicy.storeIfMade = { _ in store }
             SiteCookiePolicy.storeForRevoke = { _ in store }
             SiteCookiePolicy.logInteraction = { url, _, done in logged.append(url.absoluteString); done() }
-            SiteCookiePolicy.clearStatistics = { _ in cleared += 1 }
+            SiteCookiePolicy.clearStatistics = { _, _ in cleared += 1 }
             #expect(SiteCookiePolicy.set(.allowSignIn, forSite: "::1", in: profile))
             await SiteCookiePolicy.waitUntilApplied(profile: profile)
             #expect(SiteCookiePolicy.set(.allowSignIn, forSite: "2001:db8::1", in: profile))
@@ -348,7 +345,7 @@ extension CrossSiteCookiesTests {
             #expect(SiteCookiePolicy.clear(forSite: "::1", in: profile))
             await SiteCookiePolicy.waitUntilApplied(profile: profile)
             #expect(cleared == 1)
-            #expect(logged == ["https://[2001:db8::1]"])
+            #expect(logged.isEmpty)
         }
     }
 
@@ -490,46 +487,68 @@ extension CrossSiteCookiesTests {
         }
     }
 
-    @Test func exceptionsLogInteractionAndRemovalRelogsWhatRemains() async throws {
-        let suite = "CrossSiteCookiesTests-\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: suite))
-        let saved = SiteCookiePolicy.defaults
-        let oldLog = SiteCookiePolicy.logInteraction, oldClear = SiteCookiePolicy.clearStatistics
-        let oldStoreIfMade = SiteCookiePolicy.storeIfMade, oldRevoke = SiteCookiePolicy.storeForRevoke
-        let store = WKWebsiteDataStore.nonPersistent()
-        var logged: [String] = [], cleared = 0
-        SiteCookiePolicy.defaults = defaults
-        SiteCookiePolicy.storeIfMade = { _ in store }
-        SiteCookiePolicy.storeForRevoke = { _ in store }
-        SiteCookiePolicy.logInteraction = { url, _, done in logged.append(url.host ?? url.absoluteString); done() }
-        SiteCookiePolicy.clearStatistics = { _ in cleared += 1 }
-        defer {
-            SiteCookiePolicy.defaults = saved
-            SiteCookiePolicy.storeIfMade = oldStoreIfMade
-            SiteCookiePolicy.storeForRevoke = oldRevoke
-            SiteCookiePolicy.logInteraction = oldLog
-            SiteCookiePolicy.clearStatistics = oldClear
-            defaults.removeScratchSuite(suite)
-        }
+    @Test func revokingOnlyTheLastSiblingClearsTheDomain() async throws {
+        try await withScratchPolicy { profile in
+            let store = WKWebsiteDataStore.nonPersistent()
+            var logged: [String] = [], cleared: [Set<String>] = []
+            SiteCookiePolicy.storeIfMade = { _ in store }
+            SiteCookiePolicy.storeForRevoke = { _ in store }
+            SiteCookiePolicy.logInteraction = { url, _, done in logged.append(url.absoluteString); done() }
+            SiteCookiePolicy.clearStatistics = { _, domains in cleared.append(domains) }
+            SiteCookiePolicy.set(.allowSignIn, forSite: "login.example.co.uk", in: profile)
+            SiteCookiePolicy.set(.allowSignIn, forSite: "auth.example.co.uk", in: profile)
+            SiteCookiePolicy.set(.allowSignIn, forSite: "other.com", in: profile)
+            await SiteCookiePolicy.waitUntilApplied(profile: profile)
+            #expect(logged == ["https://login.example.co.uk", "https://auth.example.co.uk", "https://other.com"])
+            logged.removeAll()
 
-        let profile = UUID()
-        SiteCookiePolicy.set(.allowSignIn, forSite: "login.example.com", in: profile)
-        await SiteCookiePolicy.waitUntilApplied(profile: profile)
-        #expect(logged == ["login.example.com"])
-        SiteCookiePolicy.set(.allowSignIn, forSite: "auth.other.com", in: profile)
-        await SiteCookiePolicy.waitUntilApplied(profile: profile)
-        #expect(logged == ["login.example.com", "auth.other.com"])
-        logged.removeAll()
-        SiteCookiePolicy.set(.blockThirdParty, forSite: "login.example.com", in: profile)
-        await SiteCookiePolicy.waitUntilApplied(profile: profile)
-        #expect(cleared == 1)
-        // Only the remaining exception is logged again: not the removed site, and no open pages.
-        #expect(logged == ["auth.other.com"])
-        logged.removeAll()
-        SiteCookiePolicy.forgetAll(in: profile)
-        await SiteCookiePolicy.waitUntilApplied(profile: profile)
-        #expect(cleared == 2)
-        #expect(logged.isEmpty)
+            SiteCookiePolicy.clear(forSite: "login.example.co.uk", in: profile)
+            await SiteCookiePolicy.waitUntilApplied(profile: profile)
+            #expect(cleared.isEmpty)
+            #expect(logged.isEmpty)
+
+            SiteCookiePolicy.set(.blockThirdParty, forSite: "auth.example.co.uk", in: profile)
+            await SiteCookiePolicy.waitUntilApplied(profile: profile)
+            #expect(cleared == [["example.co.uk"]])
+            #expect(logged.isEmpty)
+        }
+    }
+
+    @Test func resetClearsOnlyAllowedDomains() async throws {
+        try await withScratchPolicy { profile in
+            let store = WKWebsiteDataStore.nonPersistent()
+            var cleared: [Set<String>] = []
+            SiteCookiePolicy.storeForRevoke = { _ in store }
+            SiteCookiePolicy.clearStatistics = { _, domains in cleared.append(domains) }
+            SiteCookiePolicy.set(.allowSignIn, forSite: "login.example.com", in: profile)
+            SiteCookiePolicy.set(.allowSignIn, forSite: "auth.example.com", in: profile)
+            SiteCookiePolicy.set(.allowSignIn, forSite: "other.com", in: profile)
+            SiteCookiePolicy.set(.blockThirdParty, forSite: "strict.com", in: profile)
+            SiteCookiePolicy.forgetAll(in: profile)
+            await SiteCookiePolicy.waitUntilApplied(profile: profile)
+            #expect(cleared == [["example.com", "other.com"]])
+        }
+    }
+
+    @Test func clearingOneDomainPreservesUnrelatedWebKitStatistics() async throws {
+        let id = UUID()
+        let store = WKWebsiteDataStore(forIdentifier: id)
+        defer { Task { try? await WKWebsiteDataStore.remove(forIdentifier: id) } }
+        WebKitSetup.scopeCrossSiteCookies(in: store)
+        func domains() async -> Set<String> {
+            let records = await store.dataRecords(ofTypes: [WebKitPrivateAPI.trackingStatisticsType])
+            return Set(records.map(\.displayName))
+        }
+        for site in ["https://login.example.com", "https://unrelated.com"] {
+            let url = try #require(URL(string: site))
+            await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+                WebKitPrivateAPI.logUserInteraction(for: url, in: store) { done.resume() }
+            }
+        }
+        let before = await domains()
+        try #require(before.contains("example.com") && before.contains("unrelated.com"))
+        await WebKitPrivateAPI.clearResourceLoadStatistics(in: store, domains: ["example.com"])
+        #expect(await domains() == before.subtracting(["example.com"]))
     }
 
     /// The whole path: default blocks a third-party frame; Allow embedded sign-in lets its HTTP and script cookies
@@ -581,7 +600,9 @@ extension CrossSiteCookiesTests {
         SiteCookiePolicy.defaults = defaults
         SiteCookiePolicy.ruleStore = rulesStore
         SiteCookiePolicy.logInteraction = { url, store, done in WebKitPrivateAPI.logUserInteraction(for: url, in: store, completion: done) }
-        SiteCookiePolicy.clearStatistics = { store in await WebKitPrivateAPI.clearResourceLoadStatistics(in: store) }
+        SiteCookiePolicy.clearStatistics = { store, domains in
+            await WebKitPrivateAPI.clearResourceLoadStatistics(in: store, domains: domains)
+        }
         SiteCookiePolicy.storeIfMade = { _ in store }
         SiteCookiePolicy.storeForRevoke = { _ in store }
         defer {
