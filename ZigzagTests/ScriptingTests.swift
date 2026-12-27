@@ -177,14 +177,23 @@ extension ScriptingTests {
         let pages = (0..<3).map { Tab(url: nil, title: String($0), spaceID: space) }
         controller.tabManager.adopt(pages, in: space)
         let ids = pages.map { Scripting.id(for: $0.id) }
+        let savedID = UUID()
+        Library.shared.addPinnedGroup([Bookmark(url: Bookmark.emptyTab, title: "Page")], named: "Later",
+                                      group: savedID, isOpen: false, to: space)
         let script = try #require(NSAppleScript(source: """
             using terms from application "\(Bundle.main.bundlePath)"
                 tell current application
                     set w to window id \(window.windowNumber)
+                    set savedIDs to group id of every saved tab group of w
+                    if savedIDs does not contain "\(savedID.uuidString)" then error "Missing saved group"
+                    set thirdTab to tab id \(ids[2]) of w
                     set researchID to group tabs {\(ids[0]), \(ids[1])} in w named "Research"
                     assign tab \(ids[2]) in w to group researchID
                     rename tab group researchID in w named "Reading"
+                    if (group name of thirdTab) is not "Reading" then error "Rename missing"
+                    if (group id of thirdTab) is not researchID then error "Group ID changed"
                     ungroup tab \(ids[2]) in w
+                    if (group id of thirdTab) is not "" then error "Group ID still present"
                     return researchID
                 end tell
             end using terms from
