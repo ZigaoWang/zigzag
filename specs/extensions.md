@@ -166,6 +166,8 @@
   Test: PageBrowserGlobalTests.aTabsPageHasNoBrowser
 - A site an extension lists in `externally_connectable` → `chrome.runtime` with only `sendMessage`, `connect` and `lastError`, and WebKit's own `browser.runtime`; other sites get neither.
   Test: PageBrowserGlobalTests.onlyAListedSiteGetsChromesMessagingAndContentScriptsKeepTheirs
+- A site framed directly by a Chrome extension’s side panel → Chrome’s messaging names only on URLs the extension lists in `externally_connectable`. The panel keeps its full extension API (#668).
+  Test: ExtensionOriginTests.onlyListedSidePanelFramesGetChromeMessaging
 - An extension asking for a site its site access doesn't cover (`permissions.request`) right after you used it → the more-access sheet asks; Allow grants it, Don't Allow or no recent use answers false.
   Test: ExtensionPermissionRequestTests.sitesOutsideAccessAreAskedAbout
 - That sheet still up as its window closes → the extension is told no, and never left waiting.

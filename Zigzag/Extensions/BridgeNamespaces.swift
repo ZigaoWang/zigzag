@@ -2696,6 +2696,7 @@ final class BridgeSidePanel: BridgeNamespace {
         // Already showing that very page (its query too: Claude's names its tab), for the same tab.
         if root.showsSidePanel, host.showsSidePanel(of: extensionID, in: controller), root.sidePanel.webView?.url == url,
            root.sidePanel.tabID == panelTab { return true }
+        installFrameMessaging(for: context, in: configuration.userContentController)
         let webView = WKWebView(frame: .zero, configuration: configuration)
         let name = context.webExtension.displayName
             ?? String(localized: "Extension", comment: "Name on an extension's side panel when the extension has none.")
@@ -2708,6 +2709,23 @@ final class BridgeSidePanel: BridgeNamespace {
         root.sidePanel.onClose = { [weak self, weak controller] in if let controller { self?.hide(in: controller) } }
         root.setSidePanelShown(true)
         return true
+    }
+
+    /// Panels use the extension's configuration instead of a tab's. Their web frames need the same
+    /// Chrome names for the external messaging WebKit permits. The controller can be shared across
+    /// extensions, so match the immediate parent's exact origin as well as the site's own URL.
+    private func installFrameMessaging(for context: WKWebExtensionContext, in scripts: WKUserContentController) {
+        let id = context.uniqueIdentifier
+        guard ExtensionStore.isExtensionID(id), let scheme = context.baseURL.scheme, context.baseURL.host() == id else { return }
+        let prefix = "if (location.ancestorOrigins?.[0] === '\(scheme)://\(id)') {\n"
+        guard let sites = host?.installs.externallyConnectablePatterns()[id] else {
+            OwnScripts.remove(from: scripts) { $0.source.hasPrefix(prefix) }
+            return
+        }
+        let source = prefix + PageScripts.chromeRuntime(matching: [id: sites]).source + "\n}"
+        guard !scripts.userScripts.contains(where: { $0.source == source }) else { return }
+        OwnScripts.remove(from: scripts) { $0.source.hasPrefix(prefix) }
+        scripts.addUserScript(WKUserScript(source: source, injectionTime: .atDocumentStart, forMainFrameOnly: false, in: .page))
     }
 
     private func hide(in controller: BrowserWindowController) {
