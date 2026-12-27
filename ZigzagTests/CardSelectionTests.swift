@@ -189,7 +189,7 @@ struct CardSelectionTests {
         }
     }
 
-    @Test func aRowClickLetsTheCardPicksGo() throws {
+    @Test func aPlainClickOnARowLetsCardPicksGo() throws {
         try withLibrary {
             let f = try fixture(favorites: 2)
             defer { f.controller.window?.close(); f.manager.invalidate() }
@@ -198,13 +198,43 @@ struct CardSelectionTests {
             f.controller.sidebar.layoutSubtreeIfNeeded()
             try tile(f.controller.sidebar.favorites, f.favorites[0].id).onClick?(click(.command))
             #expect(!f.controller.cardPick.ids.isEmpty)
-            let row = try #require(f.controller.sidebar.list.tabRow(tab.id))
+            let row = try #require(f.controller.sidebar.list.tabRow(tab.id) as? TabRowView)
+            let window = try #require(f.controller.window)
             let rowPoint = row.convert(NSPoint(x: row.bounds.midX, y: row.bounds.midY), to: nil)
-            #expect(!f.controller.keepsCardPicks(forClickAt: rowPoint),
-                    "a click on a row lets the card picks go")
-            let pagePoint = NSPoint(x: 800, y: 300)
-            #expect(!f.controller.keepsCardPicks(forClickAt: pagePoint),
-                    "a click on the page lets the cards go")
+            let down = try #require(NSEvent.mouseEvent(with: .leftMouseDown, location: rowPoint, modifierFlags: [],
+                                                       timestamp: ProcessInfo.processInfo.systemUptime,
+                                                       windowNumber: window.windowNumber, context: nil, eventNumber: 0,
+                                                       clickCount: 1, pressure: 1))
+            row.onClick?(down)
+            #expect(f.controller.cardPick.ids.isEmpty, "a plain click on a row lets the card picks go")
+            #expect(f.manager.selectedTab === tab)
+        }
+    }
+
+    @Test func aPageClickKeepsCardPicksButAnEmptySidebarClickLetsThemGo() throws {
+        try withLibrary {
+            let f = try fixture(favorites: 2)
+            defer { f.controller.window?.close(); f.manager.invalidate() }
+            let window = try #require(f.controller.window)
+            let sidebar = f.controller.sidebar
+            try tile(sidebar.favorites, f.favorites[0].id).onClick?(click(.command))
+            #expect(f.controller.cardPick.ids == [f.favorites[0].id])
+            // A click on the page keeps the picks, as it keeps picked rows in main.
+            let page = try #require(NSEvent.mouseEvent(with: .leftMouseDown, location: NSPoint(x: 800, y: 300),
+                                                       modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                       windowNumber: window.windowNumber, context: nil, eventNumber: 0,
+                                                       clickCount: 1, pressure: 1))
+            NSApp.sendEvent(page)
+            #expect(f.controller.cardPick.ids == [f.favorites[0].id], "a page click keeps the card picks")
+            // A plain click on empty sidebar space lets them go, like picked rows.
+            let empty = sidebar.convert(NSPoint(x: sidebar.bounds.midX, y: sidebar.bounds.maxY - 12), to: nil)
+            let blank = try #require(NSEvent.mouseEvent(with: .leftMouseDown, location: empty, modifierFlags: [],
+                                                        timestamp: ProcessInfo.processInfo.systemUptime,
+                                                        windowNumber: window.windowNumber, context: nil, eventNumber: 0,
+                                                        clickCount: 1, pressure: 1))
+            sidebar.letGoOfPickedRows(for: blank)
+            #expect(f.controller.cardPick.ids.isEmpty, "empty sidebar space lets the card picks go")
+            #expect(!(try tile(sidebar.favorites, f.favorites[0].id).isMarked))
         }
     }
 

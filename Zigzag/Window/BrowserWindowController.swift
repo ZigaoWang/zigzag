@@ -491,23 +491,14 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         numberHints = NumberHints(controller: self)
         // ⌘ may still be held, and the column's tiles show no numbers.
         sidebar.onTucked = { [weak self] in self?.numberHints?.hide() }
-        // Esc lets both kinds of pick go; a click outside the card grids lets the cards go. A drawn menu handles
-        // its own closing, as the list's monitor does.
-        cardPickMonitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .leftMouseDown, .rightMouseDown]) { [weak self] event in
+        // Esc lets both kinds of pick go. Clicks on the page keep the picks, as they keep picked rows; the sidebar
+        // clears them on empty space below its top, and a plain click on a card or row clears them as before.
+        cardPickMonitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown]) { [weak self] event in
             guard let self, event.window === self.window, MenuPanel.current == nil else { return event }
-            if event.type == .keyDown {
-                guard event.keyCode == 53, self.hasCardPicks || !self.sidebar.list.marked.isEmpty else { return event }
-                self.clearCardPick()
-                self.sidebar.list.clearMarks()
-                return nil
-            }
-            guard self.hasCardPicks else { return event }
-            let local = self.sidebar.convert(event.locationInWindow, from: nil)
-            if !self.sidebar.bounds.contains(local) { self.clearCardPick(); return event }
-            if event.type == .rightMouseDown { return event }
-            if !event.modifierFlags.intersection([.command, .shift]).isEmpty { return event }
-            if !self.keepsCardPicks(forClickAt: event.locationInWindow) { self.clearCardPick() }
-            return event
+            guard event.keyCode == 53, self.hasCardPicks || !self.sidebar.list.marked.isEmpty else { return event }
+            self.clearCardPick()
+            self.sidebar.list.clearMarks()
+            return nil
         }
     }
 
@@ -689,7 +680,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     private var privatePinsToken: NSObjectProtocol?
 
     /// A picked set on the card grids: favourites or pinned tiles, in grid order, with the anchor a ⇧-click extends
-    /// from. The two grids never share a set; a plain click, Esc, a click outside or a space switch lets it go.
+    /// from. The two grids never share a set; a plain click, Esc, empty sidebar space or a space switch lets it go.
     struct CardPick: Equatable {
         var favorites: [UUID] = []
         var pinned: [UUID] = []
@@ -707,22 +698,6 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     private var cardDragEndLanding: SidebarDrop?
     /// The list whose top-level pinned page put the line in the pinned tile grid, while the grid holds it.
     private weak var pinnedTileLineList: SidebarListView?
-
-    /// Whether a click keeps the card picks: the two card grids and a row already in the pick do. A click on an
-    /// unmarked row, the empty sidebar, the page or another window lets them go.
-    func keepsCardPicks(forClickAt windowPoint: NSPoint) -> Bool {
-        guard sidebar.bounds.contains(sidebar.convert(windowPoint, from: nil)),
-              var view = sidebar.hitTest(sidebar.convert(windowPoint, from: nil)) else { return false }
-        // Ask what the press actually hit, not where a grid's frame happens to sit in its scroll view. A card's
-        // icon or close badge is a child of the grid, and the grid is the direct answer on its empty part.
-        while view !== sidebar {
-            if view === sidebar.favorites || view === sidebar.pinnedTiles { return true }
-            if view === sidebar.list { return sidebar.list.isOnMarkedRow(at: windowPoint) }
-            guard let up = view.superview else { break }
-            view = up
-        }
-        return false
-    }
 
     /// Handles a click on a card before it opens. ⌘ toggles one card and ⇧ extends from the anchor, in grid order;
     /// a plain click lets the pick go and the card opens. Returns true when the click was a pick.
