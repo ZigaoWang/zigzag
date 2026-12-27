@@ -2322,6 +2322,23 @@ struct ExtensionSidePanelTests {
         }
     }
 
+    @Test func reopeningThePanelStartsANewContext() async throws {
+        try await inWindow { controller, bridge, id in
+            let panel = controller.root.sidePanel
+            try #require(bridge.open(id, in: controller))
+            try #require(await until { panel.webView?.title == "panel" })
+            let first = try #require(panel.contextID)
+            // Asking to show the same page again keeps it alive.
+            try #require(bridge.open(id, in: controller))
+            #expect(panel.contextID == first)
+            panel.onClose?()
+            #expect(panel.contextID == nil)
+            try #require(bridge.open(id, in: controller))
+            let second = try #require(panel.contextID)
+            #expect(second != first)
+        }
+    }
+
     /// The panel is in its place, or gone, at once, and the page glides both ways; with Reduce Motion nothing does.
     @Test(.animationsOn) func thePageGlidesAsThePanelOpensAndCloses() async throws {
         try await inWindow { controller, bridge, id in

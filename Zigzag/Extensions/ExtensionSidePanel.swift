@@ -11,6 +11,8 @@ final class ExtensionSidePanelView: NSView, PageUndo, NSUserInterfaceValidations
     private let close = IconButton(symbol: "xmark", size: .compact, toolTip: String(localized: "Close Side Panel", comment: "Tooltip of the close button on an extension's side panel."))
     private let separator = CALayer()
     private(set) var webView: WKWebView?
+    /// The window reuses this view. Each page it shows is a new context for runtime.getContexts.
+    private(set) var contextID: String?
     /// The extension the panel belongs to.
     private(set) var extensionID: String?
     /// The tab (the extension's id for it) the panel was opened for, with options for that tab; nil for every tab.
@@ -50,6 +52,7 @@ final class ExtensionSidePanelView: NSView, PageUndo, NSUserInterfaceValidations
     func show(_ webView: WKWebView, extensionID: String, name: String, image: NSImage?, tabID: Int? = nil) {
         removePage()
         self.webView = webView
+        contextID = UUID().uuidString
         self.extensionID = extensionID
         self.tabID = tabID
         title.stringValue = name
@@ -84,6 +87,7 @@ final class ExtensionSidePanelView: NSView, PageUndo, NSUserInterfaceValidations
         PageDialogSheet.cancel(for: webView)
         webView.removeFromSuperview()
         self.webView = nil
+        contextID = nil
         typingUndo.removeAllActions()
     }
 

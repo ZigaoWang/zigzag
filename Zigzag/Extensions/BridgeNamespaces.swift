@@ -486,7 +486,7 @@ nonisolated struct ContextFilter {
 nonisolated final class ContextNames {
     private var names: [String: [String: String]] = [:]
 
-    /// The ID of this extension's context (background, offscreen, side panel, popup).
+    /// The ID of this extension's context (background, offscreen, popup).
     func name(of object: AnyObject, extensionID: String) -> String {
         name("object:\(ObjectIdentifier(object))", extensionID: extensionID)
     }
@@ -540,7 +540,8 @@ final class BridgeContexts: BridgeNamespace {
         where PrivateAccess.sees(isPrivate: controller.tabManager.isPrivate, allowed: context.hasAccessToPrivateData)
             && controller.root.showsSidePanel && host.showsSidePanel(of: extensionID, in: controller) {
             let panel = controller.root.sidePanel
-            contexts.append(Context(type: .sidePanel, contextID: names.name(of: panel, extensionID: extensionID), documentURL: panel.webView?.url,
+            guard let contextID = panel.contextID else { continue }
+            contexts.append(Context(type: .sidePanel, contextID: contextID, documentURL: panel.webView?.url,
                                     tabID: panel.tabID ?? -1))
         }
         names.keeping(Set(contexts.map(\.contextID)), extensionID: extensionID)
