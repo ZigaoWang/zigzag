@@ -173,10 +173,10 @@ struct CardSetDragTests {
             TouchCarry.starting = finger
             defer { finger.cancel() }
             #expect(card.onDragStart?(down) == true)
-            finger.move(to: targetPoint)
+            finger.move(to: sourceWindow.convertPoint(fromScreen: targetPoint))
             #expect(target.sidebar.list.externalDropTarget != nil, "the target list resolves a place for a carried card")
             #expect(target.sidebar.list.debugInsertionLineInWindow() != nil, "the line shows for a carried card")
-            finger.release(at: targetPoint)
+            finger.release(at: sourceWindow.convertPoint(fromScreen: targetPoint))
             #expect(Library.shared.spaceID(ofBookmark: favorite.id) == space)
             _ = pin
         }
@@ -213,10 +213,10 @@ struct CardSetDragTests {
             TouchCarry.starting = finger
             defer { finger.cancel() }
             #expect(card.onDragStart?(down) == true)
-            finger.move(to: targetPoint)
+            finger.move(to: sourceWindow.convertPoint(fromScreen: targetPoint))
             #expect(target.sidebar.list.externalDropTarget != nil, "the target list resolves a place for a carried set")
             #expect(target.sidebar.list.debugInsertionLineInWindow() != nil, "the line shows for a carried set")
-            finger.release(at: targetPoint)
+            finger.release(at: sourceWindow.convertPoint(fromScreen: targetPoint))
         }
     }
 
@@ -281,10 +281,10 @@ struct CardSetDragTests {
             TouchCarry.starting = finger
             defer { finger.cancel() }
             #expect(fCard.onDragStart?(down) == true)
-            finger.move(to: targetPoint)
+            finger.move(to: sourceWindow.convertPoint(fromScreen: targetPoint))
             #expect(target.sidebar.list.externalDropTarget != nil, "a mixed set resolves a place")
             #expect(target.sidebar.list.debugInsertionLineInWindow() != nil, "a mixed set shows its line")
-            finger.release(at: targetPoint)
+            finger.release(at: sourceWindow.convertPoint(fromScreen: targetPoint))
             #expect(!Library.shared.isFavorite(favorite.id), "the favourite lands as a tab")
             #expect(targetManager.tabs(in: space).contains { $0.displayTitle == "F" })
         }
@@ -350,13 +350,13 @@ struct CardSetDragTests {
             TouchCarry.starting = finger
             defer { finger.cancel() }
             #expect(card.onDragStart?(down) == true)
-            finger.move(to: targetPoint)
+            finger.move(to: sourceWindow.convertPoint(fromScreen: targetPoint))
             #expect(target.sidebar.favorites.isDropTarget, "the target favourites grid takes the set")
             #expect(target.sidebar.list.debugInsertionLine == nil,
                     "no list line beside the favourites bar: \(String(describing: target.sidebar.list.debugInsertionLine))")
             #expect(!target.sidebar.favorites.debugDropState().contains("barHidden=true"),
                     "the favourites bar shows: \(target.sidebar.favorites.debugDropState())")
-            finger.release(at: targetPoint)
+            finger.release(at: sourceWindow.convertPoint(fromScreen: targetPoint))
             #expect(target.sidebar.favorites.debugDropState().contains("barHidden=true"), "the bar goes on release")
             #expect(target.sidebar.list.debugInsertionLine == nil, "the list line goes on release")
             #expect(source.cardPick.ids.isEmpty, "the moved cards let their marks go")
@@ -404,7 +404,7 @@ struct CardSetDragTests {
             TouchCarry.starting = finger
             defer { finger.cancel() }
             #expect(card.onDragStart?(down) == true)
-            finger.move(to: targetPoint)
+            finger.move(to: sourceWindow.convertPoint(fromScreen: targetPoint))
             #expect(target.sidebar.pinnedTiles.isDropTarget, "the target tile row takes the set")
             #expect(target.sidebar.list.debugInsertionLine == nil,
                     "no list line beside the tile bar: \(String(describing: target.sidebar.list.debugInsertionLine))")
@@ -412,15 +412,15 @@ struct CardSetDragTests {
                     "the tile bar shows: \(target.sidebar.pinnedTiles.debugDropState())")
             let listPoint = try #require(target.window).convertPoint(toScreen: target.sidebar.list.convert(
                 NSPoint(x: 30, y: target.sidebar.list.bounds.midY), to: nil))
-            finger.move(to: listPoint)
+            finger.move(to: sourceWindow.convertPoint(fromScreen: listPoint))
             #expect(target.sidebar.pinnedTiles.debugDropState().contains("barHidden=true"),
                     "the tile bar goes when the list takes the pointer: \(target.sidebar.pinnedTiles.debugDropState())")
             #expect(target.sidebar.list.debugInsertionLine != nil, "the list line shows")
-            finger.move(to: targetPoint)
+            finger.move(to: sourceWindow.convertPoint(fromScreen: targetPoint))
             #expect(target.sidebar.list.debugInsertionLine == nil, "the list line goes when the tiles take the pointer")
             #expect(!target.sidebar.pinnedTiles.debugDropState().contains("barHidden=true"),
                     "the tile bar returns: \(target.sidebar.pinnedTiles.debugDropState())")
-            finger.release(at: targetPoint)
+            finger.release(at: sourceWindow.convertPoint(fromScreen: targetPoint))
             #expect(target.sidebar.pinnedTiles.debugDropState().contains("barHidden=true"), "the tile bar goes on release")
             #expect(target.sidebar.list.debugInsertionLine == nil, "the list line goes on release")
             #expect(pins.allSatisfy { Library.shared.spaceID(ofBookmark: $0.id) == other })
@@ -1014,8 +1014,9 @@ struct CardSetDragTests {
             TouchCarry.starting = finger
             defer { finger.cancel() }
             #expect(list.debugBeginDrag("pin:Mark 0"))
-            finger.move(to: screenPoint(NSPoint(x: endFrame.midX, y: endFrame.maxY + 6), in: window))
-            finger.release(at: screenPoint(NSPoint(x: endFrame.midX, y: endFrame.maxY + 6), in: window))
+            let point = window.convertPoint(fromScreen: screenPoint(NSPoint(x: endFrame.midX, y: endFrame.maxY + 6), in: window))
+            finger.move(to: point)
+            finger.release(at: point)
             #expect(list.marked.isEmpty, "the dropped rows let their marks go")
             _ = startFrame
         }
@@ -1126,7 +1127,7 @@ struct CardSetDragTests {
             secret.sidebar.list.reload(animated: false)
             secret.sidebar.layoutSubtreeIfNeeded()
             let secretWindow = try #require(secret.window)
-            let target = screenPoint(NSPoint(x: 30, y: secret.sidebar.list.bounds.midY), in: secretWindow)
+            let target = try #require(normal.window).convertPoint(fromScreen: screenPoint(NSPoint(x: 30, y: secret.sidebar.list.bounds.midY), in: secretWindow))
             let grid = normal.sidebar.favorites
             try pick(grid, favorites.map(\.id))
 
@@ -1267,7 +1268,7 @@ struct CardSetDragTests {
             #expect(controller.sidebar.list.marked.count == 2)
             let dot = try #require(controller.sidebar.dot(for: other))
             let window = try #require(controller.window)
-            let point = window.convertPoint(toScreen: dot.convert(NSPoint(x: dot.bounds.midX, y: dot.bounds.midY), to: nil))
+            let point = dot.convert(NSPoint(x: dot.bounds.midX, y: dot.bounds.midY), to: nil)
             let finger = TouchCarry()
             TouchCarry.starting = finger
             defer { finger.cancel() }
@@ -1302,7 +1303,7 @@ struct CardSetDragTests {
             controller.sidebar.layoutSubtreeIfNeeded()
             let dot = try #require(controller.sidebar.dot(for: other))
             let window = try #require(controller.window)
-            let point = window.convertPoint(toScreen: dot.convert(NSPoint(x: dot.bounds.midX, y: dot.bounds.midY), to: nil))
+            let point = dot.convert(NSPoint(x: dot.bounds.midX, y: dot.bounds.midY), to: nil)
             let grid = controller.sidebar.favorites
             try pick(grid, favorites.map(\.id))
             let finger = try beginCardDrag(grid, favorites[0].id)
@@ -1361,7 +1362,7 @@ struct CardSetDragTests {
                     "actual \(controller.sidebar.list.marked)")
             let dot = try #require(controller.sidebar.dot(for: other))
             let window = try #require(controller.window)
-            let point = window.convertPoint(toScreen: dot.convert(NSPoint(x: dot.bounds.midX, y: dot.bounds.midY), to: nil))
+            let point = dot.convert(NSPoint(x: dot.bounds.midX, y: dot.bounds.midY), to: nil)
             let finger = TouchCarry()
             TouchCarry.starting = finger
             defer { finger.cancel() }
@@ -1426,7 +1427,7 @@ struct CardSetDragTests {
             controller.sidebar.list.mark(pins: [michael.id, a.id])
             let dot = try #require(controller.sidebar.dot(for: other))
             let window = try #require(controller.window)
-            let point = window.convertPoint(toScreen: dot.convert(NSPoint(x: dot.bounds.midX, y: dot.bounds.midY), to: nil))
+            let point = dot.convert(NSPoint(x: dot.bounds.midX, y: dot.bounds.midY), to: nil)
             let finger = try beginCardDrag(grid, favorite.id)
             defer { finger.cancel() }
             finger.move(to: point)
@@ -1476,7 +1477,7 @@ struct CardSetDragTests {
             controller.sidebar.list.layoutSubtreeIfNeeded()
             let row = try #require(rows(controller.sidebar.list)["newtab"])
             let window = try #require(controller.window)
-            let point = screenPoint(NSPoint(x: row.midX, y: row.midY), in: window)
+            let point = window.convertPoint(fromScreen: screenPoint(NSPoint(x: row.midX, y: row.midY), in: window))
             finger.move(to: point)
             finger.release(at: point)
             let sheets = controller.root.overlay.subviews.compactMap { $0 as? ConfirmSheet }
@@ -1516,7 +1517,7 @@ struct CardSetDragTests {
             controller.sidebar.list.layoutSubtreeIfNeeded()
             let row = try #require(rows(controller.sidebar.list)["newtab"])
             let window = try #require(controller.window)
-            let point = screenPoint(NSPoint(x: row.midX, y: row.midY), in: window)
+            let point = window.convertPoint(fromScreen: screenPoint(NSPoint(x: row.midX, y: row.midY), in: window))
             finger.move(to: point)
             finger.release(at: point)
             let sheets = controller.root.overlay.subviews.compactMap { $0 as? ConfirmSheet }
@@ -1559,7 +1560,7 @@ struct CardSetDragTests {
             controller.sidebar.list.layoutSubtreeIfNeeded()
             let row = try #require(rows(controller.sidebar.list)["newtab"])
             let window = try #require(controller.window)
-            let point = screenPoint(NSPoint(x: row.midX, y: row.midY), in: window)
+            let point = window.convertPoint(fromScreen: screenPoint(NSPoint(x: row.midX, y: row.midY), in: window))
             finger.move(to: point)
             finger.release(at: point)
             let sheets = controller.root.overlay.subviews.compactMap { $0 as? ConfirmSheet }
@@ -1597,7 +1598,7 @@ struct CardSetDragTests {
             controller.sidebar.layoutSubtreeIfNeeded()
             let dot = try #require(controller.sidebar.dot(for: other))
             let window = try #require(controller.window)
-            let point = window.convertPoint(toScreen: dot.convert(NSPoint(x: dot.bounds.midX, y: dot.bounds.midY), to: nil))
+            let point = dot.convert(NSPoint(x: dot.bounds.midX, y: dot.bounds.midY), to: nil)
             finger.move(to: point)
             finger.release(at: point)
             let sheets = controller.root.overlay.subviews.compactMap { $0 as? ConfirmSheet }
@@ -1652,7 +1653,7 @@ struct CardSetDragTests {
             controller.sidebar.list.layoutSubtreeIfNeeded()
             let targetRow = try #require(rows(controller.sidebar.list)["tab:Tabs Drop Target"])
             let window = try #require(controller.window)
-            let point = screenPoint(NSPoint(x: targetRow.midX, y: targetRow.midY), in: window)
+            let point = window.convertPoint(fromScreen: screenPoint(NSPoint(x: targetRow.midX, y: targetRow.midY), in: window))
             finger.move(to: point)
             finger.release(at: point)
             let sheets = controller.root.overlay.subviews.compactMap { $0 as? ConfirmSheet }

@@ -443,7 +443,7 @@ struct NestedTabsTests {
                                  in controller: BrowserWindowController) throws -> TouchCarry {
         let dot = try #require(controller.sidebar.dot(for: space))
         let window = try #require(controller.window)
-        let point = window.convertPoint(toScreen: dot.convert(NSPoint(x: dot.bounds.midX, y: dot.bounds.midY), to: nil))
+        let point = dot.convert(NSPoint(x: dot.bounds.midX, y: dot.bounds.midY), to: nil)
         let finger = TouchCarry()
         TouchCarry.starting = finger
         #expect(controller.sidebar.list.debugBeginDrag("tab:\(title)"), "the row starts its drag")
@@ -513,7 +513,7 @@ struct NestedTabsTests {
             list.mark(pages: [parent, child])
             let dot = try #require(controller.sidebar.dot(for: other))
             let window = try #require(controller.window)
-            let point = window.convertPoint(toScreen: dot.convert(NSPoint(x: dot.bounds.midX, y: dot.bounds.midY), to: nil))
+            let point = dot.convert(NSPoint(x: dot.bounds.midX, y: dot.bounds.midY), to: nil)
             let finger = TouchCarry()
             TouchCarry.starting = finger
             #expect(list.debugBeginDrag("tab:J"))
@@ -710,7 +710,7 @@ struct NestedTabsTests {
         let last = try #require(frames.filter { $0.key.hasPrefix("tab:") }
             .max { $0.value.maxY < $1.value.maxY }?.value)
         // The level moves by whole steps from the pick-up point: back out the row's own indent to reach the top level.
-        let point = screenPoint(NSPoint(x: carried.midX - carried.minX, y: last.maxY + 4), in: window)
+        let point = window.convertPoint(fromScreen: screenPoint(NSPoint(x: carried.midX - carried.minX, y: last.maxY + 4), in: window))
         let finger = TouchCarry()
         TouchCarry.starting = finger
         #expect(list.debugBeginDrag("tab:\(tab.displayTitle)"))

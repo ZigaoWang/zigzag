@@ -233,7 +233,7 @@ extension SidebarCardDragTests {
             let existing = try #require(targetList.debugRows().first { $0.0.hasPrefix("tab:") }?.1)
             let targetWindow = try #require(target.window)
             let inTabs = NSPoint(x: existing.midX, y: existing.minY - 2)
-            let screen = targetWindow.convertPoint(toScreen: NSPoint(x: inTabs.x, y: targetWindow.frame.height - inTabs.y))
+            let screen = sourceWindow.convertPoint(fromScreen: targetWindow.convertPoint(toScreen: NSPoint(x: inTabs.x, y: targetWindow.frame.height - inTabs.y)))
             finger.move(to: screen)
             finger.release(at: screen)
             target.sidebar.layoutSubtreeIfNeeded()
@@ -367,7 +367,7 @@ extension SidebarCardDragTests {
             let newTab = try #require(targetList.debugRows().first { $0.0 == "newtab" }?.1)
             let targetWindow = try #require(target.window)
             let inTabs = NSPoint(x: newTab.midX, y: newTab.maxY + 4)
-            let screen = targetWindow.convertPoint(toScreen: NSPoint(x: inTabs.x, y: targetWindow.frame.height - inTabs.y))
+            let screen = sourceWindow.convertPoint(fromScreen: targetWindow.convertPoint(toScreen: NSPoint(x: inTabs.x, y: targetWindow.frame.height - inTabs.y)))
             finger.move(to: screen)
             #expect(targetList.externalDropTarget?.section == .tabs, "the target resolves the Tabs section")
             finger.release(at: screen)
@@ -624,8 +624,8 @@ extension SidebarCardDragTests {
             TouchCarry.starting = finger
             let name = try #require(tabRowName(source.sidebar.list))
             #expect(source.sidebar.list.debugBeginDrag(name))
-            finger.move(to: slot)
-            finger.release(at: tabs)
+            finger.move(to: try #require(source.window).convertPoint(fromScreen: slot))
+            finger.release(at: try #require(source.window).convertPoint(fromScreen: tabs))
             #expect(!favorites.isDropTarget, "the grid is not left lit")
         }
     }
@@ -727,9 +727,9 @@ extension SidebarCardDragTests {
             TouchCarry.starting = finger
             let name = try #require(tabRowName(source.sidebar.list))
             #expect(source.sidebar.list.debugBeginDrag(name))
-            finger.move(to: point)
+            finger.move(to: try #require(source.window).convertPoint(fromScreen: point))
             #expect(target.sidebar.pinnedTiles.splitTarget != nil, "the tile offers the split")
-            finger.release(at: point)
+            finger.release(at: try #require(source.window).convertPoint(fromScreen: point))
             #expect(source.sidebar.list.marked.isEmpty, "the moved rows let their marks go")
             let shown = profileSheets(target)
             #expect(shown.count == 1, "one profile question, got \(shown.count)")
@@ -769,9 +769,9 @@ extension SidebarCardDragTests {
             let finger = TouchCarry()
             TouchCarry.starting = finger
             #expect(source.sidebar.list.debugBeginDrag("pin:A"))
-            finger.move(to: point)
+            finger.move(to: try #require(source.window).convertPoint(fromScreen: point))
             #expect(target.sidebar.pinnedTiles.splitTarget != nil, "the tile offers the split")
-            finger.release(at: point)
+            finger.release(at: try #require(source.window).convertPoint(fromScreen: point))
             let shown = profileSheets(target)
             #expect(shown.count == 1, "one profile question, got \(shown.count)")
             shown.first?.debugConfirm()
@@ -1026,7 +1026,7 @@ extension SidebarCardDragTests {
             targetWindow.sidebar.layoutSubtreeIfNeeded()
             let grid = targetWindow.sidebar.pinnedTiles
             let second = try #require(grid.tile(for: target.g.id))
-            let point = leadingEdge(of: second, in: try #require(targetWindow.window))
+            let point = try #require(source.window).convertPoint(fromScreen: leadingEdge(of: second, in: try #require(targetWindow.window)))
             let finger = TouchCarry()
             TouchCarry.starting = finger
             #expect(source.sidebar.list.debugBeginDrag("pin:P1"))
@@ -1064,7 +1064,7 @@ extension SidebarCardDragTests {
             targetWindow.sidebar.layoutSubtreeIfNeeded()
             let grid = targetWindow.sidebar.pinnedTiles
             let last = try #require(grid.tile(for: target.g.id))
-            let point = lowerEdge(of: last, in: try #require(targetWindow.window))
+            let point = try #require(source.window).convertPoint(fromScreen: lowerEdge(of: last, in: try #require(targetWindow.window)))
             let finger = TouchCarry()
             TouchCarry.starting = finger
             #expect(source.sidebar.list.debugBeginDrag("pin:P2"))
@@ -1107,7 +1107,7 @@ extension SidebarCardDragTests {
             let x = lastTile.convert(NSPoint(x: lastTile.bounds.maxX - 2, y: 0), to: nil).x
             let name = try #require(targetWindow.sidebar.list.headerView)
             let nameTop = name.convert(name.bounds, to: nil).maxY
-            let point = window.convertPoint(toScreen: NSPoint(x: x, y: (gridFrame.minY + nameTop) / 2))
+            let point = try #require(source.window).convertPoint(fromScreen: window.convertPoint(toScreen: NSPoint(x: x, y: (gridFrame.minY + nameTop) / 2)))
             let finger = TouchCarry()
             TouchCarry.starting = finger
             #expect(source.sidebar.list.debugBeginDrag("pin:P3"))
@@ -1156,7 +1156,7 @@ extension SidebarCardDragTests {
             targetWindow.reloadPinnedTiles()
             targetWindow.sidebar.layoutSubtreeIfNeeded()
             let grid = targetWindow.sidebar.pinnedTiles
-            let point = try pointBelowTiles(targetWindow, after: target.g.id)
+            let point = try #require(source.window).convertPoint(fromScreen: try pointBelowTiles(targetWindow, after: target.g.id))
             let finger = TouchCarry()
             TouchCarry.starting = finger
             let name = try #require(tabRowName(source.sidebar.list))
@@ -1344,10 +1344,10 @@ extension SidebarCardDragTests {
             // The pointer passes over the target's pinned rows before it reaches the tiles, so the grid keeps a
             // stale gap slot. The split must still name the tile under the pointer.
             let liveRow = try #require(target.sidebar.list.bookmarkRow(live[0].id))
-            finger.move(to: middleOf(liveRow, in: try #require(target.window)))
-            finger.move(to: point)
+            finger.move(to: try #require(source.window).convertPoint(fromScreen: middleOf(liveRow, in: try #require(target.window))))
+            finger.move(to: try #require(source.window).convertPoint(fromScreen: point))
             #expect(target.sidebar.pinnedTiles.splitTarget?.id == q2.id, "the second tile offers the split")
-            finger.release(at: point)
+            finger.release(at: try #require(source.window).convertPoint(fromScreen: point))
             let shown = profileSheets(target)
             #expect(shown.count == 1, "one profile question, got \(shown.count)")
             shown.first?.debugConfirm()
@@ -1388,7 +1388,7 @@ extension SidebarCardDragTests {
             source.sidebar.list.mark(pins: [a.id, b.id, c.id])
             #expect(source.sidebar.list.marked.count == 3)
             let tile = try #require(target.sidebar.favorites.tile(for: targetFav.id))
-            let point = leadingEdge(of: tile, in: try #require(target.window))
+            let point = try #require(source.window).convertPoint(fromScreen: leadingEdge(of: tile, in: try #require(target.window)))
             let finger = TouchCarry()
             TouchCarry.starting = finger
             #expect(source.sidebar.list.debugBeginDrag("pin:A"))
@@ -1439,7 +1439,7 @@ extension SidebarCardDragTests {
             target.sidebar.list.reload(animated: false)
             target.sidebar.list.layoutSubtreeIfNeeded()
             let row = try #require(target.sidebar.list.tabRow(existing.id))
-            let point = middleOf(row, in: try #require(target.window))
+            let point = try #require(source.window).convertPoint(fromScreen: middleOf(row, in: try #require(target.window)))
             let finger = TouchCarry()
             TouchCarry.starting = finger
             #expect(source.sidebar.list.debugBeginDrag(k.displayTitle))
@@ -1496,7 +1496,7 @@ extension SidebarCardDragTests {
             source.sidebar.list.mark(pages: [k, l, n1, n2, n3, n4])
             #expect(source.sidebar.list.marked.count == 6)
             let row = try #require(target.sidebar.list.tabRow(existing.id))
-            let point = middleOf(row, in: try #require(target.window))
+            let point = try #require(source.window).convertPoint(fromScreen: middleOf(row, in: try #require(target.window)))
             let finger = TouchCarry()
             TouchCarry.starting = finger
             #expect(source.sidebar.list.debugBeginDrag(k.displayTitle))
@@ -1547,7 +1547,7 @@ extension SidebarCardDragTests {
     private func drag(_ title: String, from source: BrowserWindowController,
                       onto existing: Tab, in target: BrowserWindowController) throws {
         let row = try #require(target.sidebar.list.tabRow(existing.id))
-        let point = middleOf(row, in: try #require(target.window))
+        let point = try #require(source.window).convertPoint(fromScreen: middleOf(row, in: try #require(target.window)))
         let finger = TouchCarry()
         TouchCarry.starting = finger
         #expect(source.sidebar.list.debugBeginDrag(title))
@@ -1648,7 +1648,7 @@ extension SidebarCardDragTests {
                 list.mark(pages: [tabs[0], tabs[3]])
                 let last = try #require(list.debugRows().filter { $0.0.hasPrefix("tab:") }.map(\.1)
                     .max { $0.maxY < $1.maxY })
-                let point = screenPoint(NSPoint(x: last.midX, y: last.maxY + 1), in: try #require(source.window))
+                let point = try #require(source.window).convertPoint(fromScreen: screenPoint(NSPoint(x: last.midX, y: last.maxY + 1), in: try #require(source.window)))
                 let finger = TouchCarry()
                 TouchCarry.starting = finger
                 #expect(list.debugBeginDrag("P"))
@@ -1680,7 +1680,7 @@ extension SidebarCardDragTests {
         let list = source.sidebar.list
         let frames = rows(list).filter { $0.key.hasPrefix("tab:") }
         let last = try #require(frames.max { $0.value.maxY < $1.value.maxY }?.value)
-        let point = screenPoint(NSPoint(x: last.midX, y: last.maxY + 4), in: try #require(source.window))
+        let point = try #require(source.window).convertPoint(fromScreen: screenPoint(NSPoint(x: last.midX, y: last.maxY + 4), in: try #require(source.window)))
         let finger = TouchCarry()
         TouchCarry.starting = finger
         #expect(list.debugBeginDrag("tab:\(tab.displayTitle)"))
@@ -1835,8 +1835,8 @@ extension SidebarCardDragTests {
             let grid = controller.sidebar.pinnedTiles
             #expect(grid.tileIDs == [f.id], "one tile draws the line, got \(grid.tileIDs)")
             let header = try #require(rows(list)["header"])
-            let point = screenPoint(NSPoint(x: header.midX, y: header.maxY + 4),
-                                    in: try #require(controller.window))
+            let point = try #require(controller.window).convertPoint(fromScreen: screenPoint(NSPoint(x: header.midX, y: header.maxY + 4),
+                                    in: try #require(controller.window)))
             let finger = TouchCarry()
             TouchCarry.starting = finger
             defer { finger.cancel() }

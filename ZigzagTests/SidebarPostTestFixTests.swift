@@ -1385,7 +1385,7 @@ extension SidebarPostTestFixTests {
         #expect(controller.root.overlay.subviews.filter { $0 is ConfirmSheet }.count == 1)
         sheet.debugConfirm()
         #expect(Library.shared.spaceID(ofBookmark: f.id) == nil)
-        #expect(manager.tabs(in: other).contains { $0.displayTitle == "F" })
+        #expect(manager.tabs(in: other).contains { $0.url == f.pageURL })
         controller.sidebarUndo.undo()
         #expect(Library.shared.snapshot == starting)
     }
