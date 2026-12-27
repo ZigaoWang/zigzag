@@ -1347,11 +1347,12 @@ import os
         }.value
         let undo = ImportUndo()
         let watch = MainThreadWatch()
-        watch.start()
+        let limit = 0.25
+        watch.start(diagnoseAfter: limit)
         let summary = await ZigzagBackup.restore(file, settings: false, undo: undo)
         let longest = await watch.stop()
         #expect(summary.history == 30_000)
-        #expect(longest < 0.25, "the main thread waited \(longest)s")
+        #expect(longest < limit, "the main thread waited \(longest)s\n\(watch.longestWaitStack)")
         #expect(history.recent(limit: 1).first?.title == "Page 0")
         let report = await undo.undo()
         #expect(report.takenBack.contains { $0.contains("history") })
