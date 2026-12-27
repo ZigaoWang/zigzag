@@ -259,6 +259,16 @@ extension BrowserWindow {
         return ScriptTab(tab, in: controller)
     }
 
+    @objc var scriptSavedTabGroups: [ScriptSavedTabGroup] {
+        guard let controller = scriptController else { return [] }
+        return ScriptSavedTabGroup.list(in: controller)
+    }
+
+    @objc func valueInScriptSavedTabGroupsWithUniqueID(_ id: Any) -> ScriptSavedTabGroup? {
+        guard let text = id as? String, let uuid = UUID(uuidString: text) else { return nil }
+        return scriptSavedTabGroups.first { $0.scriptGroupID == uuid.uuidString }
+    }
+
     /// The tab on screen. Set, it switches to that tab, and to its space.
     @objc var scriptCurrentTab: Any? {
         get { scriptController.flatMap { controller in controller.tabManager.selectedTab.map { ScriptTab($0, in: controller) } } }
@@ -279,6 +289,43 @@ extension BrowserWindow {
         onMain {
             guard let app = NSApp.classDescription as? NSScriptClassDescription, scriptController != nil else { return nil }
             return NSUniqueIDSpecifier(containerClassDescription: app, containerSpecifier: nil, key: "scriptingWindows", uniqueID: NSNumber(value: windowNumber))
+        }
+    }
+}
+
+/// A pinned group's original ID survives renames and unpinning. Its folder has a separate ID.
+@objc(ZigzagScriptSavedTabGroup)
+final class ScriptSavedTabGroup: NSObject {
+    @objc let scriptGroupID: String
+    @objc let scriptGroupName: String
+    @objc let scriptSpace: String
+    private weak var controller: BrowserWindowController?
+
+    private init(id: UUID, name: String, space: String, in controller: BrowserWindowController) {
+        scriptGroupID = id.uuidString
+        scriptGroupName = name
+        scriptSpace = space
+        self.controller = controller
+    }
+
+    static func list(in controller: BrowserWindowController) -> [ScriptSavedTabGroup] {
+        let manager = controller.tabManager
+        guard !manager.isPrivate, !manager.isInvalidated else { return [] }
+        var groups: [ScriptSavedTabGroup] = []
+        for space in manager.listedSpaces {
+            for folder in space.folders ?? [] {
+                guard let id = folder.groupID else { continue }
+                groups.append(ScriptSavedTabGroup(id: id, name: folder.name, space: space.name, in: controller))
+            }
+        }
+        return groups
+    }
+
+    override nonisolated var objectSpecifier: NSScriptObjectSpecifier? {
+        onMain {
+            guard let container = controller?.window?.objectSpecifier, let description = container.keyClassDescription else { return nil }
+            return NSUniqueIDSpecifier(containerClassDescription: description, containerSpecifier: container,
+                                       key: "scriptSavedTabGroups", uniqueID: scriptGroupID)
         }
     }
 }

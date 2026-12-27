@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import Testing
 @testable import Zigzag
@@ -74,6 +75,47 @@ struct ScriptTabGroupsTests {
             #expect(manager.splits == [split])
             #expect(pinned.bookmarkID != nil)
         }
+    }
+
+    @Test func savedGroupsListOnlyPinnedGroupsInTheWindowsSpaces() throws {
+        let library = Library.shared, before = library.snapshot
+        let profile = library.addProfile(name: "Saved groups")
+        defer {
+            library.restore(before)
+            library.removeProfile(profile.id)
+            library.finishedRemovingProfile(profile.id)
+        }
+        let visible = library.addSpace(name: "Reading", profile: profile.id)
+        let first = UUID(), second = UUID(), hidden = UUID()
+        func save(_ id: UUID, in space: UUID) {
+            let mark = Bookmark(url: Bookmark.emptyTab, title: "Page")
+            library.addPinnedGroup([mark], named: "Notes", group: id, isOpen: false, to: space)
+        }
+        save(first, in: visible.id)
+        save(second, in: visible.id)
+        save(hidden, in: space)
+        _ = try #require(library.addFolder(named: "Notes", with: [], in: visible.id))
+        let manager = TabManager(spaceID: visible.id, keepsToProfile: profile.id)
+        defer { manager.invalidate() }
+        let controller = BrowserWindowController(tabManager: manager, frame: nil)
+        defer { controller.window?.close() }
+        let originalTabs = manager.tabs(in: visible.id).map(\.id)
+        let groups = ScriptSavedTabGroup.list(in: controller)
+        #expect(Set(groups.map(\.scriptGroupID)) == [first.uuidString, second.uuidString])
+        #expect(groups.count == 2)
+        #expect(groups.allSatisfy { $0.scriptGroupName == "Notes" && $0.scriptSpace == visible.name })
+        let folder = try #require(library.space(visible.id)?.folders?.first { $0.groupID == first })
+        library.renameFolder(folder.id, to: "Research")
+        let renamed = ScriptSavedTabGroup.list(in: controller).first { $0.scriptGroupID == first.uuidString }
+        #expect(renamed?.scriptGroupName == "Research")
+        #expect(manager.bookmarkTabs.isEmpty)
+        #expect(manager.tabs(in: visible.id).map(\.id) == originalTabs)
+
+        let secret = TabManager(spaceID: space, isPrivate: true)
+        defer { secret.invalidate() }
+        let privateWindow = BrowserWindowController(tabManager: secret, frame: nil)
+        defer { privateWindow.window?.close() }
+        #expect(ScriptSavedTabGroup.list(in: privateWindow).isEmpty)
     }
 
     @Test func privateWindowsExposeNeitherTabsNorGroups() throws {

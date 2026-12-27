@@ -128,6 +128,9 @@
 			<element type="tab" description="The window's tabs, in every space: favorites, then each space's pinned tabs and tabs.">
 				<cocoa key="scriptTabs"/>
 			</element>
+			<element type="saved tab group" access="r" description="Pinned tab groups in the window’s spaces, including groups whose tabs are closed.">
+				<cocoa key="scriptSavedTabGroups"/>
+			</element>
 			<property name="current tab" code="cTab" type="tab" description="The tab on screen. Setting it switches to that tab (and its space).">
 				<cocoa key="scriptCurrentTab"/>
 				<synonym name="active tab"/>
@@ -136,6 +139,19 @@
 				<cocoa key="scriptSpace"/>
 			</property>
 		</class-extension>
+
+		<class name="saved tab group" code="ZSvG" description="A tab group saved as a pinned folder." plural="saved tab groups">
+			<cocoa class="ZigzagScriptSavedTabGroup"/>
+			<property name="group id" code="ZGrI" type="text" access="r" description="The original tab group’s UUID.">
+				<cocoa key="scriptGroupID"/>
+			</property>
+			<property name="group name" code="ZGrN" type="text" access="r" description="The current name of the pinned group.">
+				<cocoa key="scriptGroupName"/>
+			</property>
+			<property name="space" code="ZSpc" type="text" access="r" description="The name of the space containing the group.">
+				<cocoa key="scriptSpace"/>
+			</property>
+		</class>
 
 		<class name="tab" code="bTab" description="A tab." plural="tabs">
 			<cocoa class="ZigzagScriptTab"/>

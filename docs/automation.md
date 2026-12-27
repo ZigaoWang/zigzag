@@ -620,6 +620,20 @@ Grouping keeps the tabs in sidebar order. Assigning a tab puts it at the end of 
 Ungrouping moves just that tab out and leaves it open. These commands reject a pinned tab, a favorite,
 a tab in a split or a tab with a parent or children before moving anything.
 
+### List saved tab groups
+
+A window’s `saved tab groups` are the groups saved with Pin Group or Pin and Close Group in the spaces that
+window can show. Reading the list leaves closed and sleeping tabs alone. Each group keeps its original UUID
+when you rename its folder. Ordinary bookmark folders are excluded.
+
+```applescript
+tell application "Zigzag"
+    repeat with g in saved tab groups of window 1
+        log {group id of g, group name of g, space of g}
+    end repeat
+end tell
+```
+
 ### List your tabs
 
 ```applescript
