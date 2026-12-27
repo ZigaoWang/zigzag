@@ -193,6 +193,28 @@ import Testing
         #expect(saysSo() == [false, false, false, false] && showsKey() == [true, false, false, false])
     }
 
+    @Test func narrowSplitKeepsTheDestinationVisible() {
+        let row = CommandRowView(frame: NSRect(x: 0, y: 0, width: 208, height: Tokens.Metric.commandBarRowHeight))
+        let result = CommandResult(kind: .switchTo(UUID()), title: "Planning", detail: "example.com")
+        row.inNarrowPane = true
+        row.configure(result, inSplit: true)
+        let labels = row.subviews.compactMap { $0 as? Label }
+        let key = row.subviews.first { $0 is KeyCap }
+        for selected in [false, true] {
+            row.isSelected = selected
+            row.layoutSubtreeIfNeeded()
+            #expect(labels[0].frame.maxY <= labels[1].frame.minY)
+            #expect(!labels[1].isHidden && labels[2].isHidden && key?.isHidden == true)
+        }
+        row.frame.size.width = Tokens.Metric.commandBarWidth
+        row.inNarrowPane = false
+        row.layoutSubtreeIfNeeded()
+        #expect(!labels[2].isHidden && key?.isHidden == false)
+        #expect(labels[2].stringValue == String(localized: "Open in Split View"))
+        row.configure(result)
+        #expect(labels[2].stringValue == result.actionLabel)
+    }
+
     /// A long title takes the room a short address leaves, the address still whole; a long address leaves the title its
     /// share (#1057).
     @Test func aLongTitleTakesTheRoomAShortAddressLeaves() {

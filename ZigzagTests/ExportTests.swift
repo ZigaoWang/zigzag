@@ -1290,6 +1290,35 @@ import os
         #expect(try await ZigzagBackup.load(file).get().backup.spaces == backup.spaces)
     }
 
+    @Test func restoringHistoryOnlyUpdatesTheLibraryForANewProfile() async throws {
+        let folder = try temporaryExportFolder()
+        let library = Library.shared
+        let work = ProfileInfo(id: UUID(), name: "Restored History", created: Date())
+        var changes = 0
+        let token = library.changed.observe { changes += 1 }
+        defer {
+            token.cancel()
+            try? FileManager.default.removeItem(at: folder)
+            library.removeProfile(work.id)
+            library.finishedRemovingProfile(work.id)
+        }
+        var backup = ZigzagBackup()
+        backup.profiles = [ProfileInfo(id: Profile.defaultID), work]
+        let file = folder.appendingPathComponent("History.zigzagbackup")
+        for path in ["first", "second"] {
+            let url = try #require(URL(string: "https://example.com/\(path)"))
+            let visit = ZigzagBackup.Visit(url: url, title: path, count: 1, lastVisit: Date())
+            backup.history = [ZigzagBackup.ProfileHistory(profile: work.id, visits: [visit])]
+            try backup.encoded().write(to: file)
+            changes = 0
+            let summary = await ZigzagBackup.restore(file, settings: false)
+            #expect(summary.history == 1)
+            #expect(changes == (path == "first" ? 1 : 0))
+            try #require(library.directory.profile(work.id) != nil)
+            #expect(Profiles.shared.profile(work.id).history.recent(limit: 2).contains { $0.url == url })
+        }
+    }
+
     /// Years of History in a backup are written while the window keeps answering, and Undo It still takes them back.
     @Test func aLongHistoryIsRestoredWithoutStoppingTheWindow() async throws {
         let folder = try temporaryExportFolder()
@@ -1302,21 +1331,28 @@ import os
         }
         let history = Profiles.shared.profile(work.id).history
         #expect(history.recent(limit: 1).isEmpty)
+        let file = folder.appendingPathComponent("Long.zigzagbackup")
+        // Let the window handle pending work while the sample file is made, before timing the restore.
         var backup = ZigzagBackup()
         backup.profiles = [ProfileInfo(id: Profile.defaultID), work]
-        let now = Date()
-        backup.history = [ZigzagBackup.ProfileHistory(profile: work.id, visits: (0..<30_000).map {
-            ZigzagBackup.Visit(url: URL(string: "https://site\($0 % 300).example/page/\($0)")!, title: "Page \($0)", count: 1, lastVisit: now.addingTimeInterval(-Double($0)))
-        })]
-        let file = folder.appendingPathComponent("Long.zigzagbackup")
-        try backup.encoded().write(to: file)
+        let visits = await Task.detached(priority: .userInitiated) {
+            let now = Date()
+            return (0..<30_000).map {
+                ZigzagBackup.Visit(url: URL(string: "https://site\($0 % 300).example/page/\($0)")!, title: "Page \($0)", count: 1, lastVisit: now.addingTimeInterval(-Double($0)))
+            }
+        }.value
+        backup.history = [ZigzagBackup.ProfileHistory(profile: work.id, visits: visits)]
+        try await Task.detached(priority: .userInitiated) { [backup] in
+            try backup.encoded().write(to: file)
+        }.value
         let undo = ImportUndo()
         let watch = MainThreadWatch()
-        watch.start()
+        let limit = 0.25
+        watch.start(diagnoseAfter: limit)
         let summary = await ZigzagBackup.restore(file, settings: false, undo: undo)
         let longest = await watch.stop()
         #expect(summary.history == 30_000)
-        #expect(longest < 0.25, "the main thread waited \(longest)s")
+        #expect(longest < limit, "the main thread waited \(longest)s\n\(watch.longestWaitStack)")
         #expect(history.recent(limit: 1).first?.title == "Page 0")
         let report = await undo.undo()
         #expect(report.takenBack.contains { $0.contains("history") })

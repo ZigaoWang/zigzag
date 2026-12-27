@@ -1,4 +1,5 @@
 import Foundation
+import JavaScriptCore
 import Testing
 import WebKit
 @testable import Zigzag
@@ -602,6 +603,41 @@ struct FramePacingTests {
         };
         </script></body></html>
         """
+    }
+
+    /// A feed has already reported playback, then removed the clip. Press and settle without
+    /// asking about playback again or walking the whole document to find that clip (#1019).
+    @Test(arguments: [true, false]) func aKnownPlayerNeedsNoFurtherSearch(played: Bool) throws {
+        let context = try #require(JSContext())
+        context.evaluateScript("""
+        var window = this, top = this, handlers = {}, posted = [], queries = 0, frame, timer;
+        var document = {readyState: 'complete', querySelectorAll() { queries++; return []; }};
+        var performance = {now: () => 1};
+        function addEventListener(type, handler) { handlers[type] = handler; }
+        function removeEventListener(type) { delete handlers[type]; }
+        function requestAnimationFrame(f) { frame = f; }
+        function setTimeout(f) { timer = f; }
+        function clearTimeout() {}
+        var webkit = {messageHandlers: {\(FramePacing.messageName): {postMessage(body) {
+            posted.push(body);
+            return {then(f) { f(body.gaps ? 'settle' : !body.pressed); }, catch() {}};
+        }}}};
+        """)
+        context.evaluateScript(FramePacing.script.source)
+        context.evaluateScript(FramePacing.frameScript.source)
+        if played { context.evaluateScript("handlers.playing()") }
+        context.evaluateScript("""
+        handlers.pointerdown({type: 'pointerdown', isTrusted: true});
+        handlers.pointerup();
+        frame(20);
+        frame(1020);
+        timer();
+        """)
+        try #require(context.exception == nil)
+        #expect(context.evaluateScript("posted.some(m => m.pressed)").toBool() == !played)
+        #expect(context.evaluateScript("queries").toInt32() == (played ? 0 : 1))
+        try #require(context.evaluateScript("posted.some(m => m.still)").toBool())
+        #expect(context.evaluateScript("posted.find(m => m.still).playing").toBool() == played)
     }
 
     private final class Loaded: NSObject, WKNavigationDelegate {

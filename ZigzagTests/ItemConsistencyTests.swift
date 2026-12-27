@@ -226,6 +226,7 @@ import Testing
         case .giveToAIApps: return [GivenTabsWords.give, GivenTabsWords.takeBack]
         case .reload: return ["Reload Page"]
         case .suspend: return ["Suspend Page"]
+        case .suspendOthers: return ["Suspend Other Tabs"]
         case .duplicate: return ["Duplicate Tab"]
         case .copyLink: return ["Copy Link"]
         case .move(let to):
@@ -262,7 +263,7 @@ import Testing
     private func section(of ability: TabManager.ItemAbility) -> Int {
         switch ability {
         case .goBack, .keepCurrent, .detach, .leaveSplit, .separate, .giveToAIApps, .markRead: 0
-        case .reload, .suspend, .duplicate, .mute, .copyLink: 1
+        case .reload, .suspend, .suspendOthers, .duplicate, .mute, .copyLink: 1
         case .move, .bookmark, .group, .pickedToTabs, .moveToSpace: 2
         case .openInSplit, .moveToWindow, .openInMini, .showAsTile: 3
         case .rename, .changeIcon: 4
@@ -271,7 +272,7 @@ import Testing
     }
 
     /// What depends on the rest of the window (the tab you're on, the tabs around it, a setting), not on the item.
-    private static let situational: Set<TabManager.ItemAbility> = [.openInSplit, .suspend, .closeBelow, .closeOthers, .giveToAIApps, .pickedToTabs]
+    private static let situational: Set<TabManager.ItemAbility> = [.openInSplit, .suspend, .suspendOthers, .closeBelow, .closeOthers, .giveToAIApps, .pickedToTabs]
 
     /// What a page of the item can do: the same in every sitting, but for what a place declares.
     private func expected(_ item: Item, _ page: TabManager.RowPage) -> Set<TabManager.ItemAbility> {
@@ -1252,7 +1253,15 @@ import Testing
         let full = item.isKept && item.count == TileShape.maxPanes
         #expect(item.controller.validateMenuItem(key) == !full, "\(item.label): New Split View")
         guard !full else { return }
-        let address = item.base.address("new", 0)
+        let address = item.base.address("new", 0), root = item.controller.root
+        // Closed again, the empty pane leaves the item as it was.
+        let tiles = root.tiles, library = Library.shared.snapshot, open = item.manager.allTabs.map(\.id)
+        item.controller.newSplitView(nil)
+        let widened = root.tiles
+        #expect(root.emptyPane != nil && widened != nil && widened != tiles, "\(item.label): an empty pane opens")
+        item.controller.commandBar.debugEscape()
+        #expect(root.emptyPane == nil && root.tiles == tiles, "\(item.label): and goes")
+        #expect(Library.shared.snapshot == library && item.manager.allTabs.map(\.id) == open, "\(item.label): with nothing changed")
         try item.undoing("New Split View", tabs: false) {
             item.controller.newSplitView(nil)
             #expect(item.controller.commandBar.isVisible && item.controller.commandBar.mode == .split, "\(item.label): the bar opens")
@@ -1262,6 +1271,7 @@ import Testing
             let shown = try #require(item.manager.split(for: page), "\(item.label): side by side")
             let added = try #require(item.manager.selectedTab)
             #expect(added.url == address && shown.contains(added.id), "\(item.label): the new page is in it")
+            #expect(root.tiles == widened && root.emptyPane == nil, "\(item.label): in the empty pane's place")
             let now = try item.now()
             switch item.count {
             case 1:

@@ -39,6 +39,8 @@ enum ErrorPage {
     private static let loads = NSHashTable<WKNavigation>.weakObjects()
     /// The error page on its way into each web view.
     private static let coming = NSMapTable<WKWebView, WKNavigation>.weakToWeakObjects()
+    /// WebKit gives an alternate document no WKNavigation. Keep the exact history entry it will fill instead.
+    private static let alternates = NSMapTable<WKWebView, WKBackForwardListItem>.weakToStrongObjects()
     /// Web views that have held an error page, which Back or Forward may bring again from WebKit's cache.
     private static let hosts = NSHashTable<WKWebView>.weakObjects()
     /// Where an error page is marked as one: a world of Zigzag's own, which no page can see or write to. The mark stays
@@ -48,13 +50,21 @@ enum ErrorPage {
     /// `navigation` brings an error page into `webView`.
     static func expect(_ navigation: WKNavigation?, in webView: WKWebView) {
         guard let navigation else { return }
+        alternates.removeObject(forKey: webView)
         loads.add(navigation)
         coming.setObject(navigation, forKey: webView)
         hosts.add(webView)
     }
 
+    /// Another load started, or WebKit abandoned the alternate before commit.
+    static func cancelAlternate(in webView: WKWebView) {
+        alternates.removeObject(forKey: webView)
+    }
+
     /// Whether an error page is on its way into `webView`.
-    static func isComing(in webView: WKWebView) -> Bool { coming.object(forKey: webView) != nil }
+    static func isComing(in webView: WKWebView) -> Bool {
+        coming.object(forKey: webView) != nil || alternates.object(forKey: webView) != nil
+    }
 
     /// Whether `action` is an error page's own load. No where WebKit doesn't say: it's treated as a site's then.
     static func isLoad(_ action: WKNavigationAction) -> Bool {
@@ -64,7 +74,17 @@ enum ErrorPage {
     /// `navigation`'s page came into `webView`: whether it's an error page, marked as one if so.
     static func committed(_ navigation: WKNavigation?, in webView: WKWebView) -> Bool {
         coming.removeObject(forKey: webView)
-        guard let navigation, loads.contains(navigation) else {
+        let item = alternates.object(forKey: webView)
+        alternates.removeObject(forKey: webView)
+        let ours: Bool
+        if let navigation {
+            ours = loads.contains(navigation)
+        } else if let item, item === webView.backForwardList.currentItem {
+            ours = webView.url == item.url && WebKitPrivateAPI.unreachableURL(of: webView) == item.url
+        } else {
+            ours = false
+        }
+        guard ours else {
             // Something else came: the offline page it showed is gone.
             OfflineRetry.forget(webView)
             ClientCertificates.noteOpened(webView.url, store: webView.configuration.websiteDataStore)
@@ -102,7 +122,8 @@ enum ErrorPage {
     }
 
     /// `noWayPast`: why a certificate warning has no "Visit anyway", said in its place.
-    static func show(error: NSError, url: URL?, in webView: WKWebView, proceedNonce: String? = nil, noWayPast: NoWayPast? = nil) {
+    static func show(error: NSError, url: URL?, in webView: WKWebView, proceedNonce: String? = nil, noWayPast: NoWayPast? = nil,
+                     revisiting: WKBackForwardListItem? = nil) {
         guard let url else { return }
         let error = ClientCertificates.explain(error, url: url, store: webView.configuration.websiteDataStore)
         // A proxy in the way is the likelier cause than the network or the site.
@@ -112,7 +133,7 @@ enum ErrorPage {
         let proceed = proceedNonce.flatMap { offersProceed(error) ? CertificateExceptions.proceedLink(for: url, nonce: $0) : nil }
         // Over a page that was showing, Back goes to it; on the same address (Try Again, a page that stopped), to
         // whatever was before it.
-        let canGoBack = webView.url == nil ? false : webView.url == url ? webView.canGoBack : true
+        let canGoBack = revisiting != nil || webView.url == url ? webView.canGoBack : webView.url != nil
         let nonce = UUID().uuidString
         let page = html(error: error, url: url, canGoBack: canGoBack, proceedLink: proceed, noWayPast: proceed == nil ? noWayPast : nil, proxy: proxy,
                         adBlocking: adBlocking(on: url, in: webView), style: style(for: webView), nonce: nonce)
@@ -122,6 +143,12 @@ enum ErrorPage {
         // WebKit won't show anything at an address of an extension it doesn't have, so that page has none.
         if ExtensionOrigin.isExtensionURL(url) {
             expect(webView.loadHTMLString(page, baseURL: nil), in: webView)
+        } else if let revisiting, revisiting === webView.backForwardList.currentItem, revisiting.url == url,
+                  WebKitPrivateAPI.loadAlternatePage(page, for: url, in: webView) {
+            // Still inside didFailProvisionalNavigation. A new request here would discard Forward (#1057).
+            coming.removeObject(forKey: webView)
+            alternates.setObject(revisiting, forKey: webView)
+            hosts.add(webView)
         } else {
             expect(webView.loadSimulatedRequest(URLRequest(url: url), responseHTML: page), in: webView)
         }

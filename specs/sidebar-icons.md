@@ -20,13 +20,13 @@ the update card, the tab numbers) treats the column as without it.
   Test: SidebarIconsTests.foldedIsTheSidebarShownNarrow
 
 ## Width
-- Drag the sidebar's edge in → down to its narrowest (`Metric.sidebarMinWidth`) it narrows as before; past halfway from
-  there to the column, it snaps to the column; past half the column, it hides, as dragging it closed does today. Back
-  out in the same drag → the column again, then past halfway to the narrowest the whole sidebar at its narrowest, which
-  keeps growing with the pointer. Folded or hidden by a drag, the sidebar keeps the width it had. No haptic, as today.
+- Drag inward below the full toolbar's minimum width → keep the start of each title beside its icon down to 80 pt.
+  Halfway from 80 pt to the icon column the titles disappear. Past half the icon column the sidebar hides.
+  The narrow width and full width are remembered separately. Double-clicking the edge resets both.
+  Test: SidebarIconsTests.narrowTitlesKeepTheirOwnWidth
   Test: SidebarIconsTests.aDragNarrowerFoldsThenHidesAndBackOutComesBack
   Test: SidebarIconsTests.theThresholdsAreHalfwayBetweenTheWidths
-- Drag the column's edge out → past halfway to the narrowest, the whole sidebar at its narrowest; in past half the
+- Drag the column's edge out → titles reappear, then the full toolbar when it fits; in past half the
   column → hidden. Every step of a drag follows the pointer: the width it points at, or the snap it's past, never a
   step it skips or a stretch where nothing answers; a drag started while the sidebar still slides works the same.
   Test: SidebarIconsTests.aDragNarrowerFoldsThenHidesAndBackOutComesBack

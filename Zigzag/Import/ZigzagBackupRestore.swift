@@ -4,6 +4,10 @@ import AppKit
 /// the same profile; pages by address within their space, favorites within their profile, bookmarks within their folder.
 /// Nothing here is removed or renamed, and the same backup restored twice adds nothing the second time.
 extension ZigzagBackup {
+    private var hasSidebarItems: Bool {
+        !spaces.isEmpty || !favorites.isEmpty || !favoriteSplits.isEmpty || !siteRoutes.isEmpty
+    }
+
     struct Merge {
         var contents: Library.Contents
         /// The backup's space and profile IDs, to the ones here.
@@ -34,6 +38,11 @@ extension ZigzagBackup {
                 directory.add(name: name, color: profile.color, icon: profile.icon, id: profile.id, created: profile.created ?? Date())
                 merge.profileIDs[profile.id] = profile.id
             }
+        }
+        // A history-only restore still needs the profile mapping, but none of the sidebar indexes.
+        guard hasSidebarItems else {
+            merge.contents.directory = directory
+            return merge
         }
         func profileHere(_ id: UUID?) -> UUID { id.flatMap { merge.profileIDs[$0] } ?? Profile.defaultID }
 
@@ -323,7 +332,9 @@ extension ZigzagBackup {
         var mark: ImportUndo.Marks?
         library.importing(into: Profile.defaultID) {
             mark = undo?.mark()
-            library.replaceContents(merge.contents)
+            if backup.hasSidebarItems || merge.contents.directory != library.directory {
+                library.replaceContents(merge.contents)
+            }
         }
         summary.bookmarks = merge.pinned + merge.favorites
         summary.spaces = merge.spaces

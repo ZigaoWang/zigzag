@@ -4810,6 +4810,89 @@
         }
       }
     },
+    "Enter a name for the tab group." : {
+      "comment" : "AppleScript error for an empty group name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gib einen Namen für die Tabgruppe ein."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Introduce un nombre para el grupo de pestañas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saisissez un nom pour le groupe d’onglets."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inserisci un nome per il gruppo di pannelli."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "タブグループの名前を入力してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "탭 그룹의 이름을 입력하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voer een naam in voor de tabbladgroep."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wpisz nazwę grupy kart."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Digite um nome para o grupo de abas."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Введите название группы вкладок."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sekme grubu için bir ad girin."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请输入标签页分组的名称。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請輸入分頁群組的名稱。"
+          }
+        }
+      }
+    },
     "Enter an https address, like https://dns.example/dns-query." : {
       "comment" : "Under DNS server in Settings › Network when the address can't be used.",
       "localizations" : {
@@ -72520,6 +72603,172 @@
         }
       }
     },
+    "Suspend Other Tabs" : {
+      "comment" : "View › Tabs and sidebar menu item. Puts other background tabs in this space to sleep, keeping visible pages and the clicked tab awake.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Andere Tabs ruhen lassen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suspender las demás pestañas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mettre les autres onglets en veille"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sospendi gli altri pannelli"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ほかのタブをスリープ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다른 탭 잠재우기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zet andere tabbladen in slaapstand"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uśpij pozostałe karty"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suspender as outras abas"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Усыпить остальные вкладки"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diğer Sekmeleri Uykuya Al"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "让其他标签页休眠"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "讓其他分頁休眠"
+          }
+        }
+      }
+    },
+    "About %@ of memory" : {
+      "comment" : "Approximate memory use of a running page in its sidebar preview. The size includes the unit, for example 180 MB. Pages sharing a process split its memory evenly.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Etwa %@ Arbeitsspeicher"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unos %@ de memoria"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Environ %@ de mémoire"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Circa %@ di memoria"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "メモリ使用量は約%@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "메모리 약 %@ 사용"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ongeveer %@ geheugen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Około %@ pamięci"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerca de %@ de memória"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Около %@ памяти"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yaklaşık %@ bellek"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "约占用 %@ 内存"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "約使用 %@ 記憶體"
+          }
+        }
+      }
+    },
     "Suspend Page" : {
       "comment" : "Item in a tab's context menu in the sidebar: puts its page to sleep; it loads again when you click the tab.\nView › Tabs menu item: puts the tab's page to sleep; it loads again when you click the tab.",
       "localizations" : {
@@ -82370,6 +82619,89 @@
         }
       }
     },
+    "Choose a tab outside a split, a pinned item or a nested set of tabs." : {
+      "comment" : "AppleScript error when moving this tab could affect other tabs.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle einen Tab, der nicht fixiert ist und weder zu Split View noch zu einer Gruppe verschachtelter Tabs gehört."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige una pestaña que no esté fijada ni forme parte de Split View o de un conjunto de pestañas anidadas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez un onglet non épinglé qui ne fait partie ni de Split View ni d’un ensemble d’onglets imbriqués."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli un pannello che non sia fissato e che non faccia parte di una vista divisa o di un insieme di pannelli annidati."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "固定されておらず、Split Viewや入れ子のタブに含まれないタブを選択してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "고정되지 않았으며 Split View나 중첩된 탭에 포함되지 않은 탭을 선택하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kies een tabblad dat niet is vastgezet en geen deel uitmaakt van Split View of een reeks geneste tabbladen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wybierz kartę, która nie jest przypięta ani nie należy do widoku Split View lub zestawu zagnieżdżonych kart."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escolha uma aba que não esteja fixada nem faça parte do Split View ou de um conjunto de abas aninhadas."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выберите незакреплённую вкладку, которая не входит в Split View или набор вложенных вкладок."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sabitlenmemiş, Bölünmüş Görünüm’de veya iç içe sekmeler arasında yer almayan bir sekme seçin."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请选择未固定且未参与分屏浏览或嵌套的标签页。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請選取未固定且未參與分割顯示或巢狀排列的分頁。"
+          }
+        }
+      }
+    },
     "Choose an App…" : {
       "comment" : "Item in the menu beside an Open App rule's app field: picks an app kept outside the Applications folders.",
       "localizations" : {
@@ -82532,6 +82864,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "選取 App…"
+          }
+        }
+      }
+    },
+    "Choose tabs from one space in the same window." : {
+      "comment" : "AppleScript error when a tab is missing or in another space.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle Tabs aus demselben Space im selben Fenster."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige pestañas de un mismo espacio en la misma ventana."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez des onglets du même espace dans la même fenêtre."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli pannelli di uno stesso spazio nella stessa finestra."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同じウインドウの同じスペースにあるタブを選択してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "같은 윈도우의 동일한 스페이스에서 탭을 선택하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kies tabbladen uit dezelfde space in hetzelfde venster."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wybierz karty z tej samej przestrzeni w tym samym oknie."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escolha abas de um mesmo espaço na mesma janela."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выберите вкладки из одного пространства в одном окне."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aynı pencerede tek bir Space’ten sekmeler seçin."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请选择同一窗口中同一空间的标签页。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請選取同一視窗中同一空間的分頁。"
           }
         }
       }
@@ -140452,6 +140867,89 @@
         }
       }
     },
+    "No tab group with that ID exists in this window." : {
+      "comment" : "AppleScript error for an unknown group identifier.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In diesem Fenster gibt es keine Tabgruppe mit dieser ID."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay ningún grupo de pestañas con ese ID en esta ventana."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun groupe d’onglets de cette fenêtre ne porte cet identifiant."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In questa finestra non esiste un gruppo di pannelli con questo ID."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このウインドウにはそのIDのタブグループがありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 윈도우에 해당 ID의 탭 그룹이 없습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dit venster bevat geen tabbladgroep met die ID."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "W tym oknie nie ma grupy kart o tym identyfikatorze."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não há nenhum grupo de abas com esse ID nesta janela."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В этом окне нет группы вкладок с таким идентификатором."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu pencerede bu kimliğe sahip bir sekme grubu yok."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此窗口中没有使用该 ID 的标签页分组。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此視窗中沒有使用該 ID 的分頁群組。"
+          }
+        }
+      }
+    },
     "No tabs" : {
       "comment" : "In the tab overview (all spaces' tabs as cards), in a space with no tabs.",
       "localizations" : {
@@ -155278,6 +155776,89 @@
         }
       }
     },
+    "Pin and Close Group" : {
+      "comment" : "Item in a tab group's context menu in the sidebar. Pins the group as a folder and closes its tabs. Also the Undo action name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gruppe fixieren und schließen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fijar y cerrar grupo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Épingler et fermer le groupe"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fissa e chiudi gruppo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "グループを固定して閉じる"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "그룹 고정 후 닫기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zet groep vast en sluit deze"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przypnij i zamknij grupę"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fixar e fechar grupo"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Закрепить и закрыть группу"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grubu Sabitle ve Kapat"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "固定并关闭分组"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "固定並關閉群組"
+          }
+        }
+      }
+    },
     "Pin Group" : {
       "comment" : "A command in the command bar, named as in the menu bar.\nItem in a tab's context menu in the sidebar. The tab is in a group of tabs; the whole group pins as a folder.\nMenu bar item: pins the whole group of tabs the tab is in, as a folder.\nUndo action name, shown in the Edit menu as Undo Pin Group.\nTitle and button of the sheet that pins the tab group you're in as a folder, with where in the space it goes and its name.",
       "localizations" : {
@@ -168837,6 +169418,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "要重新啟動 Zigzag，將語言切換為「%@」嗎？"
+          }
+        }
+      }
+    },
+    "Restart Zigzag to finish updating extensions." : {
+      "comment" : "An extension update will take effect when Zigzag next starts.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starte Zigzag neu, um die Erweiterungen fertig zu aktualisieren."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reinicia Zigzag para terminar de actualizar las extensiones."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Redémarrez Zigzag pour terminer la mise à jour des extensions."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riavvia Zigzag per completare l’aggiornamento delle estensioni."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "機能拡張のアップデートを完了するには、Zigzagを再起動してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "확장 프로그램 업데이트를 완료하려면 Zigzag를 다시 시작하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start Zigzag opnieuw om de updates van extensies te voltooien."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uruchom Zigzag ponownie, aby dokończyć uaktualnianie rozszerzeń."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reinicie o Zigzag para concluir a atualização das extensões."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перезапустите Zigzag, чтобы завершить обновление расширений."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uzantı güncellemelerini tamamlamak için Zigzag’ı yeniden başlatın."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重启 Zigzag 即可完成扩展更新。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新啟動 Zigzag 即可完成擴充功能更新。"
           }
         }
       }
@@ -235116,6 +235780,255 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "control tab ctrl tab 切換 最近 順序 下一個 上一個 迴圈 鍵盤 鍵盤快速鍵 chrome arc"
+          }
+        }
+      }
+    },
+    "⌘1–⌘9 count only open tabs" : {
+      "comment" : "A switch in Settings › Tabs for the Command-number shortcuts that select tabs in sidebar order.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘1–⌘9 zählen nur offene Tabs"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘1–⌘9 solo cuentan las pestañas abiertas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘1–⌘9 ne comptent que les onglets ouverts"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘1–⌘9 contano solo i pannelli aperti"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘1–⌘9で開いているタブだけを数える"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘1–⌘9로 열린 탭만 세기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘1–⌘9 tellen alleen open tabbladen mee"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘1–⌘9 liczą tylko otwarte karty"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘1–⌘9 contam apenas as abas abertas"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘1–⌘9 учитывают только открытые вкладки"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘1–⌘9 yalnızca açık sekmeleri saysın"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘1–⌘9 只给已打开的标签页编号"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘1–⌘9 只為已開啟的分頁編號"
+          }
+        }
+      }
+    },
+    "Skip favorites and pinned pages until you open them." : {
+      "comment" : "Explanation under “⌘1–⌘9 count only open tabs” in Settings › Tabs.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Favoriten und fixierte Seiten werden erst mitgezählt, wenn du sie öffnest."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se omiten los favoritos y las páginas fijadas hasta que los abras."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les favoris et les pages épinglées ne comptent qu’une fois ouverts."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I preferiti e le pagine fissate vengono contati solo quando li apri."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "お気に入りと固定ページは、開くまで数えません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "즐겨찾기와 고정된 페이지는 열기 전까지 건너뜁니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Favorieten en vastgezette pagina’s tellen pas mee als je ze opent."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ulubione i przypięte strony są pomijane, dopóki ich nie otworzysz."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os favoritos e as páginas fixadas só entram na contagem quando você os abre."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Избранное и закреплённые страницы пропускаются, пока вы их не откроете."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Favoriler ve sabitlenmiş sayfalar siz açana kadar atlanır."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收藏和已固定的页面只有在打开后才会编号。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收藏和已釘選的網頁只有在開啟後才會編號。"
+          }
+        }
+      }
+    },
+    "command cmd cmd+1 cmd+9 numbers keys keyboard shortcuts switch sidebar" : {
+      "comment" : "Words that find the ⌘1–⌘9 setting with Find a setting in Settings. Not shown.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "command cmd cmd+1 cmd+9 zahlen ziffern tasten tastatur kurzbefehle wechseln seitenleiste"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "command cmd cmd+1 cmd+9 números teclas atajos teclado cambiar barra lateral"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "command cmd cmd+1 cmd+9 chiffres numéros touches raccourcis clavier changer barre latérale"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "command cmd cmd+1 cmd+9 numeri tasti scorciatoie tastiera cambia barra laterale"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "command cmd cmd+1 cmd+9 数字 キー キーボード ショートカット 切り替え サイドバー"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "command cmd cmd+1 cmd+9 숫자 키 키보드 단축키 전환 사이드바"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "command cmd cmd+1 cmd+9 nummers cijfers toetsen toetsenbord toetscombinaties wisselen navigatiekolom"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "command cmd cmd+1 cmd+9 numery cyfry klawisze skróty klawiszowe przełączanie pasek boczny"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "command cmd cmd+1 cmd+9 números teclas atalhos teclado alternar barra lateral"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "command cmd cmd+1 cmd+9 номера цифры клавиши сочетания клавиш переключение боковая панель"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "command cmd cmd+1 cmd+9 sayılar rakamlar tuşlar klavye kısayolları geçiş kenar çubuğu"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "command cmd cmd+1 cmd+9 数字 编号 键盘 快捷键 切换 边栏"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "command cmd cmd+1 cmd+9 數字 編號 鍵盤 快速鍵 切換 側邊欄"
           }
         }
       }

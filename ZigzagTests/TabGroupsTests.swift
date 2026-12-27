@@ -271,6 +271,45 @@ struct TabGroupRulesTests {
         }
     }
 
+    @Test func closingAfterSwitchingBackSkipsASleepingNeighbor() throws {
+        try window { manager, t in
+            t[3].ensureWebView()
+            t[3].suspend(because: "test", chosen: true)
+            try #require(t[3].isAsleep)
+            manager.select(t[2])
+            manager.select(t[0])
+            manager.select(t[2])
+            manager.close(t[2])
+            #expect(manager.selectedTab === t[0])
+            #expect(t[3].isAsleep)
+        }
+    }
+
+    @Test func closingDoesNotWakeASleepingSplitPartner() throws {
+        try window { manager, t in
+            manager.makeSplit(t[3], with: t[4])
+            t[3].ensureWebView()
+            manager.select(t[0])
+            manager.select(t[2])
+            t[4].suspend(because: "test", chosen: true)
+            try #require(t[4].isAsleep && t[3].isLoaded)
+            manager.close(t[2])
+            #expect(manager.selectedTab === t[0])
+            #expect(t[4].isAsleep)
+        }
+    }
+
+    @Test func closingStillUsesTheNeighborWhenNoOtherPageIsAwake() throws {
+        try window { manager, t in
+            manager.select(t[3])
+            manager.select(t[2])
+            t[3].suspend(because: "test", chosen: true)
+            try #require(t[3].isAsleep)
+            manager.close(t[2])
+            #expect(manager.selectedTab === t[3])
+        }
+    }
+
     @Test func aNewTabClosesBackToTheTabYouWereOn() {
         window { manager, t in
             manager.select(t[1])
@@ -971,6 +1010,8 @@ struct TabGroupRulesTests {
 
 /// ⇧⌘T brings back the latest closed tab or window across the app (#411), never a private tab into an everyday window.
 @MainActor @Suite(.serialized) struct ReopenLastClosedTests {
+    // Reopen searches open windows' tab histories too. Leave the test host's windows alone.
+    private let windows = WindowManager()
     private var space: UUID { Library.shared.spaces[0].id }
 
     private func manager(isPrivate: Bool = false) -> (TabManager, [Tab]) {
@@ -996,8 +1037,8 @@ struct TabGroupRulesTests {
         manager.close(t[1])
         manager.close(t[2])
         #expect(manager.lastClosedTab?.id == t[2].id)
-        #expect(WindowManager.shared.canReopenLastClosed(from: manager))
-        WindowManager.shared.reopenLastClosed(from: manager)
+        #expect(windows.canReopenLastClosed(from: manager))
+        windows.reopenLastClosed(from: manager)
         #expect(manager.tabs(in: space).map(\.displayTitle) == ["0", "2"])
     }
 
@@ -1034,16 +1075,14 @@ struct TabGroupRulesTests {
         defer { secret.invalidate() }
         let (everyday, _) = manager()
         defer { everyday.invalidate() }
-        // Reopen also looks at everyday windows closed by earlier tests.
-        WindowManager.shared.forgetClosedForTesting()
-        #expect(!WindowManager.shared.canReopenLastClosed(from: everyday))
+        #expect(!windows.canReopenLastClosed(from: everyday))
         secret.close(s[1])
-        #expect(!WindowManager.shared.canReopenLastClosed(from: everyday))
-        WindowManager.shared.reopenLastClosed(from: everyday)
+        #expect(!windows.canReopenLastClosed(from: everyday))
+        windows.reopenLastClosed(from: everyday)
         #expect(everyday.tabs(in: space).count == 3)
         // In its own private window it comes back.
-        #expect(WindowManager.shared.canReopenLastClosed(from: secret))
-        WindowManager.shared.reopenLastClosed(from: secret)
+        #expect(windows.canReopenLastClosed(from: secret))
+        windows.reopenLastClosed(from: secret)
         #expect(secret.tabs(in: space).map(\.displayTitle) == ["0", "1", "2"])
     }
 
@@ -1080,8 +1119,8 @@ struct TabGroupRulesTests {
         #expect(manager.bookmarkTab(for: mark) == nil)
         let closed = try #require(manager.lastClosedTab)
         #expect(closed.bookmarkID == mark && closed.interactionState == history)
-        #expect(WindowManager.shared.canReopenLastClosed(from: manager))
-        WindowManager.shared.reopenLastClosed(from: manager)
+        #expect(windows.canReopenLastClosed(from: manager))
+        windows.reopenLastClosed(from: manager)
         let back = try #require(manager.bookmarkTab(for: mark))
         #expect(back.url == later)
         #expect(manager.selectedTab === back)

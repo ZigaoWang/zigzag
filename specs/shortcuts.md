@@ -4,7 +4,7 @@
 - ⌘T → the command bar opens for a new tab; ⌘T again closes it.
   Test: MenuShortcutsTests.commandTOpensTheNewTabBarAndAgainClosesIt
   Test: EverydayFlowsTests.commandTThenCommandWGoesBackToTheTabYouWereOn
-- ⌃⇧= → New Split View: the command bar opens for a page on the right of the current one; ⌃⇧= again closes it. Where New Split View isn't offered, the item is off and ⌃⇧= does nothing, as with the other items.
+- ⌃⇧= → New Split View: an empty pane opens on the right of the current page, the command bar in it; ⌃⇧= again closes both. Where New Split View isn't offered, the item is off and ⌃⇧= does nothing, as with the other items.
   Test: MenuShortcutsTests.controlShiftEqualsOpensNewSplitView
 - ⌘N → a new window; with no window open, the last closed one comes back instead.
   No test yet.
@@ -50,8 +50,12 @@
   Test: SessionSafetyTests.recentTabsComeBackInTheOrderTheyWereUsed
 - Tabs that order leaves out (used only in another window sharing the tabs, or saved by an older version) → they follow, the last used first.
   Test: SharedTabsTests.tabsWithNoSavedOrderComeBackByWhenTheyWereLastUsed
-- ⌘1–⌘8 → that row of the sidebar; ⌘9, or a number past the end → the last row.
+- ⌘1–⌘8 → that place in the sidebar, counting favorites, pinned tiles and page rows in order. ⌘9 or a number past the end → the last place.
   Test: NumberHintsTests.numbersGoToTheirPlaceAndNineToTheLast
+- “⌘1–⌘9 count only open tabs” is off by default. Turn it on → the keys and the numbers shown while holding ⌘ skip unopened favorites and pins. Sleeping tabs still count. A split counts once and opens no closed partner. With no open page the keys do nothing. The tab overview still counts its own cards.
+  Test: NumberHintsTests.numbersOpenSavedPagesByDefaultAndCanSkipThemAll
+  Test: NumberHintsTests.openNumbersMatchTheTilesAndRowsWithoutOpeningSplitPartners
+  Test: NumberHintsTests.openNumbersCountATileAndTheTabBesideItOnce
 - ⌃1–⌃9 → that space; ⌃9 is the ninth, and a number with no space does nothing.
   Test: NumberHintsTests.spaceNumbersGoToTheirOwnSpaceAndNinthIsTheNinth
 - Hold ⌘ or ⌃ a moment → the numbers show; pressing their own number keys keeps them up while the key is held, and any other key, a click or letting go hides them.
@@ -153,6 +157,7 @@
   No test yet.
 - A page finishes printing, or saving with Export as PDF… → the window says so and Zigzag goes on, though WebKit prints on a thread of its own.
   Test: PagePrintingTests.aPageSavesAsAPDFAndSaysSo
+  Test: PagePrintingTests.thePrintThreadReadsAppKitsContentViewGetter
 - ⌘P, or File › Print…, in an installed app's window → prints its page.
   Test: WebAppWindowTests.theAppsMenuBarPrintsItsPage
 - An empty tab in front → Copy Link, Copy Link as Markdown, Print…, Export as PDF…, Use Selection for Find and Jump to Selection are gray.

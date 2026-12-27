@@ -10,16 +10,11 @@
 ## [Unreleased]
 
 ### 新功能
-- 在側邊欄中，⌘-點擊和 ⇧-點擊現在可以同時選取分頁群組和個別分頁。將群組拖曳到另一個視窗時，群組名稱、分頁順序和巢狀結構都會保留。感謝 [datarip](https://github.com/datarip)。([#1071](https://github.com/ZigaoWang/zigzag/pull/1071))
+- 網站要求使用相機、麥克風或位置、傳送通知或共享螢幕時，可以選擇只允許一天。也可以在「網站設定」或「設定」›「隱私」›「網站權限」中提前撤銷授權。感謝 [Lakeland97](https://github.com/Lakeland97)。([#1018](https://github.com/ZigaoWang/zigzag/issues/1018))
+- 現在可以用 AppleScript 建立分頁群組、重新命名群組，也可以將分頁移入或移出群組。查看已儲存的群組列表時不會開啟裡面的網頁。 ([#1077](https://github.com/ZigaoWang/zigzag/issues/1077))
 
 ### 修正
-- 網址列設為「自動隱藏」時，現在會像頁面的一部分一樣移動：到頁面最頂端時滑入，不再突然跳出；把頁面往下拉過頂端時跟著一起下移；到頁面底部時內容也不再跳動。書籤列會一起滑動。 ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
-- 在分割顯示中將網址列設為「自動隱藏」時，另一側載入新頁面後，它的網址列會重新出現。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
-- 全螢幕時，如果網頁自己用到了 Esc，例如關閉 Reddit 的預覽，不會再同時退出全螢幕。感謝 [Lakeland97](https://github.com/Lakeland97)。([#1013](https://github.com/ZigaoWang/zigzag/issues/1013))
-- 在 YouTube 等內容較多的網頁上，游標移過連結時更順暢了。感謝 [Lakeland97](https://github.com/Lakeland97)。([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
-- 螢幕邊緣的側邊欄不再把瀏覽器視窗帶到你正在使用的 App 前面。只有點按、你選擇的操作，或在那裡關閉的網頁詢問是否離開時，視窗才會到前面來。感謝 [Lakeland97](https://github.com/Lakeland97)。([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))
-- 網頁對話框完全淡出後，載入卡片才會出現，不再遮住對話框。([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
-- 個人資料設為「直接連線」後，取得搜尋建議等要求不再經過 Mac 的代理。如果 Zigzag 無法啟動本機通道，這些要求會失敗。([#1025](https://github.com/ZigaoWang/zigzag/issues/1025))
+- 修正了在網頁載入期間關閉廣告阻擋後，該頁的過濾規則有時又會生效的問題。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 
@@ -65,6 +60,12 @@
 - 「設定 › 外觀 › 在空白網頁顯示搜尋」（預設關閉）會在空間沒有開啟分頁時，在標誌下方顯示搜尋欄位和你的收藏。點一下搜尋欄位或直接開始輸入，指令列就會在原位開啟。私密瀏覽視窗只有搜尋欄位。感謝 [ethdev279](https://github.com/ethdev279)。([#1035](https://github.com/ZigaoWang/zigzag/issues/1035))
 - 在網頁連結上使用「查詢」（依 Mac 觸控式軌跡板設定，用力按一下或三指點一下），連結旁邊就會出現它的網頁預覽。按一下預覽即可在分頁中開啟。在「設定 › Zigzag Mini」中，「連結預覽」可以改為在頁面上的 Mini 或 Mini 視窗中顯示，「按一下預覽時」可以讓你直接在預覽裡操作網頁。選擇「關閉」則保留 Mac 內建的預覽。感謝 [ghostflyby](https://github.com/ghostflyby)。 ([#1047](https://github.com/ZigaoWang/zigzag/pull/1047))
 - 「設定 › 側邊欄」新增「空間名稱」，和以前一樣預設開啟：關閉後，分頁上方的空間名稱會消失，分頁隨之上移。這時在側邊欄的空白處按右鍵，就能隱藏已固定分頁或為它們排序。 ([#1051](https://github.com/ZigaoWang/zigzag/issues/1051))
+- 在側邊欄中，⌘-點擊和 ⇧-點擊現在可以同時選取分頁群組和個別分頁。將群組拖曳到另一個視窗時，群組名稱、分頁順序和巢狀結構都會保留。感謝 [datarip](https://github.com/datarip)。([#1071](https://github.com/ZigaoWang/zigzag/pull/1071))
+- 在「設定 › 分頁」中開啟「⌘1–⌘9 只為已開啟的分頁編號」，即可略過尚未開啟的收藏和已釘選的網頁。([#1073](https://github.com/ZigaoWang/zigzag/issues/1073))
+- 選擇「新增分割顯示」（⌃⇧=）後，現在會立即分割畫面，命令列就會出現在新的區域中。 ([#1055](https://github.com/ZigaoWang/zigzag/issues/1055))
+- 選擇「固定並關閉群組」可將分頁群組固定為資料夾，並關閉群組中的分頁。若要還原這些分頁，請在資料夾選單中選擇「取消固定群組」。 ([#1074](https://github.com/ZigaoWang/zigzag/issues/1074))
+- 在分頁上按右鍵，選擇「讓其他分頁休眠」，就能讓目前空間中在背景執行的分頁休眠。將指標移到側邊欄中正在執行的分頁上，即可查看大約的記憶體用量。 ([#1075](https://github.com/ZigaoWang/zigzag/issues/1075))
+- 把側邊欄拉窄後，仍能看到每個分頁標題的前幾個字。再往內拉一點，就只顯示圖示。
 
 ### 變更
 - 在側邊欄拖動固定頁面和檔案夾時，會正好落在線條指示的位置。在開啟的檔案夾名稱正下方放開，會放進它的最上面；在它最後一行下方，往右移一格就留在檔案夾裡。拖著停在關著的檔案夾上它會打開，靠近列表上下邊緣時列表會捲動，空檔案夾保持原位，一次 ⌘Z 就能復原移動。感謝 [datarip](https://github.com/datarip)。([#729](https://github.com/ZigaoWang/zigzag/pull/729))
@@ -865,6 +866,23 @@
 - 延伸功能打開的瀏覽器視窗現在會使用延伸功能要求的大小和位置，和它打開的小視窗一樣。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 還沒有固定任何內容時，把分頁拖到「新增分頁」上方會顯示一條線，標出它將固定的位置。以前沒有任何提示就固定了。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 使用「列印…」和「匯出為 PDF…」時，頁面列印或儲存完成後 Zigzag 不會再意外結束。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 用子母畫面播放影片時切換桌面，Zigzag 的全螢幕視窗不會再跟著影片一起移到新桌面。感謝 [Lakeland97](https://github.com/Lakeland97)。([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))
+- 如果影片剛好在分頁即將休眠時移到迷你播放器，分頁現在會保持喚醒，影片也會繼續播放。([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
+- 現在可以連按側邊欄裡的 ×，不用移動游標就能逐一關閉分頁。([#1063](https://github.com/ZigaoWang/zigzag/issues/1063))
+- 網址列設為「自動隱藏」時，現在會像頁面的一部分一樣移動：到頁面最頂端時滑入，不再突然跳出；把頁面往下拉過頂端時跟著一起下移；到頁面底部時內容也不再跳動。書籤列會一起滑動。 ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
+- 在分割顯示中將網址列設為「自動隱藏」時，另一側載入新頁面後，它的網址列會重新出現。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 用「上一頁」或「下一頁」再次開啟錯誤頁面時，即使 WebKit 需要重新載入頁面，「下一頁」的紀錄也不會再消失。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 全螢幕時，如果網頁自己用到了 Esc，例如關閉 Reddit 的預覽，不會再同時退出全螢幕。感謝 [Lakeland97](https://github.com/Lakeland97)。([#1013](https://github.com/ZigaoWang/zigzag/issues/1013))
+- 在 YouTube 等內容較多的網頁上，游標移過連結時更順暢了。感謝 [Lakeland97](https://github.com/Lakeland97)。([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- 螢幕邊緣的側邊欄不再把瀏覽器視窗帶到你正在使用的 App 前面。只有點按、你選擇的操作，或在那裡關閉的網頁詢問是否離開時，視窗才會到前面來。感謝 [Lakeland97](https://github.com/Lakeland97)。([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))
+- 網頁對話框完全淡出後，載入卡片才會出現，不再遮住對話框。([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 個人資料設為「直接連線」後，取得搜尋建議等要求不再經過 Mac 的代理。如果 Zigzag 無法啟動本機通道，這些要求會失敗。直連模式下，如果網域名稱解析失敗，Zigzag 不會再將網域名稱傳給 Mac 的系統代理伺服器重試。([#1025](https://github.com/ZigaoWang/zigzag/issues/1025))
+- 使用背景服務的擴充功能若不需要新權限，更新會在下次啟動 Zigzag 時生效，讓彈出式視窗和自動填寫與背景服務使用相同版本。([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 將只包含瀏覽記錄的備份還原到現有的個人資料時，側邊欄不會再重新整理。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 書籤很多時，書籤頁面中的列表不會再隨著網站圖像載入而上下跳動。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 關閉分頁時，如果旁邊的分頁正在休眠，Zigzag 會優先切回目前空間中最近用過且仍在執行的分頁。 ([#1076](https://github.com/ZigaoWang/zigzag/issues/1076))
+- 嵌入擴充功能側邊面板的網頁，現在可以在擴充功能允許的情況下傳送訊息給它。 ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
+- 修正列印或儲存為 PDF 時，重新繪製視窗可能導致 Zigzag 閃退的問題。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.0.1] - 2026-12-20
 

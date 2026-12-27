@@ -162,6 +162,25 @@ nonisolated enum WebKitPrivateAPI {
         return action.value(forKey: "_mainFrameNavigation") as? WKNavigation
     }
 
+    /// During a provisional failure, WebKit can fill the history entry being visited without adding a new one.
+    /// Require its way of identifying that document too. Without either call, use the usual simulated request.
+    @MainActor static func loadAlternatePage(_ html: String, for url: URL, in webView: WKWebView) -> Bool {
+        let name = "_loadAlternateHTMLString:baseURL:forUnreachableURL:"
+        guard answers(webView, name), answers(webView, "_unreachableURL") else { return false }
+        let selector = NSSelectorFromString(name)
+        typealias Load = @convention(c) (AnyObject, Selector, NSString, NSURL, NSURL) -> Void
+        let load = unsafeBitCast(webView.method(for: selector), to: Load.self)
+        // A nil base would make Try Again reload about:blank.
+        load(webView, selector, html as NSString, url as NSURL, url as NSURL)
+        return true
+    }
+
+    /// Only an alternate document carries WebKit's unreachable URL. A real response at the same address has none.
+    @MainActor static func unreachableURL(of webView: WKWebView) -> URL? {
+        guard answers(webView, "_unreachableURL") else { return nil }
+        return webView.value(forKey: "_unreachableURL") as? URL
+    }
+
     // MARK: Drawing and page scale
 
     /// Whether the web view draws WebKit's own background. Nil where WebKit no longer answers `_drawsBackground`.

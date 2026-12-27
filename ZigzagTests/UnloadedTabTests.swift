@@ -33,6 +33,16 @@ import WebKit
         #expect(tab.notLoadedNote == "Not loaded yet. Loads when you click it.")
     }
 
+    @Test func reloadFromOriginWakesASleepingTab() throws {
+        let tab = restored()
+        defer { tab.close() }
+        tab.ensureWebView()
+        tab.suspend(because: "test")
+        try #require(tab.isAsleep && !tab.isLoaded)
+        tab.reloadFromOrigin()
+        #expect(tab.isLoaded && !tab.isAsleep)
+    }
+
     @Test func aLoadedTabSaysNothing() {
         let tab = restored()
         tab.ensureWebView()
@@ -437,6 +447,37 @@ import WebKit
         #expect(went, "asleep before it was gone back to")
         try await Task.sleep(for: .seconds(1))
         #expect(!sleeper.isAsleep && sleeper.webView === awake, "its page was taken away as you went back to it")
+    }
+
+    /// The mini player takes the page after the sleep request but before the page has answered (#1021).
+    @Test(arguments: [false, true])
+    func aVideoMovedToTheMiniPlayerAsItsTabSleepsKeepsItsPage(chosen: Bool) async throws {
+        let server = try VersionServer()
+        defer { server.stop() }
+        let page = try await server.start().appendingPathComponent("session")
+        let (manager, sleeper, other, controller) = try sessionTabs(on: page)
+        defer { manager.invalidate(); controller.window?.close() }
+        try #require(await until { sleeper.webView?.title == "v1" && sleeper.webView?.isLoading == false })
+        let playing = try #require(sleeper.webView)
+        manager.select(other)
+        var refused: [Tab.StaysAwake] = []
+        sleeper.suspend(because: chosen ? "test" : TabSleep.memoryReason, chosen: chosen) { refused.append($0) }
+        sleeper.isInMiniPlayer = true
+        if chosen {
+            #expect(await until { !refused.isEmpty || sleeper.isAsleep })
+            #expect(refused == [.miniPlayer])
+        } else {
+            var answered = false
+            sleeper.readPageState { _ in answered = true }
+            #expect(await until { answered })
+            let slept = await until(1) { sleeper.isAsleep }
+            #expect(!slept)
+            #expect(refused.isEmpty)
+        }
+        #expect(sleeper.webView === playing)
+        sleeper.isInMiniPlayer = false
+        sleeper.suspend(because: TabSleep.memoryReason)
+        #expect(await until { sleeper.isAsleep })
     }
 
     /// A page too busy to answer in time as it goes to sleep for memory: it sleeps once it answers, keeping its

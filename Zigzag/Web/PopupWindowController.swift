@@ -1336,11 +1336,8 @@ private final class PopupWindow: NSWindow {
         super.init(contentRect: contentRect, styleMask: style, backing: backingStoreType, defer: flag)
         // AppKit resets the buttons on every title bar layout.
         TrafficLightKeeper.install(in: self) { [weak self] in self?.placeTrafficLights() }
-    }
-
-    /// Fingers skip `sendEvent`; the whole frame is watched for them (`TouchPress`).
-    override var contentView: NSView? {
-        didSet { TouchPress.watch(self) }
+        // Watch the frame once. AppKit reads contentView on WebKit’s print thread, so its getter must stay inherited.
+        TouchPress.watch(self)
     }
 
     /// Centered on the header, same left inset as the browser window.

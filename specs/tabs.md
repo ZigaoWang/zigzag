@@ -15,9 +15,14 @@
   Test: EverydayFlowsTests.aReopenedPinnedPageClosesBackToTheTabYouWereOn
   Test: TabCloseSelectionTests.reopenedTabsKeepWhereTheNewTabBeforeThemCameFrom
   Test: EverydayFlowsTests.commandTThenCommandWGoesBackToThePinOrFavoriteYouWereOn
-- ⌘W on any other tab you switched to → the tab below, else the one above; never the one you used last.
+- ⌘W on any other tab you switched to → the tab below, else the one above.
   Test: TabCloseSelectionTests.closingGoesToTheTabBelowNotTheOneYouWereOnBefore
   Test: EverydayFlowsTests.aLinkOpenedBehindThenClosedGoesToTheNext
+- If that neighbor would wake a sleeping page, including a split partner, prefer a recent tab in the same space whose panes are already loaded and available here. Otherwise keep the neighbor (#1076).
+  Test: TabCloseSelectionTests.closingAfterSwitchingBackSkipsASleepingNeighbor
+  Test: TabCloseSelectionTests.closingDoesNotWakeASleepingSplitPartner
+  Test: TabCloseSelectionTests.closingStillUsesTheNeighborWhenNoOtherPageIsAwake
+  Test: SharedTabsTests.skippingASleepingNeighborDoesNotTakeAnotherWindowsPage
 - ⌘W on a pinned tab or favorite → it unloads and stays; next time it opens fresh at its saved address.
   Test: TabCloseSelectionTests.closingAPinnedPageOrFavoriteUnloadsItAndKeepsIt
   Test: TabCloseSelectionTests.aClosedPinnedPageOrFavoriteStaysInTheSidebar
@@ -29,6 +34,8 @@
 - ⌘W on a favorite that's open in another space too → you stay in the space you're in.
   Test: TabCloseSelectionTests.aFavoriteUsedInTwoSpacesClosesInTheSpaceYouAreIn
   Test: TabCloseSelectionTests.undoLeavesTheFavoriteYouAreOnInTheSpace
+- Click × several times without moving the pointer → each click closes the tab now in that spot, even while the rows are sliding up.
+  Test: EverydayFlowsTests.successiveCloseClicksReachTheNextRowWithoutMovingThePointer
 - Double-click the × of the last tab in the list → only that tab closes: no new tab opens and the window isn't zoomed.
   Test: EverydayFlowsTests.aDoubleClickOnTheLastTabsCloseButtonOnlyClosesIt
 - ⌘W on the last tab of a space → the space's most recent page, else the space shows empty.
@@ -175,6 +182,7 @@
   Test: BookmarkFolderTests.aPackedPictureKeepsItsCardsCopy
 - Tabs' own pictures drawn ready (to stand in on a switch, a swipe or a preview) → under the same budget, the tabs pictured last kept; past it, the oldest out of sight keep theirs compressed, drawn again ahead of a swipe that shows it, and a switch to one shows the page's color first, as with no picture. The tab in sight, each space's chosen tab with the pages beside it, and the page that opened the tab in sight always keep theirs.
   Test: BookmarkFolderTests.tabsPicturedLastKeepTheirPictureDrawnWithinTheBudget
+  Test: BookmarkFolderTests.picturePackingOnlyChecksWindowsWhileOverBudget
   Test: BookmarkFolderTests.eachSpacesChosenTabKeepsItsPictureDrawn
   Test: BookmarkFolderTests.theOpenerOfTheTabInSightKeepsItsPictureDrawn
 
@@ -647,8 +655,12 @@
   Test: TabNavigationTests.controlTabInThisSpaceSkipsOtherSpaces
   Test: TabNavigationTests.controlTabInThisSpaceWithOneTabDoesNothing
   Test: TabNavigationTests.theSettingOffersRecentTabsInThisSpace
-- ⌘1–⌘8 → that row of the sidebar; ⌘9, or a number past the end → the last row.
+- ⌘1–⌘8 → that place in the sidebar, counting favorites, pinned tiles and page rows in order. ⌘9 or a number past the end → the last place.
   Test: NumberHintsTests.numbersGoToTheirPlaceAndNineToTheLast
+- “⌘1–⌘9 count only open tabs” is off by default. Turn it on → the keys and the numbers shown while holding ⌘ skip unopened favorites and pins. Sleeping tabs still count. A split counts once and opens no closed partner. With no open page the keys do nothing. The tab overview still counts its own cards.
+  Test: NumberHintsTests.numbersOpenSavedPagesByDefaultAndCanSkipThemAll
+  Test: NumberHintsTests.openNumbersMatchTheTilesAndRowsWithoutOpeningSplitPartners
+  Test: NumberHintsTests.openNumbersCountATileAndTheTabBesideItOnce
 
 ## Nesting
 - Drag a tab and move the pointer a full step right → the line sets in a level and the drop puts it under the row above, as that tab's last, even one with nothing under it yet; never deeper than two levels, and never under or as a split.
@@ -799,6 +811,8 @@
 - Back or Forward to an error page → the error page as before, on its card, in the space's colors as they are now, and no visit in History.
   Test: PageSurfaceTests.anErrorPageComeBackToIsAnErrorPage
   Test: PageSurfaceTests.anErrorPageSwipedBackToIsAnErrorPage
+- Back or Forward to an uncached page that fails again → the error takes the same place between its neighbors. Try Again still targets the failed address. If WebKit can’t identify the replacement document or scripts are blocked for the site, use the usual error load so its controls work.
+  Test: PageSurfaceTests.anUncachedErrorKeepsBothHistoryNeighbors
 - A site's page that comes just as an error page was on its way, or the other way round → each is what it is, whatever the timing or the address.
   Test: PageSurfaceTests.whicheverPageComesIsWhatItIs
   Test: PageSurfaceTests.aSitesPageNeverGetsAnErrorPagesScripts
@@ -836,12 +850,21 @@
   Test: TabSleepTests.aChosenFileHoldsATabForHalfAnHourAtMost
 - A tab whose page would ask before you leave it → sleeping never asks, and closing it asleep closes at once.
   Test: LeavePageTests.aSleepingTabNeverAsks
+- Suspend Other Tabs in View › Tabs or a tab’s context menu → put other background tabs and open pins in this space to sleep in small batches. Leave the clicked split, visible pages in every window, favorites, sites kept awake and busy pages alone. Switching spaces lets the original batch finish. A page moved or visited while waiting stays awake.
+  Test: MenuShortcutsTests.suspendOtherTabsKeepsVisibleAndProtectedPages
+  Test: MenuShortcutsTests.anotherTabSelectedWhileWaitingStaysAwake
+  Test: MenuShortcutsTests.switchingSpacesLeavesTheOriginalBatchRunning
+  Test: MenuShortcutsTests.aTabVisitedAndLeftWhileWaitingStaysAwake
+  Test: MenuShortcutsTests.aPageCanLeaveTheBatchWhileItsStateIsBeingRead
+  Test: SharedTabsTests.aTabAnotherWindowShowsCantBeSuspendedHere
 - Suspend Page on a running tab → it sleeps now, and you move to its opener or a neighbor.
   Test: SidebarRowMenuTests.theTabYoureOnGoesOutOfSightAsItSleeps
 - A busy tab holding a file you picked → only pointed out, never said to be asleep while it isn't.
   Test: TabSleepTests.aBusyTabKeptAwakeIsOnlyPointedOut
 - A tab out of sight that shares its process with a page you can see in a Zigzag Mini or an installed app's window → not blamed for that page's work, nor put to sleep for it.
   Test: TabSleepTests.workYouCanSeeIsNobodysFault
+- A video moves into the mini player while its tab is preparing to sleep → the same page keeps playing. Once the player closes, the tab can sleep again.
+  Test: UnloadedTabTests.aVideoMovedToTheMiniPlayerAsItsTabSleepsKeepsItsPage
 - Suspend Page on one that stays awake → a toast says what for: a call, your screen, Picture in Picture, the mini player when its video is there, sound, text you typed or a file you picked. One you just paused sleeps.
   Test: UnloadedTabTests.aPageInTheMiniPlayerStaysAwakeAndSaysWhy
   Test: UnloadedTabTests.aPageKeptForItsSoundIsntCalledTheMiniPlayers
@@ -1048,6 +1071,8 @@
   Test: FramePacingTests.aVideoInADialogFromAMediaSourceKeepsThePageInSight
   Test: FramePacingTests.aClickThatPausesTheVideoNeverHidesThePage
   Test: FramePacingTests.aRouteChangeKeepsThePageWaiting
+- Once the main frame has reported playback, another click and the pause after it need no further media query or page-wide search, even after a feed removes the clip (#1019).
+  Test: FramePacingTests.aKnownPlayerNeedsNoFurtherSearch
 - A page held near 60 → only that page's setting changes; other pages, new ones, and Zigzag's own sidebar, swipes and animations keep the display's full rate.
   Test: FramePacingTests.holdingAPageLeavesZigzagAtTheFullRate
 - The same report, for a site held for late answers → says so: answering clicks late.

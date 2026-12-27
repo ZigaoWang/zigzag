@@ -28,6 +28,8 @@ extension BrowserWindowController: NSMenuItemValidation {
     }
     @objc func openLocation(_ sender: Any?) {
         if commandBar.isVisible && commandBar.mode == .editCurrent { commandBar.dismiss(); return }
+        // The address is where it was once the empty pane is gone.
+        endNewSplit()
         // Autohide's bar comes back first, so the address is edited where it is (#359).
         revealAutohide()
         root.bringTopBarDown()
@@ -349,7 +351,7 @@ extension BrowserWindowController: NSMenuItemValidation {
 
     private func setZoom(_ zoom: CGFloat) {
         if let document = selectedTab?.quickLookViewer {
-            guard document.zooms else { return }
+            guard zoom == 1 ? document.canResetZoom : document.zooms else { return }
             document.setZoom(zoom)
         } else {
             guard let webView = selectedWebView, let url = selectedTab?.url else { return }
@@ -541,6 +543,7 @@ extension BrowserWindowController: NSMenuItemValidation {
     /// View › Site Controls…: the panel for the page in front, as the button by its address opens it.
     @objc func showSiteControls(_ sender: Any?) {
         guard let tab = tabManager.selectedTab, Self.isWebPage(tab.url) else { return }
+        endNewSplit()
         if root.stripsInBar, !focusedPaneAddress.isHidden {
             showSiteControls(for: tab, from: focusedPaneAddress)
         } else {
@@ -589,7 +592,8 @@ extension BrowserWindowController: NSMenuItemValidation {
               : String(localized: "Show Tools Above the Page", comment: "View › Developer menu item: shows the bar of developer tools above a page in Developer Mode.")
     }
 
-    /// New Split View (⌃⇧=, #931): the new tab bar, and what you open goes on the right of this page. Again closes it.
+    /// New Split View (⌃⇧=, #931): an empty pane opens beside this page, the new tab bar in it, and what you open goes
+    /// there. Again closes both.
     @objc func newSplitView(_ sender: Any?) {
         if commandBar.isVisible && commandBar.mode == .split { commandBar.dismiss(); return }
         guard let tab = selectedTab, tabManager.takesNewSplit(tab) else { return }
@@ -958,15 +962,12 @@ extension BrowserWindowController: NSMenuItemValidation {
             openKept(bookmark)
         }
     }
-    /// ⌘1–⌘9: numbered as the sidebar shows them, each favorite tile, then each pinned and tab row, open or not.
+    /// ⌘1–⌘9 follow the sidebar numbers shown while holding ⌘.
     @objc func selectTabByNumber(_ sender: NSMenuItem) {
         // In the tab overview, the number picks the card in that place, as you see them.
         if desk.isVisible { desk.openCard(number: sender.tag); return }
-        let rows = shownFavoriteTiles.map { SidebarItem.bookmark($0.0.id) }
-            + sidebar.pinnedTiles.tileIDs.map(SidebarItem.bookmark) + sidebar.list.pageRows
-        // Cmd+9 always means the last tab, like every browser. An index past the end means the last too.
-        guard let index = TabNumbers.index(for: sender.tag, count: rows.count) else { return }
-        switch rows[index] {
+        guard let target = TabNumbers(in: self).target(for: sender.tag) else { return }
+        switch target {
         case .bookmark(let id): if let bookmark = Library.shared.bookmark(id) { openKept(bookmark) }
         case .tab(let id): if let tab = tabManager.tab(with: id) { tabManager.select(tab) }
         default: break
@@ -988,6 +989,11 @@ extension BrowserWindowController: NSMenuItemValidation {
         } else if let url = tab.url {
             copy.load(url)
         }
+    }
+
+    @objc func suspendOtherTabs(_ sender: Any?) {
+        guard let selectedTab else { return }
+        tabManager.suspendOthers(than: selectedTab)
     }
 
     @objc func suspendPage(_ sender: Any?) {
@@ -1116,12 +1122,15 @@ extension BrowserWindowController: NSMenuItemValidation {
         case #selector(viewSource(_:)): return tab.map(Self.hasSource) ?? false
         case #selector(zoomIn(_:)), #selector(zoomOut(_:)), #selector(actualSize(_:)):
             // A document Quick Look draws out of process zooms only by its own pinch, and Settings not at all.
-            return tab != nil && tab?.settingsView == nil && tab?.quickLookViewer?.zooms != false
+            guard let tab, tab.settingsView == nil else { return false }
+            guard let document = tab.quickLookViewer else { return true }
+            return item.action == #selector(actualSize(_:)) ? document.canResetZoom : document.zooms
         case #selector(findNextMatch(_:)), #selector(findPreviousMatch(_:)):
             // Settings finds in its own field.
             return tab != nil && findBar.hasQuery && tab?.settingsView == nil && findsText
         case #selector(stopLoading(_:)): return tab?.isLoading ?? false
         case #selector(suspendPage(_:)): return tab.map(tabManager.maySuspend) ?? false
+        case #selector(suspendOtherTabs(_:)): return tab.map { tabManager.canSuspendOthers(than: $0) } ?? false
         case #selector(newSplitView(_:)): return (commandBar.isVisible && commandBar.mode == .split) || tab.map(tabManager.takesNewSplit) == true
         case #selector(closeSplitView(_:)): return tab.map { tabManager.split(for: $0) != nil } ?? false
         case #selector(showNextTabInPane(_:)), #selector(showPreviousTabInPane(_:)):

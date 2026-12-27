@@ -254,7 +254,7 @@ final class MiniPlayer {
                       PictureInPicture.followsTabs, !self.isOnScreen(tab), self.lastLeft[tab.id] == leftAt, controller.tabManager.tab(with: tab.id) === tab,
                       Date().timeIntervalSince(leftAt) <= Self.secondLookLimit else { return }
                 // Its sound may reach the tab a moment after the video starts.
-                if !Self.isSilenced(tab), let front = controller.tabManager.selectedTab, PageVideos.shared.followed(in: webView, leavingPage: tab.isLeavingPage) != nil {
+                if !Self.isSilenced(tab), controller.tabManager.selectedTab != nil, PageVideos.shared.followed(in: webView, leavingPage: tab.isLeavingPage) != nil {
                     #if DEBUG
                     debugLog("miniplayer shows the video \(Date().timeIntervalSince(leftAt)) s after leaving")
                     self.debugSecondLooks += 1
@@ -262,7 +262,7 @@ final class MiniPlayer {
                     took = true
                     // In the window, out of sight, until the card takes it.
                     if !self.parked.contains(where: { $0.webView === webView }), webView.window != nil { self.keepInWindow(webView, of: tab) }
-                    self.apply(self.model.switched(shown: Set(controller.tabManager.panes(of: front).map(\.id)), playing: tab.id))
+                    self.apply(self.model.switched(shown: Set(controller.tabsOnScreen.map(\.id)), playing: tab.id))
                     return
                 }
                 // Looked at again every other frame, so it shows as soon as the tab is heard.
@@ -335,10 +335,10 @@ final class MiniPlayer {
     /// Show Video on a row whose video the card isn't showing: that video goes into the player, whatever brought it
     /// to the page.
     private func showChosen(_ tab: Tab) {
-        guard let controller, canShow(tab), let front = controller.tabManager.selectedTab else { return }
+        guard let controller, canShow(tab), controller.tabManager.selectedTab != nil else { return }
         chosen = tab.id
         defer { chosen = nil }
-        apply(model.switched(shown: Set(controller.tabManager.panes(of: front).map(\.id)), playing: tab.id))
+        apply(model.switched(shown: Set(controller.tabsOnScreen.map(\.id)), playing: tab.id))
     }
     /// The tab whose video you asked for with Show Video, while it starts.
     private var chosen: UUID?
@@ -358,8 +358,7 @@ final class MiniPlayer {
 
     /// Whether the tab is the one on screen in this window, or beside it in a split.
     private func isOnScreen(_ tab: Tab) -> Bool {
-        guard let manager = controller?.tabManager, let front = manager.selectedTab else { return false }
-        return manager.panes(of: front).contains { $0 === tab }
+        controller?.tabsOnScreen.contains { $0 === tab } ?? false
     }
 
     /// Whether this tab's video would follow you out of it: its page is on screen, its tab is heard, and it plays
@@ -420,8 +419,8 @@ final class MiniPlayer {
 
     /// Back in Zigzag with the taken tab still on screen: its video returns to the page, still playing.
     func cameBack() {
-        guard let tab, let manager = controller?.tabManager, let front = manager.selectedTab, isOnScreen(tab) else { return }
-        apply(model.switched(shown: Set(manager.panes(of: front).map(\.id)), playing: nil))
+        guard let tab, let controller, isOnScreen(tab) else { return }
+        apply(model.switched(shown: Set(controller.tabsOnScreen.map(\.id)), playing: nil))
     }
 
     /// Its close button: the video stops, and the player goes.
@@ -444,8 +443,8 @@ final class MiniPlayer {
         if home !== controller { apply(model.lost(tab.id)) }
         home.tabManager.select(tab)
         // Already selected: select() changes nothing, so end the card here.
-        if home === controller, model.tab == tab.id, isOnScreen(tab), let front = controller.tabManager.selectedTab {
-            apply(model.switched(shown: Set(controller.tabManager.panes(of: front).map(\.id)), playing: nil))
+        if home === controller, model.tab == tab.id, isOnScreen(tab) {
+            apply(model.switched(shown: Set(controller.tabsOnScreen.map(\.id)), playing: nil))
         }
         // From over another app, or a window put away in the Dock: the window comes forward with its tab.
         if let window = home.window {
@@ -1653,11 +1652,25 @@ final class MiniPlayer {
         windowWatch = names.map { center.addObserver(forName: $0, object: controller?.window, queue: .main, using: moved) }
             + [center.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main, using: moved)]
         // Off to another space, the window is out of sight there as in the Dock: the screen's corner meanwhile.
+        // The floating card follows onto the new Space from here, once the switch is done: ordered in there, it is a
+        // non-activating panel and never brings Zigzag or its full-screen window across (#1033).
         spaceWatch = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.activeSpaceDidChangeNotification,
-                                                                       object: nil, queue: .main, using: moved)
+                                                                       object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.spaceChanged() }
+        }
     }
     /// The space you're on changing, which takes the window out of sight or back.
     private var spaceWatch: NSObjectProtocol?
+
+    /// The space changed: the card keeps to its place and, floating, moves onto the Space now active. Hiding and
+    /// ordering it in again is what makes a move-to-active-Space panel follow; ordering a non-activating panel in
+    /// doesn't activate Zigzag (#1033).
+    private func spaceChanged() {
+        place()
+        guard let panel, panel.isVisible, card?.isDocked != true, !isDocking, !panel.isOnActiveSpace else { return }
+        panel.orderOut(nil)
+        panel.orderFrontRegardless()
+    }
 
     /// Let go after a drag: it stays exactly where it was let go, kept on screen, over the sidebar too. Its place, and
     /// its screen, are kept for the next video; whether it floats or docks never changes by dragging.
@@ -3232,7 +3245,10 @@ final class MiniPlayerPanel: NSPanel {
                    backing: .buffered, defer: true)
         isFloatingPanel = true
         level = .floating
-        collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
+        // A window that joins every Space is already on the next one before the switch finishes, and macOS can pick
+        // Zigzag as the app there and pull its full-screen window across (#1033). Living on one Space and moving to
+        // the active one as the card shows keeps it floating everywhere without that.
+        collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary, .ignoresCycle]
         hidesOnDeactivate = false
         becomesKeyOnlyIfNeeded = true
         setSeeThrough(shadow: true)

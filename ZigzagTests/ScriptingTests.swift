@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import Testing
 @testable import Zigzag
@@ -50,9 +51,67 @@ struct ScriptingTests {
         #expect(Scripting.tab(withID: two + 1000, in: tabs, uuid: \.0) == nil)
     }
 
+    @Test func groupCommandsResolveOnlyTheRequestedIDs() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let pages = (0..<3).map { Tab(url: nil, title: String($0), spaceID: space) }
+        manager.adopt(pages, in: space)
+        let ids = pages.map { Scripting.id(for: $0.id) }
+        @discardableResult
+        func send(_ verb: String, _ value: Any, name: String? = nil, group: String? = nil) throws -> String? {
+            try Scripting.changeGroup(verb, value: value, name: name, group: group, in: manager)
+        }
+        #expect(throws: ScriptTabGroups.Failure.missingTab) { _ = try send("group tabs", [ids[0], -1], name: "Research") }
+        #expect(pages.allSatisfy { $0.groupID == nil })
+        let id = try #require(try send("group tabs", [ids[0], ids[1]], name: "Research"))
+        try send("assign tab", ids[2], group: id)
+        #expect(pages.allSatisfy { $0.groupID?.uuidString == id })
+        try send("rename tab group", id, name: "Archive")
+        let group = try #require(UUID(uuidString: id))
+        #expect(manager.group(group)?.name == "Archive")
+        #expect(throws: ScriptTabGroups.Failure.missingGroup) { _ = try send("assign tab", ids[1], group: "") }
+        try send("ungroup tab", ids[0])
+        #expect(pages[0].groupID == nil && pages[1].groupID?.uuidString == id)
+    }
+
     @Test func privateWindowsAreNeverListed() {
         let windows = [("work", false), ("private", true), ("home", false)]
         #expect(Scripting.scriptable(windows, isPrivate: \.1).map(\.0) == ["work", "home"])
+    }
+
+    @Test(.serialized, arguments: [false, true])
+    func groupPropertiesFollowRenamesWithoutWakingTabs(isPrivate: Bool) throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space, isPrivate: isPrivate)
+        defer { manager.invalidate() }
+        let first = Tab(url: nil, spaceID: space)
+        let sleeping = Tab(url: URL(string: "https://example.invalid/"), spaceID: space)
+        let other = Tab(url: nil, spaceID: space)
+        manager.adopt([first, sleeping, other], in: space)
+        manager.select(first)
+        let controller = BrowserWindowController(tabManager: manager, frame: nil)
+        defer { controller.window?.close() }
+        let tab = ScriptTab(sleeping, in: controller)
+        #expect(tab.scriptGroupID.isEmpty && tab.scriptGroupName.isEmpty)
+        let group = try #require(manager.makeGroup(with: [sleeping], name: "Research"))
+        let second = try #require(manager.makeGroup(with: [other], name: "Research"))
+        let peer = ScriptTab(other, in: controller)
+        #expect(tab.scriptGroupID == (isPrivate ? "" : group.uuidString))
+        #expect(peer.scriptGroupID == (isPrivate ? "" : second.uuidString))
+        #expect(tab.scriptGroupName == (isPrivate ? "" : "Research"))
+        manager.renameGroup(group, to: "Notes")
+        #expect(tab.scriptGroupID == (isPrivate ? "" : group.uuidString))
+        #expect(tab.scriptGroupName == (isPrivate ? "" : "Notes"))
+        #expect(peer.scriptGroupName == (isPrivate ? "" : "Research"))
+        manager.ungroup(group)
+        #expect(tab.scriptGroupID.isEmpty && tab.scriptGroupName.isEmpty)
+        #expect(sleeping.webView == nil)
+        #expect(manager.selectedTab === first)
     }
 
     @Test func javaScriptWaitsForTheSetting() {
@@ -103,5 +162,48 @@ struct ScriptingTests {
         #expect(Scripting.text(of: NSNull()) == nil)
         let nothing: Any? = nil
         #expect(Scripting.text(of: nothing as Any) == nil)
+    }
+}
+
+extension ScriptingTests {
+    @Test func groupAppleEvents() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let space = Library.shared.spaces[0].id
+        let controller = WindowManager.shared.newWindow(spaceID: space, showCommandBar: false, placement: .behind)
+        defer { controller.window?.close() }
+        let window = try #require(controller.window)
+        window.setFrameOrigin(NSPoint(x: -6000, y: 200))
+        let pages = (0..<3).map { Tab(url: nil, title: String($0), spaceID: space) }
+        controller.tabManager.adopt(pages, in: space)
+        let ids = pages.map { Scripting.id(for: $0.id) }
+        let savedID = UUID()
+        Library.shared.addPinnedGroup([Bookmark(url: Bookmark.emptyTab, title: "Page")], named: "Later",
+                                      group: savedID, isOpen: false, to: space)
+        let script = try #require(NSAppleScript(source: """
+            using terms from application "\(Bundle.main.bundlePath)"
+                tell current application
+                    set w to window id \(window.windowNumber)
+                    set savedIDs to group id of every saved tab group of w
+                    if savedIDs does not contain "\(savedID.uuidString)" then error "Missing saved group"
+                    set thirdTab to tab id \(ids[2]) of w
+                    set researchID to group tabs {\(ids[0]), \(ids[1])} in w named "Research"
+                    assign tab \(ids[2]) in w to group researchID
+                    rename tab group researchID in w named "Reading"
+                    if (group name of thirdTab) is not "Reading" then error "Rename missing"
+                    if (group id of thirdTab) is not researchID then error "Group ID changed"
+                    ungroup tab \(ids[2]) in w
+                    if (group id of thirdTab) is not "" then error "Group ID still present"
+                    return researchID
+                end tell
+            end using terms from
+            """))
+        var error: NSDictionary?
+        let reply = script.executeAndReturnError(&error)
+        try #require(error == nil, "\(String(describing: error))")
+        let id = try #require(pages[0].groupID)
+        #expect(reply.stringValue == id.uuidString)
+        #expect(controller.tabManager.group(id)?.name == "Reading")
+        #expect(pages[1].groupID == id && pages[2].groupID == nil)
     }
 }

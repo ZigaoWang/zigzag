@@ -27,6 +27,18 @@ struct WebKitPrivateAPITests {
         @objc var absoluteLinkURL: URL?
     }
 
+    @Test func anAlternateErrorNeedsBothWebKitMethods() async {
+        let page = WKWebView(frame: .zero, configuration: Self.ephemeralConfiguration())
+        let url = URL(string: "https://example.org/")!
+        for missing in ["_loadAlternateHTMLString:baseURL:forUnreachableURL:", "_unreachableURL"] {
+            await withUnavailable([missing]) {
+                #expect(!WebKitPrivateAPI.loadAlternatePage("Offline", for: url, in: page))
+                #expect(WebKitPrivateAPI.unreachableURL(of: page) == nil)
+                #expect(!page.isLoading && page.url == nil)
+            }
+        }
+    }
+
     @Test func onlyWebLinkLookupsArePreviewed() async {
         let hit = Hit()
         for address in ["https://example.org/page#section", "http://example.org/"] {

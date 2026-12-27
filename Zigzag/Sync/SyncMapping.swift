@@ -59,7 +59,7 @@ enum SyncPreferences {
         "DockIconFollowsSpace", SpaceHeaderView.shownKey, TabListOptions.labelKey, TabListOptions.newTabKey,
         AddressOptions.fullKey, AddressOptions.wideKey, AddressOptions.starKey, EmptyPageOptions.searchKey,
         // Tabs and windows
-        "ControlTabOrder", "VimKeys", "NestsOpenedLinks", "WindowsShareTabs", "ArchiveTabsAfter", "SleepsBusyTabs", "NewTabPlace", "NewTabPlaceOtherwise",
+        "ControlTabOrder", TabNumbers.openOnlyKey, "VimKeys", "NestsOpenedLinks", "WindowsShareTabs", "ArchiveTabsAfter", "SleepsBusyTabs", "NewTabPlace", "NewTabPlaceOtherwise",
         "PictureInPictureFollowsTabs", "PictureInPictureWhenLeaving", "FullScreenFills", "SwipeBetweenPages", "OffersToPinWanderedPage",
         "InPageMini", "LinkPreviewPresentation", "LinkPreviewActivation.popover", "LinkPreviewActivation.inPageMini",
         "LinkPreviewActivation.standaloneMini", "ShortcutOverrides",

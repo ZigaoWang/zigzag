@@ -295,11 +295,22 @@ struct BookmarksPageTests {
         let (webView, window, _) = try await load()
         try await show(tree.other, in: webView, rows: 200)
         // Select All draws every row, as scrolling down does.
-        let before = try await run(webView, "window.zigzagSelectAll(); scrollTo(0, document.querySelectorAll('#rows .row')[600].offsetTop); return scrollY;") as? Double
-        #expect((before ?? 0) > 500 * Tokens.Page.rowHeight)
+        // Pending icons must occupy the same single cell as their fallback. An extra grid row
+        // above the viewport would move the list even if WebKit kept scrollY unchanged.
+        let before = try await run(webView, """
+            window.zigzagSelectAll();
+            scrollTo(0, document.querySelectorAll('#rows .row')[600].offsetTop);
+            return scrollY;
+            """) as? Double
+        #expect(before == 600 * Double(Tokens.Page.rowHeight))
         BookmarkStore.shared.update(Self.profile) { $0.remove([ids[600]]) }
-        let after = try await run(webView, "await window.zigzagRefresh(); document.body.offsetHeight; return scrollY;") as? Double
-        #expect(after == before)
+        let after = try await run(webView, """
+            await window.zigzagRefresh();
+            const row = document.querySelectorAll('#rows .row')[600];
+            return [row.offsetTop, scrollY];
+            """) as? [Double]
+        #expect(after?.first == before)
+        #expect(after?.last == before)
         // Another folder starts with its first rows only.
         try await show(tree.bar, in: webView, rows: 3)
         try await show(tree.other, in: webView, rows: 200)
