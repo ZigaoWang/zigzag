@@ -26,6 +26,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Wenn du für bestehende Profile ein Backup wiederherstellst, das nur den Verlauf enthält, wird die Seitenleiste nicht mehr neu geladen. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Lange Listen auf der Lesezeichenseite springen nicht mehr, wenn Website-Symbole geladen werden. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Wenn beim Schließen eines Tabs ein ruhender Nachbartab aufwachen würde, kehrt Zigzag nach Möglichkeit zu einem kürzlich verwendeten Tab zurück, der im selben Space noch läuft. ([#1076](https://github.com/ZigaoWang/zigzag/issues/1076))
+- In die Seitenleiste einer Erweiterung eingebettete Websites können der Erweiterung jetzt Nachrichten senden, wenn diese es erlaubt. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 
 ## [1.1.0] - 2026-12-18
 

@@ -26,6 +26,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Quando ripristini un backup della sola cronologia nei profili esistenti, la barra laterale non viene più ricaricata. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Gli elenchi lunghi nella pagina dei segnalibri non si spostano più durante il caricamento delle icone dei siti. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Se chiudendo un pannello si riattiverebbe un pannello vicino sospeso, Zigzag torna, quando possibile, a un pannello recente ancora in esecuzione nello stesso spazio. ([#1076](https://github.com/ZigaoWang/zigzag/issues/1076))
+- I siti web incorporati nel pannello laterale di un’estensione ora possono inviarle messaggi se l’estensione lo consente. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 
 ## [1.1.0] - 2026-12-18
 

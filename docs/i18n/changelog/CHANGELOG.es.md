@@ -26,6 +26,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Al restaurar en perfiles existentes una copia de seguridad que solo contiene el historial, ya no se vuelve a cargar la barra lateral. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Las listas largas de la página de marcadores ya no dan saltos al cargar los iconos de los sitios. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Si al cerrar una pestaña se reactivaría una pestaña contigua suspendida, Zigzag vuelve, siempre que sea posible, a una pestaña reciente que siga en ejecución en el mismo espacio. ([#1076](https://github.com/ZigaoWang/zigzag/issues/1076))
+- Los sitios web integrados en el panel lateral de una extensión ya pueden enviarle mensajes si la extensión lo permite. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 
 ## [1.1.0] - 2026-12-18
 
