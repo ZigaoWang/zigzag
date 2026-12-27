@@ -1646,6 +1646,7 @@ final class BrowserRootView: SpaceFrameView {
     var barPutAway: Bool {
         guard showsTopBar else { return false }
         if tiles != nil {
+            if bookmarksBarShown && !cardsForBar.isEmpty { return false }
             return (0..<autohidePaneCount).allSatisfy { autohideOffset(at: $0) >= autohideTravel(at: $0) - 0.5 }
         }
         return maxBarOffset > 0 && barOffset >= maxBarOffset - 0.5
@@ -3076,6 +3077,10 @@ final class BrowserRootView: SpaceFrameView {
     private func layoutCards() {
         ensurePaneBarOffsets()
         let frames = tileFrames
+        // A strip returning to the shared row must not hide again when bookmarks are turned off.
+        if tiles != nil, bookmarksBarShown, paneBarOffsets.contains(where: { $0 > 0 }) {
+            for index in barPanes(frames, zoomed: zoomedPane) { paneBarOffsets[index] = 0 }
+        }
         emptyHint.frame = Self.markFrame(in: frames[0])
         emptyHint.isHidden = EmptyPageOptions.showsSearch && !EmptyPagePlan.showsMark(in: frames[0])
         placeEmptySearch(over: frames[0])
@@ -3603,6 +3608,8 @@ final class BrowserRootView: SpaceFrameView {
     func autohideOffset(at index: Int) -> CGFloat {
         guard tiles != nil else { return barOffset }
         guard paneBarOffsets.indices.contains(index) else { return 0 }
+        // A scroll report can arrive between showing bookmarks and laying out the new row.
+        if paneBarOffsets[index] > 0, bookmarksBarShown, barPanes(tileFrames, zoomed: zoomedPane).contains(index) { return 0 }
         return paneBarOffsets[index]
     }
 
@@ -3612,7 +3619,10 @@ final class BrowserRootView: SpaceFrameView {
         guard paneCards.indices.contains(index) else { return 0 }
         // A strip Settings keeps away (#659) has no room on its card to give.
         if paneCards[index].stripFloats, !paneCards[index].liftsHeader { return 0 }
-        return cardsForBar.contains { $0 === paneCards[index] } ? topBarFrame.maxY : PaneHeaderView.height
+        guard cardsForBar.contains(where: { $0 === paneCards[index] }) else { return PaneHeaderView.height }
+        // A shared bookmarks row cannot follow one strip without moving the neighboring pane.
+        // Keep the strips above it in place, so neither page can slide underneath the bookmarks.
+        return bookmarksBarShown ? 0 : topBarFrame.maxY
     }
 
     /// A framed bar keeps moving past the card's top. Only the part within the card changes

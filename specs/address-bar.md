@@ -170,6 +170,9 @@
 ## Autohide
 - Scroll down → the bar moves up with the page from its first point and the page takes its room; once it's out, the page scrolls as usual.
   Test: TopBarTests.autohideIsBoundToThePagesPosition
+- In a split with the Bookmarks Bar visible, the strips above the shared row stay in place. A lower pane's strip still hides as it scrolls. Hide bookmarks and each pane's strip can hide independently again.
+  Test: TopBarTests.splitPagesStayBelowSharedBookmarks
+  Test: TopBarTests.sharedBookmarksLeaveTheLowerPaneFreeToScroll
 - While the bar moves, the content moves with your fingers once, not twice.
   Test: TopBarTests.thePagesOwnMovementMovesTheBar
   Test: TopBarTests.thePageScrollsBackByItsOwnMove

@@ -753,6 +753,62 @@ struct TopBarTests {
         }
     }
 
+    /// Hide one address strip in a side-by-side split, show the Bookmarks Bar, then scroll
+    /// the same page. It used to slide under the bookmarks while the other page stayed put.
+    @Test(arguments: [false, true])
+    func splitPagesStayBelowSharedBookmarks(borderless: Bool) throws {
+        try withBorderless(borderless) {
+            let before = Library.shared.snapshot
+            defer { Library.shared.restore(before) }
+            let (controller, manager, tab) = autohideWindow("split-bookmarks")
+            defer { controller.window?.close(); manager.invalidate() }
+            let other = Tab(url: URL(string: "https://example.com/other")!, title: "B", spaceID: tab.spaceID)
+            manager.adopt([other], in: tab.spaceID)
+            manager.makeSplit(tab, with: other)
+            manager.select(tab)
+            let root = controller.root
+            root.setTiles(try #require(manager.split(for: tab)?.shape), animated: false)
+            root.showsBookmarksBar = false
+            autohideBar(of: root)
+            controller.debugPointerInWindow = NSPoint(x: 450, y: 300)
+            controller.pageScrolled(to: 100, trusted: false, editing: false, tab: tab)
+            let travel = root.autohideTravel(at: 0)
+            try #require(travel > 0)
+            root.setAutohideOffset(travel, at: 0)
+            root.showsBookmarksBar = true
+            controller.debugScrollsBack.removeAll()
+            controller.pageScrolled(to: 200, trusted: true, editing: false, tab: tab)
+            root.layoutSubtreeIfNeeded()
+            controller.pageScrolled(to: 300, trusted: true, editing: false, tab: tab)
+            #expect(controller.debugScrollsBack.isEmpty)
+            #expect(root.barOnScreen && !root.barPutAway)
+            #expect(root.bookmarksBar.frame.minY == root.topBar.frame.maxY)
+            for i in 0..<2 {
+                #expect(root.autohideOffset(at: i) == 0 && root.autohideTravel(at: i) == 0)
+                #expect(root.paneCards[i].pageFrame.minY == root.bookmarksBar.frame.maxY)
+            }
+
+            root.showsBookmarksBar = false
+            root.layoutSubtreeIfNeeded()
+            #expect(root.autohideOffset(at: 0) == 0 && root.autohideTravel(at: 0) == travel)
+            controller.pageScrolled(to: 310, trusted: true, editing: false, tab: tab)
+            #expect(root.autohideOffset(at: 0) == 10 && root.autohideOffset(at: 1) == 0)
+            #expect(controller.debugScrollsBack == [-10])
+        }
+    }
+
+    @Test func sharedBookmarksLeaveTheLowerPaneFreeToScroll() {
+        let (root, _) = splitRoot(vertical: true)
+        root.autohidesBar = true
+        root.barHoldsAddress = true
+        root.showsBookmarksBar = true
+        root.layoutSubtreeIfNeeded()
+        root.setAutohideOffset(10, at: 1)
+        #expect(root.autohideOffset(at: 1) == 10)
+        #expect(root.secondCard.pageTop == PaneHeaderView.height - 10)
+        #expect(root.card.pageFrame.minY == root.bookmarksBar.frame.maxY)
+    }
+
     @Test func aStackedPaneKeepsItsBarOnItsOwnCardWhenThatBarGoes() {
         withBorderless(false) {
             let (root, _) = splitRoot(vertical: true)
