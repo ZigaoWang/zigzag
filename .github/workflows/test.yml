@@ -21,7 +21,8 @@ jobs:
     name: Build and test
     # GitHub's arm64 image with Xcode 27 on macOS 27: 3 cores, 7 GB of memory.
     runs-on: xcode-27
-    timeout-minutes: 45
+    # Leave five minutes after a test timeout for logs and cleanup.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
         with:
@@ -43,6 +44,7 @@ jobs:
 
       # GitHub's runners are slower than our Macs: tests skip their timing limits there (ZIGZAG_CI).
       - name: Build and run the core tests
+        timeout-minutes: 55
         env:
           TEST_RUNNER_ZIGZAG_CI: "1"
         run: scripts/test.sh -j 2 $(grep -v '^#' scripts/ci-suites.txt | sed 's/^/--only /')
