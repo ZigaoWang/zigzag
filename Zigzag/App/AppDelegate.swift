@@ -73,6 +73,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let info = Bundle.main.infoDictionary
             let current = UpdateBackup.backUpIfUpdated(build: info?["CFBundleVersion"] as? String ?? "", version: info?["CFBundleShortVersionString"] as? String ?? "")
             restoreOutcome = UpdateBackup.restoreIfAsked(current: current)
+            ExtensionStore.activateWorkerUpdates()
             // A going back cut short leaves its copy beside the app.
             DispatchQueue.global(qos: .utility).async { PreviousApp.clearLeftovers() }
             // Site permissions kept by host alone become per origin before any page can ask, in each profile: only the

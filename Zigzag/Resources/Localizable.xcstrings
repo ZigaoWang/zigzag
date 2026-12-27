@@ -169090,6 +169090,89 @@
         }
       }
     },
+    "Restart Zigzag to finish updating extensions." : {
+      "comment" : "An extension update will take effect when Zigzag next starts.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starte Zigzag neu, um die Erweiterungen fertig zu aktualisieren."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reinicia Zigzag para terminar de actualizar las extensiones."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Redémarrez Zigzag pour terminer la mise à jour des extensions."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riavvia Zigzag per completare l’aggiornamento delle estensioni."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拡張機能のアップデートを完了するには、Zigzagを再起動してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "확장 프로그램 업데이트를 완료하려면 Zigzag를 다시 시작하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start Zigzag opnieuw om de updates van extensies te voltooien."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uruchom Zigzag ponownie, aby dokończyć uaktualnianie rozszerzeń."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reinicie o Zigzag para concluir a atualização das extensões."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перезапустите Zigzag, чтобы завершить обновление расширений."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uzantı güncellemelerini tamamlamak için Zigzag’ı yeniden başlatın."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重启 Zigzag 即可完成扩展更新。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新啟動 Zigzag 即可完成擴充功能更新。"
+          }
+        }
+      }
+    },
     "Restart to Update" : {
       "comment" : "Zigzag menu item in place of Check for Updates… while an update is ready: restarts Zigzag into it.",
       "localizations" : {

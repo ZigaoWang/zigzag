@@ -270,6 +270,29 @@ struct CRXFileInstallTests {
         #expect(ExtensionStore.package(id)?.pendingVersion == "2.0")
     }
 
+    @Test func launchNeverActivatesAMissingOrMorePrivilegedWorkerUpdate() throws {
+        let work = try Workspace()
+        defer { work.cleanUp() }
+        let id = CRXPackageTests.id
+        func stage(_ version: String, permissions: [String]) throws {
+            let folder = ExtensionStore.folder(for: id).appendingPathComponent("versions/\(version)")
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let manifest = try XPIArchive.json(["manifest_version": 3, "name": "Test", "version": version, "permissions": permissions])
+            try manifest.write(to: folder.appendingPathComponent("manifest.json"))
+        }
+        try stage("1.0", permissions: [])
+        try stage("2.0", permissions: ["tabs"])
+        for version in ["2.0", "3.0", "../2.0"] {
+            var record = ExtensionStore.Package(version: "1.0")
+            record.nextLaunchVersion = version
+            ExtensionStore.save(record, for: id)
+            ExtensionStore.activateWorkerUpdates()
+            #expect(ExtensionStore.package(id)?.version == "1.0")
+            #expect(ExtensionStore.package(id)?.nextLaunchVersion == nil)
+            #expect(ExtensionStore.packageDirectory(for: id) != nil)
+        }
+    }
+
     @Test func aCRXFileInstallsUnderItsKeysIDAndIsntUpdatedFromTheStore() async throws {
         guard #available(macOS 15.4, *) else { return }
         let work = try Workspace()

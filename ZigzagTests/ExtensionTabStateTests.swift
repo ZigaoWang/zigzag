@@ -33,7 +33,7 @@ struct ExtensionTabStateTests {
     /// A profile with one extension of `kind`, with a popup and a background or not, a window on it with four loaded
     /// tabs, and a page of the extension's.
     private func world(_ kind: ExtensionKind, permissions: [String] = ["tabs", "sessions", "storage"], popup: String? = nil, background: String? = nil,
-                       prepare: (URL) throws -> Void = { _ in },
+                       packageScheme: String? = nil, prepare: (URL) throws -> Void = { _ in },
                        _ body: (WKWebView, TabManager, [Tab], WKWebExtensionContext, Profile) async throws -> Void) async throws {
         let server = try LocalPageServer { _, path in .html("<!doctype html><title>\(path)</title><p>\(path)</p>") }
         let site = try await server.start()
@@ -59,7 +59,18 @@ struct ExtensionTabStateTests {
         while !profile.extensions.finishedLoading { await Task.yield() }
         let id = ExtensionStore.unpackedID(for: package)
         _ = await ExtensionStore.loadUnpacked(package, in: profile)
-        ExtensionStore.update(id) { $0.kind = kind.rawValue }
+        if packageScheme != nil {
+            let destination = ExtensionStore.folder(for: id).appendingPathComponent("versions/1.0")
+            try FileManager.default.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try FileManager.default.copyItem(at: package, to: destination)
+        }
+        ExtensionStore.update(id) {
+            $0.kind = kind.rawValue
+            if let packageScheme {
+                $0.unpackedPath = nil
+                $0.pageScheme = packageScheme
+            }
+        }
         profile.extensions.unload(id)
         _ = await profile.extensions.load(id)
         let context = try #require(profile.extensions.context(for: id))
@@ -533,6 +544,93 @@ struct ExtensionTabStateTests {
                 host.closePopups(in: controller.window)
                 try #require(await until { !host.isPopupShown(for: button.id) })
             }
+        }
+    }
+
+    /// Both the field script and the popup must match the running worker while an update waits for launch.
+    @Test(arguments: [ExtensionOrigin.webKit, ExtensionOrigin.chrome])
+    func aWorkerUpdateKeepsThePageAndPopupTogetherUntilRelaunch(scheme: String) async throws {
+        guard #available(macOS 15.4, *) else { return }
+        func writeVersion(_ version: String, to folder: URL) throws {
+            try Self.write(folder, permissions: ["tabs", "storage"], popup: "counted.html")
+            let url = folder.appendingPathComponent("manifest.json")
+            var manifest = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+            manifest["version"] = version
+            manifest["background"] = ["service_worker": "worker/main.js", "type": "module"]
+            let sites = ["http://127.0.0.1/*"]
+            manifest["host_permissions"] = sites
+            manifest["content_scripts"] = [["matches": sites, "js": ["field.js"], "run_at": "document_start"]]
+            manifest["web_accessible_resources"] = [["matches": sites, "resources": ["inline-\(version).js"]]]
+            try JSONSerialization.data(withJSONObject: manifest).write(to: url)
+            let worker = folder.appendingPathComponent("worker")
+            try FileManager.default.createDirectory(at: worker, withIntermediateDirectories: true)
+            let script = """
+            import { version } from './chunk-\(version).js';
+            browser.runtime.onMessage.addListener((message, sender, reply) => {
+              if (message === 'version') reply(version);
+            });
+            """
+            try Data(script.utf8).write(to: worker.appendingPathComponent("main.js"))
+            try Data("export const version = '\(version)';".utf8).write(to: worker.appendingPathComponent("chunk-\(version).js"))
+            let request = "browser.runtime.sendMessage('version').then(v => "
+            let field = """
+            const loaded = import(browser.runtime.getURL('/inline-\(version).js'));
+            const ready = new Promise(resolve => document.addEventListener('DOMContentLoaded', resolve, {once: true}));
+            Promise.all([loaded, ready]).then(([mod]) => mod.check()).then(v => document.title = 'field-' + v)
+              .catch(error => document.title = 'failed-' + error.message);
+            """
+            try Data(field.utf8).write(to: folder.appendingPathComponent("field.js"))
+            let inline = "export const check = () => browser.runtime.sendMessage('version');"
+            try Data(inline.utf8).write(to: folder.appendingPathComponent("inline-\(version).js"))
+            try Data((request + "localStorage.answer = browser.runtime.getManifest().version + ':' + v);").utf8).write(to: folder.appendingPathComponent("count.js"))
+        }
+        try await world(.chromium, permissions: ["tabs", "storage"], packageScheme: scheme, prepare: { try writeVersion("1.0", to: $0) }) {
+            _, manager, tabs, original, profile in
+            let id = original.uniqueIdentifier
+            let controller = try #require(manager.host as? BrowserWindowController)
+            let host = profile.extensions
+            let tab = tabs[3]
+            let site = try #require(tab.webView)
+            let version = "1.0"
+            for afterDownload in [false, true] {
+                if afterDownload {
+                    let folder = ExtensionStore.folder(for: id).appendingPathComponent("download")
+                    try writeVersion("2.0", to: folder)
+                    let current = try #require(ExtensionStore.package(id))
+                    let outcome = await ExtensionStore.finishUpdate((folder, "2.0"), for: id, replacing: current, inUse: false)
+                    try #require(outcome == .nextLaunch)
+                    #expect(ExtensionStore.package(id)?.nextLaunchVersion == "2.0")
+                }
+                let context = try #require(host.context(for: id))
+                #expect(context.webExtension.version == version)
+                #expect(context === original)
+                context.setPermissionStatus(.grantedExplicitly, for: try WKWebExtension.MatchPattern(string: "http://127.0.0.1/*"))
+                _ = try await site.evaluateJavaScript("document.title = 'waiting'")
+                site.reload()
+                _ = await until { site.title == "field-\(version)" || site.title?.hasPrefix("failed-") == true }
+                #expect(site.title == "field-\(version)")
+                let page = WKWebView(frame: .zero, configuration: try #require(context.webViewConfiguration))
+                page.load(URLRequest(url: context.baseURL.appendingPathComponent("page.html")))
+                try #require(await until { page.title == "page" && !page.isLoading })
+                _ = try await page.evaluateJavaScript("localStorage.removeItem('answer')")
+                let button = try #require(host.actions(for: tab).first { $0.id == id })
+                host.performAction(button, tab: tab, in: controller)
+                try #require(await until { host.isPopupShown(for: id) })
+                let result = try await run("""
+                    for (let i = 0; i < 100 && localStorage.answer !== '\(version):\(version)'; i++)
+                      await new Promise(resolve => setTimeout(resolve, 50));
+                    return localStorage.answer;
+                    """, in: page)
+                #expect(result == "\"\(version):\(version)\"")
+                host.closePopups(in: controller.window)
+                try #require(await until { !host.isPopupShown(for: id) })
+            }
+            host.unload(id)
+            ExtensionStore.forgetWhatWasRead()
+            ExtensionStore.activateWorkerUpdates()
+            #expect(ExtensionStore.package(id)?.version == "2.0")
+            #expect(ExtensionStore.package(id)?.nextLaunchVersion == nil)
+            #expect(ExtensionStore.packageDirectory(for: id, version: "1.0") == nil)
         }
     }
 
