@@ -58,9 +58,9 @@ enum SiteCookiePolicy {
     static var logInteraction: (URL, WKWebsiteDataStore, @escaping () -> Void) -> Void = { url, store, done in
         WebKitPrivateAPI.logUserInteraction(for: url, in: store, completion: done)
     }
-    /// Clears tracking statistics before remaining exceptions are told again; tests use their own.
-    static var clearStatistics: (WKWebsiteDataStore) async -> Void = { store in
-        await WebKitPrivateAPI.clearResourceLoadStatistics(in: store)
+    /// Tests substitute a recorder for the store operation.
+    static var clearStatistics: (WKWebsiteDataStore, Set<String>) async -> Void = { store, domains in
+        await WebKitPrivateAPI.clearResourceLoadStatistics(in: store, domains: domains)
     }
 #if DEBUG
     /// Tests use their own to make a replacement rule list fail to compile.
@@ -158,7 +158,7 @@ enum SiteCookiePolicy {
         if let choice { choices[site] = choice } else { choices.removeValue(forKey: site) }
         save(choices, in: profile)
         if old == .allowSignIn, choice != .allowSignIn {
-            revokeAllowance(in: profile)
+            revokeAllowances(for: [site], in: profile)
         } else if old != .allowSignIn, choice == .allowSignIn, let store = storeIfMade(profile),
                   let url = url(forSite: site) {
             enqueueEffect(profile) { await waitForLog(url, in: store) }
@@ -179,9 +179,9 @@ enum SiteCookiePolicy {
     static func forgetAll(in profile: UUID = Profile.defaultID) -> Bool {
         let choices = all(in: profile)
         guard !choices.isEmpty else { return false }
-        let hadAllow = choices.values.contains(.allowSignIn)
+        let allowed = Set(choices.filter { $0.value == .allowSignIn }.keys)
         defaults.removeObject(forKey: key(in: profile))
-        if hadAllow { revokeAllowance(in: profile) }
+        revokeAllowances(for: allowed, in: profile)
         changed.send(profile)
         refreshRules(for: profile)
         return true
@@ -226,19 +226,16 @@ enum SiteCookiePolicy {
         }
     }
 
-    /// WebKit keeps user interaction in its tracking statistics and has no per-domain clear. Removing an exception
-    /// therefore clears those statistics; WebKit then hears only the profile's remaining explicit exceptions again.
-    /// Open pages and the site whose exception was removed are not logged, so the removed site stays revoked even
-    /// while its page remains open.
-    private static func revokeAllowance(in profile: UUID) {
-        guard let store = storeForRevoke(profile) else { return }
-        let remaining = allowSites(in: profile).sorted()
-        enqueueEffect(profile) {
-            await clearStatistics(store)
+    /// Sibling hosts share one interaction record. Removing the last allowance on that domain
+    /// retires its record without clearing or logging interactions on other domains.
+    private static func revokeAllowances(for sites: Set<String>, in profile: UUID) {
+        var domains = Set(sites.compactMap { SiteIdentity(host: $0)?.site })
+        guard !domains.isEmpty else { return }
+        domains.subtract(allowSites(in: profile).compactMap { SiteIdentity(host: $0)?.site })
+        guard !domains.isEmpty, let store = storeForRevoke(profile) else { return }
+        enqueueEffect(profile) { [domains] in
+            await clearStatistics(store, domains)
             refreshRules(for: profile)
-            for site in remaining {
-                if let url = url(forSite: site) { await waitForLog(url, in: store) }
-            }
         }
     }
 

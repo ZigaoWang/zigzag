@@ -289,15 +289,17 @@ nonisolated enum WebKitPrivateAPI {
         unsafeBitCast(store.method(for: selector), to: Log.self)(store, selector, url as NSURL, completion)
     }
 
-    /// Clears tracking prevention's statistics, including recorded user interactions. Runs when an allow exception
-    /// is removed; the caller tells WebKit again about the sites that should still count. A no-op without the selector.
-    static func clearResourceLoadStatistics(in store: WKWebsiteDataStore) async {
-        guard answers(store, "_clearResourceLoadStatistics:") else { return }
-        let selector = NSSelectorFromString("_clearResourceLoadStatistics:")
-        await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
-            typealias Clear = @convention(c) (AnyObject, Selector, @escaping @convention(block) () -> Void) -> Void
-            unsafeBitCast(store.method(for: selector), to: Clear.self)(store, selector) { done.resume() }
-        }
+    /// WebKit groups these records by registrable domain. Restrict both the lookup and removal
+    /// to this one data type so removing an exception leaves cookies and other site data alone.
+    static let trackingStatisticsType = "_WKWebsiteDataTypeResourceLoadStatistics"
+
+    @MainActor static func clearResourceLoadStatistics(in store: WKWebsiteDataStore, domains: Set<String>) async {
+        guard !domains.isEmpty else { return }
+        let types: Set<String> = [trackingStatisticsType]
+        let records = await store.dataRecords(ofTypes: types)
+        let affected = records.filter { domains.contains($0.displayName.lowercased()) }
+        guard !affected.isEmpty else { return }
+        await store.removeData(ofTypes: types, for: affected)
     }
 }
 
