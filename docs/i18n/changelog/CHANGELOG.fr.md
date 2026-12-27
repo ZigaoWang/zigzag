@@ -11,6 +11,8 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Si vous désactivez le blocage des publicités pendant le chargement d’une page, Zigzag ne réactive plus les filtres de cette page à la fin du chargement. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Après avoir annulé une suppression dans les résultats de recherche de l’historique, vous pouvez continuer à naviguer avec les flèches à partir de la page sélectionnée. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Quand vous revenez à un document, vous pouvez réinitialiser le zoom même si Coup d’œil charge encore le document. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Sur les pages contenant de nombreuses vidéos, Zigzag effectue moins de calculs quand vous relancez une vidéo ou coupez le son. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- Les rapports de problème indiquent désormais quand une extension a demandé le rechargement d’une page visible. Ils incluent le nom d’hôte du site et excluent les onglets privés. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 
 ## [1.1.0] - 2026-12-18
 

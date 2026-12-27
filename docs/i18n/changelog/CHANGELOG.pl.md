@@ -11,6 +11,8 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Po wyłączeniu blokowania reklam podczas wczytywania strony Zigzag nie włącza już ponownie jej filtrów po zakończeniu wczytywania. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Po cofnięciu usunięcia w wynikach wyszukiwania w historii klawisze strzałek pozwalają kontynuować nawigację od zaznaczonej strony. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Po powrocie do dokumentu możesz od razu wyzerować powiększenie, nawet gdy Szybki przegląd nadal wczytuje dokument. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Na stronach z wieloma filmami Zigzag wykonuje mniej operacji przy ponownym odtwarzaniu lub wyciszaniu filmu. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- Raporty o problemach pokazują teraz, kiedy rozszerzenie zażądało ponownego wczytania widocznej strony. Zawierają nazwę hosta i pomijają karty prywatne. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 
 ## [1.1.0] - 2026-12-18
 

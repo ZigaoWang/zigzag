@@ -11,6 +11,8 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Als je tijdens het laden van een pagina de advertentieblokkering uitzet, past Zigzag de filters voor die pagina na het laden niet meer opnieuw toe. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Als je een verwijdering in de zoekresultaten van je geschiedenis ongedaan maakt, ga je met de pijltoetsen verder vanaf de geselecteerde pagina. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Zodra je teruggaat naar een document kun je de zoom herstellen, ook als Snelle weergave het document nog laadt. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Op pagina’s met veel video’s doet Zigzag minder werk als je een video opnieuw afspeelt of het geluid dempt. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- Probleemrapporten tonen nu wanneer een extensie vroeg om een zichtbare pagina opnieuw te laden. Ze bevatten de hostnaam van de site en laten privétabbladen weg. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 
 ## [1.1.0] - 2026-12-18
 

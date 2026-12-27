@@ -16,6 +16,8 @@
 - 修正了在網頁載入期間關閉廣告阻擋後，該頁的過濾規則有時又會生效的問題。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 在瀏覽記錄的搜尋結果中還原刪除後，按方向鍵就能從選取的網頁繼續往上或往下選。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 返回文件時，即使「快速查看」還在載入，也能立即重置縮放比例。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在影片較多的網頁上，重播影片或靜音時，Zigzag 會減少重複運算。 ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- 問題報告現在會顯示擴充功能何時要求重新載入畫面上的網頁。這筆紀錄包含網站主機名稱，私人標籤頁除外。 ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 
 ## [1.1.0] - 2026-12-18
 

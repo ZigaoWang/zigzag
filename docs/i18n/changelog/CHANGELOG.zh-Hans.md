@@ -19,6 +19,8 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 修复了网页加载过程中关闭广告拦截后，该页的过滤规则有时又会生效的问题。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 在历史记录的搜索结果里撤销删除后，按方向键就能从选中的页面继续往下或往上选。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 返回文档时，即使「快速查看」还在加载，也能立即重置缩放比例。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在视频较多的网页上，重播视频或静音时，Zigzag 会少做一些重复计算。 ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- 问题报告里现在能看到扩展程序何时请求重新加载当前显示的网页。这条记录包含网站主机名，私密标签页除外。 ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 
 ## [1.1.0] - 2026-12-18
 

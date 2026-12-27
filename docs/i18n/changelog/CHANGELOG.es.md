@@ -11,6 +11,8 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Si desactivas el bloqueo de anuncios mientras se carga una página, Zigzag ya no vuelve a aplicar los filtros de esa página al terminar la carga. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Al deshacer una eliminación en los resultados de búsqueda del historial, las flechas del teclado siguen navegando desde la página seleccionada. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Al volver a un documento, puedes restablecer el zoom aunque Vista Rápida aún lo esté cargando. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- En páginas con muchos vídeos, Zigzag hace menos trabajo al volver a reproducir o silenciar un vídeo. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- Los informes de problemas ahora indican cuándo una extensión pidió recargar una página visible. Incluyen el nombre de host del sitio y excluyen las pestañas privadas. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 
 ## [1.1.0] - 2026-12-18
 
