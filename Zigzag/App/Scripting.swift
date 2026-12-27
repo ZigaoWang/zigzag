@@ -426,12 +426,12 @@ nonisolated final class ScriptGroupCommand: NSScriptCommand {
     override func performDefaultImplementation() -> Any? {
         let verb = commandDescription.commandName
         let args = evaluatedArguments
-        return onMain(with: (directParameter, args)) { value, args -> String? in
+        return onMain(with: (directParameter, args)) { value, args -> Any? in
             guard let window = args?["Window"] as? NSWindow, let controller = Scripting.controller(for: window) else {
                 Scripting.groupError(.missingTab)
                 return nil
             }
-            do {
+            do throws(ScriptTabGroups.Failure) {
                 return try Scripting.changeGroup(verb, value: value, name: args?["Name"] as? String,
                                                  group: args?["Group"] as? String, in: controller.tabManager)
             } catch {
