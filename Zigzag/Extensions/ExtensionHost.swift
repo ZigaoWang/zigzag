@@ -524,11 +524,12 @@ final class ExtensionHost: NSObject {
         gestureMonitor = TouchPress.addMonitor(matching: [.leftMouseDown, .rightMouseDown, .keyDown]) { [weak self] event in
             // Ignore key repeats.
             if let self, !self.isGone, ExtensionUse.isGesture(event.type, isRepeat: event.type == .keyDown && event.isARepeat) {
-                if let id = self.extensionPage(under: event) {
+                guard let page = self.webView(under: event) else { return event }
+                if let id = self.extensionPageID(for: page) {
                     self.use.touched(id)
                     let window = WindowManager.shared.controller(for: event.window) ?? WindowManager.shared.controller(for: event.window?.parent)
                     self.noteOwnUse(id, in: window)
-                } else if let tab = self.webPage(under: event) {
+                } else if let tab = self.webPage(for: page) {
                     self.use.pageGesture(on: tab.webView?.url?.host() ?? tab.url?.host())
                     self.pageUse = (WeakTab(value: tab), Date())
                     self.waitingOnApp.used()
@@ -555,8 +556,8 @@ final class ExtensionHost: NSObject {
     }
 
     /// The page in this profile's tabs that got the click or key. A private tab only while an extension here runs there.
-    private func webPage(under event: NSEvent) -> Tab? {
-        guard let page = webView(under: event) as? BrowserWebView, let tab = page.owner else { return nil }
+    private func webPage(for view: WKWebView) -> Tab? {
+        guard let page = view as? BrowserWebView, let tab = page.owner else { return nil }
         if tab.isPrivate { return runsInPrivate && tab.profile === profile ? tab : nil }
         return page.configuration.websiteDataStore === store ? tab : nil
     }
@@ -568,11 +569,10 @@ final class ExtensionHost: NSObject {
         return use.carriesPageGesture(messageHosts: contentMessage.hosts, messageAt: now.addingTimeInterval(-contentMessage.age), now: now)
     }
 
-    private func extensionPage(under event: NSEvent) -> String? {
-        let view = webView(under: event)
+    private func extensionPageID(for page: WKWebView) -> String? {
         // The same extension can be open in another profile at the same address: only this profile's page counts here.
-        guard let page = view, page.configuration.websiteDataStore === store,
-              let url = page.url, ExtensionOrigin.isExtensionURL(url), let id = url.host(), context(for: id) != nil else { return nil }
+        guard let url = page.url, ExtensionOrigin.isExtensionURL(url), let id = url.host(),
+              page.configuration.websiteDataStore === store, context(for: id) != nil else { return nil }
         return id
     }
 
