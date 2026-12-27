@@ -1565,6 +1565,38 @@ struct TopBarTests {
         #expect(heights.count == 2, "\(heights)")
     }
 
+    /// A developer viewport is centered in the room left by the bar. Measure the WebKit view
+    /// itself so a shared mistake in layout and compensation cannot make this check pass.
+    @Test(arguments: [false, true], [false, true])
+    func openLocationKeepsACenteredPageStill(borderless: Bool, bookmarks: Bool) throws {
+        try withBorderless(borderless) {
+            let before = Library.shared.snapshot
+            defer { Library.shared.restore(before); Tokens.Motion.debugAnimationsOn = false }
+            let (controller, manager, tab) = autohideWindow("centered-location")
+            defer { controller.commandBar.dismiss(); controller.window?.close(); manager.invalidate() }
+            let root = controller.root, webView = try #require(tab.webView)
+            controller.debugPointerInWindow = NSPoint(x: 450, y: 300)
+            root.showsBookmarksBar = bookmarks
+            root.card.pageSize = CGSize(width: 320, height: 201)
+            root.layoutSubtreeIfNeeded()
+            controller.pageScrolled(to: 300, trusted: false, editing: false, tab: tab)
+            func top() -> CGFloat { webView.convert(webView.bounds, to: root).minY }
+            let shown = top()
+            controller.pageScrolled(to: 420, by: 120, trusted: true, editing: false, tab: tab)
+            let hidden = top()
+            #expect(root.autohideOffset(at: 0) == root.autohideTravel(at: 0))
+            #expect(shown > hidden && shown - hidden < TopBarView.height)
+            #expect(controller.debugScrollsBack.reduce(0, +) == hidden - shown)
+
+            controller.debugScrollsBack.removeAll()
+            Tokens.Motion.debugAnimationsOn = true
+            controller.openLocation(nil)
+            #expect(top() == shown)
+            #expect(controller.debugScrollsBack.reduce(0, +) == shown - hidden)
+            #expect(pageSlideStart(root, tab) == 0)
+        }
+    }
+
     /// Framed, the bar goes further than the page: up out of the window, past the card's top. The page scrolls back by
     /// its own move, not the bar's, so the content follows the fingers to the bar's last point too (#1059).
     @Test(arguments: [false, true]) func thePageScrollsBackByItsOwnMove(split: Bool) throws {

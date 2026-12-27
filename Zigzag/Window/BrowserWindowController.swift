@@ -1843,7 +1843,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         settleAutohideSoon()
         // The bar's travel takes that much of the scroll: the page scrolls back by it, so the content moves once.
         // Before it grows: WebKit pulls a grown page back from its end itself, and the two would add up (#1059).
-        let consumed = BrowserRootView.pageRise(barOffset: step.offset) - BrowserRootView.pageRise(barOffset: was)
+        let consumed = root.pageRise(from: was, to: step.offset)
         if abs(consumed) > 0.01, let webView = tab?.webView {
             scrollBack(webView, by: -consumed)
             refreshPageHoverSoon()
@@ -1867,7 +1867,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         let was = root.autohideOffset(at: index)
         let target = min(max(offset, 0), root.autohideTravel(at: index))
         guard abs(target - was) > 0.01 else { return }
-        let change = BrowserRootView.pageRise(barOffset: target) - BrowserRootView.pageRise(barOffset: was)
+        let change = root.pageRise(from: was, to: target)
         let webView = shownPage(inPane: index)?.webView
         // Up only as far as the page is from its top; down, the room the bar takes is the page's to scroll into.
         var kept = change > 0 ? min(change, max(0, autohidePanes[index]?.lastScrollY ?? 0)) : change

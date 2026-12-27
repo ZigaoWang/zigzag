@@ -173,6 +173,7 @@
 - While the bar moves, the content moves with your fingers once, not twice.
   Test: TopBarTests.thePagesOwnMovementMovesTheBar
   Test: TopBarTests.thePageScrollsBackByItsOwnMove
+  Test: TopBarTests.openLocationKeepsACenteredPageStill
 - At double zoom, an eight-pixel page scroll moves the bar sixteen points. The page gives back the same eight pixels.
   Test: TopBarTests.aZoomedPageAndItsBarShareOneScroll
 - Stop scrolling with the bar part way out → it slides the rest of the way to whichever end is nearer; while your fingers are still on the trackpad it stays.

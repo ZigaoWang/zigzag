@@ -3572,7 +3572,7 @@ final class BrowserRootView: SpaceFrameView {
         let strips: [NSView] = bookmarksBarShown ? [topBar, bookmarksBar] : [topBar]
         let oldFrames = strips.map(\.frame)
         let cards = paneCards.filter { !$0.isHidden }
-        let oldBands = cards.map(\.band)
+        let oldTops = cards.map(\.pageTopForBar)
         barOffset = target
         needsLayout = true
         layoutSubtreeIfNeeded()
@@ -3587,7 +3587,7 @@ final class BrowserRootView: SpaceFrameView {
         Tokens.Motion.animate(curve, evenFromKeyboard: true, moves: true, {
             // As the page does, from where it's drawn: a scroll on the way moves the two by as much (#1059).
             for (strip, frame) in zip(strips, newFrames) { Tokens.Motion.glide(strip, to: frame, duration: curve.duration, timing: curve.timing) }
-            for (card, band) in zip(cards, oldBands) { card.slidePage(fromBand: band, with: curve, kept: kept) }
+            for (card, top) in zip(cards, oldTops) { card.slidePage(fromTop: top, with: curve, kept: kept) }
         }, completion: { [weak self] in
             self?.needsLayout = true
             completion?()
@@ -3615,9 +3615,12 @@ final class BrowserRootView: SpaceFrameView {
         return cardsForBar.contains { $0 === paneCards[index] } ? topBarFrame.maxY : PaneHeaderView.height
     }
 
-    /// How far a page has gone up into the room of a bar that's `offset` out. Framed, the bar goes on past the card's
-    /// top and out of the window; the page stays there (`pageArea`, `paneCardLayout`).
-    static func pageRise(barOffset offset: CGFloat) -> CGFloat { min(max(offset, 0), TopBarView.height) }
+    /// A framed bar keeps moving past the card's top. Only the part within the card changes
+    /// the page's room (`pageArea`, `paneCardLayout`).
+    func pageRise(from old: CGFloat, to new: CGFloat) -> CGFloat {
+        let change = min(new, TopBarView.height) - min(old, TopBarView.height)
+        return tiles == nil ? card.pageRise(forRoomChange: change) : change
+    }
 
     /// Moves one pane's bar in a split, its page following by the same amount. The other panes keep their bars.
     func setAutohideOffset(_ offset: CGFloat, at index: Int) {
