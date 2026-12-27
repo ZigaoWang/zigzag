@@ -51,6 +51,32 @@ struct ScriptingTests {
         #expect(Scripting.tab(withID: two + 1000, in: tabs, uuid: \.0) == nil)
     }
 
+    @Test func groupCommandsResolveOnlyTheRequestedIDs() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let pages = (0..<3).map { Tab(url: nil, title: String($0), spaceID: space) }
+        manager.adopt(pages, in: space)
+        let ids = pages.map { Scripting.id(for: $0.id) }
+        @discardableResult
+        func send(_ verb: String, _ value: Any, name: String? = nil, group: String? = nil) throws -> String? {
+            try Scripting.changeGroup(verb, value: value, name: name, group: group, in: manager)
+        }
+        #expect(throws: ScriptTabGroups.Failure.missingTab) { _ = try send("group tabs", [ids[0], -1], name: "Research") }
+        #expect(pages.allSatisfy { $0.groupID == nil })
+        let id = try #require(try send("group tabs", [ids[0], ids[1]], name: "Research"))
+        try send("assign tab", ids[2], group: id)
+        #expect(pages.allSatisfy { $0.groupID?.uuidString == id })
+        try send("rename tab group", id, name: "Archive")
+        let group = try #require(UUID(uuidString: id))
+        #expect(manager.group(group)?.name == "Archive")
+        #expect(throws: ScriptTabGroups.Failure.missingGroup) { _ = try send("assign tab", ids[1], group: "") }
+        try send("ungroup tab", ids[0])
+        #expect(pages[0].groupID == nil && pages[1].groupID?.uuidString == id)
+    }
+
     @Test func privateWindowsAreNeverListed() {
         let windows = [("work", false), ("private", true), ("home", false)]
         #expect(Scripting.scriptable(windows, isPrivate: \.1).map(\.0) == ["work", "home"])

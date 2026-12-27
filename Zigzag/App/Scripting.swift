@@ -373,6 +373,72 @@ final class ScriptTab: NSObject {
 
 // MARK: - Commands
 
+/// A group command always names its window. Never substitute the current tab if a script's tab has gone.
+@objc(ZigzagGroupCommand)
+nonisolated final class ScriptGroupCommand: NSScriptCommand {
+    override func performDefaultImplementation() -> Any? {
+        let verb = commandDescription.commandName
+        let args = evaluatedArguments
+        return onMain(with: (directParameter, args)) { value, args -> String? in
+            guard let window = args?["Window"] as? NSWindow, let controller = Scripting.controller(for: window) else {
+                Scripting.groupError(.missingTab)
+                return nil
+            }
+            do {
+                return try Scripting.changeGroup(verb, value: value, name: args?["Name"] as? String,
+                                                 group: args?["Group"] as? String, in: controller.tabManager)
+            } catch {
+                Scripting.groupError(error)
+                return nil
+            }
+        }
+    }
+}
+
+extension Scripting {
+    static func changeGroup(_ verb: String, value: Any?, name: String?, group: String?,
+                            in manager: TabManager) throws(ScriptTabGroups.Failure) -> String? {
+        guard !manager.isPrivate else { throw .missingTab }
+        let visible = tabs(of: manager)
+        func groupID(_ string: String?) throws(ScriptTabGroups.Failure) -> UUID {
+            guard let string, let id = UUID(uuidString: string), visible.contains(where: { $0.groupID == id }) else {
+                throw .missingGroup
+            }
+            return id
+        }
+        switch verb {
+        case "group tabs":
+            guard let selected = value as? [Int], !selected.isEmpty else { throw .emptySelection }
+            let wanted = Set(selected)
+            guard wanted.count == selected.count else { throw .emptySelection }
+            let picked = visible.filter { tab in ids[tab.id].map(wanted.contains) == true }
+            guard picked.count == selected.count else { throw .missingTab }
+            return try ScriptTabGroups.create(picked, name: name ?? "", in: manager).uuidString
+        case "assign tab", "ungroup tab":
+            guard let id = value as? Int, let tab = tab(withID: id, in: visible, uuid: \.id) else { throw .missingTab }
+            let target = verb == "assign tab" ? try groupID(group) : nil
+            try ScriptTabGroups.setGroup(of: tab, to: target, in: manager)
+        case "rename tab group":
+            try ScriptTabGroups.rename(groupID(value as? String), to: name ?? "", in: manager)
+        default: throw .missingTab
+        }
+        return nil
+    }
+
+    fileprivate static func groupError(_ error: ScriptTabGroups.Failure) {
+        switch error {
+        case .missingTab, .differentSpace, .emptySelection:
+            fail(errAENoSuchObject, String(localized: "Choose tabs from one space in the same window.", comment: "AppleScript error when a tab is missing or in another space."))
+        case .missingGroup:
+            fail(errAENoSuchObject, String(localized: "No tab group with that ID exists in this window.", comment: "AppleScript error for an unknown group identifier."))
+        case .unsupportedTab:
+            fail(errAEEventFailed, String(localized: "Choose a tab outside a split, a pinned item or a nested set of tabs.", comment: "AppleScript error when moving this tab could affect other tabs."))
+        case .invalidName:
+            fail(errAEEventFailed, String(localized: "Enter a name for the tab group.", comment: "AppleScript error for an empty group name."))
+        }
+    }
+}
+
 /// `make new tab [at end of tabs of window 1] [with properties {URL:…}]`, and `make new window`.
 @objc(ZigzagMakeCommand)
 nonisolated final class ScriptMakeCommand: NSCreateCommand {

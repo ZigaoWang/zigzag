@@ -600,6 +600,26 @@ window's `current tab` switches to that tab and its space.
 
 Only web addresses (http and https) can be opened from a script. Files open with the standard `open` command.
 
+### Work with tab groups
+
+Pass tab IDs, not their sidebar positions. The IDs last until Zigzag quits. The group ID stays the same when
+you rename a group. This example uses three ordinary tabs in the same space.
+
+```applescript
+tell application "Zigzag"
+    set w to window 1
+    set tabIDs to id of every tab of w
+    set researchID to group tabs {item 1 of tabIDs, item 2 of tabIDs} in w named "Research"
+    assign tab (item 3 of tabIDs) in w to group researchID
+    rename tab group researchID in w named "Reading"
+    ungroup tab (item 3 of tabIDs) in w
+end tell
+```
+
+Grouping keeps the tabs in sidebar order. Assigning a tab puts it at the end of the group.
+Ungrouping moves just that tab out and leaves it open. These commands reject a pinned tab, a favorite,
+a tab in a split or a tab with a parent or children before moving anything.
+
 ### List your tabs
 
 ```applescript

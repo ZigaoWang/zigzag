@@ -129,8 +129,8 @@
 				<cocoa key="scriptTabs"/>
 			</element>
 			<property name="current tab" code="cTab" type="tab" description="The tab on screen. Setting it switches to that tab (and its space).">
-				<synonym name="active tab"/>
 				<cocoa key="scriptCurrentTab"/>
+				<synonym name="active tab"/>
 			</property>
 			<property name="space" code="ZSpc" type="text" access="r" description="The name of the space on screen.">
 				<cocoa key="scriptSpace"/>
@@ -146,8 +146,8 @@
 				<cocoa key="scriptIndex"/>
 			</property>
 			<property name="name" code="pnam" type="text" access="r" description="The title of the tab.">
-				<synonym name="title"/>
 				<cocoa key="scriptName"/>
+				<synonym name="title"/>
 			</property>
 			<property name="URL" code="pURL" type="text" description="The address of the tab's page. Setting it goes there.">
 				<cocoa key="scriptURL"/>
@@ -212,6 +212,50 @@
 				<cocoa key="JavaScript"/>
 			</parameter>
 			<result type="text" description="The result, as text."/>
+		</command>
+
+		<command name="group tabs" code="ZgzgGrTb" description="Create a group from tab IDs in one window and space.">
+			<cocoa class="ZigzagGroupCommand"/>
+			<direct-parameter description="Tab IDs, not sidebar positions.">
+				<type type="integer" list="yes"/>
+			</direct-parameter>
+			<parameter name="in" code="dcnm" type="specifier" description="The window containing the tabs.">
+				<cocoa key="Window"/>
+			</parameter>
+			<parameter name="named" code="GNam" type="text" description="The new group’s name.">
+				<cocoa key="Name"/>
+			</parameter>
+			<result type="text" description="The new group’s ID."/>
+		</command>
+
+		<command name="assign tab" code="ZgzgGrIn" description="Move a tab to the end of an existing group in its space.">
+			<cocoa class="ZigzagGroupCommand"/>
+			<direct-parameter type="integer" description="The tab ID."/>
+			<parameter name="in" code="dcnm" type="specifier" description="The window containing the tab.">
+				<cocoa key="Window"/>
+			</parameter>
+			<parameter name="to group" code="GUid" type="text" description="The group ID.">
+				<cocoa key="Group"/>
+			</parameter>
+		</command>
+
+		<command name="ungroup tab" code="ZgzgGrOu" description="Move one tab out of its group without closing it.">
+			<cocoa class="ZigzagGroupCommand"/>
+			<direct-parameter type="integer" description="The tab ID."/>
+			<parameter name="in" code="dcnm" type="specifier" description="The window containing the tab.">
+				<cocoa key="Window"/>
+			</parameter>
+		</command>
+
+		<command name="rename tab group" code="ZgzgGrRn" description="Rename a group by ID.">
+			<cocoa class="ZigzagGroupCommand"/>
+			<direct-parameter type="text" description="The group ID."/>
+			<parameter name="in" code="dcnm" type="specifier" description="The window containing the group.">
+				<cocoa key="Window"/>
+			</parameter>
+			<parameter name="named" code="GNam" type="text" description="The new group name.">
+				<cocoa key="Name"/>
+			</parameter>
 		</command>
 
 		<command name="reload" code="ZgzgRlod" description="Reload a tab.">
