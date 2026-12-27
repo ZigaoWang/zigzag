@@ -4548,7 +4548,8 @@ extension Tab: WKNavigationDelegate {
         keepsPlace = true
         keptState = pageState?.belongs(to: webView.url ?? url) == true ? pageState : nil
         // Out of sight, it waits until it's next shown: memory pressure doesn't reload every background tab at once.
-        guard webView.window != nil else {
+        // A background tab temporarily attached for a thumbnail is still out of sight.
+        guard webView.window != nil, !isHeldOutOfSight else {
             reloadWhenShown = true
             Diagnostics.note("Page stopped", site: site, "\(stop.detail), reloads when shown", isPrivate: isPrivate)
             return

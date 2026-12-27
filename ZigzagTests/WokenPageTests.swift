@@ -440,6 +440,31 @@ struct WokenPageTests {
         }
     }
 
+    @Test func aStoppedPageHeldForAThumbnailWaitsUntilSelected() async throws {
+        let html = Self.longPage, asks = Counter()
+        try await leaving(typing: false, page: { _ in
+            _ = asks.next()
+            return .html(html)
+        }) { manager, tab, other in
+            let page = try #require(tab.webView)
+            try #require(await until { other.webView?.window != nil && page.window == nil })
+            let content = try #require(other.webView?.window?.contentView)
+            let host = NSView(frame: content.bounds)
+            content.addSubview(host, positioned: .below, relativeTo: nil)
+            defer { host.removeFromSuperview() }
+            let release = try #require(tab.holdOutOfSight(in: host, size: host.bounds.size))
+            let before = asks.current
+            try #require(page.window != nil && tab.isHeldOutOfSight)
+            tab.webViewWebContentProcessDidTerminate(page)
+            #expect(!page.isLoading)
+            try await Task.sleep(for: .milliseconds(300))
+            #expect(asks.current == before)
+            release()
+            manager.select(tab)
+            #expect(await until { asks.current == before + 1 && tab.pageShows && !page.isLoading })
+        }
+    }
+
     /// Its page stopped out of sight and was loaded again there (Reload Page on its row): going to it loads nothing more.
     @Test func aStoppedPageLoadedAgainIsntReloadedAsYouGoToIt() async throws {
         let html = Self.longPage
