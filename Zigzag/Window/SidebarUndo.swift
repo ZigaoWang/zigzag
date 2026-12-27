@@ -770,8 +770,9 @@ extension BrowserWindowController {
     /// `leavingSpaceEmpty`: if no tabs are left, the space shows empty instead of a pinned page from earlier.
     /// `done` runs once they've closed.
     func closeManyWithUndo(_ tabs: [Tab], leavingSpaceEmpty: Bool = false, asking: Bool = true, then done: (() -> Void)? = nil) {
+        let copies = keptCopies(of: tabs)
         if asking {
-            askToLeave(tabs) { [weak self] in
+            askToLeave(tabs + copies.map(\.tab)) { [weak self] in
                 self?.closeManyWithUndo(tabs, leavingSpaceEmpty: leavingSpaceEmpty, asking: false, then: done)
             }
             return
@@ -781,6 +782,8 @@ extension BrowserWindowController {
         let selectedID = tabManager.selectedTab?.id
         let ids = leavingSpaceEmpty ? tabManager.closeLeavingSpaceEmpty(closing) : tabManager.close(closing)
         guard !ids.isEmpty else { return }
+        let closedCopies = copies.map { KeptCopy(controller: $0.controller, id: $0.tab.id) }
+        for (controller, copy) in copies where !copy.isClosed { controller.tabManager.close(copy) }
         sidebarUndo.registerUndo(withTarget: self) { controller in
             // By id, so a tab reopened meanwhile with ⇧⌘T doesn't make this bring back an unrelated one.
             var reopened: [Tab] = []
@@ -791,6 +794,10 @@ extension BrowserWindowController {
                     reopened.append(tab)
                     if id == selectedID { selected = tab }
                 }
+                for copy in closedCopies {
+                    guard let other = copy.controller, other.window != nil else { continue }
+                    _ = other.tabManager.reopenClosedTab(copy.id, select: false)
+                }
             }
             if let selected { controller.tabManager.select(selected) }
             controller.sidebarUndo.registerUndo(withTarget: controller) { controller in
@@ -800,6 +807,18 @@ extension BrowserWindowController {
         }
         sidebarUndo.setActionName(String(localized: "Close Tabs", comment: "Undo action name, shown in the Edit menu as Undo Close Tabs."))
         done?()
+    }
+
+    /// The same kept pages' other live copies, in the other windows.
+    private func keptCopies(of tabs: [Tab]) -> [(controller: BrowserWindowController, tab: Tab)] {
+        var seen = Set<ObjectIdentifier>()
+        var copies: [(controller: BrowserWindowController, tab: Tab)] = []
+        for tab in tabs {
+            for copy in keptCopies(of: tab) where seen.insert(ObjectIdentifier(copy.tab)).inserted {
+                copies.append(copy)
+            }
+        }
+        return copies
     }
 
     // MARK: Spaces

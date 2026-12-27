@@ -627,6 +627,76 @@ import Testing
         }
     }
 
+    /// Unload Page on a kept page closes its loaded copies in every window, including a hidden one in a window on
+    /// another space. Undo opens the page here again, and the other window's copy stays unloaded, so moving the kept
+    /// page across profiles asks nothing.
+    @Test func unloadingAPinnedPageAlsoUnloadsItsHiddenCopyInAnotherWindow() throws {
+        try base.inWindow { controller, space in
+            let profile = Library.shared.addProfile(name: "Hidden pinned copy").id
+            let other = Library.shared.addSpace(name: "Hidden pinned copy", profile: profile).id
+            let mark = try #require(Library.shared.addBookmark(url: URL(string: "http://127.0.0.1:9/hidden-copy/pin")!,
+                                                               title: "Pin", to: space))
+            let there = WindowManager.shared.newWindow(spaceID: other, showCommandBar: false, placement: .behind)
+            defer {
+                there.window?.close()
+                WindowManager.shared.forgetClosedForTesting()
+            }
+            let hidden = there.tabManager.pageTab(for: mark)
+            _ = hidden.ensureWebView()
+            #expect(hidden.spaceID == space && there.tabManager.currentSpaceID == other,
+                    "the copy is loaded in the other window, on another space")
+            controller.tabManager.openBookmark(mark)
+            let here = try #require(controller.tabManager.bookmarkTab(for: mark.id))
+            _ = here.ensureWebView()
+
+            controller.closePage(.pinned(mark.id))
+            #expect(here.isClosed && controller.tabManager.bookmarkTab(for: mark.id) == nil, "the page unloads here")
+            #expect(hidden.isClosed && there.tabManager.bookmarkTab(for: mark.id) == nil,
+                    "its hidden copy in the other window unloads too")
+
+            controller.sidebarUndo.undo()
+            #expect(controller.tabManager.bookmarkTab(for: mark.id) != nil, "undo opens the page here again")
+            #expect(there.tabManager.bookmarkTab(for: mark.id)?.webView == nil,
+                    "the other window's copy stays unloaded")
+            controller.closePage(.pinned(mark.id))
+            #expect(controller.tabManager.bookmarkTab(for: mark.id) == nil)
+
+            controller.move(.pinned(mark.id), to: .pinned, at: TabManager.ItemLanding(space: other))
+            let sheets = [controller, there].flatMap { $0.root.overlay.subviews.compactMap { $0 as? ConfirmSheet } }
+            #expect(sheets.isEmpty, "an unloaded page moved across profiles asks nothing")
+            #expect(Library.shared.spaceID(ofBookmark: mark.id) == other)
+        }
+    }
+
+    /// Unloading several picked pages does the same for their copies in other windows.
+    @Test func unloadingPickedPinnedPagesUnloadsTheirCopiesInOtherWindows() throws {
+        try base.inWindow { controller, space in
+            let other = Library.shared.addSpace(name: "Picked hidden copies",
+                                               profile: Library.shared.addProfile(name: "Picked hidden copies").id).id
+            let mark = try #require(Library.shared.addBookmark(url: URL(string: "http://127.0.0.1:9/hidden-copy/picked")!,
+                                                               title: "Picked", to: space))
+            let there = WindowManager.shared.newWindow(spaceID: other, showCommandBar: false, placement: .behind)
+            defer {
+                there.window?.close()
+                WindowManager.shared.forgetClosedForTesting()
+            }
+            let hidden = there.tabManager.pageTab(for: mark)
+            _ = hidden.ensureWebView()
+            controller.tabManager.openBookmark(mark)
+            let here = try #require(controller.tabManager.bookmarkTab(for: mark.id))
+
+            controller.closeManyWithUndo([here])
+            #expect(controller.tabManager.bookmarkTab(for: mark.id) == nil)
+            #expect(hidden.isClosed && there.tabManager.bookmarkTab(for: mark.id) == nil,
+                    "the other window's hidden copy unloads too")
+
+            controller.sidebarUndo.undo()
+            #expect(controller.tabManager.bookmarkTab(for: mark.id) != nil)
+            #expect(there.tabManager.bookmarkTab(for: mark.id)?.webView == nil,
+                    "undo keeps the other window's copy unloaded")
+        }
+    }
+
     /// A favorite loaded only in another window: kept from now on in a space on another profile, that window's page
     /// goes there too, so it asks first. Made a tab there, it leaves that page where it is, and nothing is asked.
     @Test func aFavoriteLoadedOnlyInAnotherWindowAsksWhereItStaysKept() throws {

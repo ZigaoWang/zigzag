@@ -5440,20 +5440,26 @@ extension BrowserWindowController: SidebarDelegate {
             let closing = tabManager.closing(tab)
             if closing.count > 1 { closeManyWithUndoToast(closing, asking: asking); return }
         }
+        let copies = keptCopies(of: tab)
         if asking {
-            tab.askToLeave { [weak self, weak tab] leaves in
+            Tab.askToLeave([tab] + copies.map(\.tab)) { [weak self, weak tab] leaves in
                 guard leaves, let tab, !tab.isClosed else { return }
                 self?.closeWithUndo(tab, alone: true, asking: false)
             }
             return
         }
         let id = tab.id
+        let closedCopies = copies.map { KeptCopy(controller: $0.controller, id: $0.tab.id) }
+        func closeCopies() {
+            for (controller, copy) in copies where !copy.isClosed { controller.tabManager.close(copy) }
+        }
         // A pinned page you'd wandered away from: the pin keeps its own address, and the note offers to keep where
         // you were instead, so the page you were reading isn't simply gone.
         if let bookmarkID = tab.bookmarkID, let here = tab.url, let pin = Library.shared.bookmark(bookmarkID),
            TabManager.normalize(here) != TabManager.normalize(pin.url) {
             tabManager.close(tab)
-            registerReopenUndo(id)
+            closeCopies()
+            registerReopenUndo(id, copies: closedCopies)
             // A private window never writes where it's been into your pins, so there's nothing to offer. Nor when you
             // turned the offer off: on a site like DeepSeek every new chat is a new address.
             guard !tabManager.isPrivate, Self.offersToPinWanderedPage else { return }
@@ -5466,14 +5472,44 @@ extension BrowserWindowController: SidebarDelegate {
             return
         }
         tabManager.close(tab)
-        registerReopenUndo(id)
+        closeCopies()
+        registerReopenUndo(id, copies: closedCopies)
         if tab.bookmarkID == nil { bothSidebars { $0.list.refreshAfterClose() } }
     }
 
+    /// The same kept page's other live copies, in the other windows.
+    func keptCopies(of tab: Tab) -> [(controller: BrowserWindowController, tab: Tab)] {
+        guard let bookmarkID = tab.bookmarkID else { return [] }
+        var controllers = WindowManager.shared.everyController
+        for window in NSApp.windows {
+            if let controller = window.windowController as? BrowserWindowController,
+               !controllers.contains(where: { $0 === controller }) { controllers.append(controller) }
+        }
+        var seen: Set<ObjectIdentifier> = [ObjectIdentifier(tab)]
+        var found: [(controller: BrowserWindowController, tab: Tab)] = []
+        for controller in controllers where controller !== self {
+            guard controller.tabManager.isPrivate == tabManager.isPrivate,
+                  let copy = controller.tabManager.bookmarkTab(for: bookmarkID),
+                  !copy.isClosed, seen.insert(ObjectIdentifier(copy)).inserted else { continue }
+            found.append((controller, copy))
+        }
+        return found
+    }
+
+    /// A copy in another window, remembered for undo.
+    struct KeptCopy {
+        weak var controller: BrowserWindowController?
+        let id: UUID
+    }
+
     /// ⌘Z after closing a tab, pinned page or favorite: it comes back where it was, beside its partner in a split.
-    private func registerReopenUndo(_ id: UUID) {
+    private func registerReopenUndo(_ id: UUID, copies: [KeptCopy] = []) {
         sidebarUndo.registerUndo(withTarget: self) { controller in
             guard let reopened = controller.tabManager.reopenClosedTab(id) else { return }
+            for copy in copies {
+                guard let other = copy.controller, other.window != nil else { continue }
+                _ = other.tabManager.reopenClosedTab(copy.id, select: false)
+            }
             controller.sidebarUndo.registerUndo(withTarget: controller) { controller in
                 if let tab = controller.tabManager.tabNow(reopened.id) { controller.closeWithUndo(tab) }
             }
