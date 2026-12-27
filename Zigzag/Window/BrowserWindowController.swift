@@ -1757,7 +1757,12 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
                 for pane in preview.autohide.keys { newPane?.autohide[pane]?.gestureActive = false }
             }
             settleAutohideSoon()
-        } else if event.phase.isEmpty, event.momentumPhase.isEmpty {
+        } else if !event.momentumPhase.isEmpty {
+            // A busy page can go quiet while AppKit still sends momentum. Wait for a pause in
+            // both streams. The last momentum event may fall outside the pane.
+            let offset = root.autohideOffset(at: index)
+            if offset > 0 && offset < root.autohideTravel(at: index) { settleAutohideSoon() }
+        } else if event.phase.isEmpty {
             // A wheel or a mouse's scroll: a new burst after a pause, one gesture while it keeps coming.
             if event.timestamp - state.lastWheelAt > 0.25 { beginAutohideGesture(state: &state) }
             state.lastWheelAt = event.timestamp

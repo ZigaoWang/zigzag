@@ -1059,10 +1059,36 @@ struct TopBarTests {
     }
 
     /// The trackpad's word that fingers started (1), moved (2), lifted (4) or rest on it before they move (128).
-    private func fingers(_ phase: Int64) throws -> NSEvent {
+    private func fingers(_ phase: Int64, momentum: Int64 = 0) throws -> NSEvent {
         let cg = try #require(CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: 0, wheel2: 0, wheel3: 0))
         cg.setIntegerValueField(.scrollWheelEventScrollPhase, value: phase)
+        cg.setIntegerValueField(.scrollWheelEventMomentumPhase, value: momentum)
         return try #require(NSEvent(cgEvent: cg))
+    }
+
+    @Test func momentumKeepsTheBarFromSettlingBetweenPageReports() async throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let (controller, manager, _) = autohideWindow("momentum")
+        defer { controller.window?.close(); manager.invalidate() }
+        let root = controller.root
+        controller.debugPointerInWindow = NSPoint(x: 450, y: 100)
+        let travel = root.autohideTravel(at: 0)
+        let part = travel * 3 / 4
+        controller.noteScrollGesture(try fingers(1), inPane: 0)
+        controller.pageScrolled(to: 0, trusted: true, editing: false)
+        controller.pageScrolled(to: part, trusted: true, editing: false)
+        controller.noteScrollGesture(try fingers(4), inPane: 0)
+        let glide = try fingers(0, momentum: 2)
+        try #require(glide.momentumPhase == .changed)
+        for _ in 0..<8 {
+            controller.noteScrollGesture(glide, inPane: 0)
+            try await Task.sleep(for: .seconds(BrowserWindowController.autohideSettleDelay / 5))
+        }
+        #expect(root.autohideOffset(at: 0) == part)
+        // No final event reaches the window when the pointer moves away.
+        for _ in 0..<100 where root.autohideOffset(at: 0) != travel { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(root.autohideOffset(at: 0) == travel)
     }
 
     /// Fingers put down to stop a gliding page, without moving, hold the bar as moving ones do (#1059).
