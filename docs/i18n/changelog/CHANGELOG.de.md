@@ -10,6 +10,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - „Neue Split View“ (⌃⇧=) öffnet die Befehlsleiste jetzt genau dort, wo die nächste Seite erscheint. ([#1055](https://github.com/ZigaoWang/zigzag/issues/1055))
 - „Gruppe fixieren und schließen“ speichert eine Tabgruppe als fixierten Ordner und schließt ihre Tabs. Mit „Gruppe lösen“ im Ordnermenü holst du sie zurück. ([#1074](https://github.com/ZigaoWang/zigzag/issues/1074))
 - Klicke mit der rechten Maustaste auf einen Tab und wähle „Andere Tabs ruhen lassen“, um die Hintergrundtabs in diesem Space ruhen zu lassen. Bewege den Zeiger über einen laufenden Tab in der Seitenleiste, um seinen geschätzten Speicherverbrauch zu sehen. ([#1075](https://github.com/ZigaoWang/zigzag/issues/1075))
+- Die Seitenleiste lässt sich jetzt schmaler ziehen, sodass der Anfang jedes Tabtitels sichtbar bleibt. Ziehe sie noch schmaler, um nur die Symbole zu sehen.
 
 ### Behoben
 - Wenn du bei laufendem Bild-in-Bild-Video den Schreibtisch wechselst, bleibt das Vollbildfenster von Zigzag jetzt auf dem ursprünglichen Schreibtisch. Danke an [Lakeland97](https://github.com/Lakeland97). ([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))

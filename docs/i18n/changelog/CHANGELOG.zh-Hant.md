@@ -15,6 +15,7 @@
 - 選擇「新增分割顯示」（⌃⇧=）後，現在會立即分割畫面，命令列就會出現在新的區域中。 ([#1055](https://github.com/ZigaoWang/zigzag/issues/1055))
 - 選擇「固定並關閉群組」可將分頁群組固定為資料夾，並關閉群組中的分頁。若要還原這些分頁，請在資料夾選單中選擇「取消固定群組」。 ([#1074](https://github.com/ZigaoWang/zigzag/issues/1074))
 - 在分頁上按右鍵，選擇「讓其他分頁休眠」，就能讓目前空間中在背景執行的分頁休眠。將指標移到側邊欄中正在執行的分頁上，即可查看大約的記憶體用量。 ([#1075](https://github.com/ZigaoWang/zigzag/issues/1075))
+- 把側邊欄拉窄後，仍能看到每個分頁標題的前幾個字。再往內拉一點，就只顯示圖示。
 
 ### 修正
 - 用子母畫面播放影片時切換桌面，Zigzag 的全螢幕視窗不會再跟著影片一起移到新桌面。感謝 [Lakeland97](https://github.com/Lakeland97)。([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))

@@ -10,6 +10,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - «Nuevo Split View» (⌃⇧=) ahora abre la barra de comandos justo donde aparecerá la siguiente página. ([#1055](https://github.com/ZigaoWang/zigzag/issues/1055))
 - «Fijar y cerrar grupo» guarda el grupo como una carpeta fijada y cierra sus pestañas. Para recuperarlas, elige «Dejar de fijar grupo» en el menú de la carpeta. ([#1074](https://github.com/ZigaoWang/zigzag/issues/1074))
 - Haz clic derecho en una pestaña y elige «Suspender las demás pestañas» para suspender las pestañas en segundo plano de este espacio. Pasa el puntero por una pestaña en ejecución en la barra lateral para ver su consumo estimado de memoria. ([#1075](https://github.com/ZigaoWang/zigzag/issues/1075))
+- Ahora puedes estrechar la barra lateral sin perder de vista el inicio del título de cada pestaña. Si la estrechas un poco más, solo verás los iconos.
 
 ### Correcciones
 - Al cambiar de escritorio con un vídeo en imagen dentro de imagen, la ventana de Zigzag a pantalla completa ya no se mueve al nuevo escritorio. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))

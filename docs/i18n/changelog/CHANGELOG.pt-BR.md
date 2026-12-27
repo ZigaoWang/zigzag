@@ -10,6 +10,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - “Nova Split View” (⌃⇧=) agora abre a barra de comandos no lugar onde a próxima página vai aparecer. ([#1055](https://github.com/ZigaoWang/zigzag/issues/1055))
 - “Fixar e fechar grupo” salva o grupo como uma pasta fixada e fecha as abas. Para reabri-las, escolha “Desafixar grupo” no menu da pasta. ([#1074](https://github.com/ZigaoWang/zigzag/issues/1074))
 - Clique com o botão direito em uma aba e escolha “Suspender as outras abas” para suspender as abas em segundo plano neste espaço. Passe o cursor sobre uma aba em execução na barra lateral para ver uma estimativa do uso de memória. ([#1075](https://github.com/ZigaoWang/zigzag/issues/1075))
+- Agora você pode estreitar a barra lateral sem perder de vista o início do título de cada aba. Arraste um pouco mais para ver só os ícones.
 
 ### Corrigido
 - Ao trocar de mesa com um vídeo em Picture in Picture, a janela do Zigzag em tela cheia permanece na mesa original. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))

@@ -10,6 +10,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - „Nowy Split View” (⌃⇧=) otwiera teraz pasek poleceń dokładnie tam, gdzie pojawi się kolejna strona. ([#1055](https://github.com/ZigaoWang/zigzag/issues/1055))
 - Opcja „Przypnij i zamknij grupę” zapisuje grupę jako przypięty folder i zamyka jej karty. Aby je przywrócić, wybierz „Odepnij grupę” w menu folderu. ([#1074](https://github.com/ZigaoWang/zigzag/issues/1074))
 - Kliknij kartę prawym przyciskiem i wybierz „Uśpij pozostałe karty”, aby uśpić karty działające w tle w tej przestrzeni. Najedź na działającą kartę na pasku bocznym, aby zobaczyć szacowane zużycie pamięci. ([#1075](https://github.com/ZigaoWang/zigzag/issues/1075))
+- Teraz możesz zwęzić pasek boczny tak, by nadal było widać początek tytułu każdej karty. Zwęź go jeszcze trochę, a zostaną same ikony.
 
 ### Naprawiono
 - Jeśli zmienisz biurko podczas oglądania wideo w trybie „Obraz w obrazie”, pełnoekranowe okno Zigzag pozostaje na poprzednim biurku. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))

@@ -11,6 +11,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - New Split View (⌃⇧=) now opens the command bar right where your next page will appear. ([#1055](https://github.com/ZigaoWang/zigzag/issues/1055))
 - “Pin and Close Group” saves a tab group as a pinned folder and closes its tabs. Choose “Unpin Group” on the folder to bring them back. ([#1074](https://github.com/ZigaoWang/zigzag/issues/1074))
 - Right-click a tab and choose “Suspend Other Tabs” to put background tabs in this space to sleep. Hover over a loaded background tab in the sidebar to see its estimated memory use. ([#1075](https://github.com/ZigaoWang/zigzag/issues/1075))
+- Drag the sidebar narrower and keep the start of each tab title visible. Drag a little further for icons only.
 
 ### Fixed
 - Switching desktops with a video floating no longer brings Zigzag’s full-screen window along. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#1033](https://github.com/ZigaoWang/zigzag/issues/1033))
