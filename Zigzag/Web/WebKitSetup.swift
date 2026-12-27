@@ -517,15 +517,16 @@ final class ScrollMessages: NSObject, WKScriptMessageHandler {
               let body = message.body as? [String: Any], let y = (body["y"] as? NSNumber)?.doubleValue,
               let controller = webView.window?.windowController as? BrowserWindowController,
               let pane = controller.paneIndex(of: tab) else { return }
-        controller.pageScrolled(to: CGFloat(y), by: (body["dy"] as? NSNumber).map { CGFloat($0.doubleValue) },
+        // The page reports CSS pixels. Keep the bar and its saved scroll position in window points.
+        let scale = webView.pageZoom * webView.magnification
+        controller.pageScrolled(to: CGFloat(y) * scale, by: (body["dy"] as? NSNumber).map { CGFloat($0.doubleValue) * scale },
                                 trusted: (body["trusted"] as? Bool) ?? false,
                                 editing: (body["editing"] as? Bool) ?? false,
                                 dragging: (body["dragging"] as? Bool) ?? false,
                                 key: (body["key"] as? Bool) ?? false,
                                 inPane: pane, tab: tab)
-        // The page counts in its own pixels, the bar in points.
         let over = CGFloat((body["over"] as? NSNumber)?.doubleValue ?? 0)
-        controller.pageBounced(by: over * webView.pageZoom * webView.magnification)
+        controller.pageBounced(by: over * scale)
     }
 }
 

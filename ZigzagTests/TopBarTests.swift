@@ -1170,6 +1170,28 @@ struct TopBarTests {
         return CGFloat(scroll) + webView.convert(webView.bounds, to: nil).maxY - point.y
     }
 
+    /// The page hands eight CSS pixels to the bar. At double zoom the bar travels sixteen points,
+    /// and WebKit should give back exactly those eight pixels (#1059).
+    @Test func aZoomedPageAndItsBarShareOneScroll() async throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let (controller, manager, tab) = autohideWindow("zoomed-scroll")
+        defer { controller.window?.close(); manager.invalidate() }
+        let webView = try await loadRows(in: tab)
+        webView.pageZoom = 2
+        controller.debugPointerInWindow = NSPoint(x: 450, y: 300)
+        controller.pageScrolled(to: 400, trusted: false, editing: false, tab: tab)
+        controller.debugScrollsBack.removeAll()
+        _ = try await webView.callAsyncJavaScript("""
+            window.scrollTo(0, 208);
+            window.webkit.messageHandlers.\(ScrollMessages.messageName).postMessage({y: window.scrollY, dy: 8, trusted: true});
+            """, arguments: [:], in: nil, contentWorld: .defaultClient)
+        for _ in 0..<100 where controller.debugScrollsBack.isEmpty { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(controller.debugScrollsBack == [-16])
+        let scroll = try #require(try await webView.evaluateJavaScript("scrollY") as? Double)
+        #expect(abs(scroll - 200) <= 0.5)
+    }
+
     /// A bar settling, coming back for the pointer or for ⌘L scrolls the page by as much: the content stays put.
     @Test func aBarMovingOnItsOwnKeepsThePageUnderThePointer() async throws {
         let before = Library.shared.snapshot

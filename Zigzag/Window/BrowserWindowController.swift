@@ -1855,7 +1855,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         #if DEBUG
         debugScrollsBack.append(distance)
         #endif
-        webView.evaluateJavaScript("window.__zigzagScrollBy?.(\(Double(distance)))", in: nil, in: .defaultClient) { _ in
+        let cssPixels = distance / (webView.pageZoom * webView.magnification)
+        webView.evaluateJavaScript("window.__zigzagScrollBy?.(\(Double(cssPixels)))", in: nil, in: .defaultClient) { _ in
             MainActor.assumeIsolated { done?() }
         }
     }
