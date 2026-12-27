@@ -9,6 +9,8 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ### Correzioni
 - Se disattivi il blocco degli annunci mentre una pagina si sta caricando, Zigzag non riapplica più i filtri della pagina al termine del caricamento. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Quando annulli un’eliminazione nei risultati di ricerca della cronologia, i tasti freccia riprendono dalla pagina selezionata. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Quando torni a un documento, puoi reimpostare lo zoom anche se Visualizzazione rapida lo sta ancora caricando. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

@@ -9,6 +9,8 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 
 ### 수정 사항
 - 페이지를 불러오는 중에 광고 차단을 꺼도 로딩이 끝나면 해당 페이지의 필터가 다시 적용되던 문제를 해결했습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 방문 기록 검색 결과에서 삭제를 실행 취소한 후에도 선택한 페이지부터 화살표 키로 계속 이동할 수 있습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 문서로 돌아가면 훑어보기에서 문서를 불러오는 중에도 바로 확대/축소를 재설정할 수 있습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

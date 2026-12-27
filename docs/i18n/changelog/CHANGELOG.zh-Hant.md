@@ -14,6 +14,8 @@
 
 ### 修正
 - 修正了在網頁載入期間關閉廣告阻擋後，該頁的過濾規則有時又會生效的問題。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在瀏覽記錄的搜尋結果中還原刪除後，按方向鍵就能從選取的網頁繼續往上或往下選。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 返回文件時，即使「快速查看」還在載入，也能立即重置縮放比例。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

@@ -9,6 +9,8 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ### Düzeltmeler
 - Sayfa yüklenirken reklam engellemeyi kapatırsanız Zigzag artık yükleme tamamlandığında sayfanın filtrelerini yeniden uygulamıyor. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Geçmişteki arama sonuçlarında bir silme işlemini geri aldığınızda ok tuşlarıyla seçili sayfadan devam edebilirsiniz. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Belgeye döndüğünüzde Göz At hâlâ belgeyi yüklüyor olsa bile büyütme oranını hemen sıfırlayabilirsiniz. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

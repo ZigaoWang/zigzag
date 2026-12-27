@@ -9,6 +9,8 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ### Naprawiono
 - Po wyłączeniu blokowania reklam podczas wczytywania strony Zigzag nie włącza już ponownie jej filtrów po zakończeniu wczytywania. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Po cofnięciu usunięcia w wynikach wyszukiwania w historii klawisze strzałek pozwalają kontynuować nawigację od zaznaczonej strony. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Po powrocie do dokumentu możesz od razu wyzerować powiększenie, nawet gdy Szybki przegląd nadal wczytuje dokument. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

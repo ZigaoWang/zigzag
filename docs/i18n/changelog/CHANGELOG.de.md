@@ -9,6 +9,8 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ### Behoben
 - Wenn du den Werbeblocker während des Ladens einer Seite ausschaltest, aktiviert Zigzag die Filter für diese Seite danach nicht wieder. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Wenn du in den Suchergebnissen im Verlauf eine Löschung rückgängig machst, navigierst du mit den Pfeiltasten jetzt von der ausgewählten Seite aus weiter. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Wenn du zu einem Dokument zurückkehrst, kannst du den Zoom sofort zurücksetzen, auch wenn die Übersicht noch lädt. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

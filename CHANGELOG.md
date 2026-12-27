@@ -10,6 +10,8 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ### Fixed
 - If you turn off ad blocking while a page is loading, Zigzag no longer puts the page’s filters back when they finish loading. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- After you undo a deletion in History search results, the arrow keys now continue from the selected page. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- You can reset the zoom as soon as you go back to a document, even while Quick Look is still loading it. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

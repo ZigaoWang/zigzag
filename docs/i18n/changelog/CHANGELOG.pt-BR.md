@@ -9,6 +9,8 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ### Corrigido
 - Se você desativar o bloqueio de anúncios enquanto uma página estiver carregando, o Zigzag não voltará a aplicar os filtros dessa página ao terminar o carregamento. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Ao desfazer uma exclusão nos resultados de busca do histórico, você pode continuar navegando com as setas a partir da página selecionada. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Ao voltar a um documento, você pode redefinir o zoom mesmo que a Visualização Rápida ainda esteja carregando o documento. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 
