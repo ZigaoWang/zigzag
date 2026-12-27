@@ -285,13 +285,28 @@ enum SitePermissions {
 
     /// The earliest-expiring active temporary grant for `permission` on a site's page, site and embedded keys included.
     static func temporaryGrant(for permission: SitePermission, origin: String, profile: UUID, now: Date? = nil) -> TemporaryGrant? {
-        guard permission.supportsOneDay, !ignoresTemporary(profile) else { return nil }
-        let store = temporaryStored(in: profile)
+        firstTemporaryGrant(for: permission, origin: origin, profile: profile, now: now)?.grant
+    }
+
+    private static func firstTemporaryGrant(for permission: SitePermission, origin: String, profile: UUID,
+                                            now: Date?) -> (origin: String, grant: TemporaryGrant)? {
         let keys = temporaryKeys(for: permission, on: origin, profile: profile, now: now)
-        return keys.min { a, b in
-            guard let ga = store[a], let gb = store[b] else { return a < b }
-            return ga.expiresAt == gb.expiresAt ? a < b : ga.expiresAt < gb.expiresAt
-        }.flatMap { store[$0] }
+        guard !keys.isEmpty else { return nil }
+        let permanent = stored(in: profile)
+        let store = temporaryStored(in: profile)
+        return keys.compactMap { key -> (origin: String, grant: TemporaryGrant)? in
+            guard permanent[key] == nil, let grant = store[key], let (site, _) = splitTemporaryKey(key) else { return nil }
+            return (site, grant)
+        }.min { $0.grant.expiresAt < $1.grant.expiresAt }
+    }
+
+    /// A permanent answer and another frame's one-day grant can share a row. Name the site whose grant expires.
+    static func temporaryStatus(for permission: SitePermission, origin: String, profile: UUID, choice: PermissionRowChoice) -> String? {
+        guard let first = firstTemporaryGrant(for: permission, origin: origin, profile: profile, now: nil) else { return nil }
+        let status = expiryText(first.grant.expiresAt)
+        guard choice != .oneDay else { return status }
+        let site = first.origin.components(separatedBy: "|embed:").last ?? first.origin
+        return "\(SiteOrigin.label(site)) · \(status)"
     }
 
     /// The active temporary grant's action for this exact key, or nil when none or the profile ignores it.
@@ -497,6 +512,8 @@ enum SitePermissions {
             setTemporaryGrant(for: permission, origin: origin, profile: profile, now: now)
             return
         }
+        // The menu may still be open when a grant is made in another window.
+        if isPrivate, temporaryGrant(for: permission, origin: origin, profile: profile, now: now) != nil { return }
         guard let permissionChoice = choice.permissionChoice else { return }
         setChoice(permissionChoice, for: permission, origin: origin, profile: profile, now: now)
     }

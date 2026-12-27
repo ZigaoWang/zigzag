@@ -1626,6 +1626,24 @@ func withIsolatedSitePermissions<T>(_ body: () async throws -> T) async rethrows
         }
     }
 
+    @Test func aPrivateRowCannotOverwriteAGrantMadeWhileItsMenuWasOpen() async throws {
+        try await withIsolatedSitePermissions {
+            try withDefaults { _ in
+                let host = "https://meet.example", frame = "\(host)|embed:https://call.example"
+                let profile = Profile.defaultID
+                SitePermissions.remember("deny", subject: "camera", origin: frame, profile: profile)
+                try #require(SitePermissions.rememberTemporary("allow", subject: "camera", origin: host, profile: profile))
+                let grant = try #require(SitePermissions.temporaryGrant(for: .camera, origin: host, profile: profile))
+                for choice in [PermissionRowChoice.ask, .block, .allow, .oneDay] {
+                    SitePermissions.setRowChoice(choice, for: .camera, origin: host, profile: profile, isPrivate: true)
+                    #expect(SitePermissions.temporaryGrant(for: .camera, origin: host, profile: profile) == grant)
+                    #expect(SitePermissions.action("camera", origin: host, profile: profile) == nil)
+                    #expect(SitePermissions.action("camera", origin: frame, profile: profile) == "deny")
+                }
+            }
+        }
+    }
+
     @Test func aEmbeddedTempGrantShowsInHostRowAndRevokes() async throws {
         try await withIsolatedSitePermissions {
             try withDefaults { _ in

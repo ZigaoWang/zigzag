@@ -1363,6 +1363,14 @@ final class SitePanel: FloatingPanelView {
         buildBoostRows()
     }
 
+    /// Reset includes the whole site, even permissions whose rows aren't shown in a private window.
+    private var resetWouldRevokePrivateGrant: Bool {
+        guard isPrivate || tab.isPrivate, let origin else { return false }
+        return SitePermission.allCases.contains {
+            SitePermissions.temporaryGrant(for: $0, origin: origin, profile: tab.profile.id) != nil
+        }
+    }
+
     /// A permission row: ask, one day, allow or block. A one-day grant shows its expiry and can be revoked; a private
     /// row follows an active profile grant as Allow with the same expiry but is read-only and offers no revoke.
     private func permissionRow(_ permission: SitePermission, origin: String) -> PanelRow {
@@ -1377,12 +1385,11 @@ final class SitePanel: FloatingPanelView {
             options = permission.rowChoices(isPrivate: isPrivateRow)
             rowChoice = SitePermissions.rowChoice(permission, origin: origin, profile: tab.profile.id)
         }
-        let temporary = rowChoice == .oneDay ? SitePermissions.temporaryGrant(for: permission, origin: origin, profile: tab.profile.id) : nil
+        let status = SitePermissions.temporaryStatus(for: permission, origin: origin, profile: tab.profile.id, choice: rowChoice)
         let displayChoice: PermissionRowChoice = isPrivateRow && rowChoice == .oneDay ? .allow : rowChoice
         let selected = options.firstIndex(of: displayChoice) ?? 0
-        let readOnly = isPrivateRow && rowChoice == .oneDay
-        let status = temporary.map { SitePermissions.expiryText($0.expiresAt) }
-        let actions: [DropdownButton.Action] = temporary != nil && !readOnly
+        let readOnly = isPrivateRow && status != nil
+        let actions: [DropdownButton.Action] = status != nil && !readOnly
             ? [DropdownButton.Action(title: Self.revokeOneDayTitle, symbol: "xmark") { [weak self] in
                 guard let self else { return }
                 self.writingPermissions = true
@@ -1651,7 +1658,7 @@ final class SitePanel: FloatingPanelView {
         permissionsEmpty.isHidden = !own.isEmpty || javaScriptRow != nil
         if resetPermissions == nil, let origin {
             let row = PanelLinkRow(String(localized: "Reset Permissions", comment: "Row under a site's permissions in the site panel: forgets every answer given to the site, so it asks again.")) { [weak self] in
-                guard let self else { return }
+                guard let self, !self.resetWouldRevokePrivateGrant else { return }
                 // First, since the reset tells the open page what's left.
                 tab.permissionAnswers.forget()
                 self.writingPermissions = true
@@ -1666,7 +1673,7 @@ final class SitePanel: FloatingPanelView {
             permissionsBox.addSubview(row)
             resetPermissions = row
         }
-        resetPermissions?.isHidden = own.isEmpty
+        resetPermissions?.isHidden = own.isEmpty || resetWouldRevokePrivateGrant
         if permissionsRow == nil, origin != nil {
             let row = PanelLinkRow(permissionsHeader.title, value: "", goes: true) { [weak self] in self?.show(.permissions) }
             addSubview(row)

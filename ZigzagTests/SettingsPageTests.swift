@@ -1080,6 +1080,27 @@ struct SettingsSitePermissionsTests {
         }
     }
 
+    @Test func revokingAFrameGrantKeepsTheHostsBlock() async throws {
+        try await withIsolatedStore {
+            let start = Date(timeIntervalSince1970: 1_800_000_000)
+            let host = "https://meet.example", frame = "\(host)|embed:https://call.example"
+            SitePermissions.now = { start }
+            SitePermissions.remember("deny", subject: "camera", origin: host, profile: Profile.defaultID)
+            try #require(SitePermissions.rememberTemporary("allow", subject: "camera", origin: frame, profile: Profile.defaultID))
+            let settings = privacy()
+            let title = SitePermission.camera.title
+            let row = try #require(settings.debugSiteFormRows.first { $0.debugTitle == title })
+            let expiry = SitePermissions.expiryText(start.addingTimeInterval(SitePermissions.temporaryLifetime))
+            #expect(row.debugDetail.stringValue == "call.example · \(expiry)")
+            settings.debugRevokeSitePermission(title)
+            #expect(SitePermissions.temporaryGrant(for: .camera, origin: host, profile: Profile.defaultID) == nil)
+            #expect(SitePermissions.action("camera", origin: host, profile: Profile.defaultID) == "deny")
+            #expect(settings.debugSiteRows.contains("Camera: Block"))
+            let after = try #require(settings.debugSiteFormRows.first { $0.debugTitle == title })
+            #expect(!after.debugDetail.stringValue.contains(expiry))
+        }
+    }
+
     @Test func aEmbeddedTempGrantShowsInHostRowAndRevokes() async throws {
         try await withIsolatedStore {
             let start = Date(timeIntervalSince1970: 1_800_000_000)

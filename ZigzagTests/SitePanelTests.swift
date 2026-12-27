@@ -471,6 +471,36 @@ struct SitePanelLayoutTests {
         }
     }
 
+    @Test func aPrivateWindowCannotResetOrChangeAMixedPermission() async throws {
+        try await withIsolatedSitePermissions {
+            try withStores {
+                let start = Date(timeIntervalSince1970: 1_800_000_000)
+                SitePermissions.now = { start }
+                let host = try #require(SiteOrigin.of(url))
+                let frame = "\(host)|embed:https://call.example"
+                SitePermissions.remember("deny", subject: "camera", origin: host, profile: Profile.defaultID)
+                try #require(SitePermissions.rememberTemporary("allow", subject: "camera", origin: frame, profile: Profile.defaultID))
+                let tab = Tab(url: url, title: "Example", spaceID: UUID())
+                tab.privateStore = .nonPersistent()
+                let panel = try panel(for: tab)
+                defer { panel.close() }
+                panel.debugPage("permissions")
+                let title = SitePermission.camera.title
+                let expiry = SitePermissions.expiryText(start.addingTimeInterval(SitePermissions.temporaryLifetime))
+                #expect((panel.debugState["permissions"] as? [String] ?? []).contains("\(title): Block (call.example · \(expiry))"))
+                #expect(!panel.debugPermissionEnabled(title))
+                #expect(panel.debugPermissionActions(title).isEmpty)
+                panel.debugPermissionRow("reset")
+                #expect(SitePermissions.temporaryAction("camera", origin: frame, profile: Profile.defaultID) == "allow")
+                #expect(SitePermissions.action("camera", origin: host, profile: Profile.defaultID) == "deny")
+                SitePermissions.now = { start.addingTimeInterval(SitePermissions.temporaryLifetime) }
+                SitePermissions.expireTemporaryGrants()
+                #expect(panel.debugPermissionEnabled(title))
+                #expect((panel.debugState["permissions"] as? [String] ?? []).contains("\(title): Block"))
+            }
+        }
+    }
+
     @Test func aEmbeddedTempGrantShowsInHostRowAndRevokes() async throws {
         try await withIsolatedSitePermissions {
             try withStores {

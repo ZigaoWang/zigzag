@@ -6767,14 +6767,14 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                     let choice = SitePermissions.choice(permission, origin: origin, profile: profile.id)
                     let options = permission == .webRTC ? permission.choices.map(PermissionRowChoice.init(choice:)) : permission.rowChoices()
                     let rowChoice = SitePermissions.rowChoice(permission, origin: origin, profile: profile.id)
-                    let temporary = rowChoice == .oneDay ? SitePermissions.temporaryGrant(for: permission, origin: origin, profile: profile.id) : nil
-                    let rowDetail = temporary.map { SitePermissions.expiryText($0.expiresAt) } ?? detail
+                    let status = SitePermissions.temporaryStatus(for: permission, origin: origin, profile: profile.id, choice: rowChoice)
+                    let rowDetail = status ?? detail
                     let choiceWords = "\(rowChoice.title) \(PermissionChoice.summary([choice])) \(rowDetail ?? "")"
                     add(permission.title, rowDetail ?? "", choiceWords) { [weak self] in
                         let dropdown = DropdownButton()
                         dropdown.options = options.map { DropdownButton.Option(title: $0.title) }
                         dropdown.selectedIndex = options.firstIndex(of: rowChoice) ?? 0
-                        if temporary != nil {
+                        if status != nil {
                             dropdown.actions = [DropdownButton.Action(
                                 title: String(localized: "Revoke One-Day Grant",
                                               comment: "Action in a permission row's menu in Site Controls and Settings: ends a one-day grant for the site."),
