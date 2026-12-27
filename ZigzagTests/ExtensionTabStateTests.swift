@@ -33,6 +33,7 @@ struct ExtensionTabStateTests {
     /// A profile with one extension of `kind`, with a popup and a background or not, a window on it with four loaded
     /// tabs, and a page of the extension's.
     private func world(_ kind: ExtensionKind, permissions: [String] = ["tabs", "sessions", "storage"], popup: String? = nil, background: String? = nil,
+                       prepare: (URL) throws -> Void = { _ in },
                        _ body: (WKWebView, TabManager, [Tab], WKWebExtensionContext, Profile) async throws -> Void) async throws {
         let server = try LocalPageServer { _, path in .html("<!doctype html><title>\(path)</title><p>\(path)</p>") }
         let site = try await server.start()
@@ -40,6 +41,7 @@ struct ExtensionTabStateTests {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("zigzag-tab-state-\(UUID().uuidString)")
         let package = folder.appendingPathComponent("Probe", isDirectory: true)
         try Self.write(package, permissions: permissions, popup: popup, background: background)
+        try prepare(package)
         ExtensionStore.rootOverride = folder.appendingPathComponent("Extensions", isDirectory: true)
         ExtensionStore.forgetWhatWasRead()
         let before = Library.shared.snapshot
@@ -187,6 +189,53 @@ struct ExtensionTabStateTests {
                 """, in: page)
             #expect(result == "[[true,false,false],false]")
             #expect(tabs.map(\.autoDiscardable) == [true, false, true, true])
+            #expect(manager.selectedTab === tabs[3])
+        }
+    }
+
+    /// Auto Tab Discard 0.7.8 (#1075) uses a module worker, host access without "tabs", and managed
+    /// defaults passed to local storage before scheduling its alarm. Only the four local pages are accessible.
+    @Test func aDiscardWorkerCanScheduleAndSuspendBackgroundPages() async throws {
+        guard #available(macOS 15.4, *) else { return }
+        let worker = """
+            const ready = new Promise(resolve => {
+              chrome.storage.managed.get({period: 600, mode: 'time-based'}, defaults => {
+                chrome.storage.local.get(defaults, resolve);
+              });
+            }).then(async settings => {
+              if (settings.mode !== 'time-based' || !settings.period) return false;
+              await chrome.alarms.create('check', {periodInMinutes: settings.period / 180});
+              return Boolean(await chrome.alarms.get('check'));
+            });
+            chrome.runtime.onMessage.addListener((message, sender, reply) => {
+              if (message.cmd !== 'discard-window') return;
+              (async () => {
+                const scheduled = await ready;
+                const tabs = await chrome.tabs.query({currentWindow: true, url: '*://*/*', active: false, discarded: false});
+                const candidates = tabs.filter(t => t.autoDiscardable);
+                await Promise.all(candidates.map(t => chrome.tabs.discard(t.id)));
+                return [scheduled, tabs.length, candidates.length];
+              })().then(reply, error => reply(error.message));
+              return true;
+            });
+            """
+        try await world(.chromium, permissions: ["storage", "alarms"], background: worker, prepare: { package in
+            let url = package.appendingPathComponent("manifest.json")
+            var manifest = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+            manifest["host_permissions"] = ["http://127.0.0.1/*"]
+            manifest["background"] = ["page": "background.html", "service_worker": "bg.js", "type": "module"]
+            try JSONSerialization.data(withJSONObject: manifest).write(to: url)
+            try Data(#"<script type="module" src="bg.js"></script>"#.utf8).write(to: package.appendingPathComponent("background.html"))
+        }) { page, manager, tabs, context, _ in
+            context.setPermissionStatus(.grantedExplicitly, for: try WKWebExtension.MatchPattern(string: "http://127.0.0.1/*"))
+            try await context.loadBackgroundContent()
+            let result = try await run("""
+                const [first] = await chrome.tabs.query({active: false});
+                await chrome.tabs.update(first.id, {autoDiscardable: false});
+                return await chrome.runtime.sendMessage({cmd: 'discard-window'});
+                """, in: page)
+            #expect(result == "[true,3,2]")
+            #expect(tabs.map(\.isAsleep) == [false, true, true, false])
             #expect(manager.selectedTab === tabs[3])
         }
     }
