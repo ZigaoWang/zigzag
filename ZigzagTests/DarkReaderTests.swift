@@ -458,6 +458,10 @@ struct DarkReaderTests {
             let webView = await page(html, in: window)
             let dark = await until { (try? await state(webView))?["native"] as? Bool == true }
             #expect(dark)
+            // The page script can recognize the dark theme before WebKit has painted it. Give the
+            // transition a rendered starting color before switching themes, as a click on the site would.
+            _ = try await js(webView, "await new Promise(requestAnimationFrame); await new Promise(requestAnimationFrame)")
+            try #require(try await lightness(webView, "getComputedStyle(document.documentElement).backgroundColor") < 0.5)
             _ = try await js(webView, "document.documentElement.dataset.theme = 'light'; document.getElementById('note').style.opacity = 1")
             let light = await until(3) {
                 let s = try? await state(webView)
