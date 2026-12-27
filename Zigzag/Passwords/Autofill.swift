@@ -820,7 +820,7 @@ final class Autofill: NSObject, WKScriptMessageHandler {
 
     /// Whether a field is one you sign in with: a password (not a new one), or the username beside one.
     static let signInCheck = """
-    const signIn = (el) => {
+    const isSignInField = (el, passwords) => {
         if (!el || el.tagName !== 'INPUT' || el.disabled || el.readOnly) return false;
         if (el.type === 'password') return !/new-password/.test(el.autocomplete || '');
         if (!['text', 'email', 'tel', ''].includes(el.type)) return false;
@@ -830,9 +830,14 @@ final class Autofill: NSObject, WKScriptMessageHandler {
         const hint = [el.name, el.id, el.placeholder, el.getAttribute('aria-label')].filter(Boolean).join(' ');
         if (/\\b(given-name|additional-name|family-name)\\b/.test(auto)) return false;
         if (/(first|last|middle|full|given|family)[ _-]?name|surname/i.test(hint) && !/user[ _-]?name|e-?mail|login/i.test(hint)) return false;
+        if (!/user|login|email|account|id|name/i.test((el.name || '') + (el.id || '') + (el.placeholder || '') + (el.getAttribute('aria-label') || ''))) return false;
         const scope = el.form || document;
-        return !!scope.querySelector('input[type=password]') && /user|login|email|account|id|name/i.test((el.name || '') + (el.id || '') + (el.placeholder || '') + (el.getAttribute('aria-label') || ''));
+        if (passwords?.has(scope)) return passwords.get(scope);
+        const found = !!scope.querySelector('input[type=password]');
+        passwords?.set(scope, found);
+        return found;
       };
+    const signIn = (el) => isSignInField(el);
     """
 
     /// Reports focus on sign-in fields (with the field's place on screen), blur, and the keys the menu takes.

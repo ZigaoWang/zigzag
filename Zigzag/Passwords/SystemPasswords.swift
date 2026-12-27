@@ -728,8 +728,10 @@ enum AutofillKeyIcon {
       \(Autofill.signInCheck)
       const marked = new WeakSet();
       const mark = () => {
+        // Check each form once per pass. A later pass must see passwords added or removed since.
+        const passwords = new Map();
         for (const el of document.querySelectorAll('input')) {
-          const wanted = signIn(el);
+          const wanted = isSignInField(el, passwords);
           if (wanted && el.autofillButtonType === 'none') { el.autofillButtonType = 'credentials'; marked.add(el); }
           else if (!wanted && marked.has(el)) { el.autofillButtonType = 'none'; marked.delete(el); }
         }

@@ -890,6 +890,31 @@ struct SystemPasswordsTests {
         #expect(try await icon("c") == "credentials")
     }
 
+    @Test func theKeyChecksEachFormOncePerPass() async throws {
+        let (webView, _, _) = await page("""
+        <form><input name="user"><input name="login"><input type="password"></form>
+        <form><input name="email"><input name="account"></form>
+        """)
+        let result = try await webView.callAsyncJavaScript("""
+            \(Autofill.signInCheck)
+            const forms = [...document.forms];
+            let checks = 0;
+            for (const form of forms) {
+              const query = form.querySelector.bind(form);
+              form.querySelector = selector => { checks++; return query(selector); };
+            }
+            const count = () => {
+              const passwords = new Map();
+              return [...document.querySelectorAll('input')].filter(el => isSignInField(el, passwords)).length;
+            };
+            const first = count();
+            forms[1].append(forms[0].lastElementChild);
+            const second = count();
+            return [first, second, checks, ...forms.map(form => [...form.elements].filter(signIn).length)];
+            """, arguments: [:], in: nil, contentWorld: .defaultClient) as? [Int]
+        #expect(result == [3, 3, 4, 0, 3])
+    }
+
     @Test func chatUpdatesLeaveSignInFieldsAloneUntilTheFormChanges() async throws {
         guard #available(macOS 27, *) else { return }
         let (webView, _, _) = await page("<main></main><form><input name='username'></form>") { configuration in
