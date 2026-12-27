@@ -554,7 +554,8 @@ extension CrossSiteCookiesTests {
     /// The whole path: default blocks a third-party frame; Allow embedded sign-in lets its HTTP and script cookies
     /// through; Block all stops both (the content rule stops HTTP and the script takes document.cookie away); Allow
     /// again removes the rule; forgetting the exception clears the interaction and default blocks again.
-    @Test func perSiteChoicesBlockAndAllowRealFrameCookies() async throws {
+    @Test(arguments: [false, true])
+    func perSiteChoicesBlockAndAllowRealFrameCookies(otherInteraction: Bool) async throws {
         let port = TestPort()
         let server = try LocalPageServer { _, path in
             let p = port.value
@@ -632,6 +633,13 @@ extension CrossSiteCookiesTests {
             await load.load(top, in: webView)
             try? await Task.sleep(for: .milliseconds(700))
             return await store.httpCookieStore.allCookies().map(\.name).sorted()
+        }
+
+        if otherInteraction {
+            let url = try #require(URL(string: "https://unrelated.com"))
+            await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+                WebKitPrivateAPI.logUserInteraction(for: url, in: store) { done.resume() }
+            }
         }
 
         // Tracking prevention as Zigzag sets it: third-party frame cookies stay blocked until the site is used.

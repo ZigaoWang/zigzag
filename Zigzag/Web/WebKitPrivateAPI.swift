@@ -300,6 +300,17 @@ nonisolated enum WebKitPrivateAPI {
         let affected = records.filter { domains.contains($0.displayName.lowercased()) }
         guard !affected.isEmpty else { return }
         await store.removeData(ofTypes: types, for: affected)
+
+        // Removing records alone leaves the network process using its old cookie policy.
+        // WebKit skips this update if all blocking and interaction lists are empty.
+        let name = "_scheduleCookieBlockingUpdate:"
+        guard answers(store, name) else { return }
+        let selector = NSSelectorFromString(name)
+        typealias Update = @convention(c) (AnyObject, Selector, @escaping @convention(block) () -> Void) -> Void
+        let update = unsafeBitCast(store.method(for: selector), to: Update.self)
+        await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+            update(store, selector) { done.resume() }
+        }
     }
 }
 
