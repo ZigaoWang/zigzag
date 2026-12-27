@@ -1069,8 +1069,11 @@ struct TopBarTests {
     @Test func momentumKeepsTheBarFromSettlingBetweenPageReports() async throws {
         let before = Library.shared.snapshot
         defer { Library.shared.restore(before) }
-        let (controller, manager, _) = autohideWindow("momentum")
+        let (controller, manager, tab) = autohideWindow("momentum")
         defer { controller.window?.close(); manager.invalidate() }
+        // Committing a new document brings the bar back. Start the gesture on a loaded page.
+        let page = try await loadRows(in: tab)
+        try #require(try await page.evaluateJavaScript("!!document.getElementById('r399')") as? Bool == true)
         let root = controller.root
         controller.debugPointerInWindow = NSPoint(x: 450, y: 100)
         let travel = root.autohideTravel(at: 0)
@@ -1078,6 +1081,7 @@ struct TopBarTests {
         controller.noteScrollGesture(try fingers(1), inPane: 0)
         controller.pageScrolled(to: 0, trusted: true, editing: false)
         controller.pageScrolled(to: part, trusted: true, editing: false)
+        try #require(root.autohideOffset(at: 0) == part)
         controller.noteScrollGesture(try fingers(4), inPane: 0)
         let glide = try fingers(0, momentum: 2)
         try #require(glide.momentumPhase == .changed)
