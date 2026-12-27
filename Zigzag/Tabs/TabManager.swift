@@ -3614,15 +3614,6 @@ final class TabManager {
         tab.parentID = nil
     }
 
-    /// The tabs left behind in `spaceID` whose parent is moving, and the parent each had: a subset move lifts them a
-    /// level, and undo puts each back under its old parent when both are still there.
-    func orphanedChildren(of moving: Set<UUID>, in spaceID: UUID) -> [(child: UUID, parent: UUID)] {
-        tabs(in: spaceID).compactMap { tab in
-            guard !moving.contains(tab.id), let parent = tab.parentID, moving.contains(parent) else { return nil }
-            return (tab.id, parent)
-        }
-    }
-
     /// Half of a split: one row of its own at the top level. See `TabTree.liftingToTopLevel`.
     private func liftToTopLevel(_ tab: Tab) {
         tab.formerPin = nil

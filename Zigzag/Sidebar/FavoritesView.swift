@@ -345,6 +345,7 @@ final class FavoritesView: NSView {
     var iconsTrailing = false { didSet { if iconsTrailing != oldValue { needsLayout = true } } }
     private var rowHeight: CGFloat { foldedSide ?? Self.tileHeight }
     private var rowGap: CGFloat { foldedSide == nil ? Tokens.Sidebar.favoriteGap : Tokens.Sidebar.foldedGap }
+    #if DEBUG
     /// A fixed column count for tests: when set, the grid lays out this many columns whatever its width.
     var columnsOverride: Int? {
         didSet {
@@ -352,9 +353,12 @@ final class FavoritesView: NSView {
             relayout(gliding: false)
         }
     }
+    #endif
 
     private func columnCount(for width: CGFloat, count: Int) -> Int {
+        #if DEBUG
         if let columnsOverride { return columnsOverride }
+        #endif
         return foldedSide == nil ? Self.columns(for: width, count: count) : 1
     }
 
@@ -604,6 +608,7 @@ final class FavoritesView: NSView {
         let moving = picked ? markedIDs.filter { id in tiles.contains { $0.bookmark?.id == id } } : [favorite.id]
         let total = moving.count + (additionalPickedCount?() ?? 0)
         let multiple = total > 1
+        let mixed = total > moving.count
         draggingIDs = moving
         // Captured before the copy is carried: a trackpad swipe can switch the space before the first move.
         let start = window.convertPoint(toScreen: event.locationInWindow)
@@ -702,9 +707,23 @@ final class FavoritesView: NSView {
             if released == nil {
                 copy.showsAlternate = false
             } else if inside {
-                if let split, moving.count == 1 {
+                if mixed {
+                    // A set with rows or cards from another grid lands whole at the slot, as on any other grid.
+                    var slot = index ?? from
+                    slot -= moving.filter { id in
+                        guard let at = self.tiles.firstIndex(where: { $0.bookmark?.id == id }) else { return false }
+                        return at < slot
+                    }.count
+                    self.dropIndex = slot
+                    self.isDropTarget = true
+                    if let dropped = self.onDrop?(favorite, last), dropped.handled {
+                        landing = dropped.landing
+                    } else {
+                        self.isDropTarget = false
+                    }
+                } else if let split, !multiple {
                     self.onJoin?(favorite, split.id, split.onRight)
-                } else if moving.count > 1, let onReorderSet = self.onReorderSet {
+                } else if multiple, let onReorderSet = self.onReorderSet {
                     // The bar counts the carried cards where they are; past them, everything is that many places
                     // earlier. The set keeps its grid order.
                     var slot = index ?? from
@@ -752,7 +771,10 @@ final class FavoritesView: NSView {
         let gap = Tokens.Sidebar.favoriteGap
         // As many columns as fit or were chosen, every tile one size, a shorter last row from the left. A lone
         // favorite is never wider than two would be: half the row, not a long bar around a small icon.
-        let columns = columnsOverride ?? (foldedSide == nil ? max(2, min(Self.columns(for: bounds.width, count: all.count), all.count)) : 1)
+        var columns = foldedSide == nil ? max(2, min(Self.columns(for: bounds.width, count: all.count), all.count)) : 1
+        #if DEBUG
+        if let columnsOverride { columns = columnsOverride }
+        #endif
         let width = foldedSide ?? (bounds.width - gap * CGFloat(columns - 1)) / CGFloat(columns)
         // Folded, a split's tile is as tall as its pages' squares; the next starts under it.
         var top: CGFloat = 0

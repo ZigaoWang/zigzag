@@ -549,7 +549,7 @@ final class SidebarListView: NSView {
     /// tab lands through the gap the tab snapshot resolved.
     private var externalGroupRow: UUID?
     /// What the last outside hover asked for, so a wheel step over this list can read the same target again.
-    private var lastExternalHover: (point: NSPoint?, allowsPinned: Bool, allowsTabs: Bool, carrying: SidebarItem?, joining: TabManager.RowPage?, leaving: Bool)?
+    private var lastExternalHover: (point: NSPoint?, allowsPinned: Bool, allowsTabs: Bool, carrying: SidebarItem?, joining: TabManager.RowPage?, leaving: Bool, nestX: CGFloat?)?
     /// The row whose middle a page carried in from elsewhere rests on, lit as a row's own drag lights it.
     private var externalSplit: SplitDrop?
 
@@ -2916,7 +2916,7 @@ final class SidebarListView: NSView {
 
     /// The same, over a given window list, so a test can put a panel in front of the windows.
     static func list(at screenPoint: NSPoint, in windows: [NSWindow]) -> (BrowserWindowController, SidebarListView)? {
-        for window in windows where window.isVisible && window.frame.contains(screenPoint) {
+        for window in windows where window.isInView && window.frame.contains(screenPoint) {
             // A drag's carried copy, a menu or any other panel is in front of the window the pointer is over. It
             // is not a browser window, so it has no list: look behind it.
             guard let controller = window.windowController as? BrowserWindowController else { continue }
@@ -2931,7 +2931,7 @@ final class SidebarListView: NSView {
     /// The browser window in front at a point on screen, if any. A panel in front of it, such as a drag's carried
     /// copy, is not a browser window: look behind it.
     static func window(at screenPoint: NSPoint) -> BrowserWindowController? {
-        for window in NSApp.orderedWindows where window.isVisible && window.frame.contains(screenPoint) {
+        for window in NSApp.orderedWindows where window.isInView && window.frame.contains(screenPoint) {
             if let controller = window.windowController as? BrowserWindowController { return controller }
         }
         return nil
@@ -2948,7 +2948,7 @@ final class SidebarListView: NSView {
     func externalHover(at screenPoint: NSPoint?, allowsPinned: Bool = false, allowsTabs: Bool = true,
                        carrying: SidebarItem? = nil, joining: TabManager.RowPage? = nil, leaving: Bool = false,
                        nestX: CGFloat? = nil) -> SidebarDrop? {
-        lastExternalHover = (screenPoint, allowsPinned, allowsTabs, carrying, joining, leaving)
+        lastExternalHover = (screenPoint, allowsPinned, allowsTabs, carrying, joining, leaving, nestX)
         if screenPoint == nil { externalGroupRow = nil }
         scrollForOutside(at: screenPoint)
         moveTick &+= 1
@@ -3068,29 +3068,6 @@ final class SidebarListView: NSView {
 
     /// Where a tab from another window would land, for a screen point over this list.
     func dropIndex(at screenPoint: NSPoint) -> Int { dropTarget(at: screenPoint, allowsPinned: false).index }
-
-    /// Whether a click keeps the row marks: over either card grid, not outside the pick.
-    func keepsMarks(forClickAt windowPoint: NSPoint) -> Bool {
-        var view: NSView? = self
-        while let current = view, !(current is SidebarView) { view = current.superview }
-        guard let sidebar = view as? SidebarView else { return false }
-        for grid in [sidebar.favorites, sidebar.pinnedTiles] where !grid.isHidden {
-            let point = grid.convert(windowPoint, from: nil)
-            if grid.visibleRect.contains(point) { return true }
-        }
-        return false
-    }
-
-    /// Whether a window point is on a row that is already in the pick.
-    func isOnMarkedRow(at windowPoint: NSPoint) -> Bool {
-        guard !marked.isEmpty else { return false }
-        let point = convert(windowPoint, from: nil)
-        for item in marked {
-            guard let row = rows[item] else { continue }
-            if row.convert(row.bounds, to: self).contains(point) { return true }
-        }
-        return false
-    }
 
     /// The other picked rows, which rise with `item`'s row when a finger lifts it.
     private func pickedRows(besides item: SidebarItem) -> [InteractiveView] {
@@ -3586,7 +3563,6 @@ final class SidebarListView: NSView {
     #endif
 
     private weak var externalTarget: SidebarListView?
-    private var externalEdgeTimer: Timer?
     private var edgeDirection: Int?
     private var edgeWork: DispatchWorkItem?
     /// The pointer has been away from the edges during this drag, so holding at one now means flip.
@@ -3989,7 +3965,8 @@ final class SidebarListView: NSView {
             MainActor.assumeIsolated {
                 guard let self, self.drag == nil else { return }
                 self.externalHover(at: point, allowsPinned: last.allowsPinned, allowsTabs: last.allowsTabs,
-                                   carrying: last.carrying, joining: last.joining, leaving: last.leaving)
+                                   carrying: last.carrying, joining: last.joining, leaving: last.leaving,
+                                   nestX: last.nestX)
             }
         }
     }
@@ -4014,7 +3991,8 @@ final class SidebarListView: NSView {
         }
         cancelEdgeAutoscroll()
         return externalHover(at: point, allowsPinned: last.allowsPinned, allowsTabs: last.allowsTabs,
-                             carrying: last.carrying, joining: last.joining, leaving: last.leaving)
+                             carrying: last.carrying, joining: last.joining, leaving: last.leaving,
+                             nestX: last.nestX)
     }
 
     /// Something from outside the list held near its top or bottom: the list scrolls that way under it, faster nearer
@@ -4035,7 +4013,8 @@ final class SidebarListView: NSView {
     private func outsideScrolled() {
         guard drag == nil, let last = lastExternalHover, let point = last.point else { outsideScroller?.stop(); return }
         externalHover(at: point, allowsPinned: last.allowsPinned, allowsTabs: last.allowsTabs,
-                      carrying: last.carrying, joining: last.joining, leaving: last.leaving)
+                      carrying: last.carrying, joining: last.joining, leaving: last.leaving,
+                      nestX: last.nestX)
     }
 
     /// Ends a drag: let go at a point on screen, or called off with Esc (nil), changing nothing. The copy lands on

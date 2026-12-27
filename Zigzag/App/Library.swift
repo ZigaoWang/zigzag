@@ -1772,10 +1772,12 @@ final class Library {
         guard !moving.isEmpty else { return false }
         // The tile grid's own pages, whether the setting shows pins as tiles or as rows.
         let tiles = pinnedTiles(in: spaceID, byDefault: true)
+        let movingTiles = Set(moving)
+        let remainingTiles = tiles.filter { !movingTiles.contains($0.0.id) }
         let byID = Dictionary(spaces[s].bookmarks.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let order = spaces[s].bookmarks.map(\.id)
         let rest = order.filter { !moving.contains($0) }
-        let anchor = slot >= 0 && slot < tiles.count ? tiles[slot].0.id : nil
+        let anchor = slot >= 0 && slot < remainingTiles.count ? remainingTiles[slot].0.id : nil
         let at = anchor.flatMap { a in
             pinnedSplit(containing: a)?.ids.compactMap { id in rest.firstIndex(of: id) }.min()
                 ?? rest.firstIndex(of: a)

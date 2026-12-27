@@ -1921,6 +1921,221 @@ struct CardSetDragTests {
                     "the second window's ring keeps its own space")
         }
     }
+
+    @Test func pickedPinnedTilesReorderAsOneSet() throws {
+        try withLibrary {
+            let saved = SidebarView.pinnedTabsAsTiles
+            defer { SidebarView.pinnedTabsAsTiles = saved }
+            SidebarView.pinnedTabsAsTiles = true
+            let space = Library.shared.spaces[0].id
+            let pins = try (0..<4).map { i in
+                try #require(Library.shared.addBookmark(url: URL(string: "https://example.com/reorder/p\(i)")!,
+                                                        title: "P\(i)", to: space))
+            }
+            let manager = TabManager(spaceID: space)
+            defer { manager.invalidate() }
+            let controller = window(manager)
+            defer { controller.window?.close() }
+            controller.reloadPinnedTiles()
+            controller.sidebar.layoutSubtreeIfNeeded()
+            let grid = controller.sidebar.pinnedTiles
+            @MainActor func ids() -> [UUID] { Library.shared.bookmarks(in: space).map(\.id) }
+            grid.onReorderSet?([pins[1].id, pins[2].id], 0)
+            #expect(ids() == [pins[1].id, pins[2].id, pins[0].id, pins[3].id], "to the front: \(ids())")
+            controller.sidebarUndo.undo()
+            #expect(ids() == pins.map(\.id))
+            grid.onReorderSet?([pins[0].id, pins[1].id], 1)
+            #expect(ids() == [pins[2].id, pins[0].id, pins[1].id, pins[3].id], "to the middle: \(ids())")
+            controller.sidebarUndo.undo()
+            #expect(ids() == pins.map(\.id))
+            grid.onReorderSet?([pins[0].id, pins[1].id], 2)
+            #expect(ids() == [pins[2].id, pins[3].id, pins[0].id, pins[1].id], "to the end: \(ids())")
+        }
+    }
+
+    @Test func aMixedCardAndRowSetDroppedOnItsOwnFavoriteGridLandsWhole() throws {
+        try withLibrary {
+            let space = Library.shared.spaces[0].id
+            let profile = Library.shared.profileID(ofSpace: space)
+            let favorites = (0..<3).map { makeFavorite("Own F\($0)", in: profile) }
+            let manager = TabManager(spaceID: space)
+            defer { manager.invalidate() }
+            let controller = window(manager)
+            defer { controller.window?.close() }
+            let grid = controller.sidebar.favorites
+            let list = controller.sidebar.list
+            let row = tab("Own Mixed Row", "own-mixed/row", in: space, of: manager)
+            list.reload(animated: false)
+            list.layoutSubtreeIfNeeded()
+            controller.sidebar.layoutSubtreeIfNeeded()
+            try pick(grid, [favorites[1].id])
+            list.mark(pages: [row])
+            let finger = try beginCardDrag(grid, favorites[1].id)
+            defer { finger.cancel() }
+            let tile = try #require(grid.tile(for: favorites[2].id) as? FavoriteTile)
+            let point = grid.convert(NSPoint(x: tile.frame.minX + 1, y: tile.frame.midY), to: nil)
+            finger.move(to: point)
+            finger.release(at: point)
+            let titles = Library.shared.favorites(in: profile).map(\.title)
+            #expect(titles == ["Own F0", "Own F1", "Own Mixed Row", "Own F2"], "actual \(titles)")
+            #expect(row.isFavorite, "the picked tab became a favorite")
+        }
+    }
+
+    @Test func aMixedCardAndRowSetDroppedOnItsOwnPinnedGridLandsWhole() throws {
+        try withLibrary {
+            let saved = SidebarView.pinnedTabsAsTiles
+            defer { SidebarView.pinnedTabsAsTiles = saved }
+            SidebarView.pinnedTabsAsTiles = true
+            let space = Library.shared.spaces[0].id
+            let pins = try (0..<3).map { i in
+                try #require(Library.shared.addBookmark(url: URL(string: "https://example.com/own-pin/p\(i)")!,
+                                                        title: "P\(i)", to: space))
+            }
+            let manager = TabManager(spaceID: space)
+            defer { manager.invalidate() }
+            let controller = window(manager)
+            defer { controller.window?.close() }
+            controller.reloadPinnedTiles()
+            controller.sidebar.layoutSubtreeIfNeeded()
+            let grid = controller.sidebar.pinnedTiles
+            let list = controller.sidebar.list
+            let row = tab("Own Pin Row", "own-pin/row", in: space, of: manager)
+            list.reload(animated: false)
+            list.layoutSubtreeIfNeeded()
+            try pick(grid, [pins[1].id])
+            list.mark(pages: [row])
+            let finger = try beginCardDrag(grid, pins[1].id)
+            defer { finger.cancel() }
+            let tile = try #require(grid.tile(for: pins[2].id) as? FavoriteTile)
+            let point = grid.convert(NSPoint(x: tile.frame.minX + 1, y: tile.frame.midY), to: nil)
+            finger.move(to: point)
+            finger.release(at: point)
+            let titles = Library.shared.bookmarks(in: space).map(\.title)
+            #expect(titles == ["P0", "P1", "Own Pin Row", "P2"], "actual \(titles)")
+            controller.sidebarUndo.undo()
+            #expect(Library.shared.bookmarks(in: space).map(\.id) == pins.map(\.id))
+            #expect(manager.tab(with: row.id) === row, "undo puts the pinned tab back in the list")
+        }
+    }
+
+    @Test func markedMenuCountsPickedCardsWithMarkedRows() throws {
+        try withLibrary {
+            let saved = SidebarView.pinnedTabsAsTiles
+            defer { SidebarView.pinnedTabsAsTiles = saved }
+            SidebarView.pinnedTabsAsTiles = true
+            let space = Library.shared.spaces[0].id
+            let profile = Library.shared.profileID(ofSpace: space)
+            _ = Library.shared.addSpace(name: "Menu count target", profile: profile)
+            let favorite = makeFavorite("Menu Count Fav", in: profile)
+            let tile = try #require(Library.shared.addBookmark(url: URL(string: "https://example.com/menu-count/tile")!,
+                                                              title: "Menu Count Tile", to: space))
+            let row = try #require(Library.shared.addBookmark(url: URL(string: "https://example.com/menu-count/row")!,
+                                                              title: "Menu Count Row", to: space))
+            Library.shared.showAsTile(false, [row.id])
+            let manager = TabManager(spaceID: space)
+            defer { manager.invalidate() }
+            let controller = window(manager)
+            defer { controller.window?.close() }
+            let pinnedTab = tab("Menu Count Tab", "menu-count/tab", in: space, of: manager)
+            controller.reloadPinnedTiles()
+            controller.sidebar.layoutSubtreeIfNeeded()
+            let list = controller.sidebar.list
+            list.reload(animated: false)
+            list.layoutSubtreeIfNeeded()
+            let favoritesGrid = controller.sidebar.favorites
+            let tileGrid = controller.sidebar.pinnedTiles
+            #expect(tileGrid.tileIDs == [tile.id], "actual \(tileGrid.tileIDs)")
+            try pick(favoritesGrid, [favorite.id])
+            try pick(tileGrid, [tile.id])
+            list.mark(pages: [pinnedTab], pins: [row.id])
+            let menu = try #require(SidebarMenus.markedMenu(for: list.marked, controller: controller))
+            let titles = menu.items.map(\.title)
+            #expect(titles.contains("Unpin 2 Tabs"), "picked tile and pinned row: \(titles)")
+            #expect(titles.contains("Add 3 to Favorites"), "picked tile, pinned row and tab: \(titles)")
+            #expect(titles.contains("Add 3 to New Folder"), "picked tile, pinned row and tab: \(titles)")
+            #expect(titles.contains("Move 4 to Space"), "all four picked items: \(titles)")
+            let add = try #require(menu.items.first { $0.title == "Add 3 to Favorites" })
+            choose(add)
+            let favorites = Library.shared.favorites(in: profile)
+            #expect(Set(favorites.map(\.title)) == Set(["Menu Count Fav", "Menu Count Tile", "Menu Count Row", "Menu Count Tab"]),
+                    "actual \(favorites.map(\.title))")
+            #expect(favorites.count == 4, "no duplicate favorite: \(favorites.map(\.title))")
+            #expect(Library.shared.bookmarks(in: space).isEmpty, "the pinned tile and row became favorites")
+        }
+    }
+
+    @Test func crossWindowCardSetUndoRefusesAfterALaterLibraryChange() throws {
+        try withLibrary {
+            let personal = Library.shared.spaces[0].id
+            let personalProfile = Library.shared.profileID(ofSpace: personal)
+            let profile = Library.shared.addProfile(name: "Stale library profile")
+            let other = Library.shared.addSpace(name: "Stale library space", profile: profile.id).id
+            let favorite = Library.shared.addFavorite(url: URL(string: "https://example.com/stale-lib/fav")!,
+                                                      title: "Stale Lib Fav", in: personalProfile)
+            let sourceManager = TabManager(spaceID: personal)
+            let targetManager = TabManager(spaceID: other)
+            let tab = tab("Stale Lib Tab", "stale-lib/tab", in: personal, of: sourceManager)
+            defer { sourceManager.invalidate(); targetManager.invalidate() }
+            let source = window(sourceManager)
+            let target = window(targetManager, at: 700)
+            defer { source.window?.close(); target.window?.close() }
+            _ = tab.ensureWebView()
+            target.sidebar.favorites.isDropTarget = true
+            target.sidebar.favorites.debugSetDrop(0)
+            _ = target.takeCardSet([.bookmark(favorite.id), .tab(tab.id)], from: source, at: .zero)
+            let sheet = try #require(target.root.overlay.subviews.compactMap { $0 as? ConfirmSheet }.last)
+            sheet.debugConfirm()
+            #expect(Library.shared.profileID(ofFavorite: favorite.id) == profile.id)
+            let later = Library.shared.addFavorite(url: URL(string: "https://example.com/stale-lib/later")!,
+                                                   title: "Stale Lib Later", in: profile.id)
+            target.sidebarUndo.undo()
+            #expect(Library.shared.profileID(ofFavorite: favorite.id) == profile.id, "the move stays")
+            #expect(Library.shared.favoriteTiles(in: profile.id).contains { $0.0.id == later.id }, "the later favorite stays")
+            #expect(Library.shared.favoriteTiles(in: personalProfile).isEmpty)
+        }
+    }
+
+    @Test func crossWindowCardSetUndoRefusesAfterEitherWindowsTabsChange() throws {
+        try withLibrary {
+            let personal = Library.shared.spaces[0].id
+            let personalProfile = Library.shared.profileID(ofSpace: personal)
+            for changeTarget in [false, true] {
+                let suffix = changeTarget ? "target" : "source"
+                let profile = Library.shared.addProfile(name: "Stale tabs profile \(suffix)")
+                let other = Library.shared.addSpace(name: "Stale tabs space \(suffix)", profile: profile.id).id
+                let favorite = Library.shared.addFavorite(url: URL(string: "https://example.com/stale-tabs/\(suffix)/fav")!,
+                                                          title: "Stale Tabs Fav \(suffix)", in: personalProfile)
+                let sourceManager = TabManager(spaceID: personal)
+                let targetManager = TabManager(spaceID: other)
+                let movedTab = tab("Stale Tabs Tab \(suffix)", "stale-tabs/\(suffix)/tab", in: personal, of: sourceManager)
+                let sourceStay = tab("Stale Tabs Stay Source \(suffix)", "stale-tabs/\(suffix)/stay-source",
+                                     in: personal, of: sourceManager)
+                let targetStay = tab("Stale Tabs Stay Target \(suffix)", "stale-tabs/\(suffix)/stay-target",
+                                     in: other, of: targetManager)
+                defer { sourceManager.invalidate(); targetManager.invalidate() }
+                let source = window(sourceManager)
+                let target = window(targetManager, at: 700)
+                defer { source.window?.close(); target.window?.close() }
+                _ = movedTab.ensureWebView()
+                target.sidebar.favorites.isDropTarget = true
+                target.sidebar.favorites.debugSetDrop(0)
+                _ = target.takeCardSet([.bookmark(favorite.id), .tab(movedTab.id)], from: source, at: .zero)
+                let sheet = try #require(target.root.overlay.subviews.compactMap { $0 as? ConfirmSheet }.last)
+                sheet.debugConfirm()
+                let moved = ["Stale Tabs Fav \(suffix)", "Stale Tabs Tab \(suffix)"]
+                #expect(Library.shared.favoriteTiles(in: profile.id).map(\.0.title) == moved)
+                if changeTarget {
+                    targetManager.close(targetStay)
+                } else {
+                    sourceManager.close(sourceStay)
+                }
+                target.sidebarUndo.undo()
+                #expect(Library.shared.favoriteTiles(in: profile.id).map(\.0.title) == moved,
+                        "\(suffix): the move stays after the other window's tabs changed")
+            }
+        }
+    }
 }
 
 private extension Library {

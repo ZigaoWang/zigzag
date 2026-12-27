@@ -146,17 +146,30 @@ enum SidebarMenus {
     /// after it, wherever they now are, so the next one applies to the same set.
     static func markedMenu(for items: [SidebarItem], controller: BrowserWindowController) -> NSMenu {
         let manager = controller.tabManager
-        let rows = controller.markedTabRows(items)
-        let pins = controller.markedPinRows(items)
-        let folders = controller.markedFolderRows(items)
         let picked = controller.pickedSidebarItems(with: items)
+        let rows = controller.markedTabRows(picked)
+        // A favorite is already a card, not a pinned page: Unpin and Add to Folder leave it out.
+        let pins = controller.markedPinRows(picked).filter { !Library.shared.isFavorite($0) }
+        let folders = controller.markedFolderRows(picked)
+        // A favorite card is not offered again; a pinned card or a tab is.
+        let favoriteItems = picked.filter { item in
+            switch item {
+            case .tab: true
+            case .bookmark(let id): !Library.shared.isFavorite(id)
+            default: false
+            }
+        }
+        let fileItems = picked.filter { item in
+            if case .bookmark(let id) = item { return !Library.shared.isFavorite(id) }
+            return true
+        }
         let fileCount = rows.count + pins.count + folders.count
         // Folders have no tile in the favorites grid, so the item counts only the rows it can take.
-        let favoritesCount = items.filter(\.canBeFavorite).count
+        let favoritesCount = favoriteItems.count
         // A private window's tabs never join the pins and favorites every window shares.
         let isPrivate = manager.isPrivate
         var page: [NSMenuItem] = []
-        let sleepers = controller.markedTabs(items).filter(manager.maySuspend)
+        let sleepers = controller.markedTabs(picked).filter(manager.maySuspend)
         if !sleepers.isEmpty {
             page.append(Item(suspendTitle(sleepers.count), symbol: Symbol.suspend) { controller.suspendWithToast(sleepers) })
         }
@@ -176,7 +189,7 @@ enum SidebarMenus {
         }
         if !isPrivate, favoritesCount > 0 {
             organize.append(Item(String(localized: "Add \(favoritesCount) to Favorites", comment: "Menu item for several picked sidebar rows"), symbol: Symbol.favorite) {
-                controller.favoriteMarked(items)
+                controller.favoriteMarked(favoriteItems)
             })
         }
         if !isPrivate, fileCount > 0 {
@@ -185,7 +198,7 @@ enum SidebarMenus {
             organize += folderItems(new: String(localized: "Add \(fileCount) to New Folder", comment: "Menu item for several picked sidebar rows"),
                                     add: String(localized: "Add \(fileCount) to Folder", comment: "Menu item for several picked sidebar rows"),
                                     folders: Library.shared.folders(in: manager.currentSpaceID).filter { !blocked.contains($0.id) },
-                                    new: { controller.fileMarked(items, in: nil) }, into: { controller.fileMarked(items, in: $0.id) })
+                                    new: { controller.fileMarked(fileItems, in: nil) }, into: { controller.fileMarked(fileItems, in: $0.id) })
         }
         if !rows.isEmpty {
             // New tab group from the selection (#209), placed at the first tab.
@@ -214,7 +227,7 @@ enum SidebarMenus {
         }
         // What goes, last, as in a single row's menu.
         var close: [NSMenuItem] = []
-        let pages = controller.markedPinPages(controller.markedPinRowsAndFolders(items)).compactMap(manager.bookmarkTab(for:))
+        let pages = controller.markedPinPages(controller.markedPinRowsAndFolders(picked)).compactMap(manager.bookmarkTab(for:))
         if !pages.isEmpty {
             close.append(Item(pages.count == 1 ? String(localized: "Unload Page", comment: "Menu item")
                               : String(localized: "Unload \(pages.count) Pages", comment: "Menu item for several picked pinned pages"), symbol: Symbol.close) {
@@ -225,10 +238,10 @@ enum SidebarMenus {
             // ⌘W closes the picked rows too, so the item shows it.
             close.append(withShortcut(Item(rows.count == 1 ? String(localized: "Close Tab", comment: "Menu item")
                               : String(localized: "Close \(rows.count) Tabs", comment: "Menu item for several picked tabs"), symbol: Symbol.close) {
-                controller.closeManyWithUndoToast(controller.markedTabs(items))
+                controller.closeManyWithUndoToast(controller.markedTabs(picked))
             }, of: #selector(BrowserWindowController.closeTab(_:))))
         }
-        let removable = controller.removablePins(items)
+        let removable = controller.removablePins(picked).filter { !Library.shared.isFavorite($0) }
         if !removable.isEmpty {
             close.append(Item(Self.removePinsTitle(controller.markedPinPages(removable).count), symbol: Symbol.remove) { controller.removePinnedWithUndo(removable) })
         }
