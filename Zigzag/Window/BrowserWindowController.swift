@@ -1816,7 +1816,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         // The bar's travel takes that much of the scroll: the page scrolls back by it, so the content moves once.
         // Before it grows: WebKit pulls a grown page back from its end itself, and the two would add up (#1059).
         let consumed = BrowserRootView.pageRise(barOffset: step.offset) - BrowserRootView.pageRise(barOffset: was)
-        if abs(consumed) > 0.5, let webView = tab?.webView {
+        if abs(consumed) > 0.01, let webView = tab?.webView {
             scrollBack(webView, by: -consumed)
             refreshPageHoverSoon()
         }
@@ -1843,7 +1843,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         let webView = shownPage(inPane: index)?.webView
         // Up only as far as the page is from its top; down, the room the bar takes is the page's to scroll into.
         var kept = change > 0 ? min(change, max(0, autohidePanes[index]?.lastScrollY ?? 0)) : change
-        if webView == nil || abs(kept) <= 0.5 { kept = 0 }
+        if webView == nil || abs(kept) <= 0.01 { kept = 0 }
         // While the page is at its shorter, as in `pageScrolled`: coming in, only that has the room to scroll into at its end.
         if kept > 0, let webView { scrollBack(webView, by: -kept) { [weak self] in self?.refreshPageHover() } }
         if root.tiles == nil {
@@ -1938,7 +1938,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         for index in 0..<root.autohidePaneCount {
             let state = autohidePanes[index]
             let offset = root.autohideOffset(at: index), travel = root.autohideTravel(at: index)
-            guard state?.gestureActive != true, state?.dragging != true, offset > 0.5, offset < travel - 0.5 else { continue }
+            guard state?.gestureActive != true, state?.dragging != true, offset > 0.01, offset < travel - 0.01 else { continue }
             let end = pointerOnBar(ofPane: index) ? 0 : Self.settledOffset(offset, travel: travel)
             moveBarOnItsOwn(to: end, inPane: index, animated: true)
         }

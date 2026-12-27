@@ -1500,6 +1500,18 @@ struct TopBarTests {
                 }
                 #expect(root.autohideOffset(at: 0) == (way > 0 ? travel : 0))
             }
+            // Half-point reports still move the bar. Their compensation must add up too.
+            controller.debugScrollsBack.removeAll()
+            for _ in 0..<10 {
+                controller.pageScrolled(to: 300, by: 0.5, trusted: true, editing: false, tab: tab)
+            }
+            #expect(root.autohideOffset(at: 0) == 5)
+            #expect(controller.debugScrollsBack.reduce(0, +) == -5)
+            controller.pageScrolled(to: 300, by: -4.5, trusted: true, editing: false, tab: tab)
+            controller.noteScrollGesture(try fingers(4), inPane: 0)
+            controller.settleAutohide()
+            #expect(root.autohideOffset(at: 0) == 0)
+            #expect(controller.debugScrollsBack.reduce(0, +) == 0)
             // Sliding on its own.
             controller.noteScrollGesture(try fingers(4), inPane: 0)
             root.setAutohideOffset(travel * 3 / 4, at: 0)
