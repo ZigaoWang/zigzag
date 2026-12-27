@@ -39,6 +39,15 @@ struct ExtensionOriginTests {
             ExtensionStore.forgetWhatWasRead()
             let named = named
             server = try LocalPageServer { _, path in
+                if path == "/external/check" || path == "/unlisted" {
+                    return .html("""
+                        <!doctype html><script>
+                        parent.postMessage([typeof window.chrome?.runtime?.connect,
+                                            typeof window.chrome?.runtime?.sendMessage,
+                                            typeof window.chrome?.runtime?.getURL], '*');
+                        </script>
+                        """)
+                }
                 if path.hasPrefix("/muse") {
                     // Framed only by the extension, by Chrome's name for it, as muse.ai is.
                     var reply = LocalPageServer.Reply.html("""
@@ -103,6 +112,7 @@ struct ExtensionOriginTests {
         "manifest.json": """
             {"manifest_version":3,"name":"Origin probe","version":"1.0","permissions":["storage"],
              "host_permissions":["http://127.0.0.1/*"],
+             "externally_connectable":{"matches":["http://127.0.0.1/external/*"]},
              "background":{"service_worker":"bg.js"},
              "content_scripts":[{"matches":["http://127.0.0.1/*"],"js":["cs.js"],"run_at":"document_end"}],
              "web_accessible_resources":[{"resources":["war.html","war.js"],"matches":["http://127.0.0.1/*"]}]}
@@ -259,6 +269,45 @@ struct ExtensionOriginTests {
         } else {
             #expect(heard == [#"{"muse":"chrome-extension://\#(context.uniqueIdentifier)"}"#])
         }
+    }
+
+    /// A side panel can embed a site that talks to its extension through Chrome's external messaging API (#668).
+    @Test func onlyListedSidePanelFramesGetChromeMessaging() async throws {
+        guard #available(macOS 15.4, *) else { return }
+        let work = try await Workspace()
+        defer { work.cleanUp() }
+        let context = try await work.addProbe(legacy: false)
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let manager = TabManager(spaceID: Library.shared.spaces[0].id)
+        defer { manager.invalidate() }
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1200, height: 700))
+        defer { controller.window?.close() }
+        let bridge = work.profile.extensions.bridge.sidePanel
+        _ = try await bridge.call("setOptions", args: [["path": "page.html"]], extensionID: context.uniqueIdentifier)
+        try #require(bridge.open(context.uniqueIdentifier, in: controller))
+        let panel = try #require(controller.root.sidePanel.webView)
+        for _ in 0..<100 where panel.isLoading || panel.title != "page" { try await Task.sleep(for: .milliseconds(50)) }
+        try #require(panel.title == "page")
+        let answer = try await panel.callAsyncJavaScript("""
+            async function check(path) {
+              const frame = document.createElement('iframe');
+              const result = new Promise(resolve => {
+                function heard(event) {
+                  if (event.source !== frame.contentWindow) return;
+                  removeEventListener('message', heard);
+                  resolve(event.data.join(' '));
+                }
+                addEventListener('message', heard);
+                setTimeout(() => resolve('timeout'), 3000);
+              });
+              frame.src = new URL(path, '\(work.site.absoluteString)');
+              document.body.appendChild(frame);
+              return await result;
+            }
+            return [typeof chrome.runtime.getURL, await check('/external/check'), await check('/unlisted')];
+            """, contentWorld: .page) as? [String]
+        #expect(answer == ["function", "function function undefined", "undefined undefined undefined"])
     }
 
     // MARK: Installs and updates
