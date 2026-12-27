@@ -4,6 +4,12 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ## [Unreleased]
 
+### Novità
+- Ora con AppleScript puoi creare e rinominare gruppi di schede, aggiungere o rimuovere schede e vedere i gruppi salvati senza aprirne le pagine. ([#1077](https://github.com/ZigaoWang/zigzag/issues/1077))
+
+### Correzioni
+- Se disattivi il blocco degli annunci mentre una pagina si sta caricando, Zigzag non riapplica più i filtri della pagina al termine del caricamento. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+
 ## [1.1.0] - 2026-12-18
 
 ### Novità

@@ -4,6 +4,12 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ## [Unreleased]
 
+### Nuevo
+- Ahora puedes usar AppleScript para crear grupos de pestañas y cambiarles el nombre, añadir o quitar pestañas y consultar los grupos guardados sin abrir sus páginas. ([#1077](https://github.com/ZigaoWang/zigzag/issues/1077))
+
+### Correcciones
+- Si desactivas el bloqueo de anuncios mientras se carga una página, Zigzag ya no vuelve a aplicar los filtros de esa página al terminar la carga. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+
 ## [1.1.0] - 2026-12-18
 
 ### Nuevo

@@ -4,6 +4,12 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 
 ## [Unreleased]
 
+### 새로운 기능
+- 이제 AppleScript로 탭 그룹을 만들거나 이름을 바꾸고 그룹에 탭을 추가하거나 그룹에서 뺄 수 있습니다. 페이지를 열지 않고도 저장된 그룹 목록을 확인할 수 있습니다. ([#1077](https://github.com/ZigaoWang/zigzag/issues/1077))
+
+### 수정 사항
+- 페이지를 불러오는 중에 광고 차단을 꺼도 로딩이 끝나면 해당 페이지의 필터가 다시 적용되던 문제를 해결했습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+
 ## [1.1.0] - 2026-12-18
 
 ### 새로운 기능

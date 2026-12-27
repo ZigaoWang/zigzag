@@ -5,6 +5,12 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ## [Unreleased]
 
+### New
+- AppleScript can now create and rename tab groups, move tabs in and out, and list saved groups without opening their pages. ([#1077](https://github.com/ZigaoWang/zigzag/issues/1077))
+
+### Fixed
+- If you turn off ad blocking while a page is loading, Zigzag no longer puts the page’s filters back when they finish loading. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+
 ## [1.1.0] - 2026-12-18
 
 ### New

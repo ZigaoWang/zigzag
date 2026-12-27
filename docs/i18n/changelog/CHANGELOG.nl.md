@@ -4,6 +4,12 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ## [Unreleased]
 
+### Nieuw
+- Met AppleScript kun je nu tabgroepen maken en hernoemen, tabbladen toevoegen of uit een groep halen en opgeslagen groepen opvragen zonder de pagina’s te openen. ([#1077](https://github.com/ZigaoWang/zigzag/issues/1077))
+
+### Opgelost
+- Als je tijdens het laden van een pagina de advertentieblokkering uitzet, past Zigzag de filters voor die pagina na het laden niet meer opnieuw toe. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+
 ## [1.1.0] - 2026-12-18
 
 ### Nieuw

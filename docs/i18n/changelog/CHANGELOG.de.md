@@ -4,6 +4,12 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ## [Unreleased]
 
+### Neu
+- Mit AppleScript kannst du jetzt Tabgruppen erstellen und umbenennen, Tabs hinzufügen oder herausnehmen und gespeicherte Gruppen auflisten, ohne ihre Seiten zu öffnen. ([#1077](https://github.com/ZigaoWang/zigzag/issues/1077))
+
+### Behoben
+- Wenn du den Werbeblocker während des Ladens einer Seite ausschaltest, aktiviert Zigzag die Filter für diese Seite danach nicht wieder. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+
 ## [1.1.0] - 2026-12-18
 
 ### Neu

@@ -4,6 +4,12 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ## [Unreleased]
 
+### Novo
+- Agora você pode usar o AppleScript para criar e renomear grupos de abas, adicionar ou remover abas dos grupos e listar os grupos salvos sem abrir as páginas. ([#1077](https://github.com/ZigaoWang/zigzag/issues/1077))
+
+### Corrigido
+- Se você desativar o bloqueio de anúncios enquanto uma página estiver carregando, o Zigzag não voltará a aplicar os filtros dessa página ao terminar o carregamento. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+
 ## [1.1.0] - 2026-12-18
 
 ### Novo

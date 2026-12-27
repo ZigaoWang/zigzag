@@ -4,6 +4,12 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ## [Unreleased]
 
+### Nouveautés
+- Avec AppleScript, vous pouvez désormais créer et renommer des groupes d’onglets, y ajouter ou en retirer des onglets et afficher la liste des groupes enregistrés sans ouvrir leurs pages. ([#1077](https://github.com/ZigaoWang/zigzag/issues/1077))
+
+### Corrections
+- Si vous désactivez le blocage des publicités pendant le chargement d’une page, Zigzag ne réactive plus les filtres de cette page à la fin du chargement. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+
 ## [1.1.0] - 2026-12-18
 
 ### Nouveautés

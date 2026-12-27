@@ -4,6 +4,12 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ## [Unreleased]
 
+### Nowe
+- Za pomocą AppleScript można teraz tworzyć grupy kart i zmieniać ich nazwy, dodawać karty do grup i wyjmować je z nich oraz wyświetlać listę zapisanych grup bez otwierania stron. ([#1077](https://github.com/ZigaoWang/zigzag/issues/1077))
+
+### Naprawiono
+- Po wyłączeniu blokowania reklam podczas wczytywania strony Zigzag nie włącza już ponownie jej filtrów po zakończeniu wczytywania. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+
 ## [1.1.0] - 2026-12-18
 
 ### Nowe
