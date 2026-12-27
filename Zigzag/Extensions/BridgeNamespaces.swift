@@ -2656,7 +2656,24 @@ final class BridgeSidePanel: BridgeNamespace {
             guard open(extensionID, in: WindowManager.shared.keyController, tab: tab) else { throw BridgeError("No active side panel for the extension") }
             return nil
         case "close":
-            close(extensionID)
+            // Older extensions call close() without a target. Never fall back to that for a targeted request.
+            if args.isEmpty { close(extensionID); return nil }
+            let options = args.object(0)
+            let panels = WindowManager.shared.controllers.filter { host.showsSidePanel(of: extensionID, in: $0) }
+            // WebKit's window IDs aren't exposed to the host. The frontmost window may be unrelated.
+            if options["windowId"] != nil {
+                if panels.isEmpty { return nil }
+                throw BridgeError("Cannot identify the side panel by window ID.")
+            }
+            guard let number = options["tabId"] as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID(),
+                  let tab = number as? Int, tab >= 0 else { throw BridgeError("Expected a tab ID.") }
+            let matches = panels.filter { $0.root.sidePanel.tabID == tab }
+            guard matches.count <= 1 else { throw BridgeError("More than one window shows this tab’s side panel.") }
+            if let target = matches.first {
+                hide(in: target)
+            } else if panels.contains(where: { $0.root.sidePanel.tabID == nil }) {
+                throw BridgeError("A tab ID cannot close a global side panel.")
+            }
             return nil
         default:
             throw BridgeError.unsupported(Self.name, fn)

@@ -2356,6 +2356,43 @@ struct ExtensionSidePanelTests {
         }
     }
 
+    @Test func closingOneTabPanelLeavesOtherWindowsAlone() async throws {
+        try await inWindow { _, bridge, id in
+            let first = WindowManager.shared.newWindow(showCommandBar: false, placement: .behind)
+            defer { first.window?.close() }
+            let second = WindowManager.shared.newWindow(showCommandBar: false, placement: .behind)
+            defer { second.window?.close() }
+            func close(_ options: [String: Any]) async throws {
+                _ = try await bridge.call("close", args: [options], extensionID: id)
+            }
+            for tab in [1, 2] {
+                _ = try await bridge.call("setOptions", args: [["tabId": tab, "enabled": true]], extensionID: id)
+            }
+            try #require(bridge.open(id, in: first, tab: 1))
+            try #require(bridge.open(id, in: second, tab: 2))
+            let other = try #require(second.root.sidePanel.webView)
+            await #expect(throws: BridgeError.self) { try await close(["tabId": true]) }
+            #expect(first.root.showsSidePanel)
+            try await close(["tabId": 1])
+            #expect(!first.root.showsSidePanel)
+            try await close(["tabId": 1])
+            #expect(second.root.sidePanel.webView === other)
+
+            try #require(bridge.open(id, in: first, tab: 2))
+            await #expect(throws: BridgeError.self) { try await close(["tabId": 2]) }
+            #expect(first.root.showsSidePanel)
+            #expect(second.root.sidePanel.webView === other)
+
+            try #require(bridge.open(id, in: first))
+            await #expect(throws: BridgeError.self) { try await close(["tabId": 1]) }
+            await #expect(throws: BridgeError.self) { try await close(["windowId": 3]) }
+            #expect(first.root.showsSidePanel)
+            #expect(second.root.sidePanel.webView === other)
+            _ = try await bridge.call("close", args: [], extensionID: id)
+            #expect(!first.root.showsSidePanel && !second.root.showsSidePanel)
+        }
+    }
+
     @Test func reopeningThePanelStartsANewContext() async throws {
         try await inWindow { controller, bridge, id in
             let panel = controller.root.sidePanel
