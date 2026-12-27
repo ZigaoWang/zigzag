@@ -27,6 +27,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Lange lijsten op de bladwijzerpagina verspringen niet meer als de websitesymbolen worden geladen. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Als het sluiten van een tabblad een naastgelegen tabblad uit de slaapstand zou halen, keert Zigzag zo mogelijk terug naar een recent gebruikt tabblad dat in dezelfde space nog actief is. ([#1076](https://github.com/ZigaoWang/zigzag/issues/1076))
 - Websites in het zijpaneel van een extensie kunnen nu berichten naar die extensie sturen als de extensie dat toestaat. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
+- Een crash bij het opnieuw tekenen van een venster tijdens het afdrukken of opslaan als pdf is verholpen. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

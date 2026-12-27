@@ -35,6 +35,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 书签很多时，书签页里的列表不会再随着网站图标加载而上下跳动。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 关闭标签页时，如果旁边的标签页正在休眠，Zigzag 会优先切回当前空间里最近用过且仍在运行的标签页。 ([#1076](https://github.com/ZigaoWang/zigzag/issues/1076))
 - 扩展程序侧边面板里嵌入的网页，现在可以在扩展程序允许的情况下向它发送消息。 ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
+- 修复了打印或另存为 PDF 时，窗口重绘可能导致 Zigzag 闪退的问题。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

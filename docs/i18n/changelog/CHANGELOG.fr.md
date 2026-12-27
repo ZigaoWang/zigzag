@@ -27,6 +27,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Les longues listes de signets ne se décalent plus quand les icônes des sites se chargent. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Si la fermeture d’un onglet risque de réveiller un onglet voisin, Zigzag revient si possible à un onglet récent encore actif dans le même espace. ([#1076](https://github.com/ZigaoWang/zigzag/issues/1076))
 - Les sites intégrés au panneau latéral d’une extension peuvent désormais lui envoyer des messages si elle les y autorise. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
+- Correction d’un plantage lors du rafraîchissement d’une fenêtre pendant l’impression ou l’enregistrement en PDF. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

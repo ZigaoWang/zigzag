@@ -27,6 +27,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Yer imleri sayfasındaki uzun listeler artık site simgeleri yüklenirken kaymıyor. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Bir sekmeyi kapatmak yanındaki uyuyan sekmeyi uyandıracaksa Zigzag mümkün olduğunda aynı Space’te hâlâ çalışan ve yakın zamanda kullandığınız bir sekmeye döner. ([#1076](https://github.com/ZigaoWang/zigzag/issues/1076))
 - Bir uzantının yan paneline yerleştirilen siteler artık uzantının izin vermesi hâlinde ona mesaj gönderebilir. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
+- Yazdırma veya PDF olarak kaydetme sırasında pencere yeniden çizildiğinde oluşabilen çökme düzeltildi. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

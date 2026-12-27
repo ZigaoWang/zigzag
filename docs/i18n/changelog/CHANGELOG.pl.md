@@ -27,6 +27,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Długie listy na stronie zakładek nie przeskakują już podczas wczytywania ikon witryn. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Jeśli zamknięcie karty wybudziłoby sąsiednią kartę, Zigzag w miarę możliwości wraca do ostatnio używanej karty, która nadal działa w tej samej przestrzeni. ([#1076](https://github.com/ZigaoWang/zigzag/issues/1076))
 - Witryny osadzone w panelu bocznym rozszerzenia mogą teraz wysyłać do niego wiadomości, jeśli rozszerzenie na to zezwala. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
+- Naprawiono awarię podczas odświeżania okna w trakcie drukowania lub zapisywania pliku PDF. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

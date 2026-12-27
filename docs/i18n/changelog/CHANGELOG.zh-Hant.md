@@ -32,6 +32,7 @@
 - 書籤很多時，書籤頁面中的列表不會再隨著網站圖像載入而上下跳動。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 關閉分頁時，如果旁邊的分頁正在休眠，Zigzag 會優先切回目前空間中最近用過且仍在執行的分頁。 ([#1076](https://github.com/ZigaoWang/zigzag/issues/1076))
 - 嵌入擴充功能側邊面板的網頁，現在可以在擴充功能允許的情況下傳送訊息給它。 ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
+- 修正列印或儲存為 PDF 時，重新繪製視窗可能導致 Zigzag 閃退的問題。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

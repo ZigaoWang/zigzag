@@ -27,6 +27,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - 책갈피 페이지에서 목록이 길어도 사이트 아이콘이 로드될 때 스크롤 위치가 바뀌지 않습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 탭을 닫을 때 옆 탭이 잠자기 상태라면 같은 스페이스에서 최근 사용한 탭 중 아직 실행 중인 탭이 있을 경우 해당 탭으로 돌아갑니다. ([#1076](https://github.com/ZigaoWang/zigzag/issues/1076))
 - 확장 프로그램의 측면 패널에 삽입된 웹사이트가 해당 확장 프로그램의 허용을 받으면 메시지를 보낼 수 있습니다. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
+- 인쇄하거나 PDF로 저장하는 중에 창을 다시 그리면 앱이 종료될 수 있는 문제를 수정했습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 

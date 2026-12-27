@@ -27,6 +27,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - As listas longas na página de favoritos não pulam mais quando os ícones dos sites são carregados. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Se fechar uma aba fosse reativar uma aba suspensa ao lado, o Zigzag agora volta, quando possível, a uma aba recente que ainda esteja em execução no mesmo espaço. ([#1076](https://github.com/ZigaoWang/zigzag/issues/1076))
 - Os sites incorporados ao painel lateral de uma extensão agora podem enviar mensagens a ela se a extensão permitir. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
+- Corrigida uma falha que podia fechar o Zigzag ao redesenhar uma janela durante a impressão ou ao salvar em PDF. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 
