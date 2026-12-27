@@ -484,6 +484,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let downloading = quitting.pausing + quitting.losing
         // Going for good: downloads still coming in pause first, so they go on from Downloads after the next launch.
         func quitNow() -> NSApplication.TerminateReply {
+            // The recording deadline keeps running while downloads pause and sessions save.
+            DebugRecording.shared.cancel()
             guard downloading > 0 || !KeptCookies.profilesClearingOnQuit().isEmpty || SessionCookies.isOn || SavedSessionStorage.isOn else { return .terminateNow }
             Self.finishBeforeQuitting(downloading: downloading)
             return .terminateLater
@@ -533,7 +535,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     static var isAskingToQuit: Bool { answerQuit != nil }
 
     /// Shows the quit sheet and hears its answer, once. `window` closing while it asks calls the quit off.
-    static func waitForQuitAnswer(in host: NSView, of window: NSWindow, pausing: Int, losing: Int, completion: @escaping (Bool) -> Void) {
+    static func waitForQuitAnswer(in host: NSView, of window: NSWindow, pausing: Int, losing: Int,
+                                  recording: DebugRecording = .shared, completion: @escaping (Bool) -> Void) {
         var monitor: Any?
         let closing = NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: window, queue: .main) { _ in
             MainActor.assumeIsolated { ConfirmSheet.cancelAll(in: host) }
@@ -542,6 +545,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             answerQuit = nil
             NotificationCenter.default.removeObserver(closing)
             if let monitor { EventMonitors.remove(monitor) }
+            if quits { recording.cancel() }
             completion(quits)
         }
         askToQuit(in: host, pausing: pausing, losing: losing) { answerQuit?($0) }
