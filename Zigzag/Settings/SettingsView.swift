@@ -7006,8 +7006,9 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                 add(title, detail) { [weak self] in
                     let choices = SiteCookiePolicy.choices
                     let dropdown = DropdownButton()
-                    dropdown.options = choices.map { DropdownButton.Option(title: SiteCookiePolicy.title(for: $0)) }
-                    dropdown.selectedIndex = choices.firstIndex(of: choice) ?? 0
+                    let menu = SiteCookiePolicy.menu(forSite: controlContext.site, in: controlContext.profileID)
+                    dropdown.options = menu.titles.map { DropdownButton.Option(title: $0) }
+                    dropdown.selectedIndex = menu.selected
                     dropdown.onSelect = { [weak self] index in
                         control.write(.crossSiteCookies(choices[index]), in: controlContext)
                         self?.reloadPrivacy()

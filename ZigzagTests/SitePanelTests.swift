@@ -244,6 +244,27 @@ struct SitePanelLayoutTests {
         }
     }
 
+    @Test func clearingACookieOverrideShowsTheParentRule() throws {
+        try withStores {
+            SiteCookiePolicy.set(.blockThirdParty, forSite: "example.com")
+            let panel = try panel()
+            defer { panel.close() }
+            panel.debugPage("morepage")
+            let title = SiteControl.crossSiteCookies.title
+            @MainActor func row() -> String? {
+                (panel.debugState["more"] as? [String])?.first { $0.hasPrefix(title + ": ") }
+            }
+            let inherited = "\(title): Use setting from example.com (\(SiteCookiePolicy.Choice.blockThirdParty.detail))"
+            #expect(row() == inherited)
+            panel.debugChooseRow("1 \(title)")
+            #expect(SiteCookiePolicy.choice(for: url) == .allowSignIn)
+            panel.debugChooseRow("0 \(title)")
+            #expect(SiteCookiePolicy.choice(forSite: "layout-384.example.com") == nil)
+            #expect(SiteCookiePolicy.choice(for: url) == .blockThirdParty)
+            #expect(row() == inherited)
+        }
+    }
+
     /// The explicit Ask About Cookies… action opens the prompt without changing the site's current choice.
     @Test func promptActionOpensQuestionWithoutChangingChoice() async throws {
         try await withStores {

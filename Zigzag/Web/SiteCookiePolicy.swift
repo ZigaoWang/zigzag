@@ -115,7 +115,22 @@ enum SiteCookiePolicy {
     }
 
     private static func inherited(forSite site: String, choices: [String: Choice]) -> Choice? {
-        choices.keys.filter { site == $0 || site.hasSuffix("." + $0) }.max { $0.count < $1.count }.flatMap { choices[$0] }
+        choices[site] ?? parent(of: site, in: choices)?.value
+    }
+
+    private static func parent(of site: String, in choices: [String: Choice]) -> (key: String, value: Choice)? {
+        choices.lazy.filter { site.hasSuffix("." + $0.key) }.max { $0.key.count < $1.key.count }
+    }
+
+    /// The checkmark belongs to the choice saved on this host. Removing it restores the nearest parent's rule.
+    static func menu(forSite site: String, in profile: UUID) -> (titles: [String], selected: Int, fallback: Choice?) {
+        let saved = all(in: profile)
+        let parent = parent(of: site, in: saved)
+        var titles = choices.map { title(for: $0) }
+        if let parent {
+            titles[0] = String(localized: "Use setting from \(parent.key)", comment: "Third-party cookie menu. Remove the local override and use the setting from the parent domain named by the placeholder.")
+        }
+        return (titles, choices.firstIndex(of: saved[site]) ?? 0, parent?.value)
     }
 
     /// The https address used to tell WebKit a site was used, with IPv6 literals bracketed and invalid keys rejected.
