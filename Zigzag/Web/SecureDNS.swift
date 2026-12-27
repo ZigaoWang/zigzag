@@ -80,15 +80,9 @@ nonisolated struct SecureDNSResolver: Equatable, Hashable, Sendable {
 
     /// Keep one encrypted resolver context per tunnel. A failed setup must never select plain DNS.
     func privacyContext() throws -> nw_privacy_context_t {
-        let endpoint = nw_endpoint_create_url(url.absoluteString)
-        let config = nw_resolver_config_create_https(endpoint)
-        let context = nw_privacy_context_create("Zigzag Secure DNS")
-        for address in addresses {
-            let server = nw_endpoint_create_host(address, String(url.port ?? 443))
-            guard nw_endpoint_get_type(server) == nw_endpoint_type_address else { throw URLError(.badURL) }
-            nw_resolver_config_add_server_address(config, server)
-        }
-        nw_privacy_context_require_encrypted_name_resolution(context, true, config)
+        guard let port = UInt16(exactly: url.port ?? 443), port > 0,
+              !addresses.contains(where: { $0.utf8.contains(0) }),
+              let context = ZZEncryptedResolver(url.absoluteString, addresses, port) else { throw URLError(.badURL) }
         return context
     }
 }

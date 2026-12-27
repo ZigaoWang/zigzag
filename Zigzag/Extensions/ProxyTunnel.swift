@@ -74,6 +74,9 @@ nonisolated final class ProxyTunnel: @unchecked Sendable {
          headTimeLimit: TimeInterval = 10, maxConnections: Int = 512, bypassingLoopback: Bool = true, ignoringSystemProxies: Bool = false,
          resolver: SecureDNSResolver? = nil, lookupGrace: TimeInterval = 1.5,
          resolverCheck: @escaping @Sendable (SecureDNSResolver) async -> Bool = { await ProxyTunnel.reaches($0) }) throws {
+        if (ignoringSystemProxies || resolver != nil) && !ZZDirectAvailable() {
+            throw TunnelError("Direct connections unavailable")
+        }
         self.resolver = resolver
         self.lookupGrace = lookupGrace
         self.resolverCheck = resolverCheck
@@ -768,7 +771,8 @@ nonisolated final class ProxyLink: @unchecked Sendable {
     }
 
     init?(direct host: String, port: NWEndpoint.Port, tlsName: String? = nil, privacy: nw_privacy_context_t? = nil, queue: DispatchQueue) {
-        guard let link = ZZDirectConnection(host, port.rawValue, tlsName, privacy) else { return nil }
+        guard !host.isEmpty, !host.utf8.contains(0), tlsName?.utf8.contains(0) != true,
+              let link = ZZDirectConnection(host, port.rawValue, tlsName, privacy) else { return nil }
         self.connection = .direct(link)
         self.queue = queue
     }

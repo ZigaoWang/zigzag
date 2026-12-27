@@ -503,6 +503,7 @@ struct ProxyTunnelTests {
         defer { site.stop() }
         let port = try #require(NWEndpoint.Port(rawValue: UInt16(site.port)))
         let queue = DispatchQueue(label: "zigzag-test-direct")
+        #expect(ProxyLink(direct: "127.0.0.1\0.invalid", port: port, queue: queue) == nil)
         let link = try #require(ProxyLink(direct: "127.0.0.1", port: port, queue: queue))
         defer { link.cancel() }
         try await link.open(timeout: 5)

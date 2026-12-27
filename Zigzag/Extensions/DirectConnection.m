@@ -1,17 +1,37 @@
 #import "DirectConnection.h"
 #import <dlfcn.h>
 
-nw_connection_t ZZDirectConnection(NSString *host, uint16_t port, NSString *tlsName, nw_privacy_context_t privacy) {
+nw_privacy_context_t ZZEncryptedResolver(NSString *url, NSArray<NSString *> *addresses, uint16_t port) {
+    nw_endpoint_t endpoint = nw_endpoint_create_url(url.UTF8String);
+    if (!endpoint) return nil;
+    nw_resolver_config_t config = nw_resolver_config_create_https(endpoint);
+    nw_privacy_context_t context = nw_privacy_context_create("Zigzag Secure DNS");
+    if (!config || !context) return nil;
+    for (NSString *address in addresses) {
+        nw_endpoint_t server = nw_endpoint_create_host(address.UTF8String, @(port).stringValue.UTF8String);
+        if (!server || nw_endpoint_get_type(server) != nw_endpoint_type_address) return nil;
+        nw_resolver_config_add_server_address(config, server);
+    }
+    nw_privacy_context_require_encrypted_name_resolution(context, true, config);
+    return context;
+}
+
+static void (*setNoProxy)(nw_parameters_t, bool);
+static bool (*getNoProxy)(nw_parameters_t);
+
+BOOL ZZDirectAvailable(void) {
     // A DNS failure can otherwise send the hostname to the system PAC even with preferNoProxies (#1025).
     // Check both symbols and the resulting policy before opening anything. Never silently switch to System.
-    static void (*setNoProxy)(nw_parameters_t, bool);
-    static bool (*getNoProxy)(nw_parameters_t);
     static dispatch_once_t once;
     dispatch_once(&once, ^{
         setNoProxy = dlsym(RTLD_DEFAULT, "nw_parameters_set_no_proxy");
         getNoProxy = dlsym(RTLD_DEFAULT, "nw_parameters_get_no_proxy");
     });
-    if (!setNoProxy || !getNoProxy) return nil;
+    return setNoProxy && getNoProxy;
+}
+
+nw_connection_t ZZDirectConnection(NSString *host, uint16_t port, NSString *tlsName, nw_privacy_context_t privacy) {
+    if (!ZZDirectAvailable()) return nil;
 
     nw_parameters_configure_protocol_block_t tls = NW_PARAMETERS_DISABLE_PROTOCOL;
     if (tlsName) {
