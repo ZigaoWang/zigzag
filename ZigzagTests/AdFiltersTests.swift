@@ -500,12 +500,16 @@ struct AdFiltersTests {
             example.net##+js(set-flag, zigzagFlag, ${window.zigzagRan=2})
             """#)
         Self.serveEverything(filters: sneaky)
+        // Let the lists arrive first. The engine can report ready before it has any scriptlets.
+        Server.answers[AdFilterSources.scriptlets(revision: Self.pinned[0]).absoluteString]?.delay = 0.3
         Server.answers[AdFilterSources.lists[1].urls[0].absoluteString] = .init(status: 200, body: Self.list("Test quick fixes", ""))
         Server.answers[AdFilterSources.lists[2].urls[0].absoluteString] = .init(status: 200, body: Self.list("Test unbreak", ""))
         let (engine, directory) = makeEngine()
         defer { try? FileManager.default.removeItem(at: directory) }
         engine.start()
         try await waitUntilReady(engine)
+        try await until { engine.status.scriptlets == 54 }
+        try #require(engine.status.scriptlets == 54)
         let expected = ["https://www.youtube.com/": "a`);window.zigzagRan=1;(`", "https://example.org/": "$'$`$&", "https://example.net/": "${window.zigzagRan=2}"]
         for (address, value) in expected {
             let script = try #require(await engine.injection(for: URL(string: address)!).page.first, "\(address)")
