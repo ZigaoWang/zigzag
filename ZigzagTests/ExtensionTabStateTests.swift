@@ -499,6 +499,43 @@ struct ExtensionTabStateTests {
         }
     }
 
+    /// A password manager can show its popup long before its worker answers. A second load would
+    /// disconnect the waiting popup and lose the reply.
+    @Test func aShownPopupKeepsItsWorkerConnectionWhileWaiting() async throws {
+        guard #available(macOS 15.4, *) else { return }
+        let worker = """
+        browser.runtime.onConnect.addListener(port => {
+          if (port.name !== 'waiting-popup') return;
+          port.onMessage.addListener(value => setTimeout(() => port.postMessage(value), 1500));
+        });
+        """
+        let popup = """
+        const load = localStorage.loads = String(Number(localStorage.loads || 0) + 1);
+        const port = browser.runtime.connect({ name: 'waiting-popup' });
+        port.onMessage.addListener(value => { localStorage.answered = value; });
+        port.postMessage(load);
+        """
+        try await world(.chromium, popup: "counted.html", background: worker, prepare: { package in
+            try Data(popup.utf8).write(to: package.appendingPathComponent("count.js"))
+        }) { page, manager, tabs, context, profile in
+            let controller = try #require(manager.host as? BrowserWindowController)
+            let host = profile.extensions
+            let button = try #require(host.actions(for: tabs[3]).first { $0.id == context.uniqueIdentifier })
+            for attempt in 1...2 {
+                host.performAction(button, tab: tabs[3], in: controller)
+                try #require(await until { host.isPopupShown(for: button.id) })
+                let result = try await run("""
+                    for (let i = 0; i < 100 && Number(localStorage.answered || 0) < \(attempt); i++)
+                      await new Promise(resolve => setTimeout(resolve, 50));
+                    return [Number(localStorage.loads), Number(localStorage.answered)];
+                    """, in: page)
+                #expect(result == "[\(attempt),\(attempt)]")
+                host.closePopups(in: controller.window)
+                try #require(await until { !host.isPopupShown(for: button.id) })
+            }
+        }
+    }
+
     /// The look back at one button's press leaves its popup alone once another button was pressed.
     @Test func anotherExtensionsSlowPopupDoesntReopenTheFirst() async throws {
         guard #available(macOS 15.4, *) else { return }
