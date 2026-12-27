@@ -522,6 +522,22 @@ struct HistoryPageTests {
         withExtendedLifetime(window) {}
     }
 
+    @Test func undoCanPushTheSelectedSearchResultBeyondTheVisibleSessions() async throws {
+        let browser = Browser()
+        browser.entries = (0..<25).map { entry("https://example.org/\($0)", "Page \($0)", minutesAgo: Double(60 + $0) * 1440) }
+        let (webView, window) = open(browser)
+        try await wait(webView, for: "typeof rowsNow === 'function' && rowsNow().length")
+        _ = try await run(webView, "query.value = 'page'; await search(); choose(rowsNow()[2]);")
+        let restored = (0..<60).map { entry("https://example.org/undo/\($0)", "Page restored \($0)", minutesAgo: Double($0) * 1440) }
+        browser.entries.insert(contentsOf: restored, at: 0)
+        let position = try await run(webView, "await window.zigzagRefresh(); return scrollY;") as? Double
+        #expect(position == 0)
+        #expect(try await rows(webView).filter { $0.hasSuffix("*") } == ["Page 2*"])
+        try await press(webView, "ArrowDown")
+        #expect(try await rows(webView).filter { $0.hasSuffix("*") } == ["Page 3*"])
+        withExtendedLifetime(window) {}
+    }
+
     /// The page turns dark while it's open: its icons are the ones for dark at once, one in a single ink never stays
     /// dark on dark, and back again. A site with none keeps the globe (#1057).
     @Test func iconsFollowThePagesLook() async throws {

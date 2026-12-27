@@ -800,21 +800,21 @@ function redraw(session) {
 
 // A search can find hundreds of pages: they're drawn a screenful ahead at a time, as browsing loads them, so a
 // letter typed never waits on rows far below.
-function render() {
+function render(through) {
   keyed = currentRow()?.key;
   list.textContent = '';
   for (const s of sessions) s.el = null;
-  drawMore();
+  drawMore(through);
   showEmpty();
 }
 
 // Whether what's drawn reaches a screenful past the bottom of the window.
 const filled = () => (list.lastElementChild?.getBoundingClientRect().bottom ?? 0) > innerHeight + 600;
 
-function drawMore() {
-  for (const s of sessions) {
+function drawMore(through = -1) {
+  for (const [index, s] of sessions.entries()) {
     if (s.el) continue;
-    if (filled()) break;
+    if (index > through && filled()) break;
     redraw(s);
   }
 }
@@ -913,10 +913,21 @@ async function drawMatches(again) {
     sessions = JSON.parse(answer); done = true;
     const inPlace = again && shown === searching;
     shown = searching;
-    const kept = new Set(inPlace ? sessions.flatMap((s) => s.clusters.flatMap((c) => c.items.map((i) => pageKey(i.url)))) : []);
+    // Undo can put enough rows above the selection to push it past the part we normally draw.
+    // Keep those rows available to the keyboard without moving the viewport.
+    const kept = new Set();
+    let through = -1;
+    if (inPlace && selected.size) {
+      for (const [index, session] of sessions.entries()) {
+        for (const cluster of session.clusters) {
+          const key = pageKey(cluster.items[0].url); // Search results are never stacked.
+          if (selected.has(key)) { kept.add(key); through = index; }
+        }
+      }
+    }
     for (const key of [...selected]) if (!kept.has(key)) selected.delete(key);
     if (inPlace) hold();
-    render();
+    render(through);
     release();
     if (selected.size) { if (!selected.has(anchor)) anchor = [...selected][0]; return; }
     // The first match is chosen, so Return opens what's lit.
@@ -962,6 +973,10 @@ document.addEventListener('keydown', (e) => {
     if (!row) { if (rows.length && document.activeElement === document.body) { e.preventDefault(); choose(rows[0]); } return; }
     e.preventDefault();
     const at = rows.indexOf(row);
+    if (searching && e.key === 'ArrowDown' && at === rows.length - 1) {
+      const next = sessions.find(s => !s.el);
+      if (next) { redraw(next); choose(next.el.querySelector('.row'), e.shiftKey); return; }
+    }
     if (e.key === 'ArrowUp' && at === 0 && !e.shiftKey) { clearSelection(); query.focus(); return; }
     choose(rows[Math.max(0, Math.min(rows.length - 1, at + (e.key === 'ArrowDown' ? 1 : -1)))], e.shiftKey);
     return;
