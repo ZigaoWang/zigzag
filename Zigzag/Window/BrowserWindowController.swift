@@ -835,7 +835,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         }
         if let other = otherWindowForFavorite(at: point) {
             // The release point resolves the target list again, so a set lands even if its last hover was missed.
-            if !other.sidebar.favorites.isDropTarget, !other.sidebar.pinnedTiles.isDropTarget {
+            if !other.sidebar.favorites.isDropTarget, !other.pinnedTilesTakeDrop {
                 other.sidebar.list.externalHover(at: point, allowsPinned: true, carrying: .bookmark(primary))
             }
             return (true, other.takeCardSet(items, from: self, at: point))
@@ -844,7 +844,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             moveCardSet(items, toSpace: dot, originSpace: favoriteDragOrigin)
             return (true, nil)
         }
-        if sidebar.pinnedTiles.isDropTarget {
+        if pinnedTilesTakeDrop {
             let target = TileTarget(slot: sidebar.pinnedTiles.dropIndex, split: sidebar.pinnedTiles.splitTarget)
             let dragged = items.first ?? .bookmark(primary)
             _ = dropOnPinnedTiles(items, dragged: dragged, tile: target)
@@ -987,7 +987,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             return nil
         }
         let overFavorites = sidebar.favorites.isDropTarget
-        let overTiles = sidebar.pinnedTiles.isDropTarget
+        let overTiles = pinnedTilesTakeDrop
         let favoriteSlot = sidebar.favorites.dropIndex
         let tileTarget = overTiles
             ? TileTarget(slot: sidebar.pinnedTiles.dropIndex, split: sidebar.pinnedTiles.splitTarget) : nil
@@ -1093,7 +1093,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     /// slot, in order, with one profile question and one undo in both windows.
     func listPinPickedInWindowToTiles(_ incoming: [SidebarItem], from source: BrowserWindowController) -> Bool {
         let items = expandedCardItems(incoming, in: source.tabManager)
-        guard !tabManager.isPrivate, !source.tabManager.isPrivate, sidebar.pinnedTiles.isDropTarget, !items.isEmpty else { return false }
+        guard !tabManager.isPrivate, !source.tabManager.isPrivate, pinnedTilesTakeDrop, !items.isEmpty else { return false }
         let target = TileTarget(slot: sidebar.pinnedTiles.dropIndex, split: sidebar.pinnedTiles.splitTarget)
         let space = tabManager.currentSpaceID
         let name = String(localized: "Pin Tab", comment: "Undo action name, shown in the Edit menu as Undo Pin Tab.")
@@ -6746,7 +6746,7 @@ extension BrowserWindowController: SidebarDelegate {
 
     /// The grid's offer, taken down as it's read; nil when neither grid is offering.
     private func takeGridTarget(single: Bool) -> GridTarget? {
-        let tiles = sidebar.pinnedTiles.isDropTarget
+        let tiles = pinnedTilesTakeDrop
         let grid = tiles ? sidebar.pinnedTiles : sidebar.favorites
         guard grid.isDropTarget, !tabManager.isPrivate else { return nil }
         let target = GridTarget(tiles: tiles, slot: grid.dropIndex, split: single ? grid.splitTarget : nil)
@@ -7501,7 +7501,7 @@ extension BrowserWindowController {
             return nil
         }
         let overFavorites = sidebar.favorites.isDropTarget
-        let overPinnedTiles = sidebar.pinnedTiles.isDropTarget
+        let overPinnedTiles = pinnedTilesTakeDrop
         guard overFavorites || overPinnedTiles else {
             return take(bookmarkID, from: source, to: drop, at: screenPoint)
         }
@@ -7549,7 +7549,7 @@ extension BrowserWindowController {
         }
         let ids = Library.shared.favoriteSplits.first { $0.contains(favorite.id) }.map(\.ids) ?? [favorite.id]
         let overFavorites = sidebar.favorites.isDropTarget
-        let overPinnedTiles = sidebar.pinnedTiles.isDropTarget
+        let overPinnedTiles = pinnedTilesTakeDrop
         let favoriteSlot = sidebar.favorites.dropIndex
         let tileTarget = overPinnedTiles
             ? TileTarget(slot: sidebar.pinnedTiles.dropIndex, split: sidebar.pinnedTiles.splitTarget) : nil
@@ -7625,7 +7625,7 @@ extension BrowserWindowController {
     /// A regular tab dropped into this window's pinned-card grid: it moves here and is pinned at the bar's slot, or
     /// beside the tile whose middle it took.
     func listPinTabInWindowToTiles(_ tab: Tab, from source: BrowserWindowController) -> Bool {
-        guard !tabManager.isPrivate, !source.tabManager.isPrivate, sidebar.pinnedTiles.isDropTarget else { return false }
+        guard !tabManager.isPrivate, !source.tabManager.isPrivate, pinnedTilesTakeDrop else { return false }
         let space = tabManager.currentSpaceID
         let split = sidebar.pinnedTiles.splitTarget
         let landing = tileLanding(slot: sidebar.pinnedTiles.dropIndex, in: space)
@@ -7797,8 +7797,12 @@ extension BrowserWindowController {
         return nil
     }
 
+    /// Whether the pinned tiles grid is taking a drop itself, rather than only drawing the line for a top-level
+    /// pinned gap in the list. The list's line must not turn a row drop into a tile drop.
+    var pinnedTilesTakeDrop: Bool { sidebar.pinnedTiles.isDropTarget && pinnedTileLineList == nil }
+
     /// With pinned pages as tiles, a page dropped at a top-level pinned gap draws its line in the tile grid above the
-    /// space's name. The bar sits at the slot the page's index falls in.
+    /// space's name. The bar sits at the slot the page's index falls in; the list's target still lands the drop.
     func listShowPinnedTileDrop(_ drop: SidebarDrop, in list: SidebarListView) -> Bool {
         guard SidebarView.pinnedTabsAsTiles, !tabManager.isPrivate, drop.section == .bookmarks,
               drop.folder == nil, case .gap = drop.place, let sidebar = sidebarView(for: list) else { return false }

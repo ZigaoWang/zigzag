@@ -79,8 +79,8 @@ protocol SidebarListDelegate: AnyObject {
                           under parent: UUID?) -> Bool
     /// A pinned page dropped into another window's sidebar at a point on screen. Returns the row it landed as.
     func listMovePinnedToWindow(_ bookmarkID: UUID, controller: BrowserWindowController, to drop: SidebarDrop?, at screenPoint: NSPoint) -> NSView?
-    /// With pinned pages shown as tiles, a page dropped at a top-level gap in Pinned lands in the tile grid above
-    /// the space's name: the grid draws the line. Returns true when the grid took it.
+    /// With pinned pages shown as tiles, a page at a top-level gap in Pinned draws its line in the tile grid above
+    /// the space's name. Returns true when the grid drew the line.
     func listShowPinnedTileDrop(_ drop: SidebarDrop, in list: SidebarListView) -> Bool
     /// The tile grid is no longer the drop's line: takes the line away when this list drew it.
     func listHidePinnedTileDrop(in list: SidebarListView)
@@ -3368,7 +3368,7 @@ final class SidebarListView: NSView {
 
     /// The line of a drop among the pinned rows. With none there yet, it goes where the first would be: under the
     /// space's name.
-    /// Whether a pinned drop lands as a top-level page in the tile grid: with pinned pages shown as tiles, its line
+    /// Whether a top-level pinned page's drop line draws in the tile grid: with pinned pages shown as tiles, its line
     /// draws in the grid above the space's name, not among the list's rows. A folder, a group or a page inside a
     /// folder keeps the list's line.
     private func isPinnedTileDrop(_ drop: SidebarDrop?, carriesPage: Bool) -> Bool {
@@ -4301,7 +4301,7 @@ final class SidebarListView: NSView {
            Library.shared.bookmarks(in: controller.tabManager.currentSpaceID).isEmpty,
            Library.shared.folders(in: controller.tabManager.currentSpaceID).isEmpty,
            !controller.sidebar.favorites.isDropTarget,
-           !controller.sidebar.pinnedTiles.isDropTarget {
+           !controller.pinnedTilesTakeDrop {
             return controller.listMovePinnedSetToWindow(pickedForWindow, from: source)
         }
 
@@ -4325,7 +4325,7 @@ final class SidebarListView: NSView {
                     target.listDragOverFavorites(at: nil, carrying: nil)
                     return nil
                 }
-                if target.sidebar.pinnedTiles.isDropTarget,
+                if target.pinnedTilesTakeDrop,
                    target.listPinPickedInWindowToTiles(cards, from: source) {
                     target.listDragOverFavorites(at: nil, carrying: nil)
                     return nil
@@ -4337,7 +4337,7 @@ final class SidebarListView: NSView {
                     target.listDragOverFavorites(at: nil, carrying: nil)
                     return nil
                 }
-                if target.sidebar.pinnedTiles.isDropTarget,
+                if target.pinnedTilesTakeDrop,
                    target.listPinTabInWindowToTiles(tab, from: source) {
                     target.listDragOverFavorites(at: nil, carrying: nil)
                     return nil
@@ -4345,7 +4345,7 @@ final class SidebarListView: NSView {
             }
             // A pinned page over another window's pinned tiles: brought to that window's space, then pinned at the
             // bar or beside the tile whose middle it took.
-            if case .bookmark(let id) = drag.item, target.sidebar.pinnedTiles.isDropTarget {
+            if case .bookmark(let id) = drag.item, target.pinnedTilesTakeDrop {
                 return delegate?.listMovePinnedToWindow(id, controller: target, to: nil, at: mouse)
             }
             if target.listDropOnFavorites(cards, dragged: drag.item, from: source) {

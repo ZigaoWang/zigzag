@@ -203,8 +203,9 @@ enum SidebarMenus {
         if Library.shared.yourSpaces.count > 1, !(isPrivate && !pins.isEmpty) {
             organize.append(Submenu(String(localized: "Move \(picked.count) to Space", comment: "Menu item for several picked sidebar rows"), symbol: Symbol.moveTo,
                                     spaceItems(excluding: manager.currentSpaceID) { space in
-                // Without a folder, the rows go as before: tabs and pinned pages at the top of that space.
-                if folders.isEmpty {
+                // Without a folder or a card pick, the rows go as before: tabs and pinned pages at the top of that
+                // space. A card or tile in the pick takes the drag's own set path so every picked item moves.
+                if folders.isEmpty, controller.cardPick.ids.isEmpty {
                     controller.moveMarked(items, to: space.id)
                 } else {
                     controller.movePickedSidebarSet(picked, to: space.id)

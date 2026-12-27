@@ -119,11 +119,12 @@ struct SidebarCardDragTests {
         }
     }
 
-    /// A pinned card dropped at the top level stays a card; inside Work it is demoted to a row there.
-    @Test func aCardStaysACardAtTheRootAndBecomesARowInsideAFolder() throws {
+    /// A pinned card dropped at the top level becomes a root row; another dropped inside Work becomes a row there.
+    @Test func aCardDroppedAtTheRootBecomesARootRowAndInsideAFolderARowThere() throws {
         try withLibrary {
             let tree = try makeTree()
             let f = try #require(Library.shared.addBookmark(url: URL(string: "https://example.com/f")!, title: "F", to: tree.space))
+            let g = try #require(Library.shared.addBookmark(url: URL(string: "https://example.com/g")!, title: "G", to: tree.space))
             let saved = SidebarView.pinnedTabsAsTiles
             defer { SidebarView.pinnedTabsAsTiles = saved }
             SidebarView.pinnedTabsAsTiles = true
@@ -139,20 +140,28 @@ struct SidebarCardDragTests {
             list.reload(animated: false)
             list.layoutSubtreeIfNeeded()
             let frames = rows(list)
-            let first = try #require(frames.values.min { $0.minY < $1.minY })
-            let top = screenPoint(NSPoint(x: first.midX, y: first.minY - 2), in: try #require(controller.window))
+            let header = try #require(frames["header"])
+            // The top-level gap is the top strip of Work's row, under the space's name.
+            let top = screenPoint(NSPoint(x: header.midX, y: header.maxY + 2), in: try #require(controller.window))
             _ = grid.onDragMove?(f, top)
+            let hovered = list.externalDropTarget
             _ = grid.onDrop?(f, top)
-            #expect(Library.shared.folderID(containing: f.id) == nil)
-            #expect(grid.tileIDs.contains(f.id))
-            // Inside Work, in the gap above A.
-            let a = try #require(frames["pin:A"])
-            let inside = screenPoint(NSPoint(x: a.midX, y: a.minY - 1), in: try #require(controller.window))
-            _ = grid.onDragMove?(f, inside)
-            _ = grid.onDrop?(f, inside)
-            #expect(Library.shared.folderID(containing: f.id) == tree.work.id)
-            #expect(!grid.tileIDs.contains(f.id))
+            #expect(Library.shared.folderID(containing: f.id) == nil, "hover \(String(describing: hovered))")
+            #expect(Library.shared.bookmark(f.id)?.tile == false, "the top-level drop is a row, got tile \(String(describing: Library.shared.bookmark(f.id)?.tile)), hover \(String(describing: hovered))")
+            #expect(!grid.tileIDs.contains(f.id), "not a tile, got \(grid.tileIDs)")
             #expect(list.debugRows().contains { $0.0 == "pin:F" })
+            // Inside Work, in the gap above A, the other tile becomes a row there.
+            controller.reloadPinnedTiles()
+            controller.sidebar.layoutSubtreeIfNeeded()
+            list.reload(animated: false)
+            list.layoutSubtreeIfNeeded()
+            let a = try #require(rows(list)["pin:A"])
+            let inside = screenPoint(NSPoint(x: a.midX, y: a.minY - 1), in: try #require(controller.window))
+            _ = grid.onDragMove?(g, inside)
+            _ = grid.onDrop?(g, inside)
+            #expect(Library.shared.folderID(containing: g.id) == tree.work.id)
+            #expect(!grid.tileIDs.contains(g.id))
+            #expect(list.debugRows().contains { $0.0 == "pin:G" })
         }
     }
 
@@ -1812,7 +1821,7 @@ extension SidebarCardDragTests {
 
 extension SidebarCardDragTests {
     /// A tab dropped just below the space's name, with pinned pages as tiles, draws its line in the tile grid above
-    /// the name, and the tab lands there as the top tile.
+    /// the name, and the tab lands there as the top pinned row.
     @Test func aTabBelowTheSpaceNameDrawsItsLineInTheTileGrid() throws {
         try withLibrary {
             let saved = SidebarView.pinnedTabsAsTiles
@@ -1844,7 +1853,7 @@ extension SidebarCardDragTests {
             finger.move(to: point)
             #expect(list.debugInsertionLine == nil,
                     "no line in the list: \(String(describing: list.debugInsertionLine))")
-            #expect(grid.isDropTarget, "the tile grid takes the drop")
+            #expect(grid.isDropTarget, "the tile grid draws the line")
             #expect(grid.dropIndex == 0, "the gap before the first tile: \(grid.debugDropState())")
             #expect(!grid.debugDropState().contains("barHidden=true"), "the tile bar shows: \(grid.debugDropState())")
             finger.release(at: point)
@@ -1852,6 +1861,7 @@ extension SidebarCardDragTests {
             let bookmarkID = try #require(tab.bookmarkID)
             #expect(Library.shared.bookmarks(in: space).map(\.id).first == bookmarkID,
                     "the tab landed at the top of Pinned, got \(Library.shared.bookmarks(in: space).map(\.title))")
+            #expect(Library.shared.bookmark(bookmarkID)?.tile == false, "below the space's name is among the rows, so a row")
         }
     }
 }

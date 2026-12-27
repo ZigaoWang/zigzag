@@ -1741,6 +1741,74 @@ struct CardSetDragTests {
         }
     }
 
+    /// Right-click Move to Space on a mixed pick carries every picked card, tile, foldered page and tab: the
+    /// favorites join the target profile, the pinned pages reach the target root as a tile and a row, and the tab
+    /// moves, with one profile question and one undo.
+    @Test func rightClickMoveToSpaceOnAMixedPickedSetMovesCardsTilesAndTabs() throws {
+        try withLibrary {
+            let saved = SidebarView.pinnedTabsAsTiles
+            defer { SidebarView.pinnedTabsAsTiles = saved }
+            SidebarView.pinnedTabsAsTiles = true
+            let space = Library.shared.spaces[0].id
+            let profile = Library.shared.profileID(ofSpace: space)
+            let targetProfile = Library.shared.addProfile(name: "Mixed set profile")
+            let target = Library.shared.addSpace(name: "Mixed set target", profile: targetProfile.id).id
+            let favorites = [makeFavorite("Mixed Set Card A", in: profile), makeFavorite("Mixed Set Card B", in: profile)]
+            let tile = try #require(Library.shared.addBookmark(url: URL(string: "https://example.com/mixed-set/tile")!,
+                                                              title: "Mixed Set Tile", to: space))
+            let page = try #require(Library.shared.addBookmark(url: URL(string: "https://example.com/mixed-set/page")!,
+                                                              title: "Mixed Set Page", to: space))
+            _ = try #require(Library.shared.addFolder(named: "Mixed Set Work", with: [page.id], in: space))
+            let manager = TabManager(spaceID: space)
+            defer { manager.invalidate() }
+            let controller = window(manager)
+            defer { controller.window?.close() }
+            load(favorites[0], in: manager)
+            controller.reloadPinnedTiles()
+            controller.sidebar.layoutSubtreeIfNeeded()
+            let list = controller.sidebar.list
+            let tabG = tab("Mixed Set Tab G", "mixed-set/g", in: space, of: manager)
+            list.reload(animated: false)
+            list.layoutSubtreeIfNeeded()
+            let favoriteGrid = controller.sidebar.favorites
+            let tileGrid = controller.sidebar.pinnedTiles
+            #expect(tileGrid.tileIDs == [tile.id], "the root page is a tile, got \(tileGrid.tileIDs)")
+            try pick(favoriteGrid, favorites.map(\.id))
+            try pick(tileGrid, [tile.id])
+            list.mark(pages: [tabG], pins: [page.id])
+            #expect(controller.cardPick.ids.count == 3, "two cards and a tile, got \(controller.cardPick.ids)")
+            #expect(controller.cardPick.favorites.count == 2)
+            #expect(controller.cardPick.pinned == [tile.id])
+            #expect(list.marked.count == 2, "the page in Work and the tab, got \(list.marked)")
+            let starting = Library.shared.snapshot
+            let menu = try #require(SidebarMenus.markedMenu(for: list.marked, controller: controller))
+            let move = try #require(menuItem("Move 5 to Space", in: menu))
+            let targetItem = try #require(move.submenu.flatMap { menuItem("Mixed set target", in: $0) })
+            choose(targetItem)
+            let sheets = controller.root.overlay.subviews.compactMap { $0 as? ConfirmSheet }
+            #expect(sheets.count == 1, "the profile question is asked, got \(sheets.count)")
+            #expect(favorites.allSatisfy { Library.shared.profileID(ofFavorite: $0.id) == profile }, "nothing moves before the answer")
+            #expect(Library.shared.spaceID(ofBookmark: tile.id) == space)
+            #expect(Library.shared.spaceID(ofBookmark: page.id) == space)
+            #expect(manager.tabs(in: target).isEmpty, "the tab waits for the answer")
+            sheets.first?.debugConfirm()
+            let movedCards = Library.shared.favoriteTiles(in: targetProfile.id).map { $0.0.id }
+            #expect(movedCards == favorites.map(\.id), "the favorites join the target profile in order, got \(movedCards)")
+            #expect(favorites.allSatisfy { Library.shared.profileID(ofFavorite: $0.id) == targetProfile.id })
+            #expect(Library.shared.spaceID(ofBookmark: tile.id) == target)
+            #expect(Library.shared.folderID(containing: tile.id) == nil)
+            #expect(Library.shared.bookmark(tile.id)?.tile == nil, "the tile still follows the setting")
+            #expect(Library.shared.spaceID(ofBookmark: page.id) == target)
+            #expect(Library.shared.folderID(containing: page.id) == nil, "the page leaves its folder")
+            #expect(manager.tabs(in: target).contains { $0 === tabG }, "the tab goes to the target space")
+            #expect(!manager.tabs(in: space).contains { $0 === tabG })
+            controller.sidebarUndo.undo()
+            #expect(Library.shared.snapshot == starting)
+            #expect(manager.tabs(in: space).contains { $0 === tabG })
+            #expect(manager.tabs(in: target).isEmpty)
+        }
+    }
+
     @Test func rightClickMoveToSpaceOnAMarkedTabTakesThePickedCard() throws {
         try withLibrary {
             let space = Library.shared.spaces[0].id
