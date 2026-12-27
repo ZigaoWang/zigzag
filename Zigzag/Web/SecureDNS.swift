@@ -78,21 +78,17 @@ nonisolated struct SecureDNSResolver: Equatable, Hashable, Sendable {
     static let quad9 = SecureDNSResolver(url: URL(string: "https://dns.quad9.net/dns-query")!,
                                          addresses: ["9.9.9.9", "149.112.112.112", "2620:fe::fe", "2620:fe::9"])
 
-    /// Network.framework's form of it.
-    var configuration: NWParameters.PrivacyContext.ResolverConfiguration {
-        let port = NWEndpoint.Port(rawValue: UInt16(url.port ?? 443)) ?? .https
-        let endpoints: [NWEndpoint] = addresses.compactMap { address in
-            if let v4 = IPv4Address(address) { return .hostPort(host: .ipv4(v4), port: port) }
-            if let v6 = IPv6Address(address) { return .hostPort(host: .ipv6(v6), port: port) }
-            return nil
+    /// Keep one encrypted resolver context per tunnel. A failed setup must never select plain DNS.
+    func privacyContext() throws -> nw_privacy_context_t {
+        let endpoint = nw_endpoint_create_url(url.absoluteString)
+        let config = nw_resolver_config_create_https(endpoint)
+        let context = nw_privacy_context_create("Zigzag Secure DNS")
+        for address in addresses {
+            let server = nw_endpoint_create_host(address, String(url.port ?? 443))
+            guard nw_endpoint_get_type(server) == nw_endpoint_type_address else { throw URLError(.badURL) }
+            nw_resolver_config_add_server_address(config, server)
         }
-        return .https(url, serverAddresses: endpoints)
-    }
-
-    /// Lookups only through this resolver, never plain; the Mac's own encrypted DNS takes its place if set.
-    func privacyContext() -> NWParameters.PrivacyContext {
-        let context = NWParameters.PrivacyContext(description: "Zigzag Secure DNS")
-        context.requireEncryptedNameResolution(true, fallbackResolver: configuration)
+        nw_privacy_context_require_encrypted_name_resolution(context, true, config)
         return context
     }
 }
