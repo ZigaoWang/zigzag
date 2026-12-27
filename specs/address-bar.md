@@ -184,6 +184,8 @@
 - Scroll back up in the same swipe, wheel burst or scroll bar drag that took the bar fully out → it stays out; the next one brings it back as you scroll up.
   Test: TopBarTests.aGestureThatClosedTheBarDoesNotReopenIt
   Test: TopBarTests.aScrollBarDragThatClosedTheBarDoesNotReopenIt
+- With the bar fully hidden, the first 24 points up in a fresh swipe or wheel burst scroll only the page. Further movement brings the bar back point for point. Reaching the top always reveals it.
+  Test: TopBarTests.aShortReversalLeavesTheBarHidden
 - Release the scroll bar with the address bar partly visible → it settles even if the page sends no further scroll.
   Test: TopBarTests.aScrollBarReleaseSettlesWithoutAnotherScroll
 - Scroll with the arrow keys, Space, Page Up or Down after a swipe took it out → a new gesture: scrolling up brings the bar back.

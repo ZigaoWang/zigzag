@@ -1160,6 +1160,56 @@ struct TopBarTests {
         #expect(root.autohideOffset(at: 0) == root.autohideTravel(at: 0), "lifted without a scroll")
     }
 
+    @Test func aShortReversalLeavesTheBarHidden() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let (controller, manager, tab) = autohideWindow("reread")
+        defer { controller.window?.close(); manager.invalidate() }
+        controller.debugPointerInWindow = NSPoint(x: 450, y: 100)
+        let root = controller.root
+        let travel = root.autohideTravel(at: 0)
+        func scroll(_ y: CGFloat) {
+            controller.pageScrolled(to: y, trusted: true, editing: false, tab: tab)
+        }
+        scroll(0)
+        scroll(300)
+        try #require(root.autohideOffset(at: 0) == travel)
+        controller.debugScrollsBack.removeAll()
+        try controller.noteScrollGesture(fingers(1), inPane: 0)
+        scroll(282)
+        try controller.noteScrollGesture(fingers(4), inPane: 0)
+        try controller.noteScrollGesture(fingers(1), inPane: 0)
+        scroll(268)
+        scroll(258)
+        #expect(root.autohideOffset(at: 0) == travel)
+        #expect(controller.debugScrollsBack.isEmpty)
+        scroll(257.5)
+        #expect(root.autohideOffset(at: 0) == travel - 0.5)
+        scroll(250)
+        #expect(root.autohideOffset(at: 0) == travel - 8)
+        try controller.noteScrollGesture(fingers(4), inPane: 0)
+
+        root.setAutohideOffset(travel, at: 0)
+        try controller.noteScrollGesture(fingers(1), inPane: 0)
+        scroll(219)
+        #expect(root.autohideOffset(at: 0) == travel - 7)
+        try controller.noteScrollGesture(fingers(4), inPane: 0)
+
+        root.setAutohideOffset(travel, at: 0)
+        let wheel = try #require(CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: 12, wheel2: 0, wheel3: 0))
+        controller.noteScrollGesture(try #require(NSEvent(cgEvent: wheel)), inPane: 0)
+        scroll(207)
+        #expect(root.autohideOffset(at: 0) == travel)
+        controller.pageScrolled(to: 203, trusted: true, editing: false, key: true, tab: tab)
+        #expect(root.autohideOffset(at: 0) == travel - 4)
+
+        root.setAutohideOffset(travel, at: 0)
+        controller.pageScrolled(to: 5, trusted: false, editing: false, tab: tab)
+        try controller.noteScrollGesture(fingers(1), inPane: 0)
+        scroll(0)
+        #expect(root.autohideOffset(at: 0) == 0)
+    }
+
     /// With the pointer resting near the window's top, the bar follows a scroll up as anywhere else, comes in under
     /// the pointer, isn't taken from under it, and left part way there slides all the way in.
     @Test func aPartShownBarUnderThePointerComesAllTheWayIn() throws {
@@ -1177,12 +1227,14 @@ struct TopBarTests {
         #expect(root.autohideOffset(at: 0) == travel)
         controller.debugPointerInWindow = point(travel - 10)
         controller.noteScrollGesture(try fingers(1), inPane: 0)
-        controller.pageScrolled(to: bottom - 4, trusted: true, editing: false)
-        controller.pageScrolled(to: bottom - 8, trusted: true, editing: false)
+        let start = bottom - BrowserWindowController.autohideRevealDistance
+        controller.pageScrolled(to: start, trusted: true, editing: false)
+        controller.pageScrolled(to: start - 4, trusted: true, editing: false)
+        controller.pageScrolled(to: start - 8, trusted: true, editing: false)
         #expect(root.autohideOffset(at: 0) == travel - 8, "the pointer is on the page, not on the bar")
         // Down to the pointer and past it.
-        controller.pageScrolled(to: bottom - travel + 6, trusted: true, editing: false)
-        controller.pageScrolled(to: bottom - travel + 4, trusted: true, editing: false)
+        controller.pageScrolled(to: start - travel + 6, trusted: true, editing: false)
+        controller.pageScrolled(to: start - travel + 4, trusted: true, editing: false)
         #expect(root.autohideOffset(at: 0) == 4)
         controller.pageScrolled(to: bottom, trusted: true, editing: false)
         #expect(root.autohideOffset(at: 0) == 4, "a scroll down doesn't take it from under the pointer")
@@ -1541,6 +1593,11 @@ struct TopBarTests {
             controller.debugPointerInWindow = NSPoint(x: 450, y: 100)
             for way: CGFloat in [1, -1] {
                 controller.noteScrollGesture(try fingers(1), inPane: 0)
+                if way < 0 {
+                    controller.pageScrolled(to: 300, by: -BrowserWindowController.autohideRevealDistance,
+                                            trusted: true, editing: false, tab: tab)
+                    #expect(root.autohideOffset(at: 0) == travel)
+                }
                 for step in 1...4 {
                     let was = top()
                     controller.debugScrollsBack.removeAll()

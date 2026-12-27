@@ -1717,6 +1717,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         var dragging = false
         var gestureActive = false
         var lastWheelAt: TimeInterval = 0
+        var revealRemaining: CGFloat = 0
     }
     private var autohidePanes: [Int: AutohidePaneState] = [:]
     /// The pointer monitor that brings an Autohide bar back near the window's top.
@@ -1731,9 +1732,13 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     /// The pane a page is in: its place in the selected tab's group, one page with index 0.
     func paneIndex(of tab: Tab) -> Int? { shownPanes.firstIndex { $0 === tab } }
 
+    /// Allow a short scroll back to reread a line without bringing the hidden bar back (#1059).
+    static let autohideRevealDistance: CGFloat = 24
+
     /// A new gesture may move the bar again after one took it out.
     private func beginAutohideGesture(state: inout AutohidePaneState) {
         state.locked = false
+        state.revealRemaining = Self.autohideRevealDistance
     }
 
     /// AppKit's phases tell a new scroll gesture from the rest of one.
@@ -1800,17 +1805,19 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         state.reported = true
         // A scroll-bar drag is one gesture from press to release, as a trackpad swipe is.
         if dragging, !state.dragging {
-            beginAutohideGesture(state: &state)
+            state.locked = false
+            state.revealRemaining = 0
         }
         state.dragging = dragging
         autohidePanes[pane] = state
         guard root.autohidesBar, root.barHoldsAddress, root.showsTopBar, !editing, trusted, !autohideHeld,
               delta < 0 || !pointerOnBar(ofPane: pane) else { return }
         // A key scroll is its own gesture.
-        if key { state.locked = false }
+        if key { state.locked = false; state.revealRemaining = 0 }
         // Up to the very top: the bar's place, however it went.
         if y <= 0.5, delta < 0 {
             state.locked = false
+            state.revealRemaining = 0
             autohidePanes[pane] = state
             // Further out than the page just came, as after the same swipe took it away: it slides in, not all at once (#1059).
             if root.autohideOffset(at: pane) > -delta { reveal(pane: pane, keepingContent: false); return }
@@ -1819,7 +1826,18 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             return
         }
         let was = root.autohideOffset(at: pane)
-        let step = AddressBarAutohide.step(offset: was, pageDelta: delta, travel: root.autohideTravel(at: pane), locked: state.locked)
+        let travel = root.autohideTravel(at: pane)
+        var movement = delta
+        if was < travel { state.revealRemaining = 0 }
+        if movement < 0, state.revealRemaining > 0 {
+            // Only the excess moves the bar. Applying the whole report here would make it jump.
+            let pageOnly = min(-movement, state.revealRemaining)
+            state.revealRemaining -= pageOnly
+            movement += pageOnly
+            autohidePanes[pane] = state
+            if movement == 0 { return }
+        }
+        let step = AddressBarAutohide.step(offset: was, pageDelta: movement, travel: travel, locked: state.locked)
         state.locked = step.locked
         autohidePanes[pane] = state
         settleAutohideSoon()
