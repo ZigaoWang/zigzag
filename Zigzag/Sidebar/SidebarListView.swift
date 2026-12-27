@@ -4501,7 +4501,7 @@ final class SidebarListView: NSView {
                 // Among a folder's pages: into that folder.
                 if let tab, let pinned {
                     delegate?.listMove(.tab(tab.id), to: pinned.folder == nil ? .pinned : .folder, folder: pinned.folder,
-                                       at: TabManager.ItemLanding(space: space, index: pinned.index, alone: true))
+                                       at: TabManager.ItemLanding(space: space, index: pinned.index, gap: pinned, alone: true))
                 }
             case (.bookmark(let id), .bookmarks):
                 guard let pinned else { break }

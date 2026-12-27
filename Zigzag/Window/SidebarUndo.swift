@@ -494,14 +494,15 @@ extension BrowserWindowController {
     private func pin(_ tab: Tab, in folder: UUID?, _ at: TabManager.ItemLanding) {
         let space = at.space ?? tab.spaceID
         Tutorial.complete("pin")
-        let name = !at.alone && tabManager.pinsGroup(tab) ? Self.pinGroupUndoName : SavePath.saveName
+        let pinsGroup = !at.alone && tabManager.pinsGroup(tab)
+        let name = pinsGroup ? Self.pinGroupUndoName : SavePath.saveName
         pageChange(name) { [self] in
             if tab.spaceID != space { moveNow(tab, to: 0, in: space, nesting: .fit, grouping: .fit) }
             let index = at.asTile ? pinnedIndex(forTile: at.index, moving: []) : at.index
             tabManager.bookmarkTab(tab, at: index, in: space, keepingGroup: !at.alone)
             guard let mark = tab.bookmarkID else { return }
-            if let gap = at.gap, gap.folder != nil {
-                // The one place transaction puts it in the folder and the folders beside it in their order.
+            if let gap = at.gap, gap.section == .bookmarks, gap.folder != nil || !pinsGroup {
+                // The one place transaction puts it at the gap and keeps every folder beside it in order.
                 _ = Library.shared.movePinned(.bookmark(mark), to: gap, in: space)
             } else if let folder {
                 if let index { Library.shared.moveBookmark(mark, to: index, in: space, folder: .some(folder)) } else { Library.shared.setFolder(of: mark, to: folder) }
@@ -538,7 +539,11 @@ extension BrowserWindowController {
         pageChange(SavePath.saveName) { [self] in
             let index = at.asTile ? pinnedIndex(forTile: at.index, moving: []) : at.index ?? Library.shared.bookmarks(in: space).count
             Library.shared.pinFavorite(id, in: space, at: index)
-            if let folder { Library.shared.moveBookmark(id, to: index, in: space, folder: .some(folder)) }
+            if let gap = at.gap, gap.section == .bookmarks, !at.asTile {
+                _ = Library.shared.movePinned(.bookmark(id), to: gap, in: space)
+            } else if let folder {
+                Library.shared.moveBookmark(id, to: index, in: space, folder: .some(folder))
+            }
             if at.asTile { Library.shared.showAsTile(true, [id]) } else if at.index != nil || Library.shared.bookmark(id)?.tile == true { Library.shared.landedAmongRows([id]) }
         }
     }

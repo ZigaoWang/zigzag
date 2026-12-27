@@ -1210,14 +1210,14 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     /// Where a kept item let go over this window's list lands: a row's middle, or a gap in the list of a space.
     private enum ListLanding {
         case middle(of: TabManager.RowPage, onRight: Bool)
-        case gap(SidebarListView.Section, index: Int, folder: UUID?, group: UUID?, space: UUID)
+        case gap(SidebarListView.Section, index: Int, folder: UUID?, group: UUID?, space: UUID, drop: SidebarDrop?)
     }
 
     /// Whether what lands there is a tab from then on.
     private func isAmongTabs(_ landing: ListLanding) -> Bool {
         switch landing {
         case .middle(let target, _): tabManager.resolved(target).isTab
-        case .gap(let section, _, _, _, _): section == .tabs
+        case .gap(let section, _, _, _, _, _): section == .tabs
         }
     }
 
@@ -1225,9 +1225,14 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     /// target another window's line resolved.
     private func listLanding(of page: TabManager.RowPage, to drop: SidebarDrop?, at screenPoint: NSPoint) -> ListLanding {
         if let split = sidebar.list.externalSplitTarget { return .middle(of: split.page, onRight: split.onRight) }
-        let landing = drop.map { (section: $0.section, index: $0.index, folder: $0.folder) }
-            ?? sidebar.list.dropTarget(at: screenPoint, allowsPinned: true, carrying: [page.sidebarItem])
-        return .gap(landing.section, index: landing.index, folder: landing.folder, group: drop?.group, space: tabManager.currentSpaceID)
+        let landing: (section: SidebarListView.Section, index: Int, folder: UUID?)
+        if let drop {
+            landing = (drop.section, drop.index, drop.folder)
+        } else {
+            landing = sidebar.list.dropTarget(at: screenPoint, allowsPinned: true, carrying: [page.sidebarItem])
+        }
+        return .gap(landing.section, index: landing.index, folder: landing.folder, group: drop?.group,
+                    space: tabManager.currentSpaceID, drop: drop)
     }
 
     /// A kept item let go over this window's list: on a row's middle the two go side by side or it joins the split
@@ -1237,10 +1242,11 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         case .middle(let target, let onRight):
             dropOnMiddle(page, onto: target, onRight: onRight)
             return tabManager.liveTab(of: target).flatMap { sidebar.list.row(for: $0) } ?? sidebar.list.row(forBookmark: target.id)
-        case .gap(.bookmarks, let index, let folder, _, let space):
-            move(page, to: folder == nil ? .pinned : .folder, folder: folder, at: TabManager.ItemLanding(space: space, index: index))
+        case .gap(.bookmarks, let index, let folder, _, let space, let drop):
+            move(page, to: folder == nil ? .pinned : .folder, folder: folder,
+                 at: TabManager.ItemLanding(space: space, index: index, gap: drop))
             return sidebar.list.row(forBookmark: page.id)
-        case .gap(.tabs, let index, let parent, let group, let space):
+        case .gap(.tabs, let index, let parent, let group, let space, _):
             move(page, to: .tabs, at: TabManager.ItemLanding(space: space, index: index,
                                                             nesting: parent.map { .under($0) } ?? .fit,
                                                             grouping: group.map { .into($0) } ?? .fit))

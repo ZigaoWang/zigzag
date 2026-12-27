@@ -1939,6 +1939,142 @@ extension SidebarCardDragTests {
 }
 
 extension SidebarCardDragTests {
+    /// A tab carried above an empty folder at the top of Pinned lands above it, where the line shows.
+    @Test func aTabCarriedAboveAnEmptyTopFolderLandsAboveIt() throws {
+        try withLibrary {
+            let space = Library.shared.addSpace(name: "Tab above empty folder").id
+            let empty = try #require(Library.shared.addFolder(named: "New Folder", with: [], in: space))
+            let manager = TabManager(spaceID: space)
+            defer { manager.invalidate() }
+            let tab = manager.newTab(url: URL(string: "https://example.com/empty-top/tab")!, spaceID: space,
+                                     select: false, title: "Tab")
+            let controller = window(manager)
+            defer { controller.window?.close() }
+            controller.window?.orderFront(nil)
+            let list = controller.sidebar.list
+            list.reload(animated: false)
+            list.layoutSubtreeIfNeeded()
+            let window = try #require(controller.window)
+            let folderRow = try #require(rows(list)["folder:New Folder"])
+            let above = window.convertPoint(fromScreen: screenPoint(
+                NSPoint(x: folderRow.midX, y: folderRow.minY + 1), in: window))
+            let finger = TouchCarry()
+            TouchCarry.starting = finger
+            defer { TouchCarry.starting = nil; finger.cancel() }
+            #expect(list.debugBeginDrag(try #require(tabRowName(list))))
+            finger.move(to: above)
+            #expect(list.debugInsertionLineInWindow() != nil, "the list draws the line above the folder")
+            finger.release(at: above)
+            controller.sidebar.layoutSubtreeIfNeeded()
+            list.layoutSubtreeIfNeeded()
+            let bookmarkID = try #require(tab.bookmarkID)
+            let after = rows(list)
+            let tabRow = try #require(after.first { $0.key.hasPrefix("pin:") }?.value,
+                                      "the tab has a pinned row: \(after.keys.sorted())")
+            let folderRowAfter = try #require(after["folder:New Folder"])
+            #expect(tabRow.minY < folderRowAfter.minY, "the tab lands above New Folder: \(tabRow) vs \(folderRowAfter)")
+            #expect(Library.shared.folderID(containing: bookmarkID) == nil, "the tab is in no folder")
+            #expect(Library.shared.folder(empty.id)?.bookmarkIDs == [], "New Folder stays empty")
+        }
+    }
+}
+
+extension SidebarCardDragTests {
+    /// A favorite dropped above an empty folder at the top of Pinned lands above it, where the line shows.
+    @Test func aFavoriteDroppedAboveAnEmptyTopFolderLandsAboveIt() throws {
+        try withLibrary {
+            let space = Library.shared.addSpace(name: "Favorite above empty folder").id
+            let empty = try #require(Library.shared.addFolder(named: "New Folder", with: [], in: space))
+            let favorite = Library.shared.addFavorite(url: URL(string: "https://example.com/empty-top/fav")!,
+                                                      title: "Fav", in: Library.shared.profileID(ofSpace: space))
+            let manager = TabManager(spaceID: space)
+            defer { manager.invalidate() }
+            let controller = window(manager)
+            defer { controller.window?.close() }
+            controller.window?.orderFront(nil)
+            let list = controller.sidebar.list
+            list.reload(animated: false)
+            list.layoutSubtreeIfNeeded()
+            let window = try #require(controller.window)
+            let folderRow = try #require(rows(list)["folder:New Folder"])
+            let point = screenPoint(NSPoint(x: folderRow.midX, y: folderRow.minY + 1), in: window)
+            let drop = try #require(list.externalHover(at: point, allowsPinned: true, carrying: .bookmark(favorite.id)))
+            #expect(drop.folder == nil, "gap above the empty folder resolves to the root: \(drop)")
+            #expect(list.debugInsertionLineInWindow() != nil, "the list draws the line above the folder")
+            _ = controller.dropFavorite(favorite, at: point, to: drop)
+            controller.sidebar.layoutSubtreeIfNeeded()
+            list.layoutSubtreeIfNeeded()
+            let after = rows(list)
+            let favoriteRow = try #require(after["pin:Fav"], "the favorite has a pinned row: \(after.keys.sorted())")
+            let folderRowAfter = try #require(after["folder:New Folder"])
+            #expect(favoriteRow.minY < folderRowAfter.minY,
+                    "the favorite lands above New Folder: \(favoriteRow) vs \(folderRowAfter)")
+            #expect(Library.shared.folderID(containing: favorite.id) == nil, "the favorite is in no folder")
+            #expect(Library.shared.folder(empty.id)?.bookmarkIDs == [], "New Folder stays empty")
+        }
+    }
+}
+
+extension SidebarCardDragTests {
+    /// A root tile carried above an empty folder at the top of Pinned lands above it, where the line shows. Its page
+    /// index already sits at the top, so dropping it there must still put its row before the folder.
+    @Test func aPinnedTileCarriedAboveAnEmptyTopFolderLandsAboveIt() throws {
+        try withLibrary {
+            let space = Library.shared.addSpace(name: "Tile above empty folder").id
+            let f = try #require(Library.shared.addBookmark(url: URL(string: "https://example.com/empty-top/f")!,
+                                                            title: "F", to: space))
+            let empty = try #require(Library.shared.addFolder(named: "New Folder", with: [], in: space))
+            let saved = SidebarView.pinnedTabsAsTiles
+            defer { SidebarView.pinnedTabsAsTiles = saved }
+            SidebarView.pinnedTabsAsTiles = true
+            let manager = TabManager(spaceID: space)
+            defer { manager.invalidate() }
+            let controller = window(manager)
+            defer { controller.window?.close() }
+            controller.window?.orderFront(nil)
+            controller.reloadPinnedTiles()
+            controller.sidebar.layoutSubtreeIfNeeded()
+            let grid = controller.sidebar.pinnedTiles
+            let list = controller.sidebar.list
+            list.reload(animated: false)
+            list.layoutSubtreeIfNeeded()
+            #expect(grid.tileIDs == [f.id], "F is the one tile: \(grid.tileIDs)")
+            let folderRow = try #require(rows(list)["folder:New Folder"])
+            let window = try #require(controller.window)
+            let above = window.convertPoint(fromScreen: screenPoint(
+                NSPoint(x: folderRow.midX, y: folderRow.minY + 1), in: window))
+            let tile = try #require(grid.tile(for: f.id) as? FavoriteTile)
+            let start = tile.convert(NSPoint(x: tile.bounds.midX, y: tile.bounds.midY), to: nil)
+            let down = try #require(NSEvent.mouseEvent(with: .leftMouseDown, location: start, modifierFlags: [],
+                                                       timestamp: ProcessInfo.processInfo.systemUptime,
+                                                       windowNumber: window.windowNumber, context: nil, eventNumber: 0,
+                                                       clickCount: 1, pressure: 1))
+            let finger = TouchCarry()
+            TouchCarry.starting = finger
+            defer { TouchCarry.starting = nil; finger.cancel() }
+            #expect(tile.onDragStart?(down) == true)
+            finger.move(to: start)
+            finger.move(to: above)
+            let hover = list.externalDropTarget
+            #expect(hover?.section == .bookmarks && hover?.folder == nil,
+                    "gap above the empty folder resolves to the root: \(String(describing: hover))")
+            #expect(list.debugInsertionLineInWindow() != nil, "the list draws the line above the folder")
+            finger.release(at: above)
+            controller.sidebar.layoutSubtreeIfNeeded()
+            list.layoutSubtreeIfNeeded()
+            let after = rows(list)
+            let fRow = try #require(after["pin:F"], "F has a root row: \(after.keys.sorted())")
+            let folderRowAfter = try #require(after["folder:New Folder"], "the folder row stays: \(after.keys.sorted())")
+            #expect(fRow.minY < folderRowAfter.minY,
+                    "F lands above New Folder: F \(fRow), folder \(folderRowAfter)")
+            #expect(Library.shared.bookmark(f.id)?.tile == false, "F lands as a row")
+            #expect(Library.shared.folderID(containing: f.id) == nil, "F is in no folder")
+            #expect(Library.shared.folder(empty.id)?.bookmarkIDs == [], "New Folder stays empty")
+        }
+    }
+}
+
+extension SidebarCardDragTests {
     /// A root tile carried to the gap above Work, just below an open folder's last page, stays at the root
     /// instead of stepping into that open folder from the pointer's x.
     @Test func aPinnedTileCarriedToTheRootGapAboveWorkStaysAtRoot() throws {
