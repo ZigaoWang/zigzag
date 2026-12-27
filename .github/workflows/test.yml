@@ -47,7 +47,13 @@ jobs:
         timeout-minutes: 55
         env:
           TEST_RUNNER_ZIGZAG_CI: "1"
-        run: scripts/test.sh -j 2 $(grep -v '^#' scripts/ci-suites.txt | sed 's/^/--only /')
+        run: |
+          suites=()
+          while IFS= read -r suite || [[ -n "$suite" ]]; do
+            [[ -z "$suite" || "$suite" == "#"* ]] && continue
+            suites+=(--only "$suite")
+          done < scripts/ci-suites.txt
+          scripts/test.sh -j 2 "${suites[@]}"
 
       - name: Upload the test logs
         if: failure()
