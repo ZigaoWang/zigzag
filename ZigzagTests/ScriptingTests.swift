@@ -164,3 +164,37 @@ struct ScriptingTests {
         #expect(Scripting.text(of: nothing as Any) == nil)
     }
 }
+
+extension ScriptingTests {
+    @Test func groupAppleEvents() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let space = Library.shared.spaces[0].id
+        let controller = WindowManager.shared.newWindow(spaceID: space, showCommandBar: false, placement: .behind)
+        defer { controller.window?.close() }
+        let window = try #require(controller.window)
+        window.setFrameOrigin(NSPoint(x: -6000, y: 200))
+        let pages = (0..<3).map { Tab(url: nil, title: String($0), spaceID: space) }
+        controller.tabManager.adopt(pages, in: space)
+        let ids = pages.map { Scripting.id(for: $0.id) }
+        let script = try #require(NSAppleScript(source: """
+            using terms from application "\(Bundle.main.bundlePath)"
+                tell current application
+                    set w to window id \(window.windowNumber)
+                    set researchID to group tabs {\(ids[0]), \(ids[1])} in w named "Research"
+                    assign tab \(ids[2]) in w to group researchID
+                    rename tab group researchID in w named "Reading"
+                    ungroup tab \(ids[2]) in w
+                    return researchID
+                end tell
+            end using terms from
+            """))
+        var error: NSDictionary?
+        let reply = script.executeAndReturnError(&error)
+        try #require(error == nil, "\(String(describing: error))")
+        let id = try #require(pages[0].groupID)
+        #expect(reply.stringValue == id.uuidString)
+        #expect(controller.tabManager.group(id)?.name == "Reading")
+        #expect(pages[1].groupID == id && pages[2].groupID == nil)
+    }
+}

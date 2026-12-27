@@ -287,7 +287,9 @@ extension BrowserWindow {
 
     override nonisolated var objectSpecifier: NSScriptObjectSpecifier? {
         onMain {
-            guard let app = NSApp.classDescription as? NSScriptClassDescription, scriptController != nil else { return nil }
+            // The scripting dictionary registers NSApplication, while the running app is a ZigzagApplication.
+            guard scriptController != nil,
+                  let app = NSScriptSuiteRegistry.shared().classDescription(withAppleEventCode: AEKeyword(cApplication)) else { return nil }
             return NSUniqueIDSpecifier(containerClassDescription: app, containerSpecifier: nil, key: "scriptingWindows", uniqueID: NSNumber(value: windowNumber))
         }
     }
