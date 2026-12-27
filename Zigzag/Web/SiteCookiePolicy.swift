@@ -36,7 +36,7 @@ enum SiteCookiePolicy {
         var detail: String {
             switch self {
             case .allowSignIn:
-                String(localized: "Embedded sign-in frames can use their cookies on this site.", comment: "Under Third-party cookies for one site in Settings › Privacy › Sites: embedded sign-in frames can use their cookies.")
+                String(localized: "Embedded sign-in can use cookies here. Other subdomains may share this access.", comment: "Explains the scope of allowing cookies for embedded sign-in in Site Controls and Settings.")
             case .blockThirdParty:
                 String(localized: "Block all third-party cookies on this site.", comment: "Under Third-party cookies for one site in Settings › Privacy › Sites: every third-party cookie is blocked.")
             }

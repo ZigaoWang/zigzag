@@ -678,7 +678,7 @@ struct SiteCookiePromptTests {
         let q = SiteCookiePrompt.question(forSite: "example.com")
         #expect(q.canRemember == false)
         #expect(q.title == "Third-party cookies on this site")
-        #expect(q.detail.contains("Site Controls"))
+        #expect(q.detail.contains("example.com") && q.detail.contains("same domain"))
         let ordered = PermissionPrompt.actions(for: q.actions)
         #expect(ordered.map(\.title) == ["Not now", "Block all", "Allow embedded sign-in"])
         #expect(ordered.first?.isCancel == true)

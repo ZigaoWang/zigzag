@@ -391,7 +391,7 @@ enum SiteCookiePrompt {
     static func question(forSite site: String) -> Question {
         Question(
             title: String(localized: "Third-party cookies on this site", comment: "Title of the user-triggered prompt for a site's third-party cookie choice."),
-            detail: String(localized: "Choose for \(site). You can change this later in Site Controls.", comment: "Under the user-triggered third-party cookies prompt: the choice is kept for this site and can be changed in Site Controls. The placeholder is the site, like example.com."),
+            detail: String(localized: "Allowing embedded sign-in on \(site) may also affect other sites on the same domain.", comment: "Cookie prompt. The placeholder is the host. WebKit may share the sign-in allowance across subdomains."),
             symbol: symbol,
             actions: [
                 PermissionAction(id: PermissionAction.cancel.id,

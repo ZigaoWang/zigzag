@@ -265832,168 +265832,168 @@
         }
       }
     },
-    "Choose for %@. You can change this later in Site Controls." : {
-      "comment" : "Under the user-triggered third-party cookies prompt: the choice is kept for this site and can be changed in Site Controls. The placeholder is the site, like example.com.",
+    "Allowing embedded sign-in on %@ may also affect other sites on the same domain." : {
+      "comment" : "Cookie prompt. The placeholder is the host. WebKit may share the sign-in allowance across subdomains.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wähle eine Einstellung für %@. Du kannst sie später in den Website-Einstellungen ändern."
+            "value" : "Wenn du die eingebettete Anmeldung auf %@ erlaubst, kann das auch andere Websites derselben Domain betreffen."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Elige una opción para %@. Puedes cambiarla más tarde en Ajustes del sitio."
+            "value" : "Permitir el inicio de sesión integrado en %@ también puede afectar a otros sitios del mismo dominio."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Choisissez une option pour %@. Vous pourrez la modifier dans Réglages du site."
+            "value" : "Autoriser la connexion intégrée sur %@ peut aussi affecter les autres sites du même domaine."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scegli un’opzione per %@. Puoi modificarla in seguito nei Controlli del sito."
+            "value" : "Consentire l’accesso integrato su %@ può influire anche su altri siti dello stesso dominio."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@での設定を選択してください。後でサイトコントロールで変更できます。"
+            "value" : "%@ で埋め込みログインを許可すると、同じドメインの他のサイトにも影響する場合があります。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@에 적용할 설정을 선택하세요. 나중에 사이트 제어에서 변경할 수 있습니다."
+            "value" : "%@에서 내장 로그인을 허용하면 같은 도메인의 다른 사이트에도 영향을 줄 수 있습니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kies een instelling voor %@. Je kunt deze later wijzigen in de website-instellingen."
+            "value" : "Als je ingesloten aanmelding op %@ toestaat, kan dit ook andere sites op hetzelfde domein beïnvloeden."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wybierz ustawienie dla %@. Później możesz je zmienić w panelu „Ustawienia witryny”."
+            "value" : "Zezwolenie na osadzone logowanie w witrynie %@ może też wpłynąć na inne witryny w tej samej domenie."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Escolha uma opção para %@. Você pode mudar isso depois em Ajustes do site."
+            "value" : "Permitir o login incorporado em %@ também pode afetar outros sites do mesmo domínio."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Выберите настройку для %@. Позже её можно изменить в настройках сайта."
+            "value" : "Разрешение входа через встроенные формы на %@ может повлиять и на другие сайты того же домена."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ için bir seçim yapın. Bunu daha sonra Site Ayarları’nda değiştirebilirsiniz."
+            "value" : "%@ sitesinde yerleşik oturum açmaya izin vermek aynı alan adındaki diğer siteleri de etkileyebilir."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "为 %@ 选择一项设置。稍后可在网站设置中更改。"
+            "value" : "在 %@ 上允许嵌入式登录也可能影响同一域名下的其他网站。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "為 %@ 選擇一項設定。稍後可在網站設定中更改。"
+            "value" : "在 %@ 上允許內嵌式登入也可能影響同一網域下的其他網站。"
           }
         }
       }
     },
-    "Embedded sign-in frames can use their cookies on this site." : {
-      "comment" : "Under Third-party cookies for one site in Settings › Privacy › Sites: embedded sign-in frames can use their cookies.",
+    "Embedded sign-in can use cookies here. Other subdomains may share this access." : {
+      "comment" : "Explains the scope of allowing cookies for embedded sign-in in Site Controls and Settings.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Eingebettete Anmeldefenster können auf dieser Website ihre Cookies verwenden."
+            "value" : "Die eingebettete Anmeldung kann hier Cookies verwenden. Das kann auch für andere Subdomains gelten."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Los formularios de inicio de sesión integrados en este sitio pueden usar sus propias cookies."
+            "value" : "El inicio de sesión integrado puede usar cookies aquí. Otros subdominios también podrían tener este acceso."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les formulaires de connexion intégrés à ce site peuvent utiliser leurs propres cookies."
+            "value" : "La connexion intégrée peut utiliser des cookies ici. D’autres sous-domaines peuvent aussi y avoir accès."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "I moduli di accesso incorporati in questo sito possono usare i propri cookie."
+            "value" : "L’accesso integrato può usare i cookie qui. L’autorizzazione può estendersi ad altri sottodomini."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このサイトに埋め込まれたログイン画面で、ログイン先のCookieを使用できます。"
+            "value" : "埋め込みログインで Cookie を使用できます。他のサブドメインでも許可される場合があります。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "이 사이트에 삽입된 로그인 화면에서 자체 쿠키를 사용할 수 있습니다."
+            "value" : "여기서는 내장 로그인에 쿠키를 사용할 수 있습니다. 다른 하위 도메인에도 허용될 수 있습니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ingesloten aanmeldvensters kunnen op deze website hun eigen cookies gebruiken."
+            "value" : "Ingesloten aanmelding mag hier cookies gebruiken. Dit kan ook gelden voor andere subdomeinen."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Osadzone w tej witrynie formularze logowania mogą używać własnych plików cookie."
+            "value" : "Osadzone logowanie może tu używać plików cookie. Zezwolenie może też obejmować inne subdomeny."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Os formulários de login incorporados neste site podem usar seus próprios cookies."
+            "value" : "O login incorporado pode usar cookies aqui. A permissão também pode valer para outros subdomínios."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Встроенные формы входа на этом сайте могут использовать свои файлы cookie."
+            "value" : "Встроенные формы входа могут использовать файлы cookie. Разрешение может распространяться и на другие поддомены."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bu siteye gömülü oturum açma formları kendi çerezlerini kullanabilir."
+            "value" : "Yerleşik oturum açma burada çerez kullanabilir. Bu izin diğer alt alan adları için de geçerli olabilir."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此网站内嵌的登录页面可以使用自己的 Cookie。"
+            "value" : "嵌入式登录可以在此使用 Cookie。此权限也可能适用于其他子域名。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此網站內嵌的登入頁面可以使用自己的 Cookie。"
+            "value" : "內嵌式登入可在此使用 Cookie。此權限也可能適用於其他子網域。"
           }
         }
       }
