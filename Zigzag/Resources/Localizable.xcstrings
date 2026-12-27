@@ -4810,6 +4810,89 @@
         }
       }
     },
+    "Enter a name for the tab group." : {
+      "comment" : "AppleScript error for an empty group name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gib einen Namen für die Tabgruppe ein."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Introduce un nombre para el grupo de pestañas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saisissez un nom pour le groupe d’onglets."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inserisci un nome per il gruppo di pannelli."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "タブグループの名前を入力してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "탭 그룹의 이름을 입력하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voer een naam in voor de tabbladgroep."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wpisz nazwę grupy kart."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Digite um nome para o grupo de abas."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Введите название группы вкладок."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sekme grubu için bir ad girin."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请输入标签页分组的名称。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請輸入分頁群組的名稱。"
+          }
+        }
+      }
+    },
     "Enter an https address, like https://dns.example/dns-query." : {
       "comment" : "Under DNS server in Settings › Network when the address can't be used.",
       "localizations" : {
@@ -82536,6 +82619,89 @@
         }
       }
     },
+    "Choose a tab outside a split, a pinned item or a nested set of tabs." : {
+      "comment" : "AppleScript error when moving this tab could affect other tabs.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle einen Tab, der nicht fixiert ist und weder zu Split View noch zu einer Gruppe verschachtelter Tabs gehört."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige una pestaña que no esté fijada ni forme parte de Split View o de un conjunto de pestañas anidadas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez un onglet non épinglé qui ne fait partie ni de Split View ni d’un ensemble d’onglets imbriqués."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli un pannello che non sia fissato e che non faccia parte di una vista divisa o di un insieme di pannelli annidati."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "固定されておらず、Split Viewや入れ子のタブに含まれないタブを選択してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "고정되지 않았으며 Split View나 중첩된 탭에 포함되지 않은 탭을 선택하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kies een tabblad dat niet is vastgezet en geen deel uitmaakt van Split View of een reeks geneste tabbladen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wybierz kartę, która nie jest przypięta ani nie należy do widoku Split View lub zestawu zagnieżdżonych kart."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escolha uma aba que não esteja fixada nem faça parte do Split View ou de um conjunto de abas aninhadas."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выберите незакреплённую вкладку, которая не входит в Split View или набор вложенных вкладок."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sabitlenmemiş, Bölünmüş Görünüm’de veya iç içe sekmeler arasında yer almayan bir sekme seçin."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请选择未固定且未参与分屏浏览或嵌套的标签页。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請選取未固定且未參與分割顯示或巢狀排列的分頁。"
+          }
+        }
+      }
+    },
     "Choose an App…" : {
       "comment" : "Item in the menu beside an Open App rule's app field: picks an app kept outside the Applications folders.",
       "localizations" : {
@@ -82698,6 +82864,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "選取 App…"
+          }
+        }
+      }
+    },
+    "Choose tabs from one space in the same window." : {
+      "comment" : "AppleScript error when a tab is missing or in another space.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle Tabs aus demselben Space im selben Fenster."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige pestañas de un mismo espacio en la misma ventana."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez des onglets du même espace dans la même fenêtre."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli pannelli di uno stesso spazio nella stessa finestra."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同じウインドウの同じスペースにあるタブを選択してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "같은 윈도우의 동일한 스페이스에서 탭을 선택하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kies tabbladen uit dezelfde space in hetzelfde venster."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wybierz karty z tej samej przestrzeni w tym samym oknie."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escolha abas de um mesmo espaço na mesma janela."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выберите вкладки из одного пространства в одном окне."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aynı pencerede tek bir Space’ten sekmeler seçin."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请选择同一窗口中同一空间的标签页。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請選取同一視窗中同一空間的分頁。"
           }
         }
       }
@@ -140614,6 +140863,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "私密瀏覽視窗裡不提供強密碼"
+          }
+        }
+      }
+    },
+    "No tab group with that ID exists in this window." : {
+      "comment" : "AppleScript error for an unknown group identifier.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In diesem Fenster gibt es keine Tabgruppe mit dieser ID."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay ningún grupo de pestañas con ese ID en esta ventana."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun groupe d’onglets de cette fenêtre ne porte cet identifiant."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In questa finestra non esiste un gruppo di pannelli con questo ID."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このウインドウにはそのIDのタブグループがありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 윈도우에 해당 ID의 탭 그룹이 없습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dit venster bevat geen tabbladgroep met die ID."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "W tym oknie nie ma grupy kart o tym identyfikatorze."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não há nenhum grupo de abas com esse ID nesta janela."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В этом окне нет группы вкладок с таким идентификатором."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu pencerede bu kimliğe sahip bir sekme grubu yok."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此窗口中没有使用该 ID 的标签页分组。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此視窗中沒有使用該 ID 的分頁群組。"
           }
         }
       }
