@@ -170,7 +170,11 @@ struct SidebarIconsShots {
                         let frame = sidebar.convert(row.bounds, from: row)
                         #expect(frame.minX >= 0 && frame.maxX <= width && frame.width > side)
                     }
-                    try save(try render(sidebar), "compact-\(Int(width))-\(name)")
+                    let windowImage = try render(content)
+                    let crop = CGRect(x: layout == "right" ? content.bounds.width - width : 0, y: 0,
+                                      width: width, height: content.bounds.height).applying(CGAffineTransform(scaleX: 2, y: 2))
+                    let columnImage = try #require(windowImage.cgImage?.cropping(to: crop))
+                    try save(NSBitmapImageRep(cgImage: columnImage), "compact-\(Int(width))-\(name)")
                 }
                 root.debugFullScreen = nil
             }
