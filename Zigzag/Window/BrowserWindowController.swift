@@ -668,7 +668,11 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     private func isOverList(_ screenPoint: NSPoint) -> Bool {
         guard let window else { return false }
         let list = sidebar.list.enclosingScrollView ?? sidebar.list
-        return list.convert(list.bounds, to: nil).contains(window.convertPoint(fromScreen: screenPoint))
+        let frame = list.convert(list.bounds, to: nil)
+        let point = window.convertPoint(fromScreen: screenPoint)
+        // The list draws its line up to its top edge, so a drop on that edge is the list's, as `contains` leaves
+        // the maximum edges out.
+        return point.x >= frame.minX && point.x <= frame.maxX && point.y >= frame.minY && point.y <= frame.maxY
     }
 
     /// The window showing where a favorite carried from here would land, when that's another window's list.
@@ -698,8 +702,6 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     private var cardDragStartX: CGFloat?
     private weak var cardDragEndList: SidebarListView?
     private var cardDragEndLanding: SidebarDrop?
-    /// The list whose top-level pinned page put the line in the pinned tile grid, while the grid holds it.
-    private weak var pinnedTileLineList: SidebarListView?
 
     /// Handles a click on a card before it opens. ⌘ toggles one card and ⇧ extends from the anchor, in grid order;
     /// a plain click lets the pick go and the card opens. Returns true when the click was a pick.
@@ -5624,7 +5626,6 @@ extension BrowserWindowController: SidebarDelegate {
     func listDragEnded() {
         dragDot = nil
         dragPageDrop = nil
-        pinnedTileLineList = nil
         sidebar.clearDropTargets()
         sidebar.favorites.isDropTarget = false
         sidebar.pinnedTiles.isDropTarget = false
@@ -7794,58 +7795,14 @@ extension BrowserWindowController {
     }
 
     func clearCardDropTargets() {
-        pinnedTileLineList = nil
         sidebar.favorites.isDropTarget = false
         sidebar.pinnedTiles.isDropTarget = false
         sidebar.favorites.clearAim()
         sidebar.pinnedTiles.clearAim()
     }
 
-    /// The sidebar that holds a list, the window's or the edge panel's.
-    private func sidebarView(for list: SidebarListView) -> SidebarView? {
-        if list === sidebar.list { return sidebar }
-        if let edgeSidebar, list === edgeSidebar.list { return edgeSidebar }
-        return nil
-    }
-
-    /// Whether the pinned tiles grid is taking a drop itself, rather than only drawing the line for a top-level
-    /// pinned gap in the list. The list's line must not turn a row drop into a tile drop.
-    var pinnedTilesTakeDrop: Bool { sidebar.pinnedTiles.isDropTarget && pinnedTileLineList == nil }
-
-    /// With pinned pages as tiles, a page dropped at a top-level pinned gap draws its line in the tile grid above the
-    /// space's name. The bar sits at the slot the page's index falls in; the list's target still lands the drop.
-    func listShowPinnedTileDrop(_ drop: SidebarDrop, in list: SidebarListView) -> Bool {
-        guard SidebarView.pinnedTabsAsTiles, !tabManager.isPrivate, drop.section == .bookmarks,
-              drop.folder == nil, case .gap = drop.place, let sidebar = sidebarView(for: list) else { return false }
-        let grid = sidebar.pinnedTiles
-        guard !grid.isHiddenOrHasHiddenAncestor, grid.window != nil, grid.bounds.height > 0 else { return false }
-        grid.isDropTarget = true
-        grid.showDrop(at: tileSlot(forPinnedIndex: drop.index, in: sidebar))
-        pinnedTileLineList = list
-        return true
-    }
-
-    func listHidePinnedTileDrop(in list: SidebarListView) {
-        guard pinnedTileLineList === list, let sidebar = sidebarView(for: list) else { return }
-        pinnedTileLineList = nil
-        sidebar.pinnedTiles.isDropTarget = false
-        sidebar.pinnedTiles.clearAim()
-    }
-
-    /// Where a pinned page index falls among the tiles: the tiles whose leading page is before it.
-    private func tileSlot(forPinnedIndex index: Int, in sidebar: SidebarView) -> Int {
-        let grid = sidebar.pinnedTiles
-        guard !grid.tileIDs.isEmpty else { return 0 }
-        let order = Library.shared.bookmarks(in: tabManager.currentSpaceID).map(\.id)
-        let at = Dictionary(order.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
-        let tiles = shownPinnedTiles.map { [$0.0.id] + $0.partners.map(\.id) }
-        var slot = 0
-        for tile in tiles {
-            guard let first = tile.compactMap({ at[$0] }).min(), first < index else { continue }
-            slot += 1
-        }
-        return min(slot, grid.tileIDs.count)
-    }
+    /// Whether the pinned tiles grid is taking a drop itself, rather than the list taking it at a gap.
+    var pinnedTilesTakeDrop: Bool { sidebar.pinnedTiles.isDropTarget }
 
     /// A grid of tiles asks the one rule whether a middle takes the page carried, and hands the drop to it.
     fileprivate func wireMiddleDrops(_ grid: FavoritesView) {
@@ -7903,8 +7860,6 @@ extension BrowserWindowController {
     /// Carried over the pinned tiles: a bar shows where it lands, a tile's middle offers a split.
     func dragOverPinnedTiles(at windowPoint: NSPoint?, carrying: TabManager.RowPage?, multiple: Bool = false) -> Bool {
         let grid = sidebar.pinnedTiles
-        // The grid's own read owns the target: a line the list drew for a top-level page gives way to it.
-        pinnedTileLineList = nil
         let over = !tabManager.isPrivate && !grid.isHidden && windowPoint.map(grid.takes) == true
         grid.isDropTarget = over
         if over, let windowPoint {

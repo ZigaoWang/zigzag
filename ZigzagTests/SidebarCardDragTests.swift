@@ -1820,9 +1820,9 @@ extension SidebarCardDragTests {
 }
 
 extension SidebarCardDragTests {
-    /// A tab dropped just below the space's name, with pinned pages as tiles, draws its line in the tile grid above
-    /// the name, and the tab lands there as the top pinned row.
-    @Test func aTabBelowTheSpaceNameDrawsItsLineInTheTileGrid() throws {
+    /// A tab dropped just below the space's name, with pinned pages as tiles, draws its line in the list under the
+    /// name, and the tab lands there as the top pinned row.
+    @Test func aTabBelowTheSpaceNameDrawsItsLineInTheList() throws {
         try withLibrary {
             let saved = SidebarView.pinnedTabsAsTiles
             defer { SidebarView.pinnedTabsAsTiles = saved }
@@ -1851,11 +1851,9 @@ extension SidebarCardDragTests {
             defer { finger.cancel() }
             #expect(list.debugBeginDrag(try #require(tabRowName(list))))
             finger.move(to: point)
-            #expect(list.debugInsertionLine == nil,
-                    "no line in the list: \(String(describing: list.debugInsertionLine))")
-            #expect(grid.isDropTarget, "the tile grid draws the line")
-            #expect(grid.dropIndex == 0, "the gap before the first tile: \(grid.debugDropState())")
-            #expect(!grid.debugDropState().contains("barHidden=true"), "the tile bar shows: \(grid.debugDropState())")
+            let line = try #require(list.debugInsertionLineInWindow(), "the list draws the line under the name")
+            #expect(line.midY > header.maxY, "the line sits below the space's name: \(line)")
+            #expect(!grid.isDropTarget, "the tile grid does not draw the line: \(grid.debugDropState())")
             finger.release(at: point)
             controller.sidebar.layoutSubtreeIfNeeded()
             let bookmarkID = try #require(tab.bookmarkID)
@@ -1922,7 +1920,8 @@ extension SidebarCardDragTests {
             let hover = list.externalDropTarget
             #expect(hover?.section == .bookmarks && hover?.folder == nil,
                     "top gap resolves to the root: \(String(describing: hover))")
-            #expect(grid.isDropTarget, "the tile grid draws the top-level line: \(grid.debugDropState())")
+            #expect(list.debugInsertionLineInWindow() != nil, "the list draws the top-level line")
+            #expect(!grid.isDropTarget, "the tile grid does not take the line: \(grid.debugDropState())")
             finger.release(at: top)
             controller.sidebar.layoutSubtreeIfNeeded()
             list.layoutSubtreeIfNeeded()

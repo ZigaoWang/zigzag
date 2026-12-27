@@ -79,11 +79,6 @@ protocol SidebarListDelegate: AnyObject {
                           under parent: UUID?) -> Bool
     /// A pinned page dropped into another window's sidebar at a point on screen. Returns the row it landed as.
     func listMovePinnedToWindow(_ bookmarkID: UUID, controller: BrowserWindowController, to drop: SidebarDrop?, at screenPoint: NSPoint) -> NSView?
-    /// With pinned pages shown as tiles, a page at a top-level gap in Pinned draws its line in the tile grid above
-    /// the space's name. Returns true when the grid drew the line.
-    func listShowPinnedTileDrop(_ drop: SidebarDrop, in list: SidebarListView) -> Bool
-    /// The tile grid is no longer the drop's line: takes the line away when this list drew it.
-    func listHidePinnedTileDrop(in list: SidebarListView)
     /// A tab or bookmark dragged over the favorites grid (nil: it's not over this window). Returns true while it's
     /// over the grid.
     func listDragOverFavorites(at windowPoint: NSPoint?, carrying: TabManager.RowPage?) -> Bool
@@ -109,8 +104,6 @@ protocol SidebarListDelegate: AnyObject {
 
 extension SidebarListDelegate {
     func listRenameTab(_ tab: Tab, to name: String?) { tab.customTitle = name }
-    func listShowPinnedTileDrop(_ drop: SidebarDrop, in list: SidebarListView) -> Bool { false }
-    func listHidePinnedTileDrop(in list: SidebarListView) {}
     /// Without a window to pin tabs, the picked pinned rows move in one place transaction.
     func listMovePicked(_ items: [SidebarItem], around dragged: SidebarItem, to drop: SidebarDrop, in spaceID: UUID,
                         from originSpace: UUID?) {
@@ -3047,11 +3040,6 @@ final class SidebarListView: NSView {
                 }
             }
         }
-        let pageCarried: Bool = switch carrying {
-        case .tab?, .bookmark?: true
-        default: false
-        }
-        drawPinnedTileLine(resolved, carriesPage: pageCarried)
         guard landing?.section != external?.section || landing?.index != external?.index || landing?.pointX != external?.pointX
                 || resolved != externalDrop || groupRow != externalGroupRow else { return resolved }
         external = landing
@@ -3340,18 +3328,12 @@ final class SidebarListView: NSView {
             return
         }
         guard !isHome(drag) else {
-            delegate?.listHidePinnedTileDrop(in: self)
             hideLine()
             return
         }
         // The pinned side reads the drop its snapshot resolved: the same value the drop itself uses.
         if drag.targetSection == .bookmarks {
             guard let drop = drag.drop else { hideLine(); return }
-            if isPinnedTileDrop(drop, carriesPage: drag.snapshot.kind == .page),
-               delegate?.listShowPinnedTileDrop(drop, in: self) == true {
-                hideLine()
-                return
-            }
             guard let line = pinnedLine(for: drop, in: drag.snapshot) else {
                 hideLine()
                 return
@@ -3369,26 +3351,6 @@ final class SidebarListView: NSView {
 
     /// The line of a drop among the pinned rows. With none there yet, it goes where the first would be: under the
     /// space's name.
-    /// Whether a top-level pinned page's drop line draws in the tile grid: with pinned pages shown as tiles, its line
-    /// draws in the grid above the space's name, not among the list's rows. A folder, a group or a page inside a
-    /// folder keeps the list's line.
-    private func isPinnedTileDrop(_ drop: SidebarDrop?, carriesPage: Bool) -> Bool {
-        guard SidebarView.pinnedTabsAsTiles, carriesPage, let drop, drop.section == .bookmarks,
-              drop.folder == nil else { return false }
-        if case .gap = drop.place { return true }
-        return false
-    }
-
-    /// Puts a top-level page's line in the tile grid, or takes it away. The grids clear their target on every read,
-    /// so this runs on every move, not only when the drop changes.
-    private func drawPinnedTileLine(_ drop: SidebarDrop?, carriesPage: Bool) {
-        if isPinnedTileDrop(drop, carriesPage: carriesPage), let drop,
-           delegate?.listShowPinnedTileDrop(drop, in: self) == true {
-            return
-        }
-        delegate?.listHidePinnedTileDrop(in: self)
-    }
-
     private func pinnedLine(for drop: SidebarDrop, in snapshot: DragSnapshot) -> DropLine? {
         guard snapshot.rows.isEmpty else { return snapshot.line(for: drop, rowGap: rowGap) }
         let top = shownFrames[.header]?.maxY ?? (shownFrames[.separator] ?? shownFrames[.newTab])?.minY
@@ -3483,16 +3445,6 @@ final class SidebarListView: NSView {
             if case .onto(.folder(let id)) = drop.place {
                 hideLine()
                 showFolderTarget(id)
-                return
-            }
-            let pageCarried: Bool = switch lastExternalHover?.carrying {
-            case .tab?, .bookmark?: true
-            default: false
-            }
-            if isPinnedTileDrop(drop, carriesPage: pageCarried),
-               delegate?.listShowPinnedTileDrop(drop, in: self) == true {
-                showFolderTarget(nil)
-                hideLine()
                 return
             }
             showFolderTarget(nil)
@@ -3915,9 +3867,6 @@ final class SidebarListView: NSView {
         drag.hoverSpace = hovered
         // On the space dots it's going to a space, not to a place in this list: no line meanwhile.
         if hovered != nil { section = nil; drop = nil }
-        // With pinned pages as tiles, a page at a top-level gap draws in the tile grid above the name. The grid
-        // was cleared by this move's read, so the line is put in again here.
-        drawPinnedTileLine(drop, carriesPage: drag.snapshot.kind == .page)
         // Crossing between pinned tabs and tabs is a different kind of place: a tap says so.
         if let section, let old = drag.targetSection, section != old { tapForTarget() }
         // Nothing it would land on has changed: the line, the highlight and the line's place all stay as they are.

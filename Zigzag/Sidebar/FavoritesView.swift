@@ -258,21 +258,6 @@ final class FavoritesView: NSView {
         dropBar.isHidden = true
     }
 
-    /// Shows the drop at a tile slot, for a line the list resolved among the pinned pages: the bar in the gap before
-    /// that tile (after the last one at the end). The tiles stay where they are.
-    func showDrop(at slot: Int) {
-        guard !tiles.isEmpty else {
-            region = .gap(0)
-            dropIndex = 0
-            return
-        }
-        let index = min(max(0, slot), tiles.count)
-        region = .gap(index)
-        dropIndex = index
-        showSplit(nil)
-        placeBar(at: index)
-    }
-
     private func showSplit(_ target: (id: UUID, onRight: Bool)?) {
         splitTarget = target
         for tile in tiles { tile.splitSide = tile.bookmark?.id == target?.id ? (target?.onRight == true ? 1 : 0) : nil }
