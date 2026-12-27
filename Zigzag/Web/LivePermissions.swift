@@ -152,7 +152,8 @@ enum LivePermissions {
     /// an embedded key (`page|embed:frame`) clears only that embedded permission's page-only answer on its host page.
     /// Screen sharing stops applying to new requests only, and an embedded key cuts nothing live: the embedded frame's
     /// own active capture, location and notifications use continues after expiry.
-    static func temporaryEnded(_ permission: SitePermission, origin: String, profile: UUID, pages: [Page]? = nil) {
+    static func temporaryEnded(_ permission: SitePermission, origin: String, profile: UUID, pages: [Page]? = nil,
+                               notifications: WebNotifications = .shared) {
         let all = pages ?? openPages
         if origin.contains("|embed:") {
             let host = SitePermissions.pageOrigin(ofKey: origin)
@@ -161,9 +162,13 @@ enum LivePermissions {
             }
             return
         }
+        // Delivered notifications outlive their page, even when the last tab has closed.
+        if permission == .notifications { notifications.removeAll(origin: origin, profile: profile) }
         for page in Self.pages(of: origin, in: all) where page.profileID == profile {
             page.tab?.permissionAnswers.forget(permission.primaryKind, on: origin)
-            if cutsLive(permission) {
+            if permission == .notifications {
+                notifications.answerChanged(in: page.webView, origin: origin, profile: profile)
+            } else if cutsLive(permission) {
                 apply(permission, origin: origin, to: page, allowed: false)
                 apply(permission, origin: origin, to: page, allowed: nil)
             }

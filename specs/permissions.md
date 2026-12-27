@@ -442,6 +442,9 @@
   Test: WebNotificationsTests.aGrantMustStillBeCurrentWhenTheNotificationArrives
   Test: WebNotificationsTests.aReplacedNotificationCannotClearItsSuccessor
   Test: WebNotificationsTests.aPrivateTabNeverStartsNotificationDelivery
+- Ending a site's notification grant withdraws its notifications in that profile even after its last tab closes. Granting access again does not resume a revoked request.
+  Test: WebNotificationsTests.expiryWithdrawsNotificationsEvenAfterTheLastPageCloses
+  Test: WebNotificationsTests.aNewGrantDoesNotReviveARevokedNotification
 - Expiry timing → a main-run-loop timer is set to the earliest active expiry across all profiles and is rescheduled after every one-day set, revoke, expiry or clear; waking from sleep or a system clock change expires due grants and reschedules, and reads never honor an expired grant, so active-use cuts are not delayed by an older later timer.
   Test: SitePermissionsPolicyTests.aTemporaryExpiryUsesEarliestGrantAcrossProfiles
   Test: SitePermissionsPolicyTests.editingAnotherGrantExpiresTheOneAlreadyDue

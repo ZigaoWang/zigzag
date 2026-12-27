@@ -194,6 +194,46 @@ struct WebNotificationsTests {
         }
     }
 
+    @Test func expiryWithdrawsNotificationsEvenAfterTheLastPageCloses() async throws {
+        try await withGrant { tab, page, site, expiry in
+            var withdrawn: [String] = [], sent: [String] = []
+            let notifications = WebNotifications(withdraw: { withdrawn += $0 })
+            let profile = tab.profile.id
+            let shown = await notifications.deliver(id: "1", tag: "", origin: site, tab: tab, webView: page, frame: nil,
+                                                    authorize: { true }, content: { UNMutableNotificationContent() }) {
+                sent.append($0.identifier)
+            }
+            try #require(shown && sent.count == 1)
+            LivePermissions.temporaryEnded(.notifications, origin: site, profile: UUID(), pages: [], notifications: notifications)
+            LivePermissions.temporaryEnded(.notifications, origin: "https://other.example", profile: profile,
+                                           pages: [], notifications: notifications)
+            LivePermissions.temporaryEnded(.notifications, origin: site + "|embed:https://other.example", profile: profile,
+                                           pages: [], notifications: notifications)
+            LivePermissions.temporaryEnded(.camera, origin: site, profile: profile, pages: [], notifications: notifications)
+            #expect(withdrawn.isEmpty)
+
+            SitePermissions.now = { expiry }
+            SitePermissions.expireTemporaryGrants()
+            LivePermissions.temporaryEnded(.notifications, origin: site, profile: profile, pages: [], notifications: notifications)
+            #expect(withdrawn == sent)
+        }
+    }
+
+    @Test func aNewGrantDoesNotReviveARevokedNotification() async throws {
+        try await withGrant { tab, page, site, _ in
+            let notifications = WebNotifications(withdraw: { _ in Issue.record("Nothing has been submitted yet") })
+            let profile = tab.profile.id
+            let shown = await notifications.deliver(id: "1", tag: "", origin: site, tab: tab, webView: page, frame: nil,
+                                                    authorize: { true }, content: {
+                SitePermissions.revokeTemporaryGrant(for: .notifications, origin: site, profile: profile)
+                LivePermissions.temporaryEnded(.notifications, origin: site, profile: profile, pages: [], notifications: notifications)
+                #expect(SitePermissions.rememberTemporary("allow", subject: "notifications", origin: site, profile: profile))
+                return UNMutableNotificationContent()
+            }, submit: { _ in Issue.record("A revoked request reached macOS") })
+            #expect(!shown)
+        }
+    }
+
     // MARK: macOS's own answer
 
     /// What System Settings › Notifications says of Zigzag, and what macOS's own question comes back with.
