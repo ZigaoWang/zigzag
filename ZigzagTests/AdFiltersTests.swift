@@ -884,6 +884,14 @@ struct AdFiltersTests {
         }
         let youTube = "https://www.youtube.com/embed/x", scores = "https://www.hltv.org/matches", other = "https://example.com/"
         let everywhere = ExtensionInstalls.State(grantedMatchPatterns: ["<all_urls>"])
+        #expect(AdBlockers.active(in: profile) == nil)
+        #expect(isActive(everywhere, on: youTube))
+        profile.installs.update(id) { $0.enabled = false }
+        #expect(AdBlockers.active(in: profile) == nil)
+        profile.installs.update(id) { $0.enabled = true }
+        #expect(AdBlockers.active(in: profile) == "uBlock Origin Lite")
+        profile.installs.remove(id)
+        #expect(AdBlockers.active(in: profile) == nil)
         for address in [nil, youTube, scores, other] { #expect(isActive(everywhere, on: address), "\(address ?? "")") }
 
         // It's excluded from the site, or was turned off on it.
