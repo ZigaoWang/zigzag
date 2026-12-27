@@ -459,6 +459,7 @@
 - Favorites, pinned tiles and list rows → pick into one set. Selecting in one grid keeps the other grid's cards and the picked rows; a click on the page keeps the picks, a plain click on empty sidebar space clears them, and Esc clears both.
   Test: CardSelectionTests.favoritesAndPinnedTilesPickTogether
   Test: CardSelectionTests.aPageClickKeepsCardPicksButAnEmptySidebarClickLetsThemGo
+  Test: CardSelectionTests.aSpaceSwitchKeepsCardPicksWiredToTheActiveList
   Test: PickedRowsToCardGridsTests.favoritesAndPinnedTilesAndATabLandOnTheTileRow
 - A picked card set → drags as one stack, in grid order; a pinned split or tile group is one card. Reordered in its grid, it moves as one change. A tile's middle offers a split only to a single card; a set takes the near-side gap and lands as separate cards.
   Test: CardSetDragTests.aMultiFavoriteSetShowsNoSplitOnATile
@@ -479,6 +480,9 @@
   Test: PickedRowsToCardGridsTests.aPickedTabAndFavoriteAskOneProfileQuestion
   Test: PickedRowsToCardGridsTests.aPickedTabAndFavoriteTakeOneUndo
   Test: PickedRowsToCardGridsTests.aPrivateWindowRefusesTheMixedTabAndFavoriteSet
+- The drag badge counts every picked item once: a favorite card, a pinned tile, a pinned row and a tab each add one; a picked group counts its tabs.
+  Test: CardSelectionTests.aMarkedRowDragBadgeCountsCardsTilesAndRows
+  Test: CardSetDragTests.aPickedGroupDragBadgeCountsItsTabs
 - A plain click on a card, a plain click on empty sidebar space, or Esc → the card picks go; Esc and empty sidebar space let the row picks go too, and a click on the page keeps both.
   Test: CardSelectionTests.escClearsCardPicks
   Test: CardSelectionTests.escClearsBothTheCardAndTheRowPicks

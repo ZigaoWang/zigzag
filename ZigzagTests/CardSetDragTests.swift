@@ -100,6 +100,31 @@ struct CardSetDragTests {
         }
     }
 
+    /// A picked group is one row carrying its tabs: the badge says how many tabs move, not one for the row.
+    @Test func aPickedGroupDragBadgeCountsItsTabs() throws {
+        try withLibrary {
+            let space = Library.shared.spaces[0].id
+            let manager = TabManager(spaceID: space)
+            defer { manager.invalidate() }
+            let tabs = (0..<3).map {
+                manager.newTab(url: URL(string: "https://example.com/group-badge/\($0)")!, spaceID: space, select: false)
+            }
+            let group = try #require(manager.makeGroup(with: [tabs[0], tabs[1]], name: "Badge Group"))
+            let controller = window(manager)
+            defer { controller.window?.close() }
+            let list = controller.sidebar.list
+            list.reload(animated: false)
+            list.layoutSubtreeIfNeeded()
+            controller.sidebar.layoutSubtreeIfNeeded()
+            list.mark(groups: [group])
+            let finger = TouchCarry()
+            TouchCarry.starting = finger
+            defer { finger.cancel() }
+            #expect(list.debugBeginDrag("group:Badge Group"))
+            #expect(list.debugDragBadgeTotal() == 2, "actual \(list.debugDragBadgeTotal() ?? -1)")
+        }
+    }
+
     @Test func pickedFavoriteCardsReorderAsOneSet() throws {
         try withLibrary {
             let space = Library.shared.spaces[0].id

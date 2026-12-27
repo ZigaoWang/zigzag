@@ -1188,6 +1188,12 @@ final class SidebarListView: NSView {
     /// `asIs`: nothing changed since it was filled.
     func takeOver(from old: SidebarListView, asIs: Bool) {
         privateLabel = old.privateLabel
+        onEscape = old.onEscape
+        old.onEscape = nil
+        pickedCards = old.pickedCards
+        old.pickedCards = nil
+        clearPickedCards = old.clearPickedCards
+        old.clearPickedCards = nil
         onFold = old.onFold
         old.onFold = nil
         pinnedTile = old.pinnedTile
@@ -3173,7 +3179,7 @@ final class SidebarListView: NSView {
         }
         // Cards, then rows, exactly as the sidebar draws them. The carried picture and every landing read this order.
         together = sidebarOrdered(together)
-        // The badge counts the rows that move. A picked folded tab carries its hidden run, so those count too.
+        // The badge counts the items that move. A picked folded tab carries its hidden run, so those count too.
         let togetherTabIDs = Set(together.compactMap { item -> UUID? in
             if case .tab(let id) = item { id } else { nil }
         })
@@ -3188,7 +3194,7 @@ final class SidebarListView: NSView {
         let picture = CarriedCopy.picture(of: view)
         (view as? SidebarRowView)?.isLifted = false
         // A carried set shows its count over a deck in the space's tint; one row is carried as before.
-        let stack: CarriedCopy.Stack? = together.count > 1 ? CarriedCopy.Stack(total: together.count) : nil
+        let stack: CarriedCopy.Stack? = badgeTotal > 1 ? CarriedCopy.Stack(total: badgeTotal) : nil
         let ground = stack == nil ? Tokens.Color.panelBackground
             : CarriedCopy.deckColors(for: Brand.Theme.for(view), appearance: view.effectiveAppearance).fill
         let copy = CarriedCopy(of: view, picture: picture, grabbedAt: window.convertPoint(toScreen: event.locationInWindow),

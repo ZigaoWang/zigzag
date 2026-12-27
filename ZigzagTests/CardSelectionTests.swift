@@ -257,6 +257,98 @@ struct CardSelectionTests {
         }
     }
 
+    /// A drag from a marked row counts every picked item: two favorite cards, one pinned tile, the pinned row and
+    /// the picked tab. Each picked item counts once, not once per kind.
+    @Test func aMarkedRowDragBadgeCountsCardsTilesAndRows() throws {
+        let saved = SidebarView.pinnedTabsAsTiles
+        defer { SidebarView.pinnedTabsAsTiles = saved }
+        SidebarView.pinnedTabsAsTiles = true
+        try withLibrary {
+            let f = try fixture(favorites: 2)
+            defer { f.controller.window?.close(); f.manager.invalidate() }
+            let pinTile = try #require(Library.shared.addBookmark(url: URL(string: "https://example.com/pick/tile")!,
+                                                                  title: "Tile Pin", to: f.space))
+            let row = try #require(Library.shared.addBookmark(url: URL(string: "https://example.com/pick/row")!,
+                                                              title: "Row Pin", to: f.space))
+            Library.shared.showAsTile(false, [row.id])
+            let tab = f.manager.newTab(url: URL(string: "https://example.com/pick/tab")!, spaceID: f.space, select: false)
+            let sidebar = f.controller.sidebar
+            f.controller.reloadPinnedTiles()
+            sidebar.list.reload(animated: false)
+            sidebar.layoutSubtreeIfNeeded()
+            let list = sidebar.list
+            try tile(sidebar.favorites, f.favorites[0].id).onClick?(click(.command))
+            try tile(sidebar.favorites, f.favorites[1].id).onClick?(click(.shift))
+            try tile(sidebar.pinnedTiles, pinTile.id).onClick?(click(.command))
+            list.mark(pages: [tab], pins: [row.id])
+            #expect(f.controller.cardPick.ids.count == 3)
+            #expect(list.marked.count == 2)
+            let finger = TouchCarry()
+            TouchCarry.starting = finger
+            defer { finger.cancel() }
+            #expect(list.debugBeginDrag("pin:Row Pin"))
+            #expect(list.debugDragTogether().count == 5)
+            #expect(list.debugDragBadgeTotal() == 5)
+            #expect(list.debugCarriedBadgeText == "5")
+        }
+    }
+
+    /// Changing space trades in another list. The card picks, Esc and empty-sidebar clearing stay wired to the list
+    /// on show, so a drag after a space switch still carries and counts the picked cards.
+    @Test func aSpaceSwitchKeepsCardPicksWiredToTheActiveList() async throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let saved = SidebarView.pinnedTabsAsTiles
+        defer { SidebarView.pinnedTabsAsTiles = saved }
+        SidebarView.pinnedTabsAsTiles = true
+        let f = try fixture(favorites: 2)
+        defer { f.controller.window?.close(); f.manager.invalidate() }
+        let other = Library.shared.addSpace(name: "Switched card list", color: .sky).id
+        let pinTile = try #require(Library.shared.addBookmark(url: URL(string: "https://example.com/switch/tile")!,
+                                                              title: "Switch Tile", to: other))
+        let row = try #require(Library.shared.addBookmark(url: URL(string: "https://example.com/switch/row")!,
+                                                          title: "Switch Row", to: other))
+        Library.shared.showAsTile(false, [row.id])
+        let tab = f.manager.newTab(url: URL(string: "https://example.com/switch/tab")!, spaceID: other, select: false)
+        let sidebar = f.controller.sidebar
+        let oldList = sidebar.list
+        f.manager.switchToSpace(other)
+        for _ in 0..<250 where sidebar.debugIsHandingOff {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        #expect(!sidebar.debugIsHandingOff)
+        #expect(sidebar.list !== oldList, "the space switch trades in that space's list")
+        sidebar.list.reload(animated: false)
+        sidebar.layoutSubtreeIfNeeded()
+        let list = sidebar.list
+        try tile(sidebar.favorites, f.favorites[0].id).onClick?(click(.command))
+        try tile(sidebar.favorites, f.favorites[1].id).onClick?(click(.shift))
+        try tile(sidebar.pinnedTiles, pinTile.id).onClick?(click(.command))
+        list.mark(pages: [tab], pins: [row.id])
+        let finger = TouchCarry()
+        TouchCarry.starting = finger
+        #expect(list.debugBeginDrag("pin:Switch Row"))
+        #expect(list.debugDragTogether().count == 5)
+        #expect(list.debugDragBadgeTotal() == 5)
+        #expect(list.debugCarriedBadgeText == "5")
+        finger.cancel()
+        #expect(f.controller.cardPick.ids.isEmpty, "the drag lets the card picks go on the list on show")
+        // A plain click on empty sidebar space clears the picks too.
+        try tile(sidebar.favorites, f.favorites[0].id).onClick?(click(.command))
+        let window = try #require(f.controller.window)
+        let empty = sidebar.convert(NSPoint(x: sidebar.bounds.midX, y: sidebar.bounds.maxY - 12), to: nil)
+        let blank = try #require(NSEvent.mouseEvent(with: .leftMouseDown, location: empty, modifierFlags: [],
+                                                    timestamp: ProcessInfo.processInfo.systemUptime,
+                                                    windowNumber: window.windowNumber, context: nil, eventNumber: 0,
+                                                    clickCount: 1, pressure: 1))
+        sidebar.letGoOfPickedRows(for: blank)
+        #expect(f.controller.cardPick.ids.isEmpty, "empty sidebar space lets the card picks go")
+        // Esc from the list clears them as well.
+        try tile(sidebar.favorites, f.favorites[0].id).onClick?(click(.command))
+        list.keyDown(with: escape())
+        #expect(f.controller.cardPick.ids.isEmpty, "Esc lets the card picks go on the list on show")
+    }
+
     @Test func deselectingTheLastPickedRowLetsTheBulkPickedCardsGo() throws {
         try withLibrary {
             let f = try fixture(favorites: 2)
