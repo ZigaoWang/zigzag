@@ -2328,7 +2328,7 @@ struct ExtensionSidePanelTests {
             defer { first.window?.close() }
             let second = WindowManager.shared.newWindow(showCommandBar: false, placement: .behind)
             defer { second.window?.close() }
-            func set(_ options: [String: Any]) async throws {
+            @MainActor func set(_ options: [String: Any]) async throws {
                 _ = try await bridge.call("setOptions", args: [options], extensionID: id)
             }
 
@@ -2362,7 +2362,7 @@ struct ExtensionSidePanelTests {
             defer { first.window?.close() }
             let second = WindowManager.shared.newWindow(showCommandBar: false, placement: .behind)
             defer { second.window?.close() }
-            func close(_ options: [String: Any]) async throws {
+            @MainActor func close(_ options: [String: Any]) async throws {
                 _ = try await bridge.call("close", args: [options], extensionID: id)
             }
             for tab in [1, 2] {
