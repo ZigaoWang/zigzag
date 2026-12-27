@@ -420,6 +420,10 @@ final class QuickLookViewerView: NSView {
     /// Whether ⌘+, ⌘− and a pinch zoom the document.
     var zooms: Bool { findZoomTarget() }
 
+    /// Back can restore a saved zoom before Quick Look creates the view that draws the document.
+    /// A reset changes the saved value immediately. The view picks it up when it arrives.
+    var canResetZoom: Bool { zoom != 1 || zooms }
+
     /// To `value`, kept within a page's zoom levels.
     func setZoom(_ value: CGFloat) {
         zoom = min(max(value, ZoomLevels.steps.first!), ZoomLevels.steps.last!)

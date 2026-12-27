@@ -351,7 +351,7 @@ extension BrowserWindowController: NSMenuItemValidation {
 
     private func setZoom(_ zoom: CGFloat) {
         if let document = selectedTab?.quickLookViewer {
-            guard document.zooms else { return }
+            guard zoom == 1 ? document.canResetZoom : document.zooms else { return }
             document.setZoom(zoom)
         } else {
             guard let webView = selectedWebView, let url = selectedTab?.url else { return }
@@ -1122,7 +1122,9 @@ extension BrowserWindowController: NSMenuItemValidation {
         case #selector(viewSource(_:)): return tab.map(Self.hasSource) ?? false
         case #selector(zoomIn(_:)), #selector(zoomOut(_:)), #selector(actualSize(_:)):
             // A document Quick Look draws out of process zooms only by its own pinch, and Settings not at all.
-            return tab != nil && tab?.settingsView == nil && tab?.quickLookViewer?.zooms != false
+            guard let tab, tab.settingsView == nil else { return false }
+            guard let document = tab.quickLookViewer else { return true }
+            return item.action == #selector(actualSize(_:)) ? document.canResetZoom : document.zooms
         case #selector(findNextMatch(_:)), #selector(findPreviousMatch(_:)):
             // Settings finds in its own field.
             return tab != nil && findBar.hasQuery && tab?.settingsView == nil && findsText
