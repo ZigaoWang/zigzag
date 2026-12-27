@@ -1777,6 +1777,14 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         }
     }
 
+    /// End the hold without unlocking the bar. Only the next gesture can do that.
+    func scrollBarDragEnded(inPane index: Int, tab: Tab) {
+        guard var state = autohidePanes[index], state.tab == ObjectIdentifier(tab), state.dragging else { return }
+        state.dragging = false
+        autohidePanes[index] = state
+        settleAutohideSoon()
+    }
+
     /// A page's scroll report; `delta` is its own movement since the last one, when the page sends it.
     func pageScrolled(to y: CGFloat, by delta: CGFloat? = nil, trusted: Bool, editing: Bool, dragging: Bool = false, key: Bool = false,
                       inPane index: Int = 0, tab: Tab? = nil) {

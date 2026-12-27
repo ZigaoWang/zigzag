@@ -846,9 +846,11 @@ struct TopBarTests {
         #expect(root.autohideOffset(at: 0) == travel)
 
         // The drag ends; a fresh drag is a new gesture, and the same upward travel now brings it back.
-        controller.pageScrolled(to: travel, trusted: true, editing: false, dragging: false, inPane: 0, tab: tab)
-        controller.pageScrolled(to: travel, trusted: true, editing: false, dragging: true, inPane: 0, tab: tab)
-        controller.pageScrolled(to: travel - 12, trusted: true, editing: false, dragging: true, inPane: 0, tab: tab)
+        controller.scrollBarDragEnded(inPane: 0, tab: tab)
+        controller.pageScrolled(to: travel - 4, trusted: true, editing: false, inPane: 0, tab: tab)
+        #expect(root.autohideOffset(at: 0) == travel, "the release itself does not unlock the bar")
+        controller.pageScrolled(to: travel - 4, trusted: true, editing: false, dragging: true, inPane: 0, tab: tab)
+        controller.pageScrolled(to: travel - 16, trusted: true, editing: false, dragging: true, inPane: 0, tab: tab)
         #expect(root.autohideOffset(at: 0) == travel - 12)
     }
 
@@ -1064,6 +1066,25 @@ struct TopBarTests {
         cg.setIntegerValueField(.scrollWheelEventScrollPhase, value: phase)
         cg.setIntegerValueField(.scrollWheelEventMomentumPhase, value: momentum)
         return try #require(NSEvent(cgEvent: cg))
+    }
+
+    @Test func aScrollBarReleaseSettlesWithoutAnotherScroll() async throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let (controller, manager, tab) = autohideWindow("drag-release")
+        defer { controller.window?.close(); manager.invalidate() }
+        let page = try await loadRows(in: tab)
+        controller.debugPointerInWindow = NSPoint(x: 450, y: 100)
+        controller.pageScrolled(to: 0, trusted: false, editing: false, tab: tab)
+        controller.pageScrolled(to: 8, trusted: true, editing: false, dragging: true, tab: tab)
+        controller.settleAutohide()
+        let root = controller.root
+        try #require(root.autohideOffset(at: 0) == 8)
+        _ = try await page.callAsyncJavaScript("""
+            window.webkit.messageHandlers.\(ScrollMessages.messageName).postMessage({dragEnded: true});
+            """, arguments: [:], in: nil, contentWorld: .defaultClient)
+        for _ in 0..<100 where root.autohideOffset(at: 0) != 0 { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(root.autohideOffset(at: 0) == 0)
     }
 
     @Test func theFirstScrollReportKeepsTheTrackpadGesture() async throws {
@@ -1679,6 +1700,24 @@ struct TopBarTests {
         context.evaluateScript("window.scrollY = -9; handlers.scroll({ target: document }); flush();")
         #expect(context.evaluateScript("posted[2].over").toInt32() == 9 && context.evaluateScript("posted[2].y").toInt32() == 0)
         #expect(context.evaluateScript("posted[1].over").toInt32() == 0)
+        // Release after the last frame, or outside the window before it. An element losing
+        // focus within the page is neither, and navigation drops any outstanding movement.
+        context.evaluateScript("""
+        function drag() {
+            posted = [];
+            handlers.mousedown({ isTrusted: true, target: document.documentElement });
+            window.scrollY += 20;
+            handlers.scroll({ target: document });
+        }
+        drag(); flush(); handlers.blur({ isTrusted: true, target: document.documentElement });
+        """)
+        #expect(context.evaluateScript("posted.length === 1 && posted[0].dragging").toBool())
+        context.evaluateScript("handlers.mouseup({ isTrusted: true }); flush()")
+        #expect(context.evaluateScript("posted.length === 2 && posted[1].dragEnded").toBool())
+        context.evaluateScript("drag(); handlers.blur({ isTrusted: true, target: window }); flush()")
+        #expect(context.evaluateScript("posted.length === 2 && posted[0].dragging && posted[1].dragEnded").toBool())
+        context.evaluateScript("drag(); handlers.pagehide(); flush()")
+        #expect(context.evaluateScript("posted.length").toInt32() == 0)
         context.evaluateScript("window.__zigzagAutohide = false")
         #expect(context.evaluateScript("Object.keys(handlers).length").toInt32() == 0, "off again, the listeners go")
 

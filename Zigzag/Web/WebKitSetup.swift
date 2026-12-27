@@ -420,7 +420,21 @@ final class ScrollMessages: NSObject, WKScriptMessageHandler {
       if (window.__zigzagScroll) return;
       window.__zigzagScroll = true;
       // The person's own input: a wheel, trackpad or finger, a scrolling key, or the scroll bar held.
-      let input = 0, keyInput = 0, pressed = false;
+      let input = 0, keyInput = 0, pressed = false, dragged = false;
+      const post = (message) => {
+        try { window.webkit.messageHandlers.\(messageName).postMessage(message); } catch (e) {}
+      };
+      // A scrollbar release needn't scroll the page. If the last movement is still queued,
+      // send the release after it in the same frame.
+      const release = () => {
+        pressed = false;
+        if (dragged && !pending) post({dragEnded: true});
+        dragged = false;
+      };
+      const reset = () => {
+        pending = null; last = null; pressed = dragged = false;
+        input = keyInput = 0;
+      };
       const mark = () => { input = Date.now(); };
       const markKey = () => { input = keyInput = Date.now(); };
       const keys = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ']);
@@ -433,8 +447,9 @@ final class ScrollMessages: NSObject, WKScriptMessageHandler {
           const html = document.documentElement;
           if (event.isTrusted && (event.target === html || event.clientX >= html.clientWidth)) pressed = true;
         },
-        mouseup: () => { pressed = false; },
-        blur: () => { pressed = false; },
+        mouseup: (event) => { if (event.isTrusted) release(); },
+        blur: (event) => { if (event.isTrusted && event.target === window) release(); },
+        pagehide: reset,
       };
       const root = document.scrollingElement || document.documentElement;
       const y = () => Math.max(0, window.scrollY || root.scrollTop || 0);
@@ -460,6 +475,7 @@ final class ScrollMessages: NSObject, WKScriptMessageHandler {
           next.dy += pending.dy;
           next.trusted = next.trusted || pending.trusted;
           next.key = next.key || pending.key;
+          next.dragging = next.dragging || pending.dragging;
         }
         pending = next;
         if (frame) return;
@@ -468,7 +484,8 @@ final class ScrollMessages: NSObject, WKScriptMessageHandler {
           const out = pending;
           pending = null;
           if (!out) return;
-          try { window.webkit.messageHandlers.\(messageName).postMessage(out); } catch (e) {}
+          post(out);
+          if (out.dragging && !pressed) post({dragEnded: true});
         });
       };
       window.__zigzagScrollBy = (dy) => {
@@ -481,6 +498,7 @@ final class ScrollMessages: NSObject, WKScriptMessageHandler {
         // A page's own elements scroll inside it all the time; only the page itself moves the bar.
         if (target !== document && target !== document.documentElement && target !== root) return;
         // A key's smooth scroll runs on a little after the key, and a dragged scroll bar for as long as it's held.
+        if (pressed) dragged = true;
         report(pressed || Date.now() - input < 400);
       };
       // Listening only while the window's address bar is on Autohide: otherwise every wheel and scroll event of a
@@ -495,7 +513,7 @@ final class ScrollMessages: NSObject, WKScriptMessageHandler {
           value = !!value;
           if (value === on) return;
           on = value;
-          last = null; pending = null; pressed = false;
+          reset();
           for (const type in listeners) {
             if (on) window.addEventListener(type, listeners[type], options);
             else window.removeEventListener(type, listeners[type], options);
@@ -514,9 +532,14 @@ final class ScrollMessages: NSObject, WKScriptMessageHandler {
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
         guard message.name == Self.messageName,
               let webView = message.webView as? BrowserWebView, let tab = webView.owner,
-              let body = message.body as? [String: Any], let y = (body["y"] as? NSNumber)?.doubleValue,
+              tab.webView === webView, let body = message.body as? [String: Any],
               let controller = webView.window?.windowController as? BrowserWindowController,
               let pane = controller.paneIndex(of: tab) else { return }
+        if body["dragEnded"] as? Bool == true {
+            controller.scrollBarDragEnded(inPane: pane, tab: tab)
+            return
+        }
+        guard let y = (body["y"] as? NSNumber)?.doubleValue else { return }
         // The page reports CSS pixels. Keep the bar and its saved scroll position in window points.
         let scale = webView.pageZoom * webView.magnification
         controller.pageScrolled(to: CGFloat(y) * scale, by: (body["dy"] as? NSNumber).map { CGFloat($0.doubleValue) * scale },
