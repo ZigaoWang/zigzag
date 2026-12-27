@@ -173,8 +173,10 @@ struct TourShots {
             let tour = try #require(GuidedTour.debugCurrent)
             tour.debugTick()
             try save(content, "end-\(look)")
-            // The last card centered on the page, not the window.
-            let shownPage = root.convert(root.cardFrame, to: tour)
+            // On a smaller screen the guide centers on the part of the page you can see.
+            let viewport = tour.convert(window.convertFromScreen(area), from: nil)
+            let shownPage = root.convert(root.cardFrame, to: tour).intersection(viewport)
+            try #require(!shownPage.isEmpty && !tour.debugFinish.isHidden)
             #expect(abs(tour.debugCardFrame.midX - shownPage.midX) <= 1, "end card \(tour.debugCardFrame), page \(shownPage)")
             tour.debugFinish.isHovered = true
             pump(0.1)
