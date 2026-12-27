@@ -233,6 +233,42 @@ struct ExtensionSecurityTests {
         #expect(menu.items.isEmpty)
     }
 
+    @Test func extensionReloadsNameOnlyTheShownSitesHost() async throws {
+        let context = try await Self.context()
+        let server = try LocalPageServer { _, _ in .html("<title>Video</title>") }
+        let base = try await server.start()
+        defer { server.stop() }
+        let url = try #require(URL(string: "/watch?token=secret", relativeTo: base)?.absoluteURL)
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 600, height: 400),
+                              styleMask: .borderless, backing: .buffered, defer: true)
+        for (hidden, privately) in [(true, false), (false, true), (false, false)] {
+            let tab = Tab(url: nil, spaceID: UUID())
+            defer { tab.close() }
+            if privately { tab.privateStore = .nonPersistent() }
+            let page = tab.ensureWebView()
+            if !hidden { window.contentView?.addSubview(try #require(tab.pageHolder)) }
+            let load = PageLoad()
+            page.navigationDelegate = load
+            page.load(URLRequest(url: url))
+            try await load.wait()
+            try #require(page.url == url)
+            try #require((page.window == nil) == hidden)
+            let start = Date()
+            defer { Diagnostics.forget(since: start) }
+            var answered = false
+            tab.reload(fromOrigin: privately, for: context) { error in answered = error == nil }
+            #expect(answered)
+            let events = Diagnostics.events.filter { $0.date >= start && $0.kind == "Extension requested reload" }
+            if hidden || privately {
+                #expect(events.isEmpty)
+            } else {
+                #expect(events.count == 1)
+                #expect(events.first?.site == base.host())
+                #expect(events.first?.detail == nil)
+            }
+        }
+    }
+
     @Test func captureIsOfTheTabYouUsedItOn() {
         let id = "abcdefghijklmnopabcdefghijklmnop"
         let tab = UUID(), other = UUID()
