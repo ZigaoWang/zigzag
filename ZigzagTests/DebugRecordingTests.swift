@@ -54,7 +54,18 @@ private final class DebugRecordingProbe {
     var startOnMain: [Bool] = []
     var stopCalls = 0
     var stopOnMain: [Bool] = []
-    var stopNil = 0
+    var discarded = 0
+    var failed = 0
+
+    func stopped(_ outcome: DebugRecording.Outcome) {
+        stopCalls += 1
+        stopOnMain.append(Thread.isMainThread)
+        switch outcome {
+        case .saved(let metadata): stopMetadata.append(metadata)
+        case .discarded: discarded += 1
+        case .failed: failed += 1
+        }
+    }
     var stopMetadata: [DebugRecording.Metadata] = []
 }
 
@@ -125,11 +136,7 @@ struct DebugRecordingTests {
                 probe.starts += 1
                 probe.startOnMain.append(Thread.isMainThread)
             },
-            onStop: { [probe] metadata in
-                probe.stopCalls += 1
-                probe.stopOnMain.append(Thread.isMainThread)
-                if let metadata { probe.stopMetadata.append(metadata) } else { probe.stopNil += 1 }
-            })
+            onStop: { probe.stopped($0) })
 
         #expect(!recording.isRecording)
         #expect(!recording.stop())
@@ -154,7 +161,7 @@ struct DebugRecordingTests {
         #expect(!recording.isRecording)
         #expect(probe.stopCalls == 1)
         #expect(probe.stopOnMain == [true])
-        #expect(probe.stopNil == 0)
+        #expect(probe.discarded == 0)
         #expect(probe.stopMetadata == [metadata])
         #expect(abs(metadata.duration - 3.26) < 0.0001)
         #expect(metadata.date == clock.startWall)
@@ -233,11 +240,7 @@ struct DebugRecordingTests {
             monotonic: { clock.monotonicNow }, wall: { clock.wallNow },
             scheduler: scheduler, writeQueue: DispatchQueue(label: "test.debug-recording.deadline"),
             onStart: { [probe] in probe.starts += 1 },
-            onStop: { [probe] metadata in
-                probe.stopCalls += 1
-                probe.stopOnMain.append(Thread.isMainThread)
-                if let metadata { probe.stopMetadata.append(metadata) } else { probe.stopNil += 1 }
-            })
+            onStop: { probe.stopped($0) })
 
         #expect(recording.start())
         clock.advance(2)
@@ -262,7 +265,7 @@ struct DebugRecordingTests {
         scheduler.fire(at: 1)
         #expect(!recording.isRecording)
         #expect(await waitForDebugRecording { probe.stopCalls == 2 })
-        #expect(probe.stopNil == 0)
+        #expect(probe.discarded == 0)
         #expect(probe.stopOnMain.last == true)
         let second = try #require(probe.stopMetadata.last)
         #expect(second.duration == 10)
@@ -288,11 +291,7 @@ struct DebugRecordingTests {
             monotonic: { clock.monotonicNow }, wall: { clock.wallNow },
             scheduler: scheduler, writeQueue: DispatchQueue(label: "test.debug-recording.cancel"),
             onStart: { [probe] in probe.starts += 1 },
-            onStop: { [probe] metadata in
-                probe.stopCalls += 1
-                probe.stopOnMain.append(Thread.isMainThread)
-                if let metadata { probe.stopMetadata.append(metadata) } else { probe.stopNil += 1 }
-            })
+            onStop: { probe.stopped($0) })
 
         #expect(recording.start())
         recording.record(.action, "toggleSidebar")
@@ -301,7 +300,7 @@ struct DebugRecordingTests {
         #expect(!recording.isRecording)
         #expect(recording.remaining() == 0)
         #expect(probe.stopCalls == 1)
-        #expect(probe.stopNil == 1)
+        #expect(probe.discarded == 1)
         #expect(probe.stopOnMain == [true])
         #expect(scheduler.activeDelays.isEmpty)
         let folder = DebugRecording.folder(in: base)
@@ -468,7 +467,8 @@ struct DebugRecordingTests {
         let base = makeDebugRecordingTestBase()
         defer { removeDebugRecordingTestBase(base) }
         let queue = DispatchQueue(label: "test.debug-recording.clear")
-        let recording = DebugRecording(base: base, writeQueue: queue)
+        let probe = DebugRecordingProbe()
+        let recording = DebugRecording(base: base, writeQueue: queue, onStop: { probe.stopped($0) })
         let saved = DebugCompletionProbe()
         try #require(recording.start())
         queue.suspend()
@@ -477,6 +477,7 @@ struct DebugRecordingTests {
         queue.resume()
         try #require(stopped)
         #expect(await saved.wait() == nil)
+        #expect(probe.discarded == 1 && probe.failed == 0)
         recording.finishWriting()
         #expect(DebugRecording.recordings(in: base).isEmpty)
 
@@ -555,11 +556,7 @@ struct DebugRecordingTests {
             monotonic: { clock.monotonicNow }, wall: { clock.wallNow },
             scheduler: scheduler, writeQueue: writeQueue,
             onStart: { [probe] in probe.starts += 1 },
-            onStop: { [probe] metadata in
-                probe.stopCalls += 1
-                probe.stopOnMain.append(Thread.isMainThread)
-                if let metadata { probe.stopMetadata.append(metadata) } else { probe.stopNil += 1 }
-            })
+            onStop: { probe.stopped($0) })
         #expect(recording.start())
         recording.record(.action, "toggleSidebar")
         clock.advance(1)
@@ -575,7 +572,7 @@ struct DebugRecordingTests {
         let metadata = try #require(await completion.wait())
         #expect(probe.stopCalls == 1)
         #expect(probe.stopOnMain == [true])
-        #expect(probe.stopNil == 0)
+        #expect(probe.discarded == 0)
         #expect(probe.stopMetadata == [metadata])
         #expect(FileManager.default.fileExists(atPath: metadata.url.path))
         let text = try String(contentsOf: metadata.url, encoding: .utf8)
@@ -596,11 +593,7 @@ struct DebugRecordingTests {
             monotonic: { clock.monotonicNow }, wall: { clock.wallNow },
             scheduler: scheduler, writeQueue: DispatchQueue(label: "test.debug-recording.failure"),
             onStart: { [probe] in probe.starts += 1 },
-            onStop: { [probe] metadata in
-                probe.stopCalls += 1
-                probe.stopOnMain.append(Thread.isMainThread)
-                if let metadata { probe.stopMetadata.append(metadata) } else { probe.stopNil += 1 }
-            })
+            onStop: { probe.stopped($0) })
         #expect(recording.start())
         recording.record(.action, "toggleSidebar")
         clock.advance(1)
@@ -608,7 +601,7 @@ struct DebugRecordingTests {
         #expect(metadata == nil)
         #expect(!recording.isRecording)
         #expect(probe.stopCalls == 1)
-        #expect(probe.stopNil == 1)
+        #expect(probe.failed == 1)
         #expect(probe.stopMetadata.isEmpty)
         #expect(probe.stopOnMain == [true])
         let original = try Data(contentsOf: blocker)

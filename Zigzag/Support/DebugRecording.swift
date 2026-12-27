@@ -66,7 +66,13 @@ private nonisolated final class DeadlineCancelBox: @unchecked Sendable {
 /// the person attaches it, and nothing is written while recording, so quitting or crashing mid-capture leaves no file.
 nonisolated final class DebugRecording: @unchecked Sendable {
     typealias StartHandler = @MainActor @Sendable () -> Void
-    typealias StopHandler = @MainActor @Sendable (Metadata?) -> Void
+    typealias StopHandler = @MainActor @Sendable (Outcome) -> Void
+
+    enum Outcome: Sendable {
+        case saved(Metadata)
+        case discarded
+        case failed
+    }
 
     static let defaultDuration: TimeInterval = 10
     static let maxRecordings = 3
@@ -253,7 +259,7 @@ nonisolated final class DebugRecording: @unchecked Sendable {
         guard let active else { return }
         active.cancel.cancel()
         if notify {
-            deliverOnMain { [onStop] in onStop?(nil) }
+            deliverOnMain { [onStop] in onStop?(.discarded) }
         }
     }
 
@@ -269,7 +275,7 @@ nonisolated final class DebugRecording: @unchecked Sendable {
         }
         if let active {
             active.cancel.cancel()
-            deliverOnMain { [onStop] in onStop?(nil) }
+            deliverOnMain { [onStop] in onStop?(.discarded) }
         }
     }
 
@@ -325,9 +331,14 @@ nonisolated final class DebugRecording: @unchecked Sendable {
             }
             DispatchQueue.main.async { [metadata] in
                 MainActor.assumeIsolated {
-                    let result = state.withLock { $0.historyGeneration == generation } ? metadata : nil
-                    onStop?(result)
-                    completion?(result)
+                    // Clearing history also invalidates a save already in progress.
+                    guard state.withLock({ $0.historyGeneration == generation }) else {
+                        onStop?(.discarded)
+                        completion?(nil)
+                        return
+                    }
+                    onStop?(metadata.map(Outcome.saved) ?? .failed)
+                    completion?(metadata)
                 }
             }
         }
@@ -452,10 +463,18 @@ enum DebugRecordingPresenter {
         DebugRecordingHUD.shared.show()
     }
 
-    static func finished(_ metadata: DebugRecording.Metadata?) {
+    static func finished(_ outcome: DebugRecording.Outcome) {
         DebugRecordingHUD.shared.recordingFinished()
-        guard let metadata else { return }
         guard let controller = WindowManager.shared.keyController ?? WindowManager.shared.controllers.first else { return }
+        let metadata: DebugRecording.Metadata
+        switch outcome {
+        case .discarded: return
+        case .failed:
+            Toast.show(String(localized: "Couldn’t save the debug recording", comment: "Toast when the debug recording could not be written to disk."),
+                       symbol: "exclamationmark.triangle", duration: 8, closes: true, in: controller)
+            return
+        case .saved(let saved): metadata = saved
+        }
         let show = (title: String(localized: "Show in Finder", comment: "Toast button after a debug recording saves: reveals the recording file in Finder."), run: {
             metadata.reveal()
         })
