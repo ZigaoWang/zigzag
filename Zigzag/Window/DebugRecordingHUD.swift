@@ -208,6 +208,8 @@ final class DebugRecordingHUD {
 
     func updateCountdown() {
         guard isPresented else { return }
+        // The write can outlast capture. Stop is no longer actionable during that interval.
+        guard recording.isRecording else { hide(); return }
         let remaining = recording.remaining()
         for panel in panels.values {
             (panel.contentView as? DebugRecordingHUDView)?.updateCountdown(remaining: remaining)
