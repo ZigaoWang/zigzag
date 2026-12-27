@@ -1716,7 +1716,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         var locked = false
         var dragging = false
         var gestureActive = false
-        var lastWheelAt: TimeInterval = 0
+        // The first wheel event starts a burst even when its timestamp is zero.
+        var lastWheelAt: TimeInterval = -.infinity
         var revealRemaining: CGFloat = 0
     }
     private var autohidePanes: [Int: AutohidePaneState] = [:]

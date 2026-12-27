@@ -1197,6 +1197,7 @@ struct TopBarTests {
 
         root.setAutohideOffset(travel, at: 0)
         let wheel = try #require(CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: 12, wheel2: 0, wheel3: 0))
+        wheel.timestamp = 0
         controller.noteScrollGesture(try #require(NSEvent(cgEvent: wheel)), inPane: 0)
         scroll(207)
         #expect(root.autohideOffset(at: 0) == travel)
