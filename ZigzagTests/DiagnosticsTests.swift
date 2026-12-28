@@ -262,7 +262,7 @@ struct ThrowInSwiftJobLogTests {
         let delegate = try #require(NSApp.delegate as? AppDelegate)
         let help = try #require(MainMenu.build().items.last?.submenu)
         let report = try #require(help.items.firstIndex { $0.action == #selector(BrowserWindowController.reportProblem(_:)) })
-        let index = try #require(help.items.firstIndex { $0.action == #selector(AppDelegate.toggleDebugRecording(_:)) })
+        let index = try #require(help.items.firstIndex { $0.action == #selector(AppDelegate.startDebugRecording(_:)) })
         #expect(index == report + 1)
         let item = help.items[index]
         #expect(item.title == "Start Debug Recording (10 Seconds)")
@@ -273,8 +273,24 @@ struct ThrowInSwiftJobLogTests {
         #expect(item.title == AppDelegate.startDebugRecordingTitle)
         #expect(AppDelegate.startDebugRecordingTitle == "Start Debug Recording (10 Seconds)")
         #expect(AppDelegate.stopDebugRecordingTitle == "Stop Debug Recording")
-        #expect(AppDelegate.debugRecordingMenuTitle(isRecording: false) == "Start Debug Recording (10 Seconds)")
-        #expect(AppDelegate.debugRecordingMenuTitle(isRecording: true) == "Stop Debug Recording")
+        AppDelegate.updateDebugRecordingItem(item, isRecording: true)
+        #expect(item.title == AppDelegate.stopDebugRecordingTitle)
+        #expect(item.action == #selector(AppDelegate.stopDebugRecording(_:)))
+        #expect(delegate.validateMenuItem(item))
+        #expect(item.title == AppDelegate.startDebugRecordingTitle)
+        #expect(item.action == #selector(AppDelegate.startDebugRecording(_:)))
+    }
+
+    @Test func stopInAnOpenHelpMenuCannotRestartAnExpiredRecording() throws {
+        let delegate = try #require(NSApp.delegate as? AppDelegate)
+        let item = NSMenuItem()
+        AppDelegate.updateDebugRecordingItem(item, isRecording: true)
+        // The deadline passed after validation. Dispatch the Stop that is still on screen.
+        try #require(!DebugRecording.shared.isRecording)
+        try #require(item.action == #selector(AppDelegate.stopDebugRecording(_:)))
+        let action = try #require(item.action)
+        #expect(NSApp.sendAction(action, to: delegate, from: item))
+        #expect(!DebugRecording.shared.isRecording)
     }
 
     @Test func debugRecordingMetadataNamesOnlyTimeDurationAndSize() {

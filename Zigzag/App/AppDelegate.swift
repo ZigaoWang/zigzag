@@ -118,9 +118,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     static var stopDebugRecordingTitle: String {
         String(localized: "Stop Debug Recording", comment: "Help menu item while a live diagnostics recording runs: stops it early and saves it.")
     }
-    /// The Help item's title for either state, so validation and its test agree without a live recording.
-    static func debugRecordingMenuTitle(isRecording: Bool) -> String {
-        isRecording ? stopDebugRecordingTitle : startDebugRecordingTitle
+    /// The deadline can pass while Help is open. A displayed Stop must never start a new recording.
+    static func updateDebugRecordingItem(_ item: NSMenuItem, isRecording: Bool) {
+        item.title = isRecording ? stopDebugRecordingTitle : startDebugRecordingTitle
+        item.action = isRecording ? #selector(AppDelegate.stopDebugRecording(_:)) : #selector(AppDelegate.startDebugRecording(_:))
     }
 
     /// Unit tests run inside the app; they must never touch the person's windows, session or extensions.
@@ -969,14 +970,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         frontBrowserWindow().map { ProblemReport.show(in: $0, input: input) }
     }
 
-    /// Help › Start Debug Recording (10 Seconds), or Stop Debug Recording while one runs. Starts immediately, with no sheet.
-    @objc func toggleDebugRecording(_ sender: Any?) {
-        if DebugRecording.shared.isRecording {
-            DebugRecording.shared.stop()
-        } else {
-            DebugRecording.shared.start()
-        }
-    }
+    @objc func startDebugRecording(_ sender: Any?) { DebugRecording.shared.start() }
+    @objc func stopDebugRecording(_ sender: Any?) { DebugRecording.shared.stop() }
 
     /// The Dock's: the report written as things are now and shown in Finder, with no sheet to click (#993).
     @objc func showProblemReportInFinder(_ sender: Any?) {
@@ -1059,8 +1054,8 @@ extension AppDelegate: NSMenuItemValidation {
         if menuItem.action == #selector(openDocument(_:)) { menuItem.title = BrowserWindowController.openFileTitle }
         // Shows Restart to Update while an update is ready.
         if menuItem.action == #selector(checkForUpdates(_:)) { menuItem.title = Updater.shared.menuTitle }
-        if menuItem.action == #selector(toggleDebugRecording(_:)) {
-            menuItem.title = AppDelegate.debugRecordingMenuTitle(isRecording: DebugRecording.shared.isRecording)
+        if menuItem.action == #selector(startDebugRecording(_:)) || menuItem.action == #selector(stopDebugRecording(_:)) {
+            AppDelegate.updateDebugRecordingItem(menuItem, isRecording: DebugRecording.shared.isRecording)
         }
         if menuItem.action == #selector(reopenClosedTab(_:)) {
             let manager = WindowManager.shared.controllers.isEmpty ? nil : (WindowManager.shared.keyController ?? WindowManager.shared.controllers.first)?.tabManager
