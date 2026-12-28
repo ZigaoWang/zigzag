@@ -1291,19 +1291,11 @@ struct SpaceSwitchLookTests {
     /// ends. Side by side, stacked and three pages, the bars on and off.
     @Test func aSwipeDrawsASplitsStripsAsTheyRest() async throws {
         guard !Tokens.Motion.reduceMotion else { return }
-        // Loopback normally adds developer tools above the page. This test measures
-        // ordinary pages with the address in the sidebar and the strips on the cards.
+        // Localhost shows developer tools on the single page. The incoming split
+        // must drop that toolbar and show each strip inside its own card.
         let place = BrowserRootView.addressBarPlace
-        let defaults = DeveloperTools.defaults
-        let name = "SplitSwipe.\(UUID().uuidString)"
-        DeveloperTools.defaults = try #require(UserDefaults(suiteName: name))
-        defer {
-            DeveloperTools.defaults.removeScratchSuite(name)
-            DeveloperTools.defaults = defaults
-            BrowserRootView.addressBarPlace = place
-        }
+        defer { BrowserRootView.addressBarPlace = place }
         BrowserRootView.addressBarPlace = .off
-        DeveloperTools.showsInBar = false
         let server = try LocalPageServer { _, _ in .html("<title>Split</title><p>Page</p>") }
         defer { server.stop() }
         let site = try await server.start()
