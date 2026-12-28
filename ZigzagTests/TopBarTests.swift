@@ -2036,6 +2036,25 @@ struct TopBarTests {
         #expect(root.barPutAway && !root.barOnScreen)
     }
 
+    @Test(arguments: [false, true])
+    func onlyActualScrollingKeepsTheBarAfterATemporaryReveal(moved: Bool) {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let (controller, manager, _) = autohideWindow("fullscreen-titlebar-scroll")
+        defer { controller.window?.close(); manager.invalidate() }
+        let root = controller.root
+        controller.debugPointerInWindow = NSPoint(x: 450, y: 100)
+        controller.pageScrolled(to: 500, trusted: false, editing: false)
+        let travel = root.autohideTravel(at: 0)
+        root.setAutohideOffset(travel, at: 0)
+        controller.fullScreenTitlebarVisibilityChanged(true)
+        // The browser compensates for the bar's height. WebKit reports a new y but no page movement.
+        let delta: CGFloat = moved ? -20 : 0
+        controller.pageScrolled(to: 500 - travel + delta, by: delta, trusted: true, editing: false)
+        controller.fullScreenTitlebarVisibilityChanged(false)
+        #expect(root.autohideOffset(at: 0) == (moved ? 0 : travel))
+    }
+
     @Test func partiallyHiddenBarsSettleWhenTheFullScreenTitlebarLeaves() {
         let before = Library.shared.snapshot
         defer { Library.shared.restore(before) }

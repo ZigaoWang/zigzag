@@ -2397,8 +2397,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         autohidePanes[pane] = state
         guard root.autohidesBar, root.barHoldsAddress, root.showsTopBar, !editing, trusted, !autohideHeld,
               delta < 0 || !pointerOnBar(ofPane: pane) else { return }
-        // The person's own scroll owns the bar now, not a title bar that revealed it.
-        titlebarRevealedBars.removeValue(forKey: pane)
+        // WebKit can report our own scroll compensation during a gesture with zero page movement.
+        if delta != 0 { titlebarRevealedBars.removeValue(forKey: pane) }
         // A key scroll is its own gesture.
         if key { state.locked = false; state.revealRemaining = 0 }
         // Up to the very top: the bar's place, however it went.

@@ -213,6 +213,7 @@
 - Move the pointer to the window's top → the bar slides back. In full screen the screen's top is the menu bar's; when AppKit's title bar comes down with the traffic lights, an Autohide bar that was away returns with them, and goes away with them again unless the person brought it back.
   Test: TopBarTests.thePointerAtTheTopBringsTheBarBack
   Test: TopBarTests.fullScreenGivesTheScreenTopToTheMenuBar
+  Test: TopBarTests.onlyActualScrollingKeepsTheBarAfterATemporaryReveal
   Test: TopBarTests.fullScreenTitlebarBringsAutohideBarWithIt
   Test: TopBarTests.userRevealedAutohideBarStaysAfterFullScreenTitlebarLeaves
 - Leave the pointer at the top while the page is still scrolling → the bar stays visible, including on a framed page.
