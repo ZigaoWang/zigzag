@@ -2052,6 +2052,24 @@ struct TopBarTests {
         }
     }
 
+    @Test func aTemporaryTitlebarRevealWaitsForTheCommandBarToClose() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let (controller, manager, _) = autohideWindow("fullscreen-titlebar-held")
+        defer { controller.window?.close(); manager.invalidate() }
+        let root = controller.root
+        let travel = root.autohideTravel(at: 0)
+        root.setAutohideOffset(travel, at: 0)
+        controller.fullScreenTitlebarVisibilityChanged(true)
+        controller.commandBar.show(mode: .newTab)
+        try #require(controller.commandBar.isVisible)
+        controller.fullScreenTitlebarVisibilityChanged(false)
+        #expect(root.autohideOffset(at: 0) == 0)
+        controller.commandBar.dismiss(restoringFocus: false)
+        controller.commandBarDidHide()
+        #expect(root.autohideOffset(at: 0) == travel)
+    }
+
     /// A full-screen Autohide bar the person brought back stays after AppKit's title bar goes away (#1083).
     @Test func userRevealedAutohideBarStaysAfterFullScreenTitlebarLeaves() {
         let before = Library.shared.snapshot

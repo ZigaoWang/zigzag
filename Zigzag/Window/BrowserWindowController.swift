@@ -491,7 +491,10 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         window.eventInterceptor = { [weak self] event in self?.intercept(event) ?? false }
         numberHints = NumberHints(controller: self)
         // ⌘ may still be held, and the column's tiles show no numbers.
-        sidebar.onTucked = { [weak self] in self?.numberHints?.hide() }
+        sidebar.onTucked = { [weak self] in
+            self?.numberHints?.hide()
+            self?.resumeTitlebarRestore()
+        }
         // Esc lets both kinds of pick go. Clicks on the page keep the picks, as they keep picked rows; the sidebar
         // clears them on empty space below its top, and a plain click on a card or row clears them as before.
         cardPickMonitor = EventMonitors.add(matching: [.keyDown]) { [weak self] event in
@@ -4545,6 +4548,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     private func sidebarSliding(_ duration: TimeInterval) {
         if !browserWindow.trafficLightsHidden, let image = browserWindow.trafficLightsImage() { trafficLightsPicture = image }
         sidebarMovingUntil = duration > 0 ? Date().addingTimeInterval(duration) : .distantPast
+        if !root.isSidebarFloatingVisible { resumeTitlebarRestore(after: duration) }
         // Docked and in the bar above the page, the lights are in the same spot: they stay put while the sidebar
         // slides out from under them or back, and go straight back to it as the floating sidebar leaves.
         // Beside a sidebar on the right they're in the bar holding the address the whole time, slid out or not; with
@@ -4840,16 +4844,28 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
                 reveal(pane: index, keepingContent: true, forTitlebar: true)
             }
         } else {
-            let bars = titlebarRevealedBars
-            titlebarRevealedBars.removeAll()
-            guard !autohideHeld else { return }
-            for (index, offset) in bars where root.autohideOffset(at: index) <= 0.01 {
-                // A pending settle may have fired while the menu held the bar fully open.
-                let state = autohidePanes[index]
-                let held = state?.gestureActive == true || state?.dragging == true
-                let target = held ? offset : Self.settledOffset(offset, travel: root.autohideTravel(at: index))
-                moveBarOnItsOwn(to: target, inPane: index, animated: true)
-            }
+            restoreTitlebarRevealedBars()
+        }
+    }
+
+    /// A sheet or sidebar can outlast the title bar. Wait for its layout to finish before moving the page.
+    private func resumeTitlebarRestore(after duration: TimeInterval = 0) {
+        guard !titlebarRevealedBars.isEmpty, !fullScreenTitlebarWasShown else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + duration) { [weak self] in self?.restoreTitlebarRevealedBars() }
+    }
+
+    func windowDidEndSheet(_ notification: Notification) { resumeTitlebarRestore() }
+
+    private func restoreTitlebarRevealedBars() {
+        guard !titlebarRevealedBars.isEmpty, !fullScreenTitlebarWasShown, !windowClosed, !autohideHeld else { return }
+        let bars = titlebarRevealedBars
+        titlebarRevealedBars.removeAll()
+        for (index, offset) in bars where index < root.autohidePaneCount && root.autohideOffset(at: index) <= 0.01 {
+            // A pending settle may have fired while the menu held the bar fully open.
+            let state = autohidePanes[index]
+            let held = state?.gestureActive == true || state?.dragging == true
+            let target = held ? offset : Self.settledOffset(offset, travel: root.autohideTravel(at: index))
+            moveBarOnItsOwn(to: target, inPane: index, animated: true)
         }
     }
 
@@ -7538,6 +7554,7 @@ extension BrowserWindowController: CommandBarHost {
         if root.isImmersive { root.hideTopBar() }
         inPageMini.browserLayoutChanged()
         PageQuestions.barClosed(in: self)
+        restoreTitlebarRevealedBars()
     }
 }
 
