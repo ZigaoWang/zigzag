@@ -4,12 +4,8 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ## [Unreleased]
 
-### Cambios
-- Si se ven los títulos de las pestañas, la barra lateral conserva el ancho elegido al pasar el cursor. Si solo se ven los iconos, se sigue ampliando.
-
 ### Correcciones
 - La prevención del rastreo entre sitios vuelve a estar activa en todos los perfiles. En Ajustes del sitio puedes permitir el inicio de sesión integrado o bloquear todas las cookies de terceros para ese sitio. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#801](https://github.com/ZigaoWang/zigzag/issues/801))
-- Si otro vídeo pasa a pantalla completa mientras se cierra Imagen dentro de imagen, la vista previa del borde de la pantalla deja la página en su ventana. ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
 
 ## [1.1.0] - 2026-12-18
 
@@ -86,6 +82,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Al final del menú de contraseñas que aparece bajo un campo de inicio de sesión, el enlace a tus contraseñas guardadas ahora dice Gestionar contraseñas. Antes decía Contraseñas, casi igual que Contraseñas…, justo encima, que abre la lista del propio Mac. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - El bloqueo de anuncios usa EasyList, EasyPrivacy y EasyList China del 24 de diciembre. Las anteriores eran del 8 de noviembre. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - La hoja de una regla de descarga que envía a un servicio ahora explica cómo llega el token a los parámetros: {secret} es lo que hay en el campo «Token». ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Si se ven los títulos de las pestañas, la barra lateral conserva el ancho elegido al pasar el cursor. Si solo se ven los iconos, se sigue ampliando.
 
 ### Correcciones
 - En la barra lateral desde el borde de la pantalla, dejar el puntero sobre el mosaico de una pestaña fijada o de un favorito ahora saca su página junto a la barra lateral, como al dejarlo sobre la fila de una pestaña. En el mosaico de un Split View o de un grupo de mosaicos sale la página de la parte bajo el puntero. Gracias a [Lakeland97](https://github.com/Lakeland97) por avisarnos. ([#982](https://github.com/ZigaoWang/zigzag/issues/982))
@@ -891,6 +888,12 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Mientras escribes, Zigzag espera un momento antes de volver a buscar avisos de cookies.
 - Al fijar una pestaña, la lista ya no incluye las carpetas dinámicas que se actualizan desde un feed. ([#1081](https://github.com/ZigaoWang/zigzag/issues/1081))
 - La barra de direcciones sigue mejor el desplazamiento en páginas con zoom y sigue oculta si subes un poco. Al deslizar desde una página de desarrollo local a una vista dividida, ya no queda un hueco para la barra de desarrollo. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
+- La barra de direcciones conserva su fondo al desplazarte más allá del inicio de la página. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
+- Si otro vídeo pasa a pantalla completa mientras se cierra Imagen dentro de imagen, la vista previa del borde de la pantalla deja la página en su ventana. La vista previa del borde de la pantalla espera a que se cierre Imagen dentro de imagen antes de mover el vídeo. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
+- Si un sitio pide una llave de acceso cuando ya se muestran las sugerencias de inicio de sesión, vuelve a hacer clic en el campo para ver tus llaves. ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
+- Si una app web restaurada no se inicia en segundo plano, su ventana pasa al frente la primera vez que vuelves a abrirla.
+- Si ya se oye un clip que Zigzag ha detectado, no se vuelve a buscar audio en toda la página. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- Al escribir un mensaje, Zigzag ya no vuelve a buscar avisos de cookies en toda la página.
 
 ## [1.0.1] - 2026-12-20
 

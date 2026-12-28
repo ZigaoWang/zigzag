@@ -210,18 +210,26 @@ enum WebAppInstaller {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { relaunch(for: window, attempt: attempt + 1) }
             return
         }
+        // The bundle can disappear while the previous launcher is quitting.
+        guard let bundle = WebAppStore.shared.bundle(of: app) else {
+            window.launcherFailedToStart()
+            return
+        }
+        startInBackground(bundle, app) { [weak window] in window?.launcherFailedToStart() }
+    }
+
+    static var startInBackground: @MainActor (URL, WebApp, @escaping @MainActor () -> Void) -> Void = { bundle, app, failed in
         #if DEBUG
         // A test copy kept behind runs no small apps, as in `launch`.
         if ZigzagApplication.staysBehind { return }
         #endif
-        guard let bundle = WebAppStore.shared.bundle(of: app) else { return }
-        start(bundle, of: app, comesForward: false)
+        start(bundle, of: app, comesForward: false, failed: failed)
     }
 
     /// Whether a small app of `id` is running; tests give their own.
     static var isLauncherRunning: @MainActor (_ id: String) -> Bool = { !WebAppStore.runningLauncher(of: $0).allSatisfy(\.isTerminated) }
 
-    private static func start(_ bundle: URL, of app: WebApp, comesForward: Bool = true, failed: @escaping @MainActor () -> Void = {}) {
+    private static func start(_ bundle: URL, of app: WebApp, comesForward: Bool = true, failed: @escaping @MainActor () -> Void) {
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.activates = comesForward
         configuration.addsToRecentItems = false

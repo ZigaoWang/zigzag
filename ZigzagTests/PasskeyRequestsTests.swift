@@ -396,6 +396,31 @@ struct PasskeyRequestsTests {
         #expect(try await run("await soon(); return [...__calls[1].options.publicKey.allowCredentials[0].id].join('.')", in: webView) == "1.2.3")
     }
 
+    @Test func aSecondClickFindsALatePasskeyRequest() async throws {
+        let webView = await page("<input autocomplete='username webauthn'>")
+        let origin = try #require(Origin(URL(string: "https://example.com/")))
+        let saved = SavedPasskey(name: "sam", relyingParty: origin.host, credentialID: Data([1, 2, 3]))
+        let system = FakePasskeys(access: .allowed, saved: [saved])
+        let suggestions = PasskeySuggestions(system: system)
+        let menu = AutofillMenu(items: [.missing, .systemPasswords], origin: origin)
+        #expect(await menu.addingLatePasskeys(in: webView, origin: origin, suggestions: suggestions) == nil)
+        #expect(system.askedFor.isEmpty)
+
+        _ = try await run("waiting(); return ''", in: webView)
+        let update = await menu.addingLatePasskeys(in: webView, origin: origin, suggestions: suggestions)
+        let items = try #require(update)
+        guard items.count == 2, case .passkey(let listed) = items[0], case .systemPasswords = items[1] else {
+            Issue.record("Expected the passkey in place of the missing-password hint, followed by Passwords…")
+            return
+        }
+        #expect(listed == saved)
+        let refreshed = AutofillMenu(items: items, origin: origin)
+        #expect(await refreshed.addingLatePasskeys(in: webView, origin: origin, suggestions: suggestions) == nil)
+        menu.move(-1)
+        #expect(await menu.addingLatePasskeys(in: webView, origin: origin, suggestions: suggestions) == nil)
+        #expect(system.askedFor == [origin.host])
+    }
+
     /// A page asking for another site's passkeys is shown none, and macOS isn't asked.
     @Test func aPageCantListAnotherSitesPasskeys() async throws {
         let webView = await page(at: "https://example.com/")

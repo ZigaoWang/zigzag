@@ -480,6 +480,46 @@ struct WebAppTests {
         #expect(WebAppWindowController.reopen(saved) == nil)
     }
 
+    @Test(arguments: [false, true])
+    func firstOpenAfterBackgroundLaunchFailsBringsTheRestoredWindowForward(bundleDisappears: Bool) throws {
+        let dir = scratch()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let url = try #require(URL(string: "http://127.0.0.1:9/\(UUID().uuidString)"))
+        let app = try installed(at: url, in: dir.appendingPathComponent("Apps", isDirectory: true))
+        defer { WebAppStore.shared.remove(app.id) }
+
+        let running = WebAppInstaller.isLauncherRunning
+        let start = WebAppInstaller.startInBackground
+        defer {
+            WebAppInstaller.isLauncherRunning = running
+            WebAppInstaller.startInBackground = start
+        }
+        let bundle = URL(fileURLWithPath: app.bundlePath)
+        let moved = dir.appendingPathComponent("Moved.app")
+        var fail: (@MainActor () -> Void)?
+        WebAppInstaller.startInBackground = { _, _, failed in fail = failed }
+        WebAppInstaller.isLauncherRunning = { id in
+            // The window has been restored but the launcher hasn't started yet.
+            if id == app.id, bundleDisappears { try? FileManager.default.moveItem(at: bundle, to: moved) }
+            return false
+        }
+        let saved = UpdateRelaunch.WebAppWindow(id: app.id, url: app.url, interactionState: nil)
+        let restored = try #require(WebAppWindowController.reopen(saved))
+        let window = try #require(restored.window)
+        window.orderOut(nil)
+        if bundleDisappears {
+            #expect(fail == nil)
+            try FileManager.default.moveItem(at: moved, to: bundle)
+        } else {
+            let failed = try #require(fail)
+            failed()
+        }
+        #expect(!window.isVisible)
+        WebAppStore.handle(WebAppLink.make(.open, id: app.id))
+        #expect(window.isVisible)
+        #expect(WebAppWindowController.controller(for: app.id) === restored)
+    }
+
     /// An app you open may start sound on its own; back after Zigzag's own restart, it waits for you (#493).
     @Test func anAppBackAfterARestartStartsNoSoundOnItsOwn() async throws {
         let server = try LocalPageServer { _, _ in .playsOnItsOwn }
