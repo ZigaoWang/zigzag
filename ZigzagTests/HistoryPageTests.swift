@@ -498,13 +498,18 @@ struct HistoryPageTests {
         #expect(try await run(pages[0], "return window.asked === undefined") as? Bool == true)
     }
 
+    // WebKit can apply autofocus after the first rows arrive, taking the keyboard back from the chosen row.
+    private func waitForSearchFocus(_ webView: WKWebView) async throws {
+        try await wait(webView, for: "typeof rowsNow === 'function' && rowsNow().length && document.activeElement === query")
+    }
+
     /// A removal undone while searching shows the matches again where the list was scrolled, with the chosen row still
     /// chosen, and the keys go on from it (#1057).
     @Test func aChangeDuringASearchKeepsYourPlace() async throws {
         let browser = Browser()
         browser.entries = (0..<400).map { entry("https://github.com/\($0)", "GitHub \($0)", minutesAgo: Double($0) * 2) }
         let (webView, window) = open(browser)
-        try await wait(webView, for: "typeof rowsNow === 'function' && rowsNow().length")
+        try await waitForSearchFocus(webView)
         let before = try await run(webView, """
             query.value = 'github'; await search();
             // As scrolling down does.
@@ -526,7 +531,7 @@ struct HistoryPageTests {
         let browser = Browser()
         browser.entries = (0..<25).map { entry("https://example.org/\($0)", "Page \($0)", minutesAgo: Double(60 + $0) * 1440) }
         let (webView, window) = open(browser)
-        try await wait(webView, for: "typeof rowsNow === 'function' && rowsNow().length")
+        try await waitForSearchFocus(webView)
         _ = try await run(webView, "query.value = 'page'; await search(); choose(rowsNow()[2]);")
         let restored = (0..<60).map { entry("https://example.org/undo/\($0)", "Page restored \($0)", minutesAgo: Double($0) * 1440) }
         browser.entries.insert(contentsOf: restored, at: 0)
