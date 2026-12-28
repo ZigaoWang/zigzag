@@ -57,6 +57,9 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
       const voiced = (v) => {
         try { return (v.audioTracks && v.audioTracks.length > 0) || v.webkitAudioDecodedByteCount > 0 || !!v.mozHasAudio; } catch (e) { return false; }
       };
+      // Playback changes schedule a report. Between reports a scroll only needs to know
+      // whether there was a playing video to reposition, even if the feed just removed it.
+      let hasPlayingVideo = false;
       const describe = (media) => {
         list = trees().flatMap((r) => r === document
           ? media.filter((m) => m.localName === 'video')
@@ -64,6 +67,7 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
         // A feed may keep hundreds: told of are the first 12, up to 12 that play, heard ones first, and the card's.
         const all = list.map((v, i) => ({ v, i, a: hearing(v) }));
         const playing = all.filter(({ v }) => !v.paused && !v.ended).sort((x, y) => !!y.a - !!x.a).slice(0, 12);
+        hasPlayingVideo = playing.length > 0;
         return all.filter((x) => x.i < 12 || playing.includes(x) || (isolated && isolated.target === x.v)).map(({ v, i, a }) => {
           const r = v.getBoundingClientRect();
           return { i, x: r.left, y: r.top, w: r.width, h: r.height, vw: v.videoWidth, vh: v.videoHeight,
@@ -76,7 +80,7 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
       const loud = (m) => !m.paused && !m.ended && !m.muted && m.volume > 0;
       // The watch's ticks run only while a video plays on a page that's seen: paused or out of sight, events say it all.
       const tick = () => {
-        const on = watching && document.visibilityState === 'visible' && list.some((v) => !v.paused && !v.ended);
+        const on = watching && document.visibilityState === 'visible' && hasPlayingVideo;
         if (on === (ticking !== 0)) return;
         clearInterval(ticking);
         ticking = on ? setInterval(() => report(true), 250) : 0;
@@ -135,7 +139,7 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
         return true;
       };
       const stopped = (e) => { if (heard.has(e.target)) look(); };
-      addEventListener('scroll', () => { if (list.some((v) => !v.paused)) soon(); }, { capture: true, passive: true });
+      addEventListener('scroll', () => { if (hasPlayingVideo) soon(); }, { capture: true, passive: true });
       addEventListener('resize', soon);
       document.addEventListener('visibilitychange', () => { if (watching) report(true); });
       document.addEventListener('fullscreenchange', soon);

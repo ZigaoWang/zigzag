@@ -694,6 +694,59 @@ struct MiniPlayerPageTests {
         #expect(context.evaluateScript("heard.join()").toString() == "other,")
     }
 
+    @Test func scrollingAFeedDoesNotPollEveryClipBetweenReports() throws {
+        let context = try #require(JSContext())
+        context.evaluateScript("""
+        var window = this, top = this, innerWidth = 800, innerHeight = 600;
+        var reads = 0, handlers = {}, pending, result;
+        var webkit = {messageHandlers: {\(PageVideos.messageName): {postMessage(m) { result = m; }}}};
+        function addEventListener(kind, listener) { (handlers[kind] ??= []).push(listener); }
+        function send(kind, target) { handlers[kind].forEach(f => f({target})); }
+        function setTimeout(f) { pending = f; return 1; }
+        function flush() { const f = pending; pending = null; f(); }
+        function getComputedStyle() { return {}; }
+        class ShadowRoot {}
+        function clip() {
+            return {localName: 'video', tagName: 'VIDEO', idle: true, readyState: 4,
+                    get paused() { reads++; return this.idle; },
+                    matches: () => false, getRootNode: () => document,
+                    getBoundingClientRect: () => ({width: 320})};
+        }
+        var clips = Array.from({length: 200}, clip);
+        var document = {addEventListener, querySelectorAll() { return clips; }};
+        function scrollFeed() {
+            reads = 0;
+            for (let i = 0; i < 60; i++) send('scroll');
+            return reads;
+        }
+        """)
+        context.evaluateScript(PageVideos.script.source)
+        context.evaluateScript("window.__zigzagVideos.report()")
+        try #require(context.exception == nil)
+        #expect(context.evaluateScript("scrollFeed()").toInt32() == 0)
+        #expect(context.evaluateScript("!pending").toBool())
+
+        context.evaluateScript("clips[199].idle = false; send('play', clips[199]); flush()")
+        try #require(context.exception == nil)
+        #expect(context.evaluateScript("result.videos.some(v => v.i === 199 && v.playing)").toBool())
+        #expect(context.evaluateScript("scrollFeed()").toInt32() == 0)
+        try #require(context.evaluateScript("!!pending").toBool())
+
+        context.evaluateScript("clips[199].idle = true; send('pause', clips[199]); flush()")
+        try #require(context.exception == nil)
+        #expect(context.evaluateScript("scrollFeed()").toInt32() == 0)
+        #expect(context.evaluateScript("!pending").toBool())
+
+        context.evaluateScript("clips[199].idle = false; send('play', clips[199]); flush(); scrollFeed()")
+        try #require(context.evaluateScript("!!pending").toBool())
+        // A feed may replace a playing clip without sending a pause event.
+        context.evaluateScript("clips.pop(); flush()")
+        try #require(context.exception == nil)
+        #expect(context.evaluateScript("result.videos.every(v => !v.playing)").toBool())
+        #expect(context.evaluateScript("scrollFeed()").toInt32() == 0)
+        #expect(context.evaluateScript("!pending").toBool())
+    }
+
     @Test func oneDocumentScanReportsSoundWithoutCountingAudioAsVideo() throws {
         let context = try #require(JSContext())
         context.evaluateScript("""
