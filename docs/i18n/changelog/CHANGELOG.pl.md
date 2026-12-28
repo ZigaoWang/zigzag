@@ -10,6 +10,9 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 ### Naprawiono
 - Pasek adresu zachowuje tło po przewinięciu poza górną krawędź strony. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
 - Jeśli inny film przejdzie w tryb pełnoekranowy podczas zamykania obrazu w obrazie, podgląd przy krawędzi ekranu pozostawi stronę w jej oknie. Podgląd przy krawędzi ekranu przenosi film dopiero po zamknięciu okna obrazu w obrazie. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
+- Jeśli witryna poprosi o klucz dostępu po wyświetleniu podpowiedzi logowania, kliknij ponownie pole, aby zobaczyć swoje klucze. ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
+- Jeśli przywrócona aplikacja internetowa nie uruchomi się w tle, jej okno pojawi się na pierwszym planie już przy pierwszej próbie ponownego otwarcia.
+- Gdy wykryty wcześniej klip odtwarza dźwięk, Zigzag nie przeszukuje ponownie całej strony w poszukiwaniu źródeł dźwięku. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 
 ## [1.1.0] - 2026-12-18
 

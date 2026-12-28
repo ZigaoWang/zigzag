@@ -10,6 +10,9 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 ### Corrections
 - La barre d’adresse garde son arrière-plan quand vous faites défiler la page au-delà de son bord supérieur. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
 - Si une autre vidéo passe en plein écran pendant la fermeture de l’incrustation vidéo, l’aperçu au bord de l’écran laisse la page dans sa fenêtre. L’aperçu au bord de l’écran attend la fermeture de l’incrustation vidéo avant de déplacer la vidéo. Merci à [Lakeland97](https://github.com/Lakeland97). ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
+- Si un site demande une clé d’accès après l’affichage des suggestions de connexion, cliquez à nouveau dans le champ pour voir vos clés. ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
+- Si une app web restaurée ne démarre pas en arrière-plan, sa fenêtre passe au premier plan dès que vous la rouvrez.
+- Quand un clip déjà détecté émet du son, Zigzag ne parcourt plus toute la page à la recherche d’autres sources audio. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 
 ## [1.1.0] - 2026-12-18
 

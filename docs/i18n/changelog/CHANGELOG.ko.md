@@ -10,6 +10,9 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 ### 수정 사항
 - 페이지 맨 위를 지나 스크롤해도 주소 막대의 배경이 끊기지 않습니다. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
 - 화면 속 화면을 닫는 동안 다른 동영상이 전체 화면으로 전환되면 페이지가 화면 가장자리 미리보기로 이동하지 않고 원래 창에 남습니다. 화면 가장자리 미리보기는 화면 속 화면이 닫힌 후에 동영상을 옮깁니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
+- 로그인 제안이 표시된 뒤 사이트에서 패스키를 요청하면 입력란을 다시 클릭해 패스키를 볼 수 있습니다. ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
+- 복원한 웹 앱이 백그라운드에서 시작되지 않았어도 다음에 앱을 열면 창이 바로 앞으로 나옵니다.
+- 이미 감지한 클립에서 소리가 나면 Zigzag가 오디오를 찾기 위해 페이지 전체를 다시 살펴보지 않습니다. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 
 ## [1.1.0] - 2026-12-18
 

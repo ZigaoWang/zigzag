@@ -11,6 +11,9 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 ### Fixed
 - The address bar keeps its background when you pull past the top of a page. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
 - A screen-edge preview keeps the page in its window if another video enters full screen while Picture in Picture is closing. The screen-edge preview waits for Picture in Picture to close before moving the video. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
+- If a site asks for a passkey after sign-in suggestions appear, click the field again to see your passkeys. ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
+- If a restored web app fails to start in the background, opening it again brings its window forward on the first try.
+- Zigzag skips a second scan of the page for audio when a clip it already found is playing sound. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 
 ## [1.1.0] - 2026-12-18
 

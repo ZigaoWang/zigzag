@@ -10,6 +10,9 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 ### Correzioni
 - La barra degli indirizzi mantiene lo sfondo quando scorri oltre l’inizio della pagina. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
 - Se un altro video passa a tutto schermo mentre si chiude Picture in Picture, l’anteprima sul bordo dello schermo lascia la pagina nella sua finestra. L’anteprima sul bordo dello schermo attende la chiusura di Picture in Picture prima di spostare il video. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
+- Se un sito richiede una passkey dopo la comparsa dei suggerimenti di accesso, fai di nuovo clic nel campo per vedere le tue passkey. ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
+- Se un’app web ripristinata non si avvia in background, la sua finestra torna in primo piano al primo tentativo di riapertura.
+- Quando una clip già individuata riproduce audio, Zigzag evita di cercare di nuovo sorgenti audio in tutta la pagina. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 
 ## [1.1.0] - 2026-12-18
 

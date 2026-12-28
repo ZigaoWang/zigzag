@@ -10,6 +10,9 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 ### Behoben
 - Die Adressleiste behält ihren Hintergrund, wenn du über den Seitenanfang hinaus scrollst. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
 - Startet ein anderes Video im Vollbildmodus, während Bild-in-Bild geschlossen wird, bleibt die Seite bei der Vorschau am Bildschirmrand in ihrem Fenster. Die Vorschau am Bildschirmrand verschiebt das Video erst, wenn Bild-in-Bild geschlossen ist. Danke an [Lakeland97](https://github.com/Lakeland97). ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
+- Fragt eine Website erst nach einem Passkey, wenn die Anmeldevorschläge schon sichtbar sind, zeigt ein weiterer Klick ins Feld deine Passkeys an. ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
+- Startet eine wiederhergestellte Web-App nicht im Hintergrund, kommt ihr Fenster beim nächsten Öffnen gleich nach vorn.
+- Spielt ein bereits erkannter Clip Ton ab, durchsucht Zigzag die Seite nicht erneut nach Tonquellen. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 
 ## [1.1.0] - 2026-12-18
 

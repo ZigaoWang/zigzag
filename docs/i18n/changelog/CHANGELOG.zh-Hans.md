@@ -18,6 +18,9 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 ### 修复
 - 在页首继续往下拉时，地址栏的背景不再断成两截。 ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
 - 关闭画中画时，如果另一个视频进入全屏，网页会留在原窗口，不会移到屏幕边缘的预览里。 屏幕边缘的预览会等画中画关闭后再移入视频。 感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
+- 如果登录建议出现后网站才请求通行密钥，再点一下输入框就能看到通行密钥。 ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
+- 恢复窗口时，如果网页 App 没能在后台启动，重新打开一次就能让窗口回到前台。
+- 如果检测到的音频或视频已经在播放声音，Zigzag 就不用再扫描整个页面查找音源。 ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 
 ## [1.1.0] - 2026-12-18
 

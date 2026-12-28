@@ -10,6 +10,9 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 ### Opgelost
 - De adresbalk behoudt zijn achtergrond als je voorbij de bovenkant van de pagina scrolt. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
 - Als een andere video schermvullend wordt terwijl beeld in beeld sluit, blijft de pagina in het eigen venster bij een voorvertoning aan de schermrand. De voorvertoning aan de schermrand verplaatst de video pas als beeld-in-beeld is gesloten. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
+- Vraagt een site om een toegangssleutel als de inlogsuggesties al in beeld zijn? Klik dan nogmaals in het veld om je toegangssleutels te zien. ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
+- Als een herstelde webapp niet op de achtergrond start, komt het venster meteen naar voren zodra je de app weer opent.
+- Als een eerder gevonden fragment geluid afspeelt, zoekt Zigzag niet opnieuw op de hele pagina naar audiobronnen. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 
 ## [1.1.0] - 2026-12-18
 

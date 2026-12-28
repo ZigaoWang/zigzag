@@ -10,6 +10,9 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 ### Corrigido
 - A barra de endereços mantém o fundo ao rolar além do topo da página. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
 - Se outro vídeo entrar em tela cheia enquanto o modo Picture in Picture é fechado, a prévia na borda da tela mantém a página na janela original. A prévia na borda da tela espera o Picture in Picture fechar antes de mover o vídeo. Agradecemos a [Lakeland97](https://github.com/Lakeland97). ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
+- Se um site pedir uma chave de acesso depois que as sugestões de login aparecerem, clique de novo no campo para ver suas chaves. ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
+- Se um app da web restaurado não iniciar em segundo plano, a janela dele vem para a frente assim que você o abre de novo.
+- Quando um clipe já detectado reproduz som, o Zigzag não procura fontes de áudio na página inteira outra vez. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 
 ## [1.1.0] - 2026-12-18
 

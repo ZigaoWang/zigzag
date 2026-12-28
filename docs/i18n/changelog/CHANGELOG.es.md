@@ -10,6 +10,9 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 ### Correcciones
 - La barra de direcciones conserva su fondo al desplazarte más allá del inicio de la página. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
 - Si otro vídeo pasa a pantalla completa mientras se cierra Imagen dentro de imagen, la vista previa del borde de la pantalla deja la página en su ventana. La vista previa del borde de la pantalla espera a que se cierre Imagen dentro de imagen antes de mover el vídeo. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
+- Si un sitio pide una llave de acceso cuando ya se muestran las sugerencias de inicio de sesión, vuelve a hacer clic en el campo para ver tus llaves. ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
+- Si una app web restaurada no se inicia en segundo plano, su ventana pasa al frente la primera vez que vuelves a abrirla.
+- Si ya se oye un clip que Zigzag ha detectado, no se vuelve a buscar audio en toda la página. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 
 ## [1.1.0] - 2026-12-18
 

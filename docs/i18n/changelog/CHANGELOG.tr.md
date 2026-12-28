@@ -10,6 +10,9 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 ### Düzeltmeler
 - Sayfanın üst kenarını geçerek kaydırdığınızda adres çubuğunun arka planı artık kesilmiyor. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
 - Resim İçinde Resim kapanırken başka bir video tam ekrana geçerse sayfa ekran kenarındaki önizlemeye taşınmadan kendi penceresinde kalır. Ekran kenarındaki önizleme videoyu taşımadan önce Resim İçinde Resim’in kapanmasını bekler. [Lakeland97](https://github.com/Lakeland97)’ye teşekkürler. ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
+- Giriş önerileri göründükten sonra site geçiş anahtarı isterse anahtarlarınızı görmek için alana tekrar tıklayın. ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
+- Geri yüklenen bir web uygulaması arka planda başlatılamazsa uygulamayı yeniden açtığınızda penceresi ilk denemede öne gelir.
+- Daha önce algılanan bir klipten ses geliyorsa Zigzag ses kaynağını bulmak için tüm sayfayı yeniden taramaz. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 
 ## [1.1.0] - 2026-12-18
 

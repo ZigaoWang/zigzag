@@ -15,6 +15,9 @@
 ### 修正
 - 在頁首繼續往下拉時，網址列的背景不再斷成兩截。 ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
 - 關閉子母畫面時，如果另一部影片進入全螢幕，網頁會留在原本的視窗，不會移到螢幕邊緣的預覽中。 螢幕邊緣的預覽會等子母畫面關閉後再移入影片。 感謝 [Lakeland97](https://github.com/Lakeland97)。 ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
+- 如果網站在登入建議出現後才要求使用通行密鑰，再按一下欄位就能看到通行密鑰。 ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
+- 回復視窗時，即使網頁 App 未能在背景啟動，下次開啟時視窗也會立即移到最前方。
+- 如果已找到的影音片段正在播放聲音，Zigzag 就不會再掃描整個頁面尋找音訊來源。 ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 
 ## [1.1.0] - 2026-12-18
 
