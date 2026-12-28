@@ -1491,7 +1491,8 @@ struct ProxyFailureTests {
         // One sheet, however many connections to the proxy ask.
         #expect(answered == 1)
         #expect(load.error == nil && load.finished, "\(proxy.requests) \(String(describing: load.error))")
-        #expect(page.title == "through")
+        let title = try await page.evaluateJavaScript("document.title") as? String
+        #expect(title == "through")
     }
 
     /// With no one to ask (no window), a proxy's sign-in is left to the system rather than refused outright.
@@ -1566,7 +1567,8 @@ struct ProxyFailureTests {
         let settings: [String: Any] = ["HTTPEnable": 1, "HTTPProxy": "127.0.0.1", "HTTPPort": http.port, "HTTPSEnable": 1, "HTTPSProxy": "127.0.0.1",
                                        "HTTPSPort": http.port, "ExceptionsList": ["*.bypass.invalid"]]
         let (page, _) = try await load(url, in: try store(settings))
-        #expect(page.title == "through")
+        let title = try await page.evaluateJavaScript("document.title") as? String
+        #expect(title == "through")
         #expect(ProxyCheck.localProxy(in: settings, for: url) == "127.0.0.1:\(http.port)")
         // Around the proxy: it never hears of the address, and the error page doesn't blame it.
         let around = URL(string: "http://www.bypass.invalid/")!
