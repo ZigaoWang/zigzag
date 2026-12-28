@@ -77,8 +77,18 @@ struct WokenPageTests {
         let other = Tab(url: base.appendingPathComponent("other"), title: "Other", spaceID: space)
         manager.adopt([left, other], in: space)
         manager.select(left)
-        var controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: width, height: 900))
-        controller.window?.orderBack(nil)
+        func openWindow(for manager: TabManager) throws -> BrowserWindowController {
+            let frame = NSRect(x: -6000, y: 200, width: width, height: 900)
+            let controller = BrowserWindowController(tabManager: manager, frame: frame)
+            let window = try #require(controller.window as? BrowserWindow)
+            window.orderBack(nil)
+            // Ordering on a small display can shrink the page below the snapshot width.
+            window.isParked = true
+            window.setFrame(NSRect(origin: window.frame.origin, size: frame.size), display: true)
+            window.isParked = false
+            return controller
+        }
+        var controller = try openWindow(for: manager)
         defer {
             controller.window?.close()
             SnapshotStore.remove(left.id)
@@ -114,8 +124,7 @@ struct WokenPageTests {
             let beside = Tab(url: other.url, title: "Other", spaceID: space)
             manager.adopt([beside, tab], in: space)
             manager.select(beside)
-            controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: width, height: 900))
-            controller.window?.orderBack(nil)
+            controller = try openWindow(for: manager)
             #expect(await until { beside.pageShows })
         }
         let committed = tab.changed.observe { if $0 == .document { _ = restored.next() } }
