@@ -89,13 +89,27 @@ final class PageCardView: NSView {
     /// The card's top under the bar, in the page's ground, so the bar and page read as one card.
     var band: CGFloat = 0 { didSet { if band != oldValue { needsLayout = true } } }
 
-    /// Slides the page, already laid out at the band it has now, there from where it was with the band at `was`, a
-    /// strip on the card riding along (#1059). `kept` is the part of the move the page has scrolled back by: that much
-    /// of it doesn't slide, so the content stays still on screen (#645).
-    func slidePage(fromBand was: CGFloat, with curve: Tokens.Motion.Curve, kept: CGFloat = 0) {
-        guard band != was else { return }
+    /// A regular page slides within its band. A developer viewport sits in the middle of
+    /// its room, so use its actual top in the window's flipped layout.
+    var pageTopForBar: CGFloat {
+        guard pageSize != nil, let holder, holder.superview === clip else { return band }
+        return frame.maxY - holder.frame.maxY
+    }
+
+    /// Predict the same placement as `place(_:in:)` before WebKit gets the larger viewport.
+    func pageRise(forRoomChange change: CGFloat) -> CGFloat {
+        guard change != 0, let pageSize, let holder, holder.superview === clip else { return change }
+        let content = NSRect(x: 0, y: 0, width: bounds.width, height: bounds.height - contentTop + change)
+        let next = Self.pageRect(content: underFileHeader(content), size: pageSize, docked: holder.dockedRoom, scales: Self.canScale(webView))
+        return next.maxY - holder.frame.maxY
+    }
+
+    /// The page is already at its final size. Slide only the part of its movement that the scroll didn't absorb.
+    func slidePage(fromTop was: CGFloat, with curve: Tokens.Motion.Curve, kept: CGFloat = 0) {
+        let top = pageTopForBar
+        guard top != was else { return }
         let place = clip.frame
-        Tokens.Motion.withoutAnimation { clip.frame.origin.y -= band - was + kept }
+        Tokens.Motion.withoutAnimation { clip.frame.origin.y -= top - was + kept }
         Tokens.Motion.glide(clip, to: place, duration: curve.duration, timing: curve.timing)
     }
     #if DEBUG

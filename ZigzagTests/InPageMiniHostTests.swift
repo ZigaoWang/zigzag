@@ -1666,6 +1666,10 @@ extension InPageMiniHostTests {
         }
         LinkPreviewPresentation.popover.setActivation(.interactive)
         try inWindow { browser, tab in
+            // An in-page popup shares its browser window. AppKit cannot make an unordered window key.
+            let source = try #require(browser.window)
+            source.setFrameOrigin(NSPoint(x: -6000, y: 100))
+            source.orderBack(nil)
             let page = try #require(tab.webView)
             let host = LinkPreviewHost(page: page, anchor: .zero)
             let mini = MiniWindowController.openLinkPopup(URL(string: "about:blank")!, from: tab, in: browser, host: host)

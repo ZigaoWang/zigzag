@@ -192,16 +192,21 @@ enum SavePath {
         var folders: [BookmarkFolder]
     }
 
-    /// The folders of a space a pin can go into: for a pinned group, never its own folder or one inside it.
-    static func folders(in spaceID: UUID, for kind: Kind) -> [BookmarkFolder] {
-        let all = Library.shared.folders(in: spaceID)
+    /// Live folders fill themselves from their feed. A pinned group also excludes its own folder and descendants.
+    static func folders(in spaceID: UUID, for kind: Kind = .page) -> [BookmarkFolder] {
+        let all = Library.shared.folders(in: spaceID).filter { $0.live == nil }
         guard case .group(_, let group?) = kind else { return all }
         let inside = Set(Library.shared.subfolderIDs(of: group)).union([group])
         return all.filter { !inside.contains($0.id) }
     }
 
     static func options(in spaceID: UUID) -> Options {
-        Options(spaceID: spaceID, folders: Library.shared.folders(in: spaceID))
+        Options(spaceID: spaceID, folders: folders(in: spaceID))
+    }
+
+    private static func destination(_ id: UUID?, in spaceID: UUID) -> UUID? {
+        guard let id else { return nil }
+        return folders(in: spaceID).first { $0.id == id }?.id
     }
 
     /// The place the picker's answers make: the space it began in, a folder, a new one, or the top of Pinned.
@@ -212,7 +217,7 @@ enum SavePath {
         if !inEverySpace {
             if let typed = named(newFolder) {
                 place.newFolder = typed
-            } else if let folder, Library.shared.folders(in: spaceID).contains(where: { $0.id == folder }) {
+            } else if let folder = destination(folder, in: spaceID) {
                 place.folderID = folder
             } else if atTop {
                 place.index = 0
@@ -239,8 +244,7 @@ enum SavePath {
     /// The folder the page goes in, made if the picker asked for a new one.
     private static func folder(for place: Place) -> UUID? {
         if let typed = named(place.newFolder) { return Library.shared.addFolder(named: typed, with: [], in: place.spaceID)?.id }
-        guard let id = place.folderID, Library.shared.folder(id) != nil else { return nil }
-        return id
+        return destination(place.folderID, in: place.spaceID)
     }
 
     /// A page already pinned with this address, when a link is pinned again: ticking it is enough.
@@ -307,15 +311,15 @@ enum SavePath {
     /// Remembers where in its space you filed a page in the picker, for it to open on there. A folder it had to make
     /// isn't remembered: next time it's one of the space's own.
     static func remember(_ place: Place) {
-        defaults.set(place.newFolder == nil ? place.folderID?.uuidString ?? "" : "", forKey: folderKey(place.spaceID))
+        let folder = place.newFolder == nil ? destination(place.folderID, in: place.spaceID) : nil
+        defaults.set(folder?.uuidString ?? "", forKey: folderKey(place.spaceID))
     }
 
     /// The place the picker opens on: the last folder you filed a page of this space in, while it's still in this space, else the top
     /// of its Pinned pages. Never another space.
     static func lastPlace(in spaceID: UUID) -> Place {
         let folder = (defaults.string(forKey: folderKey(spaceID)) ?? defaults.string(forKey: sharedFolderKey)).flatMap { UUID(uuidString: $0) }
-        let there = folder.flatMap { candidate in Library.shared.folders(in: spaceID).first { $0.id == candidate }?.id }
-        return Place(spaceID: spaceID, folderID: there)
+        return Place(spaceID: spaceID, folderID: destination(folder, in: spaceID))
     }
 
     // MARK: Names

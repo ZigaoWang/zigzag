@@ -367,6 +367,40 @@ import Testing
         }
     }
 
+    /// A feed cannot accept a pin, even when an older picker remembered it (#1081).
+    @Test func liveFoldersAreNeverPinDestinations() throws {
+        let saved = SavePath.defaults
+        let name = "SavePathTests.liveFolders"
+        let suite = try #require(UserDefaults(suiteName: name))
+        SavePath.defaults = suite
+        defer { SavePath.defaults = saved; suite.removeScratchSuite(name) }
+
+        try scratch { space, _, folder in
+            let feed = URL(string: "https://example.com/feed")!
+            let live = try #require(library.addLiveFolder(named: "News", source: .feed(feed), limit: 5,
+                                                         namedByFeed: false, in: space, parent: folder.id))
+            #expect(SavePath.options(in: space).folders.map(\.id) == [folder.id])
+            #expect(SavePath.place(in: space, folder: live.id).folderID == nil)
+            let key = "SavePlaceFolder.\(space.uuidString)"
+            suite.set(live.id.uuidString, forKey: key)
+            #expect(SavePath.lastPlace(in: space).folderID == nil)
+            SavePath.remember(SavePath.Place(spaceID: space, folderID: live.id))
+            #expect(suite.string(forKey: key) == "")
+
+            let pin = try #require(library.addBookmark(url: page().url, title: "Page", to: space))
+            let manager = TabManager(spaceID: space)
+            defer { manager.invalidate() }
+            let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 900, height: 600))
+            defer { controller.window?.close() }
+            let menu = SidebarMenus.itemMenu(for: .pinned(pin.id), controller: controller)
+            let choices = try #require(menu.items.compactMap(\.submenu).first { $0.item(withTitle: folder.name) != nil })
+            #expect(choices.item(withTitle: live.name) == nil)
+            let toast = try #require(controller.savedPlacesMenu(for: .init(bookmarkID: pin.id, spaceID: space), tab: nil))
+            #expect(toast.item(withTitle: folder.name) != nil)
+            #expect(toast.item(withTitle: live.name) == nil)
+        }
+    }
+
     /// A place the picker makes is in the space it was asked for, whatever folder it's handed: another space's folder
     /// is no folder here, so the page lands at the top of this space's Pinned.
     @Test func aPickerPlaceNeverCrossesSpaces() throws {
