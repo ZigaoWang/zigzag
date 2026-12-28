@@ -1639,6 +1639,7 @@ final class BrowserRootView: SpaceFrameView {
     var barBounce: CGFloat = 0 {
         didSet {
             guard barBounce != oldValue else { return }
+            card.bandPull = barBounce
             placeTopBar()
             if bookmarksBarShown { placeBookmarksBar() }
         }

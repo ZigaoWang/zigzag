@@ -1543,6 +1543,11 @@ struct TopBarTests {
         let (controller, manager, tab) = autohideWindow("bounce")
         defer { controller.window?.close(); manager.invalidate() }
         let root = controller.root, webView = try #require(tab.webView)
+        webView.pageZoom = 0.9
+        root.paintTopBar(.black)
+        root.layoutSubtreeIfNeeded()
+        let fill = root.card.debugPulledBand
+        #expect(fill.isHidden)
         let page = webView.convert(webView.bounds, to: nil), place = root.topBarFrame.minY
         controller.pageBounced(by: 12)
         #expect(root.topBar.frame.minY == place + 12 && root.barTop == place + 12)
@@ -1551,7 +1556,16 @@ struct TopBarTests {
         root.needsLayout = true
         root.layoutSubtreeIfNeeded()
         #expect(root.topBar.frame.minY == place + 12, "a layout on the way leaves it there")
+        for pull in [12, TopBarView.height + 10, 3.5] {
+            controller.pageBounced(by: pull)
+            #expect(!fill.isHidden && fill.color == root.card.debugGroundColor)
+            #expect(fill.frame.height == pull && fill.frame.width == root.card.bounds.width)
+            #expect(fill.frame.maxY == root.card.bounds.height - root.card.band)
+            #expect(fill.hitTest(.zero) == nil)
+            #expect(webView.convert(webView.bounds, to: nil) == page)
+        }
         controller.pageBounced(by: 0)
+        #expect(fill.isHidden)
         #expect(root.topBar.frame.minY == place)
         root.setAutohideOffset(root.autohideTravel(at: 0), at: 0)
         controller.pageBounced(by: 12)
