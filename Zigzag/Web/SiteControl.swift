@@ -281,12 +281,16 @@ enum SiteControl: String, CaseIterable {
     /// Reloads a page a write changed; tests use their own to see which pages are reached.
     static var reload: (Tab) -> Void = { $0.reload() }
 
+    private static var cookieTabs: [Tab] {
+        openTabs() + MiniWindowController.all.map(\.tab) + WebAppWindowController.all.map(\.tab)
+    }
+
     /// Open, non-private pages of `profile` on `site` or its subdomains, the ones a Settings change or Reset All
     /// reaches.
     static func crossSiteCookieTargets(for site: String, in profile: UUID) -> [Tab] {
         guard let site = SiteCookiePolicy.cleaned(site) else { return [] }
         var seen = Set<ObjectIdentifier>()
-        return openTabs().filter {
+        return cookieTabs.filter {
             guard !$0.isPrivate, !$0.isClosed, $0.webView != nil, $0.profile.id == profile,
                   let tabSite = ContentBlocker.site(of: $0.webView?.url ?? $0.url) else { return false }
             let covered = tabSite == site || tabSite.hasSuffix("." + site)
@@ -300,7 +304,7 @@ enum SiteControl: String, CaseIterable {
         let sites = SiteCookiePolicy.sites(in: profile)
         guard !sites.isEmpty, SiteCookiePolicy.forgetAll(in: profile) else { return }
         var seen = Set<ObjectIdentifier>()
-        let targets = openTabs().filter {
+        let targets = cookieTabs.filter {
             guard !$0.isPrivate, !$0.isClosed, $0.webView != nil, $0.profile.id == profile,
                   let tabSite = ContentBlocker.site(of: $0.webView?.url ?? $0.url) else { return false }
             let covered = sites.contains { tabSite == $0 || tabSite.hasSuffix("." + $0) }

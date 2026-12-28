@@ -462,7 +462,6 @@ extension CrossSiteCookiesTests {
             let configuration = WKWebViewConfiguration()
             configuration.websiteDataStore = .nonPersistent()
             SiteCookiePolicy.attach(to: configuration, profile: profile)
-            let webView = WKWebView(frame: NSRect(x: 0, y: 0, width: 100, height: 100), configuration: configuration)
             let controller = configuration.userContentController
             #expect(SiteCookiePolicy.debugRuleInstalled(on: controller))
 
@@ -470,7 +469,6 @@ extension CrossSiteCookiesTests {
             SiteCookiePolicy.debugCompileRuleList = { _, _, _ in nil }
             #expect(SiteCookiePolicy.set(.allowSignIn, forSite: "app.example.com", in: profile))
             await SiteCookiePolicy.waitUntilApplied(profile: profile)
-            SiteCookiePolicy.apply(to: webView, profile: profile)
             #expect(compiles == 1)
             #expect(SiteCookiePolicy.debugRuleInstalled(on: controller))
 
@@ -481,7 +479,6 @@ extension CrossSiteCookiesTests {
             }
             SiteCookiePolicy.refreshRules(for: profile)
             await SiteCookiePolicy.waitUntilApplied(profile: profile)
-            SiteCookiePolicy.apply(to: webView, profile: profile)
             #expect(compiles == 2)
             #expect(SiteCookiePolicy.debugRuleInstalled(on: controller))
         }
@@ -898,20 +895,17 @@ extension CrossSiteCookiesTests {
             SiteCookiePolicy.debugCompileRuleList = { _, _, _ in nil }
             SiteCookiePolicy.set(.blockThirdParty, forSite: "old.example", in: profile)
             await SiteCookiePolicy.waitUntilApplied(profile: profile)
-            #expect(!SiteCookiePolicy.rulesCover(existing, profile: profile))
+            #expect(await SiteCookiePolicy.allowsLoad(in: view, profile: profile, url: existing, mainFrame: true) == false)
             #expect(SiteCookiePolicy.rulesCover(other, profile: profile))
 
             SiteCookiePolicy.debugCompileRuleList = compile
-            await SiteCookiePolicy.prepareRules(in: view, profile: profile)
-            #expect(SiteCookiePolicy.rulesCover(existing, profile: profile))
+            #expect(await SiteCookiePolicy.allowsLoad(in: view, profile: profile, url: existing, mainFrame: true))
             #expect(SiteCookiePolicy.debugRuleInstalled(on: controller))
 
             SiteCookiePolicy.debugCompileRuleList = { _, _, _ in nil }
             SiteCookiePolicy.set(.blockThirdParty, forSite: "new.example", in: profile)
-            SiteCookiePolicy.apply(to: view, profile: profile)
             #expect(SiteCookiePolicy.debugRuleInstalled(on: controller))
             await SiteCookiePolicy.waitUntilApplied(profile: profile)
-            SiteCookiePolicy.apply(to: view, profile: profile)
             #expect(SiteCookiePolicy.debugRuleInstalled(on: controller))
             #expect(SiteCookiePolicy.rulesCover(existing, profile: profile))
             #expect(!SiteCookiePolicy.rulesCover(added, profile: profile))
@@ -922,6 +916,57 @@ extension CrossSiteCookiesTests {
             #expect(SiteCookiePolicy.rulesCover(added, profile: profile))
             #expect(SiteCookiePolicy.debugRuleInstalled(on: controller))
         }
+    }
+
+    @Test func openControllersFollowTheirProfileAfterTheOpenerCloses() async throws {
+        try await withScratchPolicy { profile in
+            let folder = FileManager.default.temporaryDirectory.appendingPathComponent("CrossSiteCookiesTests-\(UUID().uuidString)")
+            defer { try? FileManager.default.removeItem(at: folder) }
+            SiteCookiePolicy.ruleStore = try #require(WKContentRuleListStore(url: folder))
+            defer { SiteCookiePolicy.forgetAll(in: profile) }
+            let configuration = WKWebViewConfiguration()
+            SiteCookiePolicy.attach(to: configuration, profile: profile)
+            let popup = PopupWindowController.asking(configuration: configuration, features: WKWindowFeatures(),
+                                                       parent: nil, opener: nil)
+            defer { popup.close() }
+            let shared = popup.webView.configuration.userContentController
+            let other = WKWebViewConfiguration()
+            SiteCookiePolicy.attach(to: other, profile: UUID())
+            let detached = WKWebViewConfiguration()
+            SiteCookiePolicy.attach(to: detached, profile: profile)
+            SiteCookiePolicy.detach(from: detached.userContentController)
+
+            @MainActor func scripts(_ controller: WKUserContentController) -> [WKUserScript] {
+                controller.userScripts.filter { $0.source.hasPrefix(SiteCookiePolicy.scriptMarker) }
+            }
+            #expect(SiteCookiePolicy.set(.blockThirdParty, forSite: "example.com", in: profile))
+            await SiteCookiePolicy.waitUntilApplied(profile: profile)
+            #expect(scripts(shared).count == 1)
+            #expect(SiteCookiePolicy.debugRuleInstalled(on: shared))
+            for excluded in [other.userContentController, detached.userContentController] {
+                #expect(scripts(excluded).isEmpty)
+                #expect(!SiteCookiePolicy.debugRuleInstalled(on: excluded))
+            }
+            #expect(SiteCookiePolicy.forgetAll(in: profile))
+            #expect(scripts(shared).isEmpty)
+            #expect(!SiteCookiePolicy.debugRuleInstalled(on: shared))
+        }
+    }
+
+    @Test func settingsReachMinisAndInstalledApps() throws {
+        let space = Library.shared.spaces[0].id
+        let profile = Library.shared.profileID(ofSpace: space)
+        let app = WebApp(id: UUID().uuidString, name: "Mail", url: URL(string: "https://mail.cookies.invalid/")!,
+                         profileID: profile, spaceID: space, bundlePath: "/nonexistent/Mail.app", created: Date())
+        WebAppWindowController.show(app)
+        let installed = try #require(WebAppWindowController.controller(for: app.id))
+        defer { installed.window?.close() }
+        let mini = MiniWindowController.open(url: URL(string: "https://mini.cookies.invalid/")!)
+        defer { mini.window?.close() }
+        let targets = SiteControl.crossSiteCookieTargets(for: "cookies.invalid", in: profile)
+        #expect(targets.contains { $0 === installed.tab })
+        #expect(targets.contains { $0 === mini.tab })
+        #expect(SiteControl.crossSiteCookieTargets(for: "cookies.invalid", in: UUID()).isEmpty)
     }
 
     @Test func privatePagesDetachRulesAndScript() async throws {
@@ -937,8 +982,6 @@ extension CrossSiteCookiesTests {
             configuration.websiteDataStore = .nonPersistent()
             SiteCookiePolicy.attach(to: configuration, profile: profile)
             let controller = configuration.userContentController
-            let webView = WKWebView(frame: NSRect(x: 0, y: 0, width: 200, height: 200), configuration: configuration)
-            SiteCookiePolicy.apply(to: webView, profile: profile)
             @MainActor func hasScript(_ controller: WKUserContentController) -> Bool {
                 controller.userScripts.contains { $0.source.hasPrefix(SiteCookiePolicy.scriptMarker) }
             }

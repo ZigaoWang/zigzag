@@ -847,6 +847,10 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
         // Scripts as in a tab (`SiteJavaScript`), with the opener's private choices.
         if policy == .allow {
             let mainFrame = navigationAction.targetFrame?.isMainFrame ?? true
+            if navigationAction.targetFrame != nil, let profile, !Tab.isExtensionPage(navigationAction.request.url),
+               !(await SiteCookiePolicy.allowsLoad(in: webView, profile: profile.id, url: navigationAction.request.url, mainFrame: mainFrame)) {
+                return (.cancel, preferences)
+            }
             SiteJavaScript.apply(to: preferences, for: mainFrame ? navigationAction.request.url : webView.url, here: javaScriptChoices,
                                  errorPage: mainFrame && ErrorPage.isLoad(navigationAction))
             // No ad blocking where the site has it off, nor where the page that opened this does. For this window's

@@ -69,8 +69,6 @@ enum SiteCookiePolicy {
 
     /// A profile's choices changed, from Site Controls or Settings.
     static let changed = Signal<UUID>()
-    /// A profile's compiled strict rules were replaced; open pages apply them.
-    static let rulesChanged = Signal<UUID>()
 
     // MARK: Choices
 
@@ -178,6 +176,7 @@ enum SiteCookiePolicy {
                   let url = url(forSite: site) {
             enqueueEffect(profile) { await waitForLog(url, in: store) }
         }
+        updateScripts(for: profile)
         changed.send(profile)
         refreshRules(for: profile)
         return true
@@ -197,6 +196,7 @@ enum SiteCookiePolicy {
         let allowed = Set(choices.filter { $0.value == .allowSignIn }.keys)
         defaults.removeObject(forKey: key(in: profile))
         revokeAllowances(for: allowed, in: profile)
+        updateScripts(for: profile)
         changed.send(profile)
         refreshRules(for: profile)
         return true
@@ -395,7 +395,7 @@ enum SiteCookiePolicy {
             wantedRules[profile] = rules
         }
         guard let rules else {
-            if compiled[profile] != nil { compiled[profile] = nil; rulesChanged.send(profile) }
+            if compiled[profile] != nil { compiled[profile] = nil; updateRules(for: profile) }
             return
         }
         guard compiled[profile]?.rules != rules, ruleTasks[profile] == nil, let store = ruleStore else { return }
@@ -423,7 +423,7 @@ enum SiteCookiePolicy {
                 return
             }
             compiled[profile] = Compiled(choices: choices, rules: rules, list: list)
-            rulesChanged.send(profile)
+            updateRules(for: profile)
             let prefix = "zigzag-site-cookies-\(profile.uuidString)-"
             store.getAvailableContentRuleListIdentifiers { identifiers in
                 MainActor.assumeIsolated {
@@ -452,14 +452,40 @@ enum SiteCookiePolicy {
     /// `WebKitSetup.configure`.
     static func attach(to configuration: WKWebViewConfiguration, profile: UUID) {
         let controller = configuration.userContentController
-        attachScript(to: controller, profile: profile)
-        syncRules(on: controller, profile: profile)
+        register(controller, profile: profile)
         refreshRules(for: profile)
     }
 
-    private static func attachScript(to controller: WKUserContentController, profile: UUID) {
+    // A popup may keep its opener's controller after the tab closes. Follow the controller itself
+    // so shared scripts and rules change once, including in Minis and installed web apps.
+    private static let profiles = NSMapTable<WKUserContentController, NSUUID>.weakToStrongObjects()
+
+    private static func register(_ controller: WKUserContentController, profile: UUID) {
+        profiles.setObject(profile as NSUUID, forKey: controller)
+        attachScript(to: controller, source: scriptSource(for: profile))
+        syncRules(on: controller, profile: profile)
+    }
+
+    private static func controllers(for profile: UUID) -> [WKUserContentController] {
+        profiles.keyEnumerator().allObjects.compactMap { item in
+            guard let controller = item as? WKUserContentController,
+                  profiles.object(forKey: controller) == (profile as NSUUID) else { return nil }
+            return controller
+        }
+    }
+
+    private static func updateScripts(for profile: UUID) {
+        let source = scriptSource(for: profile)
+        for controller in controllers(for: profile) { attachScript(to: controller, source: source) }
+    }
+
+    private static func updateRules(for profile: UUID) {
+        for controller in controllers(for: profile) { syncRules(on: controller, profile: profile) }
+    }
+
+    private static func attachScript(to controller: WKUserContentController, source: String?) {
         OwnScripts.remove(from: controller) { $0.source.hasPrefix(scriptMarker) }
-        guard let source = scriptSource(for: profile) else { return }
+        guard let source else { return }
         controller.addUserScript(WKUserScript(source: source, injectionTime: .atDocumentStart,
                                               forMainFrameOnly: false, in: .page))
     }
@@ -474,14 +500,6 @@ enum SiteCookiePolicy {
         else { installed.removeObject(forKey: controller) }
     }
 
-    /// Brings an open page's controller up to date with this profile's strict rules and cookie script. WebKit runs
-    /// new user scripts on the page's next load; a page already loaded picks them up on reload.
-    static func apply(to webView: WKWebView, profile: UUID) {
-        let controller = webView.configuration.userContentController
-        attachScript(to: controller, profile: profile)
-        syncRules(on: controller, profile: profile)
-    }
-
     /// A failed replacement can still protect existing sites. Only stop a load if the working list
     /// and the saved choices disagree on whether this page needs third-party cookies blocked.
     static func rulesCover(_ topURL: URL?, profile: UUID) -> Bool {
@@ -494,14 +512,30 @@ enum SiteCookiePolicy {
     /// Readies an open page's strict rules before a navigation starts. Unlike the blocklist's bundled lists, they may
     /// still be compiling the first time a choice is used; the load waits so a strict site's first frame is blocked.
     static func prepareRules(in webView: WKWebView, profile: UUID) async {
+        let controller = webView.configuration.userContentController
+        if profiles.object(forKey: controller) == nil {
+            register(controller, profile: profile)
+        }
         refreshRules(for: profile)
         await waitUntilApplied(profile: profile)
-        syncRules(on: webView.configuration.userContentController, profile: profile)
+    }
+
+    static func allowsLoad(in webView: WKWebView, profile: UUID, url: URL?, mainFrame: Bool) async -> Bool {
+        await prepareRules(in: webView, profile: profile)
+        let controller = webView.configuration.userContentController
+        if profiles.object(forKey: controller) == (profile as NSUUID),
+           rulesCover(mainFrame ? url : webView.url, profile: profile) { return true }
+        if mainFrame, let host = webView.window?.windowController as? PageOverlay {
+            let text = String(localized: "Couldn’t apply your cookie settings. Try loading the page again.", comment: "A page load stopped because WebKit could not prepare its third-party cookie rules.")
+            host.promptToast(text, symbol: "exclamationmark.shield", duration: 6, closes: true)
+        }
+        return false
     }
 
     /// Takes Zigzag's strict rules and cookie script out of a private page's controller. Private windows keep their
     /// own store and follow no profile's per-site choices.
     static func detach(from controller: WKUserContentController) {
+        profiles.removeObject(forKey: controller)
         OwnScripts.remove(from: controller) { $0.source.hasPrefix(scriptMarker) }
         if let have = installed.object(forKey: controller) {
             controller.remove(have)

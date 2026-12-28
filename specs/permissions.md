@@ -357,6 +357,10 @@
   Test: SiteControlTests.resettingAllThirdPartyCookieChoicesReloadsOpenTabs
   Test: SiteControlTests.reloadWaitsForQueuedEffectsAndSkipsOtherProfiles
   Test: CrossSiteCookiesTests.privatePagesDetachRulesAndScript
+  Test: CrossSiteCookiesTests.settingsReachMinisAndInstalledApps
+- A pop-up outlives its opener → it still picks up that profile's cookie rules on subsequent loads. A failed change stops affected loads as in a tab. Private windows and other profiles are unchanged.
+  Test: CrossSiteCookiesTests.openControllersFollowTheirProfileAfterTheOpenerCloses
+  Test: CrossSiteCookiesTests.failedCookieRulesKeepWorkingSitesAndRetryOnNavigation
 - Settings › Privacy › Sites → lists each choice with the same names, values and writes as Site Controls.
   Test: SiteControlTests.settingsRowsShareNamesValuesAndWrites
 - Site Controls' More for This Site → the Third-party cookies row changes the choice at once and reloads the page.
