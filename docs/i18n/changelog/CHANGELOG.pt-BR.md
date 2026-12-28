@@ -881,6 +881,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Os relatórios de problemas agora mostram quando uma extensão pediu para recarregar uma página visível. Incluem o nome do host do site e ignoram as abas privadas. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - Em janelas normais, as páginas no painel lateral de uma extensão agora podem receber uma resposta à primeira mensagem. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 - Os campos de telefone compatíveis com chaves de acesso agora as mostram junto com os dados de contato. ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
+- Enquanto você digita, o Zigzag espera um pouco antes de procurar novamente avisos de cookies.
 
 ## [1.0.1] - 2026-12-20
 

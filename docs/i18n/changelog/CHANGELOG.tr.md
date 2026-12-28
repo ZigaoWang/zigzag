@@ -881,6 +881,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Sorun raporları artık bir uzantının görünür bir sayfayı ne zaman yeniden yüklemek istediğini gösterir. Sitenin ana makine adı rapora eklenir, gizli sekmeler dışarıda bırakılır. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - Normal pencerelerde, bir genişletmenin yan panelindeki sayfalar artık ilk mesajlarına yanıt alabiliyor. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 - Geçiş anahtarlarını destekleyen telefon numarası alanlarında artık iletişim bilgileriyle birlikte geçiş anahtarları da gösteriliyor. ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
+- Siz yazarken Zigzag çerez bildirimlerini yeniden kontrol etmeden önce kısa bir süre bekler.
 
 ## [1.0.1] - 2026-12-20
 

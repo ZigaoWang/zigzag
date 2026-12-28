@@ -886,6 +886,7 @@
 - 問題報告現在會顯示擴充功能何時要求重新載入畫面上的網頁。這筆紀錄包含網站主機名稱，私人標籤頁除外。 ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - 在一般視窗中，延伸功能側邊面板裡的網頁現在送出第一則訊息就能收到回覆。 ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 - 支援通行密鑰的電話號碼欄位現在會同時顯示通行密鑰和聯絡人資訊。 ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
+- 打字時，Zigzag 會稍等一下再檢查有沒有新的 Cookie 提示。
 
 ## [1.0.1] - 2026-12-20
 

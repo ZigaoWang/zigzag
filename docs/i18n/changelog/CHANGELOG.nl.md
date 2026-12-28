@@ -881,6 +881,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Probleemrapporten tonen nu wanneer een extensie vroeg om een zichtbare pagina opnieuw te laden. Ze bevatten de hostnaam van de site en laten privétabbladen weg. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - In gewone vensters kunnen pagina’s in het zijpaneel van een extensie nu al op hun eerste bericht antwoord krijgen. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 - Telefoonvelden die toegangssleutels ondersteunen, tonen die nu naast de contactgegevens. ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
+- Terwijl je typt, wacht Zigzag even voordat het opnieuw naar cookiebanners zoekt.
 
 ## [1.0.1] - 2026-12-20
 

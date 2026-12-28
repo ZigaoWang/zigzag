@@ -881,6 +881,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Raporty o problemach pokazują teraz, kiedy rozszerzenie zażądało ponownego wczytania widocznej strony. Zawierają nazwę hosta i pomijają karty prywatne. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - W zwykłych oknach strony w panelu bocznym rozszerzenia mogą teraz otrzymać odpowiedź już na pierwszą wiadomość. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 - Pola numeru telefonu obsługujące klucze dostępu wyświetlają je teraz obok danych kontaktowych. ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
+- Podczas pisania Zigzag chwilę czeka, zanim ponownie sprawdzi, czy pojawił się baner plików cookie.
 
 ## [1.0.1] - 2026-12-20
 

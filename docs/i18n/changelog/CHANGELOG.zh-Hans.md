@@ -889,6 +889,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 问题报告里现在能看到扩展程序何时请求重新加载当前显示的网页。这条记录包含网站主机名，私密标签页除外。 ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - 在普通窗口中，扩展侧栏里的网页现在发出第一条消息就能收到回复。 ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 - 支持通行密钥的手机号输入框现在会同时显示通行密钥和联系人信息。 ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
+- 打字时，Zigzag 会稍等一下再检查有没有新的 Cookie 弹窗。
 
 ## [1.0.1] - 2026-12-20
 

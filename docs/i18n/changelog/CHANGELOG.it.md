@@ -881,6 +881,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Le segnalazioni ora indicano quando un’estensione ha chiesto di ricaricare una pagina visibile. Includono il nome host del sito ed escludono i pannelli privati. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - Nelle finestre normali, le pagine nel pannello laterale di un’estensione possono ora ricevere una risposta al primo messaggio. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 - I campi del numero di telefono che supportano le passkey ora le mostrano insieme ai dati di contatto. ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
+- Mentre scrivi, Zigzag attende un attimo prima di cercare di nuovo i banner dei cookie.
 
 ## [1.0.1] - 2026-12-20
 
