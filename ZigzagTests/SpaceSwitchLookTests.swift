@@ -1280,6 +1280,10 @@ struct SpaceSwitchLookTests {
     /// ends. Side by side, stacked and three pages, the bars on and off.
     @Test func aSwipeDrawsASplitsStripsAsTheyRest() async throws {
         guard !Tokens.Motion.reduceMotion else { return }
+        // This case samples each strip inside its card. The layout test below covers strips in the top bar.
+        let place = BrowserRootView.addressBarPlace
+        defer { BrowserRootView.addressBarPlace = place }
+        BrowserRootView.addressBarPlace = .off
         let server = try LocalPageServer { _, _ in .html("<!doctype html><body>Ready</body>") }
         let site = try await server.start()
         defer { server.stop() }
