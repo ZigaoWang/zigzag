@@ -13,6 +13,7 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 - 書類に戻ったとき、クイックルックでの読み込み中でもすぐにズームをリセットできるようになりました。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 動画が多いページで、動画をもう一度再生したりミュートしたりするときの処理を減らしました。 ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - 拡張機能が表示中のページの再読み込みを要求した時刻とサイトのホスト名が問題レポートに記録されます。プライベートタブは対象外です。 ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
+- パスキーに対応した電話番号欄に、連絡先の情報と一緒にパスキーも表示されるようになりました。 ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
 
 ## [1.1.0] - 2026-12-18
 

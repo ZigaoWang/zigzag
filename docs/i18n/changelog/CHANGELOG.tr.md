@@ -13,6 +13,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Belgeye döndüğünüzde Göz At hâlâ belgeyi yüklüyor olsa bile büyütme oranını hemen sıfırlayabilirsiniz. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Çok sayıda video içeren sayfalarda bir videoyu yeniden oynattığınızda veya sesini kapattığınızda Zigzag daha az işlem yapar. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - Sorun raporları artık bir uzantının görünür bir sayfayı ne zaman yeniden yüklemek istediğini gösterir. Sitenin ana makine adı rapora eklenir, gizli sekmeler dışarıda bırakılır. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
+- Geçiş anahtarlarını destekleyen telefon numarası alanlarında artık iletişim bilgileriyle birlikte geçiş anahtarları da gösteriliyor. ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
 
 ## [1.1.0] - 2026-12-18
 

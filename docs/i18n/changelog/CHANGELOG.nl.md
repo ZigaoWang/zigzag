@@ -13,6 +13,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Zodra je teruggaat naar een document kun je de zoom herstellen, ook als Snelle weergave het document nog laadt. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Op pagina’s met veel video’s doet Zigzag minder werk als je een video opnieuw afspeelt of het geluid dempt. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - Probleemrapporten tonen nu wanneer een extensie vroeg om een zichtbare pagina opnieuw te laden. Ze bevatten de hostnaam van de site en laten privétabbladen weg. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
+- Telefoonvelden die toegangssleutels ondersteunen, tonen die nu naast de contactgegevens. ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
 
 ## [1.1.0] - 2026-12-18
 

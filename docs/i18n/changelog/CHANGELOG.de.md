@@ -13,6 +13,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Wenn du zu einem Dokument zurückkehrst, kannst du den Zoom sofort zurücksetzen, auch wenn die Übersicht noch lädt. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Auf Seiten mit vielen Videos hat Zigzag weniger zu tun, wenn du einen Clip erneut abspielst oder stummschaltest. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - Problemberichte zeigen jetzt, wann eine Erweiterung das Neuladen einer sichtbaren Seite angefordert hat. Sie enthalten den Hostnamen der Website. Private Tabs bleiben außen vor. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
+- Telefonnummernfelder mit Passkey-Unterstützung zeigen jetzt neben den Kontaktdaten auch Passkeys an. ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
 
 ## [1.1.0] - 2026-12-18
 
