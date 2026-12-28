@@ -647,6 +647,22 @@ struct LocalAppPageTests {
         }
     }
 
+    /// The native close can arrive before the promise for socket-open settles.
+    @Test func closingWhileConnectingWinsEvenWhenTheServerAlreadyAccepted() async throws {
+        let server = try LocalSocketServer(), port = try await server.start()
+        defer { server.stop() }
+        try await withPage { page, messages in
+            let events = try await run(Self.open + """
+                ws.close();
+                ws.dispatch({type: 'close', code: 1000, reason: 'done', clean: true});
+                return heard;
+                """, in: page, ["port": port])
+            #expect(events == ["error", "close 1006"])
+            #expect(await until { messages.openSocketCount == 0 })
+            #expect(try await heard(in: page) == events)
+        }
+    }
+
     /// The socket and its events are what a page expects of WebKit's: the constants on the socket, a target, `once`
     /// and an object with `handleEvent`.
     @Test func aSocketsEventsAreRealOnes() async throws {
