@@ -892,6 +892,9 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 问题报告里现在能看到扩展程序何时请求重新加载当前显示的网页。这条记录包含网站主机名，私密标签页除外。 ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - 在普通窗口中，扩展侧栏里的网页现在发出第一条消息就能收到回复。 ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 - 支持通行密钥的手机号输入框现在会同时显示通行密钥和联系人信息。 ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
+- 打字时，Zigzag 会稍等一下再检查有没有新的 Cookie 弹窗。
+- 固定标签页时，列表里不再显示通过订阅源自动更新的实时文件夹。 ([#1081](https://github.com/ZigaoWang/zigzag/issues/1081))
+- 缩放网页后，地址栏能更好地跟随滚动，往上滚一点时也会保持隐藏。从本地开发页面滑到分屏时，开发者工具栏不再留下一块空白。 ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
 
 ## [1.0.1] - 2026-12-20
 

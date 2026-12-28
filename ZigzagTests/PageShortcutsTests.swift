@@ -151,7 +151,9 @@ import WebKit
                                                   windowNumber: window.windowNumber, context: nil, characters: left,
                                                   charactersIgnoringModifiers: left, isARepeat: false, keyCode: 123))
         #expect(window.performKeyEquivalent(with: event))
-        // Long enough for a second Back to have come.
+        // WebKit replies asynchronously. Start watching for a duplicate Back only after the first one.
+        for _ in 0..<250 where webView.url?.path == "/c" { try await Task.sleep(for: .milliseconds(20)) }
+        try #require(webView.url?.path == "/b")
         try await Task.sleep(for: .seconds(1.5))
         #expect(webView.url?.path == "/b")
         #expect(webView.backForwardList.backList.map(\.url.path) == ["/a"])

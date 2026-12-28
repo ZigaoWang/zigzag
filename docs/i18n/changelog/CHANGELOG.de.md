@@ -884,6 +884,9 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Problemberichte zeigen jetzt, wann eine Erweiterung das Neuladen einer sichtbaren Seite angefordert hat. Sie enthalten den Hostnamen der Website. Private Tabs bleiben außen vor. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - In normalen Fenstern erhalten Webseiten in der Seitenleiste einer Erweiterung jetzt schon auf ihre erste Nachricht eine Antwort. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 - Telefonnummernfelder mit Passkey-Unterstützung zeigen jetzt neben den Kontaktdaten auch Passkeys an. ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
+- Während du tippst, wartet Zigzag kurz, bevor es erneut nach Cookie-Bannern sucht.
+- Wenn du einen Tab fixierst, werden Live-Ordner, die sich über einen Feed aktualisieren, nicht mehr zur Auswahl angeboten. ([#1081](https://github.com/ZigaoWang/zigzag/issues/1081))
+- Auf gezoomten Seiten folgt die Adressleiste dem Scrollen genauer und bleibt bei kurzem Hochscrollen verborgen. Beim Wischen von einer lokalen Entwicklungsseite in eine geteilte Ansicht bleibt keine Lücke für die Entwicklerleiste mehr. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
 
 ## [1.0.1] - 2026-12-20
 

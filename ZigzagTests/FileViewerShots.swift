@@ -372,7 +372,10 @@ struct FileViewerShots {
             tab.load(pptx)
             let viewer = try await previewing(in: tab)
             let preview = try #require(viewer.preview)
-            for _ in 0..<100 where DocumentPreview.displayBundleID(of: preview) == nil { try await Task.sleep(for: .milliseconds(50)) }
+            // Quick Look may start with its generic file icon before choosing the presentation renderer.
+            for _ in 0..<100 where DocumentPreview.displayBundleID(of: preview) != DocumentPreview.legacyWeb {
+                try await Task.sleep(for: .milliseconds(50))
+            }
             #expect(DocumentPreview.displayBundleID(of: preview) == DocumentPreview.legacyWeb)
             pump(1.5)
             // Its own pinch, as any document Quick Look draws apart.

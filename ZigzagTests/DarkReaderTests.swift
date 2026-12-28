@@ -632,25 +632,50 @@ struct DarkReaderTests {
             let looks = try await webView.callAsyncJavaScript("""
             const wait = (ms) => new Promise((done) => setTimeout(done, ms));
             await wait(2300);
-            const before = window.looks;
-            for (let i = 0; i < 8; i++) {
-              const script = document.createElement('script');
-              script.type = 'text/plain';
-              document.head.appendChild(script);
-              await wait(100);
+            // Observe the delay the mutation requests. A background web view may run a
+            // 400 ms timer late, and a periodic check must not pass for the stylesheet check.
+            const later = window.setTimeout;
+            const delays = [];
+            let finish;
+            const checked = new Promise(resolve => { finish = resolve; });
+            window.setTimeout = (run, ms, ...args) => {
+              if (ms !== 400 && ms !== 2000) return later(run, ms, ...args);
+              delays.push(ms);
+              return later(() => {
+                const before = window.looks;
+                run(...args);
+                finish(window.looks - before);
+              }, ms);
+            };
+            try {
+              const before = window.looks;
+              for (let i = 0; i < 8; i++) {
+                const script = document.createElement('script');
+                script.type = 'text/plain';
+                document.head.appendChild(script);
+                await Promise.resolve();
+              }
+              const link = document.createElement('link');
+              link.rel = 'preload';
+              link.as = 'style';
+              link.href = 'data:text/css,';
+              document.head.appendChild(link);
+              await Promise.resolve();
+              const scripts = window.looks - before;
+              const deferred = delays.slice();
+              link.rel = 'stylesheet';
+              await Promise.resolve();
+              const scheduled = delays.slice();
+              const changes = await Promise.race([checked, wait(2500)]);
+              return { scripts, deferred, scheduled, changes };
+            } finally {
+              window.setTimeout = later;
             }
-            const scripts = window.looks - before;
-            const link = document.createElement('link');
-            link.rel = 'preload';
-            link.as = 'style';
-            link.href = 'data:text/css,';
-            document.head.appendChild(link);
-            await wait(100);
-            link.rel = 'stylesheet';
-            await wait(700);
-            return [scripts, window.looks - before].join();
-            """, arguments: [:], in: nil, contentWorld: DarkPages.world) as? String
-            #expect(looks == "0,1")
+            """, arguments: [:], in: nil, contentWorld: DarkPages.world) as? [String: Any]
+            #expect(looks?["scripts"] as? Int == 0)
+            #expect(looks?["deferred"] as? [Int] == [2000])
+            #expect(looks?["scheduled"] as? [Int] == [2000, 400])
+            #expect(looks?["changes"] as? Int == 1)
         }
     }
 
