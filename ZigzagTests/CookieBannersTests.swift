@@ -350,6 +350,35 @@ struct CookieBannersTests {
         let engine = CookieBanners.resource("autoconsent.playwright", "js")
         let source = CookieBanners.source(engine: engine)
         #expect(source.components(separatedBy: "await waitForQuiet();").count == 2)
+        #expect(source.components(separatedBy: "const mutationObserver = waitForBannerChange();").count == 2)
+    }
+
+    @Test func editingAndComposingWaitForAChangeOutsideTheEditor() async throws {
+        let view = await page("<!doctype html><body><div contenteditable=true><p></p></div></body>", at: "https://editor.test")
+        let changes = try await view.callAsyncJavaScript("""
+            \(CookieBanners.bannerChange)
+            const editor = document.querySelector('[contenteditable]');
+            const line = editor.firstElementChild;
+            editor.focus();
+            let changed = false;
+            waitForBannerChange().then(() => { changed = true; });
+            const flush = () => new Promise(resolve => setTimeout(resolve, 0));
+            line.append('a');
+            await flush();
+            const afterTyping = changed;
+            editor.dispatchEvent(new CompositionEvent('compositionstart'));
+            line.replaceChildren('中');
+            editor.setAttribute('data-length', '1');
+            await flush();
+            const duringComposition = changed;
+            editor.dispatchEvent(new CompositionEvent('compositionend', { data: '中' }));
+            // The same batch includes a change outside the editor.
+            line.append('文');
+            document.body.append(document.createElement('aside'));
+            await flush();
+            return [afterTyping, duringComposition, changed];
+            """, arguments: [:], in: nil, contentWorld: CookieBanners.world) as? [Bool]
+        #expect(changes == [false, false, true])
     }
 
     @Test func aLateBannerWaitsForTypingButNotForever() async throws {

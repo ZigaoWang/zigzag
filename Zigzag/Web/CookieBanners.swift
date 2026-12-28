@@ -169,6 +169,26 @@ enum CookieBanners {
     static let stillMS = 250
     static let longestWaitMS = 3000
 
+    /// Autoconsent retries hundreds of selectors after a mutation. Editing a message alone
+    /// cannot surface a banner elsewhere. Keep the same one-minute timeout as waitForMutation.
+    static let bannerChange = """
+    const waitForBannerChange = () => new Promise((resolve, reject) => {
+      const observer = new MutationObserver(records => {
+        const editor = document.activeElement;
+        if (editor && editor !== document.body && editor !== document.documentElement &&
+            editor.isContentEditable && records.every(record => editor.contains(record.target))) return;
+        clearTimeout(timer);
+        observer.disconnect();
+        resolve(true);
+      });
+      observer.observe(document.documentElement, { subtree: true, childList: true, attributes: true });
+      const timer = setTimeout(() => {
+        observer.disconnect();
+        reject(new Error('Timed out waiting for mutation'));
+      }, 60000);
+    });
+    """
+
     /// Zigzag's side of the script: the two globals Autoconsent talks through (window.autoconsentSendMessage, which
     /// posts to Zigzag and hands its answer back to window.autoconsentReceiveMessage), set in Zigzag's own world, then
     /// Autoconsent itself, as it comes. Only in web pages' frames.
@@ -177,7 +197,11 @@ enum CookieBanners {
         // The retry waits for both a timer and a DOM mutation. A keystroke can cause the mutation
         // long after the timer fired. Pause at the retry itself, leaving other engine timers alone.
         let retry = "return this.findCmp(retries - 1);"
-        let scheduled = engine.replacingOccurrences(of: retry, with: "await waitForQuiet(); " + retry)
+        // Only findCmp's wait. A known banner and individual rules still observe every change.
+        let detection = #"const mutationObserver = this.domActions.waitForMutation("html");"#
+        let scheduled = engine
+            .replacingOccurrences(of: detection, with: "const mutationObserver = waitForBannerChange();")
+            .replacingOccurrences(of: retry, with: "await waitForQuiet(); " + retry)
         return scriptMark + """
         (function () {
           'use strict';
@@ -185,6 +209,7 @@ enum CookieBanners {
           const handler = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.\(messageName);
           if (!handler) return;
           const heard = new Set(\(heard));
+          \(bannerChange)
           let lastActivity = -Infinity;
           const activity = event => {
             if (event.isTrusted) lastActivity = performance.now();
