@@ -6,8 +6,10 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 
 ### 새로운 기능
 - 이제 AppleScript로 탭 그룹을 만들거나 이름을 바꾸고 그룹에 탭을 추가하거나 그룹에서 뺄 수 있습니다. 페이지를 열지 않고도 저장된 그룹 목록을 확인할 수 있습니다. ([#1077](https://github.com/ZigaoWang/zigzag/issues/1077))
+- ⌘ 또는 ⇧를 누른 채 클릭해 즐겨찾기, 고정 타일, 사이드바의 행을 함께 선택하세요. 다른 섹션이나 윈도우, 스페이스, 프로필로 드래그한 뒤 ⌘Z 한 번으로 되돌릴 수 있습니다. [datarip](https://github.com/datarip) 님께 감사드립니다. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009), [#569](https://github.com/ZigaoWang/zigzag/issues/569))
 
 ### 수정 사항
+- 이제 ‘페이지 언로드’를 선택하면 모든 윈도우에서 해당 즐겨찾기나 고정 페이지가 메모리에서 해제됩니다. 실행을 취소하면 원래 윈도우에서만 페이지를 다시 불러옵니다. [datarip](https://github.com/datarip) 님께 감사드립니다. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - 페이지를 불러오는 중에 광고 차단을 꺼도 로딩이 끝나면 해당 페이지의 필터가 다시 적용되던 문제를 해결했습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 방문 기록 검색 결과에서 삭제를 실행 취소한 후에도 선택한 페이지부터 화살표 키로 계속 이동할 수 있습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 문서로 돌아가면 훑어보기에서 문서를 불러오는 중에도 바로 확대/축소를 재설정할 수 있습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))

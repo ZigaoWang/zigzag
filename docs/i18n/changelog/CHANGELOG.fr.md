@@ -6,8 +6,10 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ### Nouveautés
 - Avec AppleScript, vous pouvez désormais créer et renommer des groupes d’onglets, y ajouter ou en retirer des onglets et afficher la liste des groupes enregistrés sans ouvrir leurs pages. ([#1077](https://github.com/ZigaoWang/zigzag/issues/1077))
+- Avec ⌘-clic ou ⇧-clic, sélectionnez ensemble des favoris, des vignettes épinglées et des lignes de la barre latérale. Faites-les glisser vers une autre section, fenêtre, un autre espace ou profil. Un seul ⌘Z annule le déplacement. Merci à [datarip](https://github.com/datarip). ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009), [#569](https://github.com/ZigaoWang/zigzag/issues/569))
 
 ### Corrections
+- « Décharger la page » décharge un favori ou une page épinglée dans toutes les fenêtres. Annuler ne recharge la page que dans la fenêtre de départ. Merci à [datarip](https://github.com/datarip). ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Si vous désactivez le blocage des publicités pendant le chargement d’une page, Zigzag ne réactive plus les filtres de cette page à la fin du chargement. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Après avoir annulé une suppression dans les résultats de recherche de l’historique, vous pouvez continuer à naviguer avec les flèches à partir de la page sélectionnée. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Quand vous revenez à un document, vous pouvez réinitialiser le zoom même si Coup d’œil charge encore le document. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))

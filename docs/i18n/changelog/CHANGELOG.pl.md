@@ -6,8 +6,10 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ### Nowe
 - Za pomocą AppleScript można teraz tworzyć grupy kart i zmieniać ich nazwy, dodawać karty do grup i wyjmować je z nich oraz wyświetlać listę zapisanych grup bez otwierania stron. ([#1077](https://github.com/ZigaoWang/zigzag/issues/1077))
+- Klikaj z wciśniętym klawiszem ⌘ lub ⇧, aby zaznaczyć razem ulubione, przypięte kafelki i wiersze paska bocznego. Przeciągnij je do innej sekcji, okna, przestrzeni lub profilu. Jedno ⌘Z cofa przeniesienie. Dziękujemy [datarip](https://github.com/datarip). ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009), [#569](https://github.com/ZigaoWang/zigzag/issues/569))
 
 ### Naprawiono
+- Polecenie „Zwolnij stronę” zwalnia ulubioną lub przypiętą stronę we wszystkich oknach. Cofnięcie wczytuje ją ponownie tylko w oknie, w którym użyto polecenia. Dziękujemy [datarip](https://github.com/datarip). ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Po wyłączeniu blokowania reklam podczas wczytywania strony Zigzag nie włącza już ponownie jej filtrów po zakończeniu wczytywania. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Po cofnięciu usunięcia w wynikach wyszukiwania w historii klawisze strzałek pozwalają kontynuować nawigację od zaznaczonej strony. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Po powrocie do dokumentu możesz od razu wyzerować powiększenie, nawet gdy Szybki przegląd nadal wczytuje dokument. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))

@@ -6,8 +6,10 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ### Novità
 - Ora con AppleScript puoi creare e rinominare gruppi di schede, aggiungere o rimuovere schede e vedere i gruppi salvati senza aprirne le pagine. ([#1077](https://github.com/ZigaoWang/zigzag/issues/1077))
+- Con ⌘-clic o ⇧-clic puoi selezionare insieme preferiti, riquadri fissati e righe della barra laterale. Trascinali in un’altra sezione o finestra, in un altro spazio o profilo. Premi ⌘Z una volta per annullare lo spostamento. Grazie a [datarip](https://github.com/datarip). ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009), [#569](https://github.com/ZigaoWang/zigzag/issues/569))
 
 ### Correzioni
+- «Libera pagina» libera un preferito o una pagina fissata in tutte le finestre. Se annulli, la pagina si ricarica solo nella finestra di partenza. Grazie a [datarip](https://github.com/datarip). ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Se disattivi il blocco degli annunci mentre una pagina si sta caricando, Zigzag non riapplica più i filtri della pagina al termine del caricamento. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Quando annulli un’eliminazione nei risultati di ricerca della cronologia, i tasti freccia riprendono dalla pagina selezionata. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Quando torni a un documento, puoi reimpostare lo zoom anche se Visualizzazione rapida lo sta ancora caricando. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))

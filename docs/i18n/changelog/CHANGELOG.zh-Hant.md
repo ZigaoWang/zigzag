@@ -11,8 +11,10 @@
 
 ### 新功能
 - 現在可以用 AppleScript 建立分頁群組、重新命名群組，也可以將分頁移入或移出群組。查看已儲存的群組列表時不會開啟裡面的網頁。 ([#1077](https://github.com/ZigaoWang/zigzag/issues/1077))
+- 按住 ⌘ 或 ⇧ 點選，就能一起選取收藏卡片、固定磚和側邊欄中的項目。拖到其他區域、視窗、空間或個人資料後，按一次 ⌘Z 就能全部還原。感謝 [datarip](https://github.com/datarip)。 ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009), [#569](https://github.com/ZigaoWang/zigzag/issues/569))
 
 ### 修正
+- 對收藏或固定網頁選擇「卸載網頁」，現在會一併卸載所有視窗中的副本。還原時，只有原本操作的視窗會重新載入網頁。感謝 [datarip](https://github.com/datarip)。 ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - 修正了在網頁載入期間關閉廣告阻擋後，該頁的過濾規則有時又會生效的問題。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 在瀏覽記錄的搜尋結果中還原刪除後，按方向鍵就能從選取的網頁繼續往上或往下選。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 返回文件時，即使「快速查看」還在載入，也能立即重置縮放比例。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))

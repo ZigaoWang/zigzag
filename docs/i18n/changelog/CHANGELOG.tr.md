@@ -6,8 +6,10 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ### Yeni Özellikler
 - Artık AppleScript ile sekme grupları oluşturabilir, adlarını değiştirebilir, gruplara sekme ekleyip çıkarabilir ve sayfaları açmadan kayıtlı grupları listeleyebilirsiniz. ([#1077](https://github.com/ZigaoWang/zigzag/issues/1077))
+- ⌘ veya ⇧ tuşunu basılı tutarak favorileri, sabitlenmiş kutucukları ve kenar çubuğu satırlarını birlikte seçin. Seçimi başka bir bölüme, pencereye, Space’e veya profile sürükleyin. ⌘Z ile tek seferde geri alabilirsiniz. [datarip](https://github.com/datarip)’ye teşekkürler. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009), [#569](https://github.com/ZigaoWang/zigzag/issues/569))
 
 ### Düzeltmeler
+- “Sayfayı Bellekten Çıkar” artık favori veya sabitlenmiş sayfayı tüm pencerelerde bellekten çıkarır. Geri aldığınızda sayfa yalnızca işlemi yaptığınız pencerede yeniden yüklenir. [datarip](https://github.com/datarip)’ye teşekkürler. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Sayfa yüklenirken reklam engellemeyi kapatırsanız Zigzag artık yükleme tamamlandığında sayfanın filtrelerini yeniden uygulamıyor. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Geçmişteki arama sonuçlarında bir silme işlemini geri aldığınızda ok tuşlarıyla seçili sayfadan devam edebilirsiniz. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Belgeye döndüğünüzde Göz At hâlâ belgeyi yüklüyor olsa bile büyütme oranını hemen sıfırlayabilirsiniz. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))

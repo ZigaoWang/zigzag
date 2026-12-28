@@ -6,8 +6,10 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 
 ### 新機能
 - AppleScript でタブグループの作成や名前の変更、タブの追加や取り出しができるようになりました。保存したグループの一覧も、ページを開かずに取得できます。 ([#1077](https://github.com/ZigaoWang/zigzag/issues/1077))
+- ⌘ または ⇧ を押しながらクリックすると、お気に入り、固定したタイル、サイドバーの行をまとめて選択できます。別のセクションやウインドウ、スペース、プロファイルにドラッグしても、⌘Z を1回押すと元に戻ります。[datarip](https://github.com/datarip) さんに感謝します。 ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009), [#569](https://github.com/ZigaoWang/zigzag/issues/569))
 
 ### 修正
+- 「ページを解放」で、お気に入りや固定したページをすべてのウインドウで解放できます。取り消すと、操作したウインドウだけでページが再読み込みされます。[datarip](https://github.com/datarip) さんに感謝します。 ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - ページの読み込み中に広告ブロックをオフにしても、読み込みが終わるとそのページのフィルタが再び有効になることがある問題を修正しました。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 履歴の検索結果で削除を取り消したあとも、選択中のページから矢印キーで移動できるようになりました。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 書類に戻ったとき、クイックルックでの読み込み中でもすぐにズームをリセットできるようになりました。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))

@@ -7,10 +7,10 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ### New
 - AppleScript can now create and rename tab groups, move tabs in and out, and list saved groups without opening their pages. ([#1077](https://github.com/ZigaoWang/zigzag/issues/1077))
-- ⌘-click and ⇧-click now pick favorite cards and pinned tiles along with sidebar rows. Drag the picked cards together onto the pinned rows, the Tabs section, another window, another space or another profile, and one ⌘Z puts them all back. Thanks to [datarip](https://github.com/datarip). ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009), [#569](https://github.com/ZigaoWang/zigzag/issues/569))
+- Use ⌘-click or ⇧-click to select favorites, pinned tiles and sidebar rows together. Drag them to another section, window, space or profile. One ⌘Z puts them back. Thanks to [datarip](https://github.com/datarip). ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009), [#569](https://github.com/ZigaoWang/zigzag/issues/569))
 
 ### Fixed
-- Unload Page on a kept page now closes its loaded copies in every window, including a hidden copy in another window. Undo reopens the copy in the window you unloaded it in and leaves the other window’s copy unloaded. Thanks to [datarip](https://github.com/datarip). ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Unload Page now unloads a favorite or pinned page in every window. Undo reloads it only in the window where you chose Unload Page. Thanks to [datarip](https://github.com/datarip). ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - If you turn off ad blocking while a page is loading, Zigzag no longer puts the page’s filters back when they finish loading. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - After you undo a deletion in History search results, the arrow keys now continue from the selected page. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - You can reset the zoom as soon as you go back to a document, even while Quick Look is still loading it. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))

@@ -6,8 +6,10 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ### Novo
 - Agora você pode usar o AppleScript para criar e renomear grupos de abas, adicionar ou remover abas dos grupos e listar os grupos salvos sem abrir as páginas. ([#1077](https://github.com/ZigaoWang/zigzag/issues/1077))
+- Use ⌘-clique ou ⇧-clique para selecionar favoritos, blocos fixados e linhas da barra lateral juntos. Arraste a seleção para outra seção, janela, espaço ou perfil. Pressione ⌘Z uma vez para desfazer a mudança. Obrigado a [datarip](https://github.com/datarip). ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009), [#569](https://github.com/ZigaoWang/zigzag/issues/569))
 
 ### Corrigido
+- “Descarregar página” agora descarrega um favorito ou uma página fixada em todas as janelas. Ao desfazer, a página só é recarregada na janela de origem. Obrigado a [datarip](https://github.com/datarip). ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Se você desativar o bloqueio de anúncios enquanto uma página estiver carregando, o Zigzag não voltará a aplicar os filtros dessa página ao terminar o carregamento. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Ao desfazer uma exclusão nos resultados de busca do histórico, você pode continuar navegando com as setas a partir da página selecionada. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Ao voltar a um documento, você pode redefinir o zoom mesmo que a Visualização Rápida ainda esteja carregando o documento. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))

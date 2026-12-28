@@ -14,8 +14,10 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 
 ### 新功能
 - 现在可以用 AppleScript 创建标签页分组、给分组改名，也可以把标签页移入或移出分组。查看已保存的分组列表时不会打开里面的网页。 ([#1077](https://github.com/ZigaoWang/zigzag/issues/1077))
+- 按住 ⌘ 或 ⇧ 点选，可以一起选中收藏卡片、固定磁贴和侧栏里的行。拖到其他区域、窗口、空间或个人资料后，按一次 ⌘Z 就能全部还原。感谢 [datarip](https://github.com/datarip)。 ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009), [#569](https://github.com/ZigaoWang/zigzag/issues/569))
 
 ### 修复
+- 对收藏或固定页面点「卸载页面」，现在会同时卸载所有窗口里的副本。撤销时，只有操作所在的窗口会重新加载页面。感谢 [datarip](https://github.com/datarip)。 ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - 修复了网页加载过程中关闭广告拦截后，该页的过滤规则有时又会生效的问题。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 在历史记录的搜索结果里撤销删除后，按方向键就能从选中的页面继续往下或往上选。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 返回文档时，即使「快速查看」还在加载，也能立即重置缩放比例。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))

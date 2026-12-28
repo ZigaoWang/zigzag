@@ -6,8 +6,10 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ### Nuevo
 - Ahora puedes usar AppleScript para crear grupos de pestañas y cambiarles el nombre, añadir o quitar pestañas y consultar los grupos guardados sin abrir sus páginas. ([#1077](https://github.com/ZigaoWang/zigzag/issues/1077))
+- Con ⌘-clic o ⇧-clic puedes seleccionar favoritos, mosaicos fijados y filas de la barra lateral a la vez. Arrástralos a otra sección, ventana, espacio o perfil. Pulsa ⌘Z una vez para deshacer el cambio. Gracias a [datarip](https://github.com/datarip). ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009), [#569](https://github.com/ZigaoWang/zigzag/issues/569))
 
 ### Correcciones
+- «Liberar página» libera un favorito o una página fijada en todas las ventanas. Al deshacer, solo se carga de nuevo en la ventana original. Gracias a [datarip](https://github.com/datarip). ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Si desactivas el bloqueo de anuncios mientras se carga una página, Zigzag ya no vuelve a aplicar los filtros de esa página al terminar la carga. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Al deshacer una eliminación en los resultados de búsqueda del historial, las flechas del teclado siguen navegando desde la página seleccionada. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Al volver a un documento, puedes restablecer el zoom aunque Vista Rápida aún lo esté cargando. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))

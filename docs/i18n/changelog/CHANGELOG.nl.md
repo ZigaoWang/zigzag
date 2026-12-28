@@ -6,8 +6,10 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ### Nieuw
 - Met AppleScript kun je nu tabgroepen maken en hernoemen, tabbladen toevoegen of uit een groep halen en opgeslagen groepen opvragen zonder de pagina’s te openen. ([#1077](https://github.com/ZigaoWang/zigzag/issues/1077))
+- Met ⌘-klik of ⇧-klik selecteer je favorieten, vastgezette tegels en rijen in de navigatiekolom tegelijk. Sleep ze naar een andere sectie, een ander venster, een andere space of een ander profiel. Met één keer ⌘Z zet je alles terug. Met dank aan [datarip](https://github.com/datarip). ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009), [#569](https://github.com/ZigaoWang/zigzag/issues/569))
 
 ### Opgelost
+- ‘Haal pagina uit geheugen’ geldt nu voor alle vensters met die favoriet of vastgezette pagina. Bij het ongedaan maken wordt de pagina alleen in het oorspronkelijke venster opnieuw geladen. Met dank aan [datarip](https://github.com/datarip). ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Als je tijdens het laden van een pagina de advertentieblokkering uitzet, past Zigzag de filters voor die pagina na het laden niet meer opnieuw toe. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Als je een verwijdering in de zoekresultaten van je geschiedenis ongedaan maakt, ga je met de pijltoetsen verder vanaf de geselecteerde pagina. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Zodra je teruggaat naar een document kun je de zoom herstellen, ook als Snelle weergave het document nog laadt. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))

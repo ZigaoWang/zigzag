@@ -6,8 +6,10 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ### Neu
 - Mit AppleScript kannst du jetzt Tabgruppen erstellen und umbenennen, Tabs hinzufügen oder herausnehmen und gespeicherte Gruppen auflisten, ohne ihre Seiten zu öffnen. ([#1077](https://github.com/ZigaoWang/zigzag/issues/1077))
+- Mit ⌘-Klick oder ⇧-Klick wählst du Favoriten, fixierte Kacheln und Zeilen der Seitenleiste gemeinsam aus. Ziehe sie in einen anderen Bereich, ein anderes Fenster, einen anderen Space oder ein anderes Profil. Einmal ⌘Z macht alles rückgängig. Danke an [datarip](https://github.com/datarip). ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009), [#569](https://github.com/ZigaoWang/zigzag/issues/569))
 
 ### Behoben
+- „Seite entladen“ entlädt Favoriten und fixierte Seiten in allen Fenstern. Beim Widerrufen wird die Seite nur im ursprünglichen Fenster wieder geladen. Danke an [datarip](https://github.com/datarip). ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Wenn du den Werbeblocker während des Ladens einer Seite ausschaltest, aktiviert Zigzag die Filter für diese Seite danach nicht wieder. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Wenn du in den Suchergebnissen im Verlauf eine Löschung rückgängig machst, navigierst du mit den Pfeiltasten jetzt von der ausgewählten Seite aus weiter. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Wenn du zu einem Dokument zurückkehrst, kannst du den Zoom sofort zurücksetzen, auch wenn die Übersicht noch lädt. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
