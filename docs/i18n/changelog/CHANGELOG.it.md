@@ -4,13 +4,8 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ## [Unreleased]
 
-### Modifiche
-- Quando i titoli dei pannelli sono visibili, la barra laterale mantiene la larghezza scelta al passaggio del puntatore. Si allarga ancora se mostra solo le icone.
-
 ### Correzioni
 - A tutto schermo, i pulsanti della finestra compaiono sopra la barra o la pagina senza la fascia grigia. Se la barra degli indirizzi si nasconde automaticamente, appare e scompare insieme ai pulsanti. ([#1083](https://github.com/ZigaoWang/zigzag/issues/1083))
-- La barra degli indirizzi mantiene lo sfondo quando scorri oltre l’inizio della pagina. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
-- Se un altro video passa a tutto schermo mentre si chiude Picture in Picture, l’anteprima sul bordo dello schermo lascia la pagina nella sua finestra. L’anteprima sul bordo dello schermo attende la chiusura di Picture in Picture prima di spostare il video. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
 
 ## [1.1.0] - 2026-12-18
 
@@ -87,6 +82,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - In fondo al menu delle password sotto un campo di accesso, il link alle tue password salvate ora si chiama Gestisci password. Prima si chiamava Password, quasi come Password… lì sopra, che apre l'elenco del Mac. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Il blocco pubblicità usa EasyList, EasyPrivacy ed EasyList China del 24 dicembre. Le precedenti erano dell’8 novembre. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Il foglio di una regola di download che invia a un servizio ora dice come il token entra nei parametri: {secret} è il contenuto del campo “Token”. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Quando i titoli dei pannelli sono visibili, la barra laterale mantiene la larghezza scelta al passaggio del puntatore. Si allarga ancora se mostra solo le icone.
 
 ### Correzioni
 - Nella barra laterale dal bordo dello schermo, lasciare il puntatore sul riquadro di un pannello fissato o di un preferito ora fa uscire la sua pagina accanto alla barra, come sulla riga di un pannello. Sul riquadro di una vista divisa o di un gruppo di riquadri esce la pagina della parte sotto il puntatore. Grazie a [Lakeland97](https://github.com/Lakeland97) per la segnalazione. ([#982](https://github.com/ZigaoWang/zigzag/issues/982))
@@ -892,6 +888,12 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Mentre scrivi, Zigzag attende un attimo prima di cercare di nuovo i banner dei cookie.
 - Quando fissi un pannello, le cartelle live aggiornate tramite feed non compaiono più nell’elenco. ([#1081](https://github.com/ZigaoWang/zigzag/issues/1081))
 - La barra degli indirizzi segue meglio lo scorrimento sulle pagine con zoom e resta nascosta se scorri poco verso l’alto. Passando con uno scorrimento da una pagina di sviluppo locale a una vista divisa, non resta più uno spazio vuoto per la barra di sviluppo. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
+- La barra degli indirizzi mantiene lo sfondo quando scorri oltre l’inizio della pagina. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
+- Se un altro video passa a tutto schermo mentre si chiude Picture in Picture, l’anteprima sul bordo dello schermo lascia la pagina nella sua finestra. L’anteprima sul bordo dello schermo attende la chiusura di Picture in Picture prima di spostare il video. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
+- Se un sito richiede una passkey dopo la comparsa dei suggerimenti di accesso, fai di nuovo clic nel campo per vedere le tue passkey. ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
+- Se un’app web ripristinata non si avvia in background, la sua finestra torna in primo piano al primo tentativo di riapertura.
+- Quando una clip già individuata riproduce audio, Zigzag evita di cercare di nuovo sorgenti audio in tutta la pagina. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- Quando scrivi un messaggio, Zigzag non cerca più i banner dei cookie su tutta la pagina a ogni modifica.
 
 ## [1.0.1] - 2026-12-20
 

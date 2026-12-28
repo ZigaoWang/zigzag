@@ -12,13 +12,8 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 
 ## [Unreleased]
 
-### 更改
-- 侧栏还能看到标签页标题时，鼠标移上去会保持你设置的宽度。只有缩到只剩图标时才会自动展开。
-
 ### 修复
 - 全屏时，窗口按钮直接浮在工具栏或网页上，背后不再有灰条。地址栏设为自动隐藏时，会和窗口按钮一起出现和收起。 ([#1083](https://github.com/ZigaoWang/zigzag/issues/1083))
-- 在页首继续往下拉时，地址栏的背景不再断成两截。 ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
-- 关闭画中画时，如果另一个视频进入全屏，网页会留在原窗口，不会移到屏幕边缘的预览里。 屏幕边缘的预览会等画中画关闭后再移入视频。 感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
 
 ## [1.1.0] - 2026-12-18
 
@@ -95,6 +90,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 登录栏下面的密码菜单里，最底下打开已存储密码的链接现在叫“管理密码”。以前它叫“密码”，和上面打开 Mac 自己列表的“密码…”几乎一样。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 广告拦截改用 12 月 24 日的 EasyList、EasyPrivacy 和 EasyList China。之前的是 11 月 8 日的。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 发送到服务的下载规则，表单现在会说明令牌怎样放进参数：{secret} 就是“令牌”栏里的内容。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 侧栏还能看到标签页标题时，鼠标移上去会保持你设置的宽度。只有缩到只剩图标时才会自动展开。
 
 ### 修复
 - 在从屏幕边缘拉出的侧边栏里，指针停在已固定标签页或收藏的方块上，现在会像停在标签页的行上一样，把它的页面拉到侧边栏旁边。分屏或方块组的方块上，出来的是指针下那一部分的页面。 感谢 [Lakeland97](https://github.com/Lakeland97) 的反馈。 ([#982](https://github.com/ZigaoWang/zigzag/issues/982))
@@ -900,6 +896,12 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 打字时，Zigzag 会稍等一下再检查有没有新的 Cookie 弹窗。
 - 固定标签页时，列表里不再显示通过订阅源自动更新的实时文件夹。 ([#1081](https://github.com/ZigaoWang/zigzag/issues/1081))
 - 缩放网页后，地址栏能更好地跟随滚动，往上滚一点时也会保持隐藏。从本地开发页面滑到分屏时，开发者工具栏不再留下一块空白。 ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
+- 在页首继续往下拉时，地址栏的背景不再断成两截。 ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
+- 关闭画中画时，如果另一个视频进入全屏，网页会留在原窗口，不会移到屏幕边缘的预览里。 屏幕边缘的预览会等画中画关闭后再移入视频。 感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
+- 如果登录建议出现后网站才请求通行密钥，再点一下输入框就能看到通行密钥。 ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
+- 恢复窗口时，如果网页 App 没能在后台启动，重新打开一次就能让窗口回到前台。
+- 如果检测到的音频或视频已经在播放声音，Zigzag 就不用再扫描整个页面查找音源。 ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- 在聊天框里打字时，Zigzag 不会再因为输入内容变了就重新扫描整页查找 Cookie 弹窗。
 
 ## [1.0.1] - 2026-12-20
 

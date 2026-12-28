@@ -9,13 +9,8 @@
 
 ## [Unreleased]
 
-### 變更
-- 側邊欄還看得到分頁標題時，移入游標會保留你設定的寬度。只有縮到剩下圖示時才會自動展開。
-
 ### 修正
 - 全螢幕時，視窗按鈕直接浮在工具列或網頁上，背後不再有灰色橫條。網址列設為自動隱藏時，會跟著視窗按鈕一起出現和收起。 ([#1083](https://github.com/ZigaoWang/zigzag/issues/1083))
-- 在頁首繼續往下拉時，網址列的背景不再斷成兩截。 ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
-- 關閉子母畫面時，如果另一部影片進入全螢幕，網頁會留在原本的視窗，不會移到螢幕邊緣的預覽中。 螢幕邊緣的預覽會等子母畫面關閉後再移入影片。 感謝 [Lakeland97](https://github.com/Lakeland97)。 ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
 
 ## [1.1.0] - 2026-12-18
 
@@ -92,6 +87,7 @@
 - 登入欄位下方的密碼選單裡，最底下開啟已儲存密碼的連結現在叫「管理密碼」。以前它叫「密碼」，和上面開啟 Mac 本身清單的「密碼…」幾乎一樣。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 廣告阻擋改用 12 月 24 日的 EasyList、EasyPrivacy 和 EasyList China。之前的是 11 月 8 日的。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 傳送到服務的下載規則，表單現在會說明權杖怎樣放進引數：{secret} 就是「權杖」欄位裡的內容。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 側邊欄還看得到分頁標題時，移入游標會保留你設定的寬度。只有縮到剩下圖示時才會自動展開。
 
 ### 修正
 - 在從螢幕邊緣拉出的側邊欄裡，指標停在已固定分頁或收藏的方塊上，現在會像停在分頁的列上一樣，把它的頁面拉到側邊欄旁邊。分割顯示或方塊群組的方塊上，出來的是指標下那一部分的頁面。 感謝 [Lakeland97](https://github.com/Lakeland97) 的回報。 ([#982](https://github.com/ZigaoWang/zigzag/issues/982))
@@ -897,6 +893,12 @@
 - 打字時，Zigzag 會稍等一下再檢查有沒有新的 Cookie 提示。
 - 固定分頁時，清單中不再顯示透過訂閱來源自動更新的即時資料夾。 ([#1081](https://github.com/ZigaoWang/zigzag/issues/1081))
 - 縮放網頁後，網址列能更貼合捲動速度，往上捲一點時也會保持隱藏。從本機開發頁面滑到分割畫面時，開發者工具列不再留下一塊空白。 ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
+- 在頁首繼續往下拉時，網址列的背景不再斷成兩截。 ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
+- 關閉子母畫面時，如果另一部影片進入全螢幕，網頁會留在原本的視窗，不會移到螢幕邊緣的預覽中。 螢幕邊緣的預覽會等子母畫面關閉後再移入影片。 感謝 [Lakeland97](https://github.com/Lakeland97)。 ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
+- 如果網站在登入建議出現後才要求使用通行密鑰，再按一下欄位就能看到通行密鑰。 ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
+- 回復視窗時，即使網頁 App 未能在背景啟動，下次開啟時視窗也會立即移到最前方。
+- 如果已找到的影音片段正在播放聲音，Zigzag 就不會再掃描整個頁面尋找音訊來源。 ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- 在聊天框裡打字時，Zigzag 不會再因為輸入內容改變就重新掃描整個頁面尋找 Cookie 提示。
 
 ## [1.0.1] - 2026-12-20
 

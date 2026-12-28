@@ -5,13 +5,8 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ## [Unreleased]
 
-### Changed
-- When tab titles are visible, moving the pointer over the sidebar keeps the width you chose. An icon-only sidebar still expands.
-
 ### Fixed
 - In full screen, the traffic lights float over Zigzag’s own bar or the page instead of drawing a grey strip, and an Autohide address bar returns and leaves with them. ([#1083](https://github.com/ZigaoWang/zigzag/issues/1083))
-- The address bar keeps its background when you pull past the top of a page. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
-- A screen-edge preview keeps the page in its window if another video enters full screen while Picture in Picture is closing. The screen-edge preview waits for Picture in Picture to close before moving the video. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
 
 ## [1.1.0] - 2026-12-18
 
@@ -88,6 +83,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - At the bottom of the password menu under a sign-in field, the link to your saved passwords now says Manage Passwords. Before, it said Passwords, almost the same as Passwords… above it, which opens the Mac's own list. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Ad blocking uses EasyList, EasyPrivacy and EasyList China from December 24. The ones before were from November 8. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - The sheet for a download rule that sends to a service now says how its token gets into the parameters: {secret} is what’s in the Token field. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- When tab titles are visible, moving the pointer over the sidebar keeps the width you chose. An icon-only sidebar still expands.
 
 ### Fixed
 - In the sidebar from the screen edge, resting the pointer on a pinned tab's tile or a favorite's tile now brings its page out beside the sidebar, as resting on a tab row does. On a split's or tile group's tile, the part under the pointer is the page that comes out. Thanks to [Lakeland97](https://github.com/Lakeland97) for the report. ([#982](https://github.com/ZigaoWang/zigzag/issues/982))
@@ -893,6 +889,12 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Zigzag briefly puts off repeat checks for cookie banners while you type.
 - When you pin a tab, the folder list now leaves out live folders that update from a feed. ([#1081](https://github.com/ZigaoWang/zigzag/issues/1081))
 - The address bar follows scrolling more closely on zoomed pages and stays hidden on short upward scrolls. Swiping from a local development page into a split no longer leaves a gap for the developer toolbar. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
+- The address bar keeps its background when you pull past the top of a page. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
+- A screen-edge preview keeps the page in its window if another video enters full screen while Picture in Picture is closing. The screen-edge preview waits for Picture in Picture to close before moving the video. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
+- If a site asks for a passkey after sign-in suggestions appear, click the field again to see your passkeys. ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
+- If a restored web app fails to start in the background, opening it again brings its window forward on the first try.
+- Zigzag skips a second scan of the page for audio when a clip it already found is playing sound. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- Typing in a message editor no longer makes Zigzag scan the whole page again for cookie banners.
 
 ## [1.0.1] - 2026-12-20
 

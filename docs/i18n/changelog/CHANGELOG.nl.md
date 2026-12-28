@@ -4,13 +4,8 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ## [Unreleased]
 
-### Gewijzigd
-- Als de tabtitels zichtbaar zijn, behoudt de navigatiekolom de gekozen breedte als je de aanwijzer erover beweegt. Bij alleen symbolen wordt de kolom nog steeds breder.
-
 ### Opgelost
 - In volledig scherm zweven de vensterknoppen boven de balk of de pagina zonder grijze strook. De automatisch verborgen adresbalk verschijnt en verdwijnt samen met de knoppen. ([#1083](https://github.com/ZigaoWang/zigzag/issues/1083))
-- De adresbalk behoudt zijn achtergrond als je voorbij de bovenkant van de pagina scrolt. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
-- Als een andere video schermvullend wordt terwijl beeld in beeld sluit, blijft de pagina in het eigen venster bij een voorvertoning aan de schermrand. De voorvertoning aan de schermrand verplaatst de video pas als beeld-in-beeld is gesloten. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
 
 ## [1.1.0] - 2026-12-18
 
@@ -87,6 +82,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Onder in het wachtwoordmenu onder een inlogveld heet de link naar je bewaarde wachtwoorden nu Beheer wachtwoorden. Eerder heette die Wachtwoorden, bijna hetzelfde als Wachtwoorden… erboven, dat de lijst van de Mac zelf opent. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Het blokkeren van advertenties gebruikt EasyList, EasyPrivacy en EasyList China van 24 december. De vorige waren van 8 november. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Het venster van een downloadregel die naar een dienst stuurt, zegt nu hoe het token in de parameters komt: {secret} is wat er in het veld ‘Token’ staat. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Als de tabtitels zichtbaar zijn, behoudt de navigatiekolom de gekozen breedte als je de aanwijzer erover beweegt. Bij alleen symbolen wordt de kolom nog steeds breder.
 
 ### Opgelost
 - In de zijbalk vanaf de schermrand brengt de aanwijzer op de tegel van een vastgezet tabblad of een favoriet nu de pagina naast de zijbalk, zoals op de rij van een tabblad. Op de tegel van een Split View of tegelgroep komt de pagina van het deel onder de aanwijzer. Met dank aan [Lakeland97](https://github.com/Lakeland97) voor de melding. ([#982](https://github.com/ZigaoWang/zigzag/issues/982))
@@ -892,6 +888,12 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Terwijl je typt, wacht Zigzag even voordat het opnieuw naar cookiebanners zoekt.
 - Als je een tabblad vastzet, zie je geen livemappen meer die via een feed worden bijgewerkt. ([#1081](https://github.com/ZigaoWang/zigzag/issues/1081))
 - De adresbalk volgt het scrollen beter op ingezoomde pagina’s en blijft verborgen als je een klein stukje omhoog scrolt. Als je van een lokale ontwikkelpagina naar een gesplitste weergave veegt, blijft er geen ruimte meer over voor de ontwikkelaarsbalk. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
+- De adresbalk behoudt zijn achtergrond als je voorbij de bovenkant van de pagina scrolt. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
+- Als een andere video schermvullend wordt terwijl beeld in beeld sluit, blijft de pagina in het eigen venster bij een voorvertoning aan de schermrand. De voorvertoning aan de schermrand verplaatst de video pas als beeld-in-beeld is gesloten. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
+- Vraagt een site om een toegangssleutel als de inlogsuggesties al in beeld zijn? Klik dan nogmaals in het veld om je toegangssleutels te zien. ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
+- Als een herstelde webapp niet op de achtergrond start, komt het venster meteen naar voren zodra je de app weer opent.
+- Als een eerder gevonden fragment geluid afspeelt, zoekt Zigzag niet opnieuw op de hele pagina naar audiobronnen. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- Als je een bericht typt, doorzoekt Zigzag niet meer de hele pagina opnieuw op cookiebanners.
 
 ## [1.0.1] - 2026-12-20
 

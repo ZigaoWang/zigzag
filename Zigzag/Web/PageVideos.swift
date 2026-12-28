@@ -611,11 +611,14 @@ final class CaptureSound: NSObject, WKScriptMessageHandler {
         return false;
       };
       // Every video and audio of the frame: in its document, in a shadow root, or only played.
-      const media = (body) => {
-        Array.prototype.forEach.call(call(query, document, 'video, audio'), body);
-        each(roots, (r) => Array.prototype.forEach.call(call(queryIn, r, 'video, audio'), body));
+      const media = (body, enough) => {
         each(played, body);
+        if (enough && enough()) return;
+        const untracked = (m) => { if (!call(has, seen, m)) body(m); };
+        Array.prototype.forEach.call(call(query, document, 'video, audio'), untracked);
+        each(roots, (r) => Array.prototype.forEach.call(call(queryIn, r, 'video, audio'), untracked));
       };
+      let hasCaptured = false;
       const heardNow = () => {
         let capture = false, other = false;
         each(contexts, (c) => {
@@ -630,7 +633,9 @@ final class CaptureSound: NSObject, WKScriptMessageHandler {
           if (m.paused || m.ended || m.muted || !(m.volume > 0)) return;
           if (m.srcObject && isCapture(m.srcObject)) capture = true; else other = true;
         };
-        media(heard);
+        // An audible clip we saw play already settles this, even on a long feed (#1019).
+        // After capture, visit every element to keep its stream and tracks alive together.
+        media(heard, () => other && !hasCaptured);
         if (capture && !other && unseenFrame()) other = true;
         return other ? 'other' : capture ? 'capture' : '';
       };
@@ -717,6 +722,7 @@ final class CaptureSound: NSObject, WKScriptMessageHandler {
         });
       };
       const take = (stream) => {
+        hasCaptured = true;
         try {
           const tracks = stream.getTracks();
           for (const t of tracks) call(add, captured, t);
