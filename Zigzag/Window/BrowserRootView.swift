@@ -715,17 +715,23 @@ final class BrowserRootView: SpaceFrameView {
         }
         return look
     }
+    // A developer toolbar belongs to the single page we're leaving. Split views never show it.
+    private var splitDropsToolbar: Bool { !barHoldsAddress && topBar.accessory != nil }
+    private var restingSplitFrame: NSRect {
+        splitDropsToolbar ? cardArea(in: pageAreaFrame(showingBar: false)) : cardFrame
+    }
+
     /// A split's pages as their cards rest in this window, as `layoutCards` places them: each card's frame, its band
     /// under the bar and its strip, the page in focus being `focused`.
     private func restingPanes(_ split: (panes: [Tab], shape: TileShape)?, focused: Tab?) -> [SwipePane] {
         guard let split, split.panes.count > 1, split.panes.count == split.shape.regions.count else { return [] }
-        let frames = split.shape.frames(in: cardFrame, gap: paneGap)
+        let frames = split.shape.frames(in: restingSplitFrame, gap: paneGap)
         // The split on screen now keeps what Autohide has taken of its bars.
         let live = tiles == split.shape && zip(split.panes, paneCards).allSatisfy { $1.header.tab === $0 }
-        let lifted = barPanes(frames, zoomed: nil)
+        let lifted = splitDropsToolbar ? [] : barPanes(frames, zoomed: nil)
         return frames.indices.map { i in
             let up = lifted.contains(i), out = live ? autohideOffset(at: i) : 0
-            let layout = Self.paneCardLayout(frames[i], lifted: up, barTop: splitWouldJoinBar ? topBarFrame.minY : nil, expansion: min(out, TopBarView.height))
+            let layout = Self.paneCardLayout(frames[i], lifted: up, barTop: !splitDropsToolbar && splitWouldJoinBar ? topBarFrame.minY : nil, expansion: min(out, TopBarView.height))
             // A strip the pointer has brought over the live page is over it in the picture too.
             let strip = up ? nil : PageCardView.Strip(offset: min(out, PaneHeaderView.height), floats: !PaneStrips.shown,
                                                       revealed: live && paneCards[i].stripRevealed)
@@ -745,7 +751,7 @@ final class BrowserRootView: SpaceFrameView {
     /// each with its strip and its page where they sit, or one page under its file's bar; nil for a page alone.
     /// Not `drawsStrips`: strips not drawn before are left out, and `Resting.lacksStrips` says so.
     func restingPicture(of tab: Tab, split: (panes: [Tab], shape: TileShape)?, focused: Tab?, order: [Tab], drawsStrips: Bool = true) -> PagePicture.Resting? {
-        let area = cardFrame
+        let area = split == nil ? cardFrame : restingSplitFrame
         guard area.width > 0, area.height > 0 else { return nil }
         // A private window is dark whatever its space is.
         let look = (tab.isPrivate ? nil : Library.shared.space(tab.spaceID)?.windowAppearance) ?? effectiveAppearance
@@ -2783,8 +2789,9 @@ final class BrowserRootView: SpaceFrameView {
     /// Framed, the bar is the top of the page's card; borderless or edge to edge, it starts at the window's top.
     private var topBarInset: CGFloat { isEdgeToEdge || Self.isBorderless ? 0 : Tokens.Metric.cardInset }
 
-    var cardFrame: NSRect {
-        let whole = pageAreaFrame
+    var cardFrame: NSRect { cardArea(in: pageAreaFrame) }
+
+    private func cardArea(in whole: NSRect) -> NSRect {
         guard showsSidePanel else { return whole }
         // The side panel takes the right, a gap away; the page keeps at least a pane's worth.
         let width = min(ExtensionSidePanelView.width, max(0, whole.width - Self.minimumPaneWidth - Tokens.Metric.cardInset))
@@ -2823,9 +2830,11 @@ final class BrowserRootView: SpaceFrameView {
     }
 
     /// The page area as a whole, before a side panel takes its share.
-    private var pageAreaFrame: NSRect {
+    private var pageAreaFrame: NSRect { pageAreaFrame(showingBar: showsTopBar) }
+
+    private func pageAreaFrame(showingBar: Bool) -> NSRect {
         Self.pageArea(in: bounds, sidebarVisible: chromeSidebarShown, sidebarWidth: dockedWidth, edgeToEdge: isEdgeToEdge,
-                      borderless: Self.isBorderless, topBar: isImmersive ? false : showsTopBar, barInset: topBarInset, barOffset: barOffset,
+                      borderless: Self.isBorderless, topBar: !isImmersive && showingBar, barInset: topBarInset, barOffset: barOffset,
                       onRight: sidebarOnRight, bookmarks: bookmarksBarShown)
     }
 
