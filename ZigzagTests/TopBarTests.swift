@@ -2071,6 +2071,34 @@ struct TopBarTests {
         }
     }
 
+    @Test func aClickInTheTemporarilyRevealedAddressOpensTheCommandBar() throws {
+        let before = Library.shared.snapshot, place = BrowserRootView.addressBarPlace
+        defer { Library.shared.restore(before); BrowserRootView.addressBarPlace = place }
+        BrowserRootView.addressBarPlace = .autohide
+        let (controller, manager, _) = autohideWindow("fullscreen-titlebar-click")
+        defer { controller.window?.close(); manager.invalidate() }
+        let root = controller.root, window = controller.browserWindow
+        controller.placeAddress()
+        root.setAutohideOffset(root.autohideTravel(at: 0), at: 0)
+        try #require(root.barPutAway && !controller.commandBar.isVisible)
+        controller.fullScreenTitlebarVisibilityChanged(true)
+        root.layoutSubtreeIfNeeded()
+        try #require(root.topBar.holdsAddress)
+        let address = root.topBar.pill
+        let point = address.convert(NSPoint(x: address.bounds.midX, y: address.bounds.midY), to: nil)
+        try #require(window.debugTitlebarTarget(at: point) === address)
+        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+            let event = try #require(NSEvent.mouseEvent(with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                       windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1,
+                                                       pressure: type == .leftMouseDown ? 1 : 0))
+            window.sendEvent(event)
+        }
+        #expect(controller.commandBar.isVisible && controller.commandBar.mode == .editCurrent)
+        controller.fullScreenTitlebarVisibilityChanged(false)
+        #expect(root.barOnScreen)
+        controller.commandBar.dismiss(restoringFocus: false)
+    }
+
     @Test func aTemporaryTitlebarRevealWaitsForTheCommandBarToClose() throws {
         let before = Library.shared.snapshot
         defer { Library.shared.restore(before) }
