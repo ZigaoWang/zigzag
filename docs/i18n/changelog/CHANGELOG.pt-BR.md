@@ -6,6 +6,11 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ### Corrigido
 - Em tela cheia, os botões da janela ficam sobre a barra ou a página sem a faixa cinza. Se a barra de endereços estiver configurada para se ocultar automaticamente, ela aparece e desaparece junto com os botões. ([#1083](https://github.com/ZigaoWang/zigzag/issues/1083))
+- Se você voltar a uma aba ou ela reproduzir áudio pouco antes da suspensão, o Zigzag a manterá ativa.
+- Se todos os vídeos de um feed estiverem pausados, o Zigzag não verificará mais cada um deles a cada rolagem. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- Se você optar por baixar um arquivo no Zigzag, a mesma regra de download não voltará a perguntar sobre esse arquivo.
+- Se uma extensão iniciar um download antes que o arquivo recém-criado esteja disponível, o Zigzag tentará mais uma vez.
+- As extensões podem voltar a funcionar imediatamente se o relógio do Mac for atrasado.
 
 ## [1.1.0] - 2026-12-18
 

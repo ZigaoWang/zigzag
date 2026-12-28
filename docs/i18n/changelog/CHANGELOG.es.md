@@ -6,6 +6,11 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ### Correcciones
 - En pantalla completa, los botones de la ventana flotan sobre la barra o la página sin una franja gris. Si la barra de direcciones se oculta automáticamente, aparece y desaparece con ellos. ([#1083](https://github.com/ZigaoWang/zigzag/issues/1083))
+- Si vuelves a una pestaña o esta reproduce sonido justo antes de suspenderse, Zigzag la mantiene activa.
+- Si todos los vídeos de un feed están en pausa, Zigzag ya no comprueba cada uno cada vez que te desplazas. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- Si eliges descargar un archivo en Zigzag, la misma regla de descarga no volverá a preguntarte por ese archivo.
+- Si una extensión inicia una descarga antes de que esté disponible el archivo que acaba de crear, Zigzag vuelve a intentarlo una vez.
+- Las extensiones pueden volver a activarse de inmediato si se atrasa el reloj del Mac.
 
 ## [1.1.0] - 2026-12-18
 
