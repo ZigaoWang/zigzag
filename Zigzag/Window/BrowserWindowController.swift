@@ -8049,20 +8049,20 @@ extension BrowserWindowController {
             guard let self else { return 0 }
             return (isFavoriteGrid ? self.cardPick.pinned.count : self.cardPick.favorites.count) + self.sidebar.list.marked.count
         }
-        grid.onDragBegin = { [weak self] page, start in
-            guard let self else { return }
+        grid.onDragBegin = { [weak self, weak grid] page, start in
+            guard let self, let grid else { return }
             self.cardDragBegan(grid, primary: page.id, at: start)
         }
-        grid.onDragMove = { [weak self] page, point in
-            guard let self else { return false }
+        grid.onDragMove = { [weak self, weak grid] page, point in
+            guard let self, let grid else { return false }
             let items = self.cardDragItems ?? self.sidebarOrdered(self.cardSetItems(grid, primary: page.id))
             if items.count > 1 {
                 return self.carriedCardSet(items, from: grid, primary: page.id, to: point)
             }
             return self.carried(.pinned(page.id), to: point, pulled: false)
         }
-        grid.onDrop = { [weak self] page, point in
-            guard let self else { return (false, nil) }
+        grid.onDrop = { [weak self, weak grid] page, point in
+            guard let self, let grid else { return (false, nil) }
             let items = self.cardDragItems ?? self.sidebarOrdered(self.cardSetItems(grid, primary: page.id))
             if items.count > 1 { return self.dropCardSet(items, primary: page.id, at: point) }
             return self.dropped(.pinned(page.id), at: point, pulled: false)
