@@ -1235,14 +1235,14 @@ struct SpaceSwitchLookTests {
     /// A window on Home, one page, beside Work, whose tab is a split laid out as `layout` ("side", "stacked", "three",
     /// "four"), its second page the one in focus. `dark`: Work is the dark space, else Home is.
     /// `pages`: where the split's pages are, for real ones; else addresses that never answer.
-    private func besideASplit(_ layout: String, dark: Bool = true, pages: [URL]? = nil,
+    private func besideASplit(_ layout: String, dark: Bool = true, homeURL: URL? = nil, pages: [URL]? = nil,
                               _ body: @MainActor (BrowserWindowController, _ home: SpaceInfo, _ work: SpaceInfo, _ alone: Tab, _ panes: [Tab]) async throws -> Void) async throws {
         let home = Library.shared.addSpace(name: "Home", color: dark ? .sky : .ink)
         let work = Library.shared.addSpace(name: "Work", color: dark ? .ink : .sky)
         defer { Library.shared.removeSpace(home.id); Library.shared.removeSpace(work.id); HoverHold.release() }
         let manager = TabManager(spaceID: home.id)
         defer { manager.invalidate() }
-        let alone = Tab(url: URL(string: "https://alone.invalid/"), title: "Alone", spaceID: home.id)
+        let alone = Tab(url: homeURL ?? URL(string: "https://alone.invalid/"), title: "Alone", spaceID: home.id)
         manager.adopt([alone], in: home.id)
         manager.select(alone)
         let count = layout == "three" ? 3 : layout == "four" ? 4 : 2
@@ -1280,14 +1280,18 @@ struct SpaceSwitchLookTests {
     /// ends. Side by side, stacked and three pages, the bars on and off.
     @Test func aSwipeDrawsASplitsStripsAsTheyRest() async throws {
         guard !Tokens.Motion.reduceMotion else { return }
+        let server = try LocalPageServer { _, _ in .html("<!doctype html><body>Ready</body>") }
+        let site = try await server.start()
+        defer { server.stop() }
+        let pages = (0..<3).map { site.appendingPathComponent("pane-\($0)") }
         for strips in [true, false] {
             for (layout, dark) in ["side", "stacked", "three"].flatMap({ layout in [true, false].map { (layout, $0) } }) {
                 try await withStrips(strips) {
-                    try await besideASplit(layout, dark: dark) { controller, _, work, alone, panes in
+                    try await besideASplit(layout, dark: dark, homeURL: site.appendingPathComponent("alone"), pages: pages) { controller, _, work, alone, panes in
                         let label = "\(layout), \(dark ? "dark" : "light"), bars \(strips ? "on" : "off")"
                         let root = controller.root, sidebar = controller.sidebar, manager = controller.tabManager
                         let size = root.card.frame.size
-                        // Pictures only once the pages have failed: a page that changes out of sight drops its picture.
+                        // Wait for the local pages to settle before taking pictures. A page that changes out of sight drops its picture.
                         let settling = Date()
                         while ([alone] + panes).contains(where: { $0.webView?.isLoading != false || !($0.showsErrorPage || $0.hasLoadedOnce) }),
                               Date().timeIntervalSince(settling) < 30 {
