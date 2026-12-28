@@ -4,8 +4,12 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ## [Unreleased]
 
+### Zmieniono
+- Gdy widać tytuły kart, pasek boczny zachowuje wybraną szerokość po najechaniu wskaźnikiem. Nadal się rozszerza, gdy widać tylko ikony.
+
 ### Naprawiono
 - Ochrona przed śledzeniem między witrynami znów jest włączona we wszystkich profilach. W ustawieniach witryny możesz zezwolić na logowanie przez osadzony formularz lub zablokować wszystkie pliki cookie innych firm w tej witrynie. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#801](https://github.com/ZigaoWang/zigzag/issues/801))
+- Jeśli inny film przejdzie w tryb pełnoekranowy podczas zamykania obrazu w obrazie, podgląd przy krawędzi ekranu pozostawi stronę w jej oknie. ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
 
 ## [1.1.0] - 2026-12-18
 

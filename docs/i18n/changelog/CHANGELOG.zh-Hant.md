@@ -9,8 +9,12 @@
 
 ## [Unreleased]
 
+### 變更
+- 側邊欄還看得到分頁標題時，移入游標會保留你設定的寬度。只有縮到剩下圖示時才會自動展開。
+
 ### 修正
 - 所有個人資料都已重新開啟跨網站追蹤防護。你可以在「網站設定」中選擇允許內嵌式登入，或阻擋這個網站的所有第三方 Cookie。感謝 [Lakeland97](https://github.com/Lakeland97)。([#801](https://github.com/ZigaoWang/zigzag/issues/801))
+- 關閉子母畫面時，如果另一部影片進入全螢幕，網頁會留在原本的視窗，不會移到螢幕邊緣的預覽中。 ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
 
 ## [1.1.0] - 2026-12-18
 

@@ -2370,10 +2370,11 @@ final class SidebarView: NSView {
     /// On its way back to the column, still laid out wide (set by the window).
     var tucksBack = false
 
-    /// The pointer is on the column: with nothing pressed or open over it, it widens, with no wait (#1010).
+    /// Only the icon column widens on hover. During a tuck the current bounds are still wide.
     private func widenForPointer() -> Bool {
-        guard isFolded, !isWidened || tucksBack, Self.appIsActive(), window != nil, Self.pressedButtons() == 0, !isCarrying, MenuPanel.current == nil,
-              foldedRestBlocked?() != true else { return false }
+        guard isFolded, dockedColumnWidth < Tokens.Sidebar.compactMinWidth, !isWidened || tucksBack,
+              Self.appIsActive(), window != nil, Self.pressedButtons() == 0, !isCarrying,
+              MenuPanel.current == nil, foldedRestBlocked?() != true else { return false }
         hideFoldedLabel()
         onRest?()
         return true

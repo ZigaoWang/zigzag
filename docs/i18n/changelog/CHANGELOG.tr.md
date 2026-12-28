@@ -4,8 +4,12 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ## [Unreleased]
 
+### Değişiklikler
+- Sekme başlıkları görünüyorsa imleci üzerine getirdiğinizde kenar çubuğu seçtiğiniz genişlikte kalır. Yalnızca simgeler görünüyorsa genişlemeye devam eder.
+
 ### Düzeltmeler
 - Siteler arası takibi önleme tüm profillerde yeniden etkin. Site Ayarları’nda her site için gömülü oturum açmaya izin verebilir veya tüm üçüncü taraf çerezlerini engelleyebilirsiniz. [Lakeland97](https://github.com/Lakeland97)’e teşekkürler. ([#801](https://github.com/ZigaoWang/zigzag/issues/801))
+- Resim İçinde Resim kapanırken başka bir video tam ekrana geçerse sayfa ekran kenarındaki önizlemeye taşınmadan kendi penceresinde kalır. ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
 
 ## [1.1.0] - 2026-12-18
 

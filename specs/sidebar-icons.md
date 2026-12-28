@@ -2,10 +2,10 @@
 
 The sidebar is in one of three forms, each window its own, and the window always shows which:
 - **Open:** the whole sidebar, docked along the window's edge.
-- **Folded:** its column of icons, docked: the traffic lights one above the other, the tiles right under them, the
-  space you're in and Downloads at the foot. The pointer on it widens it over the page while it's there: the same
-  column, every item where it was, with its name, and the toggle, Back, Forward, Reload and the address beside the
-  lights. That's not a form.
+- **Folded:** a docked column with the traffic lights stacked above the tabs and the current space and Downloads
+  at the foot. When titles are visible, the column stays at the chosen width. When only icons are visible, hovering
+  widens the column over the page. Each item stays in place with its name beside it. The toggle, Back, Forward,
+  Reload and address appear beside the lights.
 - **Hidden:** nothing docked. The window's edge brings the same floating sidebar out over the page.
 Folded and Hidden are the two ways the sidebar is closed. Settings › Sidebar › When the sidebar is closed picks
 which one closing it gives: Hide it or Fold it to icons (owner decision, #1028).
@@ -167,7 +167,9 @@ the update card, the tab numbers) treats the column as without it.
   Test: SidebarIconsTests.tilesAreSquareInOneColumnAndASplitStacksItsPages
 
 ## Widened (#1010)
-- The pointer on the column, anywhere but its edge → the column widens over the page to the sidebar's width at
+- With titles visible, moving the pointer over a row keeps the chosen width on either side.
+  Test: SidebarIconsTests.hoveringKeepsTheChosenTitleWidth
+- The pointer on the icon-only column, anywhere but its edge → the column widens over the page to the sidebar's width at
   once, with no wait and whatever the pointer's speed (owner decision, #1010). One step: no card or row comes
   first. It takes 0.18 s out and 0.16 s back, on the drawer's curve (`Tokens.Motion.columnWiden`, `columnTuck`).
   Test: SidebarIconsTests.thePointerOnTheColumnWidensItAtOnce

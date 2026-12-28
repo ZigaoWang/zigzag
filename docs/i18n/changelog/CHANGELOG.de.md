@@ -4,8 +4,12 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ## [Unreleased]
 
+### Geändert
+- Wenn Tabtitel sichtbar sind, behält die Seitenleiste beim Darüberfahren ihre Breite. Sind nur Symbole sichtbar, wird sie weiterhin breiter.
+
 ### Behoben
 - Der Schutz vor websiteübergreifendem Tracking ist wieder für alle Profile aktiviert. In den Website-Einstellungen kannst du für eine Website die eingebettete Anmeldung erlauben oder alle Drittanbieter-Cookies blockieren. Danke an [Lakeland97](https://github.com/Lakeland97). ([#801](https://github.com/ZigaoWang/zigzag/issues/801))
+- Startet ein anderes Video im Vollbildmodus, während Bild-in-Bild geschlossen wird, bleibt die Seite bei der Vorschau am Bildschirmrand in ihrem Fenster. ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
 
 ## [1.1.0] - 2026-12-18
 
