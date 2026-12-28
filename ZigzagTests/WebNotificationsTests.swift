@@ -219,6 +219,23 @@ struct WebNotificationsTests {
         }
     }
 
+    @Test func launchWithdrawsNotificationsWhoseGrantExpiredWhileClosed() async throws {
+        try await withGrant { tab, _, site, expiry in
+            let profile = tab.profile.id
+            let old = "\(UUID())|\(profile)|\(site)|tag:mail"
+            let other = "\(UUID())|\(UUID())|\(site)|tag:mail"
+            var withdrawn: [String] = []
+            let notifications = WebNotifications(systemKeys: { [old, other] }, withdraw: { withdrawn += $0 })
+            SitePermissions.now = { expiry }
+            let token = LivePermissions.startTemporaryGrants(notifications: notifications)
+            defer { token.cancel() }
+            #expect(SitePermissions.temporaryKeys(for: .notifications, on: site, profile: profile, includeExpired: true).isEmpty)
+            let deadline = Date().addingTimeInterval(1)
+            while withdrawn.isEmpty, Date() < deadline { try await Task.sleep(for: .milliseconds(10)) }
+            #expect(withdrawn == [old])
+        }
+    }
+
     @Test func revocationFindsNotificationsFromBeforeRestartOnlyForTheExactSiteAndProfile() async {
         let profile = UUID(), tab = UUID(), site = "https://messages.example"
         let target = "\(tab)|\(profile)|\(site)|tag:mail|today"

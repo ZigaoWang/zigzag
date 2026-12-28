@@ -130,9 +130,17 @@ enum LivePermissions {
         token = SitePermissions.choiceChanged.observe { permission, origin in
             MainActor.assumeIsolated { keptAnswerChanged(permission, origin: origin) }
         }
-        temporaryToken = SitePermissions.temporaryEnded.observe { signal in
-            MainActor.assumeIsolated { temporaryEnded(signal.0, origin: signal.1, profile: signal.2) }
+        temporaryToken = startTemporaryGrants(notifications: .shared)
+    }
+
+    /// A grant that expired while Zigzag was closed can still have notifications in Notification Center.
+    /// Listen before the first sweep removes those grants from disk.
+    static func startTemporaryGrants(notifications: WebNotifications) -> SignalToken {
+        let observer = SitePermissions.temporaryEnded.observe { signal in
+            MainActor.assumeIsolated { temporaryEnded(signal.0, origin: signal.1, profile: signal.2, notifications: notifications) }
         }
+        SitePermissions.startTemporaryGrantExpiry()
+        return observer
     }
 
     private static var token: SignalToken?

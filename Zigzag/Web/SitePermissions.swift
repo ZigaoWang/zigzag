@@ -448,6 +448,7 @@ enum SitePermissions {
     private static var temporaryExpiryObservers: [NSObjectProtocol] = []
 
     static func startTemporaryGrantExpiry() {
+        defer { expireTemporaryGrants() }
         guard !temporaryExpiryStarted else { return }
         temporaryExpiryStarted = true
         temporaryExpiryObservers = [
@@ -458,7 +459,6 @@ enum SitePermissions {
                 MainActor.assumeIsolated { SitePermissions.handleTemporaryExpiryWakeOrClockChange() }
             },
         ]
-        expireTemporaryGrants()
     }
 
     /// Waking or the system clock changing: expire what came due (which reschedules) so cuts aren't delayed.
