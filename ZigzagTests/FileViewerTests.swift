@@ -1337,7 +1337,8 @@ struct FileViewerTests {
         // The longest the main thread goes without a turn while each file is read and set: its own time, busy or
         // blocked, not time other processes on a busy Mac took its CPU.
         let watch = MainThreadWatch()
-        watch.start()
+        let limit = 0.5
+        watch.start(diagnoseAfter: limit)
         for (kind, name) in [(FilePage.Kind.text, "big.swift"), (.json, "big.json"), (.csv, "big.csv")] {
             let tab = Tab(url: nil, spaceID: UUID())
             defer { tab.close() }
@@ -1346,7 +1347,7 @@ struct FileViewerTests {
             if kind == .text { #expect(try await ask(page, "document.querySelectorAll('.lines .l').length") as? Int == n * 5) }
         }
         let longest = await watch.stop()
-        #expect(longest < 0.5, "the main thread was held \(Int(longest * 1000)) ms")
+        #expect(longest < limit, "the main thread was held \(Int(longest * 1000)) ms\n\(watch.longestWaitStack)")
     }
 
     // MARK: Helpers
