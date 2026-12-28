@@ -2026,17 +2026,22 @@ import WebKit
     }
 
     /// Esc answers the question before it closes Reader; Reader closed while it asks leaves it on the page.
-    @Test func theQuestionShowsOverReader() async throws {
+    @Test(arguments: [false, true])
+    func theQuestionShowsOverReader(articleLoaded: Bool) async throws {
         try await afterAForm { controller, tab, _, forms in
             let page = try #require(tab.webView), window = try #require(controller.window)
             let article = Reader.Article(title: "T", byline: "", site: "S", content: "<p>x</p>", length: 1, lang: "en")
             controller.showReader(article, in: tab, from: try #require(tab.url), store: .nonPersistent())
             let reader = try #require(controller.readerHere)
+            if articleLoaded {
+                try #require(await until { reader.webView.title == "T" && !reader.webView.isLoading })
+            }
             tab.reload()
             #expect(await until { asking(controller) })
             #expect(reader.subviews.last is PageDialogSheet, "under Reader, where it can't be seen")
             try await pressEsc(in: window, on: tab)
-            #expect(await until { !asking(controller) && !tab.isLoading })
+            try #require(!asking(controller), "Escape did not dismiss the leave prompt over Reader")
+            try #require(await until { !tab.isLoading }, "The cancelled reload stayed active after the prompt closed")
             #expect(controller.readerHere === reader)
 
             tab.reload()
