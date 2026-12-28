@@ -197,7 +197,7 @@ enum SidebarMenus {
             let blocked = Set(folders + folders.flatMap { Library.shared.subfolderIDs(of: $0) })
             organize += folderItems(new: String(localized: "Add \(fileCount) to New Folder", comment: "Menu item for several picked sidebar rows"),
                                     add: String(localized: "Add \(fileCount) to Folder", comment: "Menu item for several picked sidebar rows"),
-                                    folders: Library.shared.folders(in: manager.currentSpaceID).filter { !blocked.contains($0.id) },
+                                    folders: SavePath.folders(in: manager.currentSpaceID).filter { !blocked.contains($0.id) },
                                     new: { controller.fileMarked(fileItems, in: nil) }, into: { controller.fileMarked(fileItems, in: $0.id) })
         }
         if !rows.isEmpty {
@@ -428,7 +428,7 @@ enum SidebarMenus {
             case .move(.folder):
                 // Folders of the space the page is pinned in.
                 let folder = Library.shared.folderID(containing: page.id)
-                let folders = Library.shared.spaceID(ofBookmark: page.id).map { Library.shared.folders(in: $0) } ?? []
+                let folders = Library.shared.spaceID(ofBookmark: page.id).map { SavePath.folders(in: $0) } ?? []
                 return folderItems(new: String(localized: "Add to New Folder", comment: "Item in a pinned tab's context menu in the sidebar."),
                                    add: String(localized: "Add to Folder", comment: "Item in a pinned tab's context menu in the sidebar. Opens a list of folders."),
                                    folders: folders.filter { $0.id != folder },

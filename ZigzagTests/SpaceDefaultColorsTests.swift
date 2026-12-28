@@ -829,16 +829,18 @@ struct SpaceEditorTests {
             #expect(!controller.sidebarUndo.canUndo)
 
             editor = try open(space, in: controller)
+            // Another profile may already have the space's name.
+            let profileName = ProfileDirectory.freshName("Work", taken: library.profiles.map(\.displayName))
             editor.debugNewProfile()
             let made = library.profileID(ofSpace: space)
             defer {
                 _ = library.removeProfile(made)
                 library.finishedRemovingProfile(made)
             }
-            #expect(library.directory.profile(made)?.name == "Work")
+            #expect(library.directory.profile(made)?.name == profileName)
             for typed in ["W", ""] { editor.debugType(typed) }
             editor.close()
-            #expect(library.space(space)?.name == "Work" && library.directory.profile(made)?.name == "Work")
+            #expect(library.space(space)?.name == "Work" && library.directory.profile(made)?.name == profileName)
         }
     }
 

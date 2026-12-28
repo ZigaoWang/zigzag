@@ -4,19 +4,11 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ## [Unreleased]
 
-### Nieuw
-- Met AppleScript kun je nu tabgroepen maken en hernoemen, tabbladen toevoegen of uit een groep halen en opgeslagen groepen opvragen zonder de pagina’s te openen. ([#1077](https://github.com/ZigaoWang/zigzag/issues/1077))
-- Met ⌘-klik of ⇧-klik selecteer je favorieten, vastgezette tegels en rijen in de navigatiekolom tegelijk. Sleep ze naar een andere sectie, een ander venster, een andere space of een ander profiel. Met één keer ⌘Z zet je alles terug. Met dank aan [datarip](https://github.com/datarip). ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009), [#569](https://github.com/ZigaoWang/zigzag/issues/569))
+### Gewijzigd
+- Als de tabtitels zichtbaar zijn, behoudt de navigatiekolom de gekozen breedte als je de aanwijzer erover beweegt. Bij alleen symbolen wordt de kolom nog steeds breder.
 
 ### Opgelost
-- ‘Haal pagina uit geheugen’ geldt nu voor alle vensters met die favoriet of vastgezette pagina. Bij het ongedaan maken wordt de pagina alleen in het oorspronkelijke venster opnieuw geladen. Met dank aan [datarip](https://github.com/datarip). ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
-- Als je tijdens het laden van een pagina de advertentieblokkering uitzet, past Zigzag de filters voor die pagina na het laden niet meer opnieuw toe. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
-- Als je een verwijdering in de zoekresultaten van je geschiedenis ongedaan maakt, ga je met de pijltoetsen verder vanaf de geselecteerde pagina. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
-- Zodra je teruggaat naar een document kun je de zoom herstellen, ook als Snelle weergave het document nog laadt. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
-- Op pagina’s met veel video’s doet Zigzag minder werk als je een video opnieuw afspeelt of het geluid dempt. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
-- Probleemrapporten tonen nu wanneer een extensie vroeg om een zichtbare pagina opnieuw te laden. Ze bevatten de hostnaam van de site en laten privétabbladen weg. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
-- In gewone vensters kunnen pagina’s in het zijpaneel van een extensie nu al op hun eerste bericht antwoord krijgen. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
-- Telefoonvelden die toegangssleutels ondersteunen, tonen die nu naast de contactgegevens. ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
+- Als een andere video schermvullend wordt terwijl beeld in beeld sluit, blijft de pagina in het eigen venster bij een voorvertoning aan de schermrand. ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
 
 ## [1.1.0] - 2026-12-18
 
@@ -68,6 +60,8 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - ‘Zet groep vast en sluit deze’ bewaart de tabbladgroep als vastgezette map en sluit de tabbladen. Met ‘Maak groep los’ in het menu van de map haal je ze terug. ([#1074](https://github.com/ZigaoWang/zigzag/issues/1074))
 - Klik met de rechtermuisknop op een tabblad en kies ‘Zet andere tabbladen in slaapstand’ om de achtergrondtabbladen in deze space in slaapstand te zetten. Houd de aanwijzer in de navigatiekolom boven een geladen achtergrondtabblad om het geschatte geheugengebruik te zien. ([#1075](https://github.com/ZigaoWang/zigzag/issues/1075))
 - Je kunt de zijbalk nu smaller slepen terwijl het begin van elke tabtitel zichtbaar blijft. Sleep nog iets verder om alleen de pictogrammen te zien.
+- Met AppleScript kun je nu tabgroepen maken en hernoemen, tabbladen toevoegen of uit een groep halen en opgeslagen groepen opvragen zonder de pagina’s te openen. ([#1077](https://github.com/ZigaoWang/zigzag/issues/1077))
+- Met ⌘-klik of ⇧-klik selecteer je favorieten, vastgezette tegels en rijen in de navigatiekolom tegelijk. Sleep ze naar een andere sectie, een ander venster, een andere space of een ander profiel. Met één keer ⌘Z zet je alles terug. Met dank aan [datarip](https://github.com/datarip). ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009), [#569](https://github.com/ZigaoWang/zigzag/issues/569))
 
 ### Gewijzigd
 - Vastgezette pagina's en mappen die je in de zijbalk sleept, landen precies waar de lijn het aangeeft. Laat je los net onder de naam van een open map, dan komt de rij er bovenaan in; onder de laatste rij blijft hij er met een stap naar rechts in. Een gesloten map gaat open als je de sleep erop houdt, de lijst scrolt vlak bij de boven- of onderrand, een lege map houdt zijn plek, en één ⌘Z maakt een verplaatsing ongedaan. Met dank aan [datarip](https://github.com/datarip). ([#729](https://github.com/ZigaoWang/zigzag/pull/729))
@@ -885,6 +879,17 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Als het sluiten van een tabblad een naastgelegen tabblad uit de slaapstand zou halen, keert Zigzag zo mogelijk terug naar een recent gebruikt tabblad dat in dezelfde space nog actief is. ([#1076](https://github.com/ZigaoWang/zigzag/issues/1076))
 - Websites in het zijpaneel van een extensie kunnen nu berichten naar die extensie sturen als de extensie dat toestaat. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 - Een crash bij het opnieuw tekenen van een venster tijdens het afdrukken of opslaan als pdf is verholpen. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- ‘Haal pagina uit geheugen’ geldt nu voor alle vensters met die favoriet of vastgezette pagina. Bij het ongedaan maken wordt de pagina alleen in het oorspronkelijke venster opnieuw geladen. Met dank aan [datarip](https://github.com/datarip). ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Als je tijdens het laden van een pagina de advertentieblokkering uitzet, past Zigzag de filters voor die pagina na het laden niet meer opnieuw toe. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Als je een verwijdering in de zoekresultaten van je geschiedenis ongedaan maakt, ga je met de pijltoetsen verder vanaf de geselecteerde pagina. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Zodra je teruggaat naar een document kun je de zoom herstellen, ook als Snelle weergave het document nog laadt. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Op pagina’s met veel video’s doet Zigzag minder werk als je een video opnieuw afspeelt of het geluid dempt. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- Probleemrapporten tonen nu wanneer een extensie vroeg om een zichtbare pagina opnieuw te laden. Ze bevatten de hostnaam van de site en laten privétabbladen weg. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
+- In gewone vensters kunnen pagina’s in het zijpaneel van een extensie nu al op hun eerste bericht antwoord krijgen. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
+- Telefoonvelden die toegangssleutels ondersteunen, tonen die nu naast de contactgegevens. ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
+- Terwijl je typt, wacht Zigzag even voordat het opnieuw naar cookiebanners zoekt.
+- Als je een tabblad vastzet, zie je geen livemappen meer die via een feed worden bijgewerkt. ([#1081](https://github.com/ZigaoWang/zigzag/issues/1081))
+- De adresbalk volgt het scrollen beter op ingezoomde pagina’s en blijft verborgen als je een klein stukje omhoog scrolt. Als je van een lokale ontwikkelpagina naar een gesplitste weergave veegt, blijft er geen ruimte meer over voor de ontwikkelaarsbalk. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
 
 ## [1.0.1] - 2026-12-20
 

@@ -5,19 +5,11 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ## [Unreleased]
 
-### New
-- AppleScript can now create and rename tab groups, move tabs in and out, and list saved groups without opening their pages. ([#1077](https://github.com/ZigaoWang/zigzag/issues/1077))
-- Use ⌘-click or ⇧-click to select favorites, pinned tiles and sidebar rows together. Drag them to another section, window, space or profile. One ⌘Z puts them back. Thanks to [datarip](https://github.com/datarip). ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009), [#569](https://github.com/ZigaoWang/zigzag/issues/569))
+### Changed
+- When tab titles are visible, moving the pointer over the sidebar keeps the width you chose. An icon-only sidebar still expands.
 
 ### Fixed
-- Unload Page now unloads a favorite or pinned page in every window. Undo reloads it only in the window where you chose Unload Page. Thanks to [datarip](https://github.com/datarip). ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
-- If you turn off ad blocking while a page is loading, Zigzag no longer puts the page’s filters back when they finish loading. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
-- After you undo a deletion in History search results, the arrow keys now continue from the selected page. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
-- You can reset the zoom as soon as you go back to a document, even while Quick Look is still loading it. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
-- On pages with lots of videos, Zigzag does less work when you replay or mute a clip. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
-- Problem reports now show when an extension asked to reload a visible page. They include the site’s hostname and omit private tabs. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
-- In regular windows, pages inside an extension’s side panel can now get a reply to their first message. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
-- Phone number fields that support passkeys now show them alongside contact details. ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
+- A screen-edge preview keeps the page in its window if another video enters full screen while Picture in Picture is closing. ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
 
 ## [1.1.0] - 2026-12-18
 
@@ -69,6 +61,8 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - “Pin and Close Group” saves a tab group as a pinned folder and closes its tabs. Choose “Unpin Group” on the folder to bring them back. ([#1074](https://github.com/ZigaoWang/zigzag/issues/1074))
 - Right-click a tab and choose “Suspend Other Tabs” to put background tabs in this space to sleep. Hover over a loaded background tab in the sidebar to see its estimated memory use. ([#1075](https://github.com/ZigaoWang/zigzag/issues/1075))
 - Drag the sidebar narrower and keep the start of each tab title visible. Drag a little further for icons only.
+- AppleScript can now create and rename tab groups, move tabs in and out, and list saved groups without opening their pages. ([#1077](https://github.com/ZigaoWang/zigzag/issues/1077))
+- Use ⌘-click or ⇧-click to select favorites, pinned tiles and sidebar rows together. Drag them to another section, window, space or profile. One ⌘Z puts them back. Thanks to [datarip](https://github.com/datarip). ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009), [#569](https://github.com/ZigaoWang/zigzag/issues/569))
 
 ### Changed
 - Dragging pinned pages and folders in the sidebar lands exactly where the line shows. Let go just under an open folder's name and the row goes in at its top; below its last row, move a step right to stay inside. A shut folder opens when you hold a drag on it, the list scrolls as you near its top or bottom, an empty folder keeps its place, and one ⌘Z undoes a move. Thanks to [datarip](https://github.com/datarip). ([#729](https://github.com/ZigaoWang/zigzag/pull/729))
@@ -886,6 +880,17 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - If closing a tab would wake a sleeping neighbor, Zigzag now returns to a recent tab that’s still running in the same space when possible. ([#1076](https://github.com/ZigaoWang/zigzag/issues/1076))
 - Websites embedded in an extension’s side panel can now message the extension if it allows them to. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 - Fixed a crash when Zigzag redrew a window while printing or saving a PDF. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Unload Page now unloads a favorite or pinned page in every window. Undo reloads it only in the window where you chose Unload Page. Thanks to [datarip](https://github.com/datarip). ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- If you turn off ad blocking while a page is loading, Zigzag no longer puts the page’s filters back when they finish loading. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- After you undo a deletion in History search results, the arrow keys now continue from the selected page. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- You can reset the zoom as soon as you go back to a document, even while Quick Look is still loading it. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- On pages with lots of videos, Zigzag does less work when you replay or mute a clip. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- Problem reports now show when an extension asked to reload a visible page. They include the site’s hostname and omit private tabs. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
+- In regular windows, pages inside an extension’s side panel can now get a reply to their first message. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
+- Phone number fields that support passkeys now show them alongside contact details. ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
+- Zigzag briefly puts off repeat checks for cookie banners while you type.
+- When you pin a tab, the folder list now leaves out live folders that update from a feed. ([#1081](https://github.com/ZigaoWang/zigzag/issues/1081))
+- The address bar follows scrolling more closely on zoomed pages and stays hidden on short upward scrolls. Swiping from a local development page into a split no longer leaves a gap for the developer toolbar. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
 
 ## [1.0.1] - 2026-12-20
 

@@ -833,6 +833,8 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate, AsksToLe
                 self.isEndingForCard = false
                 // Put away or closed meanwhile: the page stays in its tab.
                 guard ended, self.startedWithoutPage, self.isDockedInPage, !self.isLeaving, !self.isClosing, !self.tab.isClosed else { return }
+                // Another presentation can start while WebKit closes the first one.
+                guard EdgeLensPolicy.presentation(of: self.tab) == .none else { return }
                 move()
             }
         }
