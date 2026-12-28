@@ -883,6 +883,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Os campos de telefone compatíveis com chaves de acesso agora as mostram junto com os dados de contato. ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
 - Enquanto você digita, o Zigzag espera um pouco antes de procurar novamente avisos de cookies.
 - Ao fixar uma aba, a lista não mostra mais as pastas dinâmicas atualizadas por um feed. ([#1081](https://github.com/ZigaoWang/zigzag/issues/1081))
+- A barra de endereços acompanha melhor a rolagem em páginas com zoom e continua oculta se você rolar um pouco para cima. Ao deslizar de uma página de desenvolvimento local para uma visualização dividida, a barra de ferramentas de desenvolvedor não deixa mais um espaço vazio. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
 
 ## [1.0.1] - 2026-12-20
 

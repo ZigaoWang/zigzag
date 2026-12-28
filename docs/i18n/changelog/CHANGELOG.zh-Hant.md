@@ -888,6 +888,7 @@
 - 支援通行密鑰的電話號碼欄位現在會同時顯示通行密鑰和聯絡人資訊。 ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
 - 打字時，Zigzag 會稍等一下再檢查有沒有新的 Cookie 提示。
 - 固定分頁時，清單中不再顯示透過訂閱來源自動更新的即時資料夾。 ([#1081](https://github.com/ZigaoWang/zigzag/issues/1081))
+- 縮放網頁後，網址列能更貼合捲動速度，往上捲一點時也會保持隱藏。從本機開發頁面滑到分割畫面時，開發者工具列不再留下一塊空白。 ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
 
 ## [1.0.1] - 2026-12-20
 

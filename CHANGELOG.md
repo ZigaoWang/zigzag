@@ -884,6 +884,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Phone number fields that support passkeys now show them alongside contact details. ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
 - Zigzag briefly puts off repeat checks for cookie banners while you type.
 - When you pin a tab, the folder list now leaves out live folders that update from a feed. ([#1081](https://github.com/ZigaoWang/zigzag/issues/1081))
+- The address bar follows scrolling more closely on zoomed pages and stays hidden on short upward scrolls. Swiping from a local development page into a split no longer leaves a gap for the developer toolbar. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
 
 ## [1.0.1] - 2026-12-20
 

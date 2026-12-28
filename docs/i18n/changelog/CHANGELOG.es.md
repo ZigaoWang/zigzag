@@ -883,6 +883,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Los campos de teléfono compatibles con llaves de acceso ahora las muestran junto a los datos de contacto. ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
 - Mientras escribes, Zigzag espera un momento antes de volver a buscar avisos de cookies.
 - Al fijar una pestaña, la lista ya no incluye las carpetas dinámicas que se actualizan desde un feed. ([#1081](https://github.com/ZigaoWang/zigzag/issues/1081))
+- La barra de direcciones sigue mejor el desplazamiento en páginas con zoom y sigue oculta si subes un poco. Al deslizar desde una página de desarrollo local a una vista dividida, ya no queda un hueco para la barra de desarrollo. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
 
 ## [1.0.1] - 2026-12-20
 

@@ -883,6 +883,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Les champs de numéro de téléphone compatibles avec les clés d’accès les proposent désormais avec les coordonnées. ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
 - Pendant la saisie, Zigzag attend un instant avant de rechercher à nouveau les bandeaux de cookies.
 - Lorsque vous épinglez un onglet, les dossiers dynamiques alimentés par un flux ne figurent plus dans la liste. ([#1081](https://github.com/ZigaoWang/zigzag/issues/1081))
+- La barre d’adresse suit mieux le défilement sur les pages avec zoom et reste masquée si vous remontez légèrement. Le passage par balayage d’une page de développement locale à une vue scindée ne laisse plus d’espace pour la barre de développement. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
 
 ## [1.0.1] - 2026-12-20
 

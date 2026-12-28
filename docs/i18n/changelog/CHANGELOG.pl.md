@@ -883,6 +883,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Pola numeru telefonu obsługujące klucze dostępu wyświetlają je teraz obok danych kontaktowych. ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
 - Podczas pisania Zigzag chwilę czeka, zanim ponownie sprawdzi, czy pojawił się baner plików cookie.
 - Podczas przypinania karty na liście nie pojawiają się już foldery na żywo aktualizowane automatycznie z kanału. ([#1081](https://github.com/ZigaoWang/zigzag/issues/1081))
+- Na powiększonych stronach pasek adresu lepiej podąża za przewijaniem i pozostaje ukryty po lekkim przewinięciu w górę. Po przesunięciu z lokalnej strony deweloperskiej do widoku podzielonego nie zostaje już luka po pasku narzędzi deweloperskich. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
 
 ## [1.0.1] - 2026-12-20
 
