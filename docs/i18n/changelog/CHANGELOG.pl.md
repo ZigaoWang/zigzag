@@ -4,20 +4,6 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ## [Unreleased]
 
-### Nowe
-- Za pomocą AppleScript można teraz tworzyć grupy kart i zmieniać ich nazwy, dodawać karty do grup i wyjmować je z nich oraz wyświetlać listę zapisanych grup bez otwierania stron. ([#1077](https://github.com/ZigaoWang/zigzag/issues/1077))
-- Klikaj z wciśniętym klawiszem ⌘ lub ⇧, aby zaznaczyć razem ulubione, przypięte kafelki i wiersze paska bocznego. Przeciągnij je do innej sekcji, okna, przestrzeni lub profilu. Jedno ⌘Z cofa przeniesienie. Dziękujemy [datarip](https://github.com/datarip). ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009), [#569](https://github.com/ZigaoWang/zigzag/issues/569))
-
-### Naprawiono
-- Polecenie „Zwolnij stronę” zwalnia ulubioną lub przypiętą stronę we wszystkich oknach. Cofnięcie wczytuje ją ponownie tylko w oknie, w którym użyto polecenia. Dziękujemy [datarip](https://github.com/datarip). ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
-- Po wyłączeniu blokowania reklam podczas wczytywania strony Zigzag nie włącza już ponownie jej filtrów po zakończeniu wczytywania. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
-- Po cofnięciu usunięcia w wynikach wyszukiwania w historii klawisze strzałek pozwalają kontynuować nawigację od zaznaczonej strony. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
-- Po powrocie do dokumentu możesz od razu wyzerować powiększenie, nawet gdy Szybki przegląd nadal wczytuje dokument. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
-- Na stronach z wieloma filmami Zigzag wykonuje mniej operacji przy ponownym odtwarzaniu lub wyciszaniu filmu. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
-- Raporty o problemach pokazują teraz, kiedy rozszerzenie zażądało ponownego wczytania widocznej strony. Zawierają nazwę hosta i pomijają karty prywatne. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
-- W zwykłych oknach strony w panelu bocznym rozszerzenia mogą teraz otrzymać odpowiedź już na pierwszą wiadomość. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
-- Pola numeru telefonu obsługujące klucze dostępu wyświetlają je teraz obok danych kontaktowych. ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
-
 ## [1.1.0] - 2026-12-18
 
 ### Nowe
@@ -68,6 +54,8 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Opcja „Przypnij i zamknij grupę” zapisuje grupę jako przypięty folder i zamyka jej karty. Aby je przywrócić, wybierz „Odepnij grupę” w menu folderu. ([#1074](https://github.com/ZigaoWang/zigzag/issues/1074))
 - Kliknij kartę prawym przyciskiem i wybierz „Uśpij pozostałe karty”, aby uśpić karty działające w tle w tej przestrzeni. Najedź na działającą kartę na pasku bocznym, aby zobaczyć szacowane zużycie pamięci. ([#1075](https://github.com/ZigaoWang/zigzag/issues/1075))
 - Teraz możesz zwęzić pasek boczny tak, by nadal było widać początek tytułu każdej karty. Zwęź go jeszcze trochę, a zostaną same ikony.
+- Za pomocą AppleScript można teraz tworzyć grupy kart i zmieniać ich nazwy, dodawać karty do grup i wyjmować je z nich oraz wyświetlać listę zapisanych grup bez otwierania stron. ([#1077](https://github.com/ZigaoWang/zigzag/issues/1077))
+- Klikaj z wciśniętym klawiszem ⌘ lub ⇧, aby zaznaczyć razem ulubione, przypięte kafelki i wiersze paska bocznego. Przeciągnij je do innej sekcji, okna, przestrzeni lub profilu. Jedno ⌘Z cofa przeniesienie. Dziękujemy [datarip](https://github.com/datarip). ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009), [#569](https://github.com/ZigaoWang/zigzag/issues/569))
 
 ### Zmieniono
 - Przypięte strony i foldery przeciągane na pasku bocznym trafiają dokładnie tam, gdzie pokazuje linia. Upuszczony tuż pod nazwą otwartego folderu wiersz trafia na jego początek; pod ostatnim wierszem krok w prawo zostawia go w środku. Zamknięty folder otwiera się, gdy przytrzymasz nad nim przeciąganie, lista przewija się przy górnej lub dolnej krawędzi, pusty folder zachowuje swoje miejsce, a jedno ⌘Z cofa przeniesienie. Podziękowania dla [datarip](https://github.com/datarip). ([#729](https://github.com/ZigaoWang/zigzag/pull/729))
@@ -885,6 +873,14 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Jeśli zamknięcie karty wybudziłoby sąsiednią kartę, Zigzag w miarę możliwości wraca do ostatnio używanej karty, która nadal działa w tej samej przestrzeni. ([#1076](https://github.com/ZigaoWang/zigzag/issues/1076))
 - Witryny osadzone w panelu bocznym rozszerzenia mogą teraz wysyłać do niego wiadomości, jeśli rozszerzenie na to zezwala. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 - Naprawiono awarię podczas odświeżania okna w trakcie drukowania lub zapisywania pliku PDF. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Polecenie „Zwolnij stronę” zwalnia ulubioną lub przypiętą stronę we wszystkich oknach. Cofnięcie wczytuje ją ponownie tylko w oknie, w którym użyto polecenia. Dziękujemy [datarip](https://github.com/datarip). ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Po wyłączeniu blokowania reklam podczas wczytywania strony Zigzag nie włącza już ponownie jej filtrów po zakończeniu wczytywania. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Po cofnięciu usunięcia w wynikach wyszukiwania w historii klawisze strzałek pozwalają kontynuować nawigację od zaznaczonej strony. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Po powrocie do dokumentu możesz od razu wyzerować powiększenie, nawet gdy Szybki przegląd nadal wczytuje dokument. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Na stronach z wieloma filmami Zigzag wykonuje mniej operacji przy ponownym odtwarzaniu lub wyciszaniu filmu. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- Raporty o problemach pokazują teraz, kiedy rozszerzenie zażądało ponownego wczytania widocznej strony. Zawierają nazwę hosta i pomijają karty prywatne. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
+- W zwykłych oknach strony w panelu bocznym rozszerzenia mogą teraz otrzymać odpowiedź już na pierwszą wiadomość. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
+- Pola numeru telefonu obsługujące klucze dostępu wyświetlają je teraz obok danych kontaktowych. ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
 
 ## [1.0.1] - 2026-12-20
 
