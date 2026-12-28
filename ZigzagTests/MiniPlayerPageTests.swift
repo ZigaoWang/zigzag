@@ -659,6 +659,32 @@ struct MiniPlayerPageTests {
         #expect(other?.isStartedByUser == false)
     }
 
+    @Test func oneDocumentScanReportsSoundWithoutCountingAudioAsVideo() throws {
+        let context = try #require(JSContext())
+        context.evaluateScript("""
+        var window = this, top = this, innerWidth = 800, innerHeight = 600, scans = 0, result;
+        var webkit = {messageHandlers: {\(PageVideos.messageName): {postMessage(m) { result = m; }}}};
+        function addEventListener() {}
+        function getComputedStyle() { return {}; }
+        class ShadowRoot {}
+        function clip(width) {
+            return {localName: 'video', paused: true, matches: () => false, getRootNode: () => document,
+                    getBoundingClientRect: () => ({width})};
+        }
+        var media = [clip(320), {localName: 'audio', paused: false, volume: 1}, clip(640)];
+        var document = {addEventListener, querySelectorAll(selector) {
+            scans++;
+            return media.filter(m => selector.includes(m.localName));
+        }};
+        """)
+        context.evaluateScript(PageVideos.script.source)
+        context.evaluateScript("window.__zigzagVideos.report()")
+        try #require(context.exception == nil)
+        #expect(context.evaluateScript("scans").toInt32() == 1)
+        #expect(context.evaluateScript("result.sound").toBool())
+        #expect(context.evaluateScript("result.videos.map(v => [v.i, v.w]).join()").toString() == "0,320,1,640")
+    }
+
     /// Only the first press that reaches a video needs its geometry. Missing a different clip
     /// must leave it eligible for a later press (#1019).
     @Test func playingAndMutingTheSameVideoOnlyHitTestItOnce() throws {

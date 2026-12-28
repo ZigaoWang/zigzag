@@ -57,8 +57,10 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
       const voiced = (v) => {
         try { return (v.audioTracks && v.audioTracks.length > 0) || v.webkitAudioDecodedByteCount > 0 || !!v.mozHasAudio; } catch (e) { return false; }
       };
-      const describe = () => {
-        list = trees().flatMap((r) => Array.from(r.querySelectorAll('video')));
+      const describe = (media) => {
+        list = trees().flatMap((r) => r === document
+          ? media.filter((m) => m.localName === 'video')
+          : Array.from(r.querySelectorAll('video')));
         // A feed may keep hundreds: told of are the first 12, up to 12 that play, heard ones first, and the card's.
         const all = list.map((v, i) => ({ v, i, a: hearing(v) }));
         const playing = all.filter(({ v }) => !v.paused && !v.ended).sort((x, y) => !!y.a - !!x.a).slice(0, 12);
@@ -72,7 +74,6 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
       };
       // A video or audio on the page playing with its sound on.
       const loud = (m) => !m.paused && !m.ended && !m.muted && m.volume > 0;
-      const sounding = () => Array.from(document.querySelectorAll('video, audio')).some(loud);
       // The watch's ticks run only while a video plays on a page that's seen: paused or out of sight, events say it all.
       const tick = () => {
         const on = watching && document.visibilityState === 'visible' && list.some((v) => !v.paused && !v.ended);
@@ -81,12 +82,14 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
         ticking = on ? setInterval(() => report(true), 250) : 0;
       };
       const report = (always) => {
-        const videos = describe();
+        // Share one document scan between video geometry and sound, even on long feeds (#1019).
+        const media = Array.from(document.querySelectorAll('video, audio'));
+        const videos = describe(media);
         tick();
         const pip = !!document.pictureInPictureElement || list.some((v) => v.webkitPresentationMode === 'picture-in-picture');
         const fs = !!(document.fullscreenElement || document.webkitFullscreenElement);
         // The document's own: a shadow root's is left to WebKit's word, as one not found yet would be.
-        const sound = sounding();
+        const sound = media.some(loud);
         // Nothing to say on a page with no video or sound, however it resizes.
         const key = videos.length === 0 && !pip && !fs && !sound ? '[]'
           : JSON.stringify(videos.map((v) => [v.i, v.x | 0, v.y | 0, v.w | 0, v.h | 0, v.vw, v.vh, v.playing, v.ended, v.muted, v.user, v.au])) + pip + fs + sound + innerWidth + 'x' + innerHeight;
