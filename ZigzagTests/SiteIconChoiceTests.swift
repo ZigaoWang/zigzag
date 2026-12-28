@@ -282,6 +282,20 @@ struct SiteIconChoiceTests {
         #expect(!FaviconStore.looksAlike(circle(32), drawn(32) { NSColor.systemRed.setFill(); $0.fill() }))
     }
 
+    /// Compare the source pixels independently of the display's backing scale.
+    @Test func aSmallIconMatchesItsLargerBitmap() throws {
+        func circle(_ side: Int) throws -> NSImage {
+            let bitmap = try #require(CGContext(data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: 0,
+                                               space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+            bitmap.setFillColor(CGColor(red: 0.2, green: 0.8, blue: 0.3, alpha: 1))
+            let inset = CGFloat(side) / 16
+            bitmap.fillEllipse(in: CGRect(x: 0, y: 0, width: side, height: side).insetBy(dx: inset, dy: inset))
+            return NSImage(cgImage: try #require(bitmap.makeImage()), size: NSSize(width: 16, height: 16))
+        }
+        let small = try circle(16), large = try circle(128)
+        #expect(FaviconStore.looksAlike(small, large))
+    }
+
     @Test func aSectionIsTheFirstPartOfThePath() {
         #expect(FaviconStore.sectionKey(for: URL(string: "https://www.nytimes.com/athletic/")!) == "nytimes.com/athletic")
         #expect(FaviconStore.sectionKey(for: URL(string: "https://www.nytimes.com/Athletic/2026/story")!) == "nytimes.com/athletic")

@@ -5,11 +5,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 ## [Unreleased]
 
 ### Yeni Özellikler
-- Artık AppleScript ile sekme grupları oluşturabilir, adlarını değiştirebilir, gruplara sekme ekleyip çıkarabilir ve sayfaları açmadan kayıtlı grupları listeleyebilirsiniz. ([#1077](https://github.com/ZigaoWang/zigzag/issues/1077))
 - Yardım › Tanılama Kaydını Başlat (10 Saniye) ile bir sorun oluştuğunda Zigzag’in ne yaptığını kısa süreliğine kaydedebilirsiniz. Dosya siz paylaşana kadar Mac’inizde kalır. Raporunuza eklemek için dosyayı Finder’dan e-postanıza veya GitHub’daki sorun bildirimine sürükleyin. [Lakeland97](https://github.com/Lakeland97)’ye teşekkürler. ([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
-
-### Düzeltmeler
-- Sayfa yüklenirken reklam engellemeyi kapatırsanız Zigzag artık yükleme tamamlandığında sayfanın filtrelerini yeniden uygulamıyor. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 
@@ -61,6 +57,8 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - “Grubu Sabitle ve Kapat” seçeneği sekme grubunu klasör olarak sabitler ve sekmelerini kapatır. Sekmeleri geri getirmek için klasör menüsünden “Grubun Sabitlemesini Kaldır”ı seçin. ([#1074](https://github.com/ZigaoWang/zigzag/issues/1074))
 - Bu Space’teki arka plan sekmelerini uyutmak için bir sekmeye sağ tıklayıp “Diğer Sekmeleri Uykuya Al” seçeneğini belirleyin. Tahmini bellek kullanımını görmek için kenar çubuğunda çalışan bir sekmenin üzerine gelin. ([#1075](https://github.com/ZigaoWang/zigzag/issues/1075))
 - Artık kenar çubuğunu daralttığınızda sekme başlıklarının ilk birkaç harfi görünür kalır. Yalnızca simgeleri görmek için biraz daha daraltın.
+- Artık AppleScript ile sekme grupları oluşturabilir, adlarını değiştirebilir, gruplara sekme ekleyip çıkarabilir ve sayfaları açmadan kayıtlı grupları listeleyebilirsiniz. ([#1077](https://github.com/ZigaoWang/zigzag/issues/1077))
+- ⌘ veya ⇧ tuşunu basılı tutarak favorileri, sabitlenmiş kutucukları ve kenar çubuğu satırlarını birlikte seçin. Seçimi başka bir bölüme, pencereye, Space’e veya profile sürükleyin. ⌘Z ile tek seferde geri alabilirsiniz. [datarip](https://github.com/datarip)’ye teşekkürler. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009), [#569](https://github.com/ZigaoWang/zigzag/issues/569))
 
 ### Değişiklikler
 - Kenar çubuğunda sürüklenen sabitlenmiş sayfalar ve klasörler tam çizginin gösterdiği yere bırakılır. Açık bir klasörün adının hemen altına bırakılan satır en üstüne girer; son satırının altında bir adım sağa gitmek onu içeride tutar. Kapalı bir klasör, üzerinde sürüklemeyi beklettiğinizde açılır, liste üst ya da alt kenarına yaklaşınca kayar, boş bir klasör yerini korur ve tek bir ⌘Z taşımayı geri alır. Teşekkürler: [datarip](https://github.com/datarip). ([#729](https://github.com/ZigaoWang/zigzag/pull/729))
@@ -878,6 +876,14 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Bir sekmeyi kapatmak yanındaki uyuyan sekmeyi uyandıracaksa Zigzag mümkün olduğunda aynı Space’te hâlâ çalışan ve yakın zamanda kullandığınız bir sekmeye döner. ([#1076](https://github.com/ZigaoWang/zigzag/issues/1076))
 - Bir uzantının yan paneline yerleştirilen siteler artık uzantının izin vermesi hâlinde ona mesaj gönderebilir. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 - Yazdırma veya PDF olarak kaydetme sırasında pencere yeniden çizildiğinde oluşabilen çökme düzeltildi. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- “Sayfayı Bellekten Çıkar” artık favori veya sabitlenmiş sayfayı tüm pencerelerde bellekten çıkarır. Geri aldığınızda sayfa yalnızca işlemi yaptığınız pencerede yeniden yüklenir. [datarip](https://github.com/datarip)’ye teşekkürler. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Sayfa yüklenirken reklam engellemeyi kapatırsanız Zigzag artık yükleme tamamlandığında sayfanın filtrelerini yeniden uygulamıyor. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Geçmişteki arama sonuçlarında bir silme işlemini geri aldığınızda ok tuşlarıyla seçili sayfadan devam edebilirsiniz. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Belgeye döndüğünüzde Göz At hâlâ belgeyi yüklüyor olsa bile büyütme oranını hemen sıfırlayabilirsiniz. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Çok sayıda video içeren sayfalarda bir videoyu yeniden oynattığınızda veya sesini kapattığınızda Zigzag daha az işlem yapar. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- Sorun raporları artık bir uzantının görünür bir sayfayı ne zaman yeniden yüklemek istediğini gösterir. Sitenin ana makine adı rapora eklenir, gizli sekmeler dışarıda bırakılır. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
+- Normal pencerelerde, bir genişletmenin yan panelindeki sayfalar artık ilk mesajlarına yanıt alabiliyor. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
+- Geçiş anahtarlarını destekleyen telefon numarası alanlarında artık iletişim bilgileriyle birlikte geçiş anahtarları da gösteriliyor. ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
 
 ## [1.0.1] - 2026-12-20
 

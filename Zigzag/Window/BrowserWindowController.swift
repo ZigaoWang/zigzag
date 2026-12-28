@@ -475,6 +475,9 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         sidebar.favorites.onReorder = { [weak self] favorite, index in
             self?.move(.pinned(favorite.id), to: .favorites, at: TabManager.ItemLanding(index: index))
         }
+        sidebar.list.onEscape = { [weak self] in self?.clearCardPick() }
+        sidebar.list.pickedCards = { [weak self] in self?.cardPick.ids ?? [] }
+        sidebar.list.clearPickedCards = { [weak self] in self?.clearCardPick() }
         wireEmptySearch()
         wirePinnedTiles()
         root.bookmarksBar.attach(to: self)
@@ -488,6 +491,15 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         numberHints = NumberHints(controller: self)
         // ⌘ may still be held, and the column's tiles show no numbers.
         sidebar.onTucked = { [weak self] in self?.numberHints?.hide() }
+        // Esc lets both kinds of pick go. Clicks on the page keep the picks, as they keep picked rows; the sidebar
+        // clears them on empty space below its top, and a plain click on a card or row clears them as before.
+        cardPickMonitor = EventMonitors.add(matching: [.keyDown]) { [weak self] event in
+            guard let self, event.window === self.window, MenuPanel.current == nil else { return event }
+            guard event.keyCode == 53, self.hasCardPicks || !self.sidebar.list.marked.isEmpty else { return event }
+            self.clearCardPick()
+            self.sidebar.list.clearMarks()
+            return nil
+        }
     }
 
     required init?(coder: NSCoder) { fatalError() }
@@ -587,6 +599,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
 
     private func spaceChanged() {
         inPageMini.hostTabLeft()
+        // Cards picked in the space you left are not picked in the one you arrive in.
+        clearCardPick()
         let spaces = tabManager.listedSpaces
         let old = lastSpaceID
         let oldIndex = old.flatMap { id in spaces.firstIndex { $0.id == id } } ?? 0
@@ -644,9 +658,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     private func showSpaceWhileCarrying(_ id: UUID) {
         let profile = tabManager.profile.id
         tabManager.showSpaceKeepingPage(id)
-        let carriesFavorite = sidebar.favorites.isDragging || edgeSidebar?.favorites.isDragging == true
-            || pulledPage.map { tabManager.place(of: $0) == .favorites } == true
-        if tabManager.profile.id != profile, !carriesFavorite { reloadFavorites() }
+        if tabManager.profile.id != profile { reloadFavorites() }
     }
     /// The space a favorite's drag started in, to go back to if it's called off.
     private var favoriteDragOrigin: UUID?
@@ -671,7 +683,11 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     private func isOverList(_ screenPoint: NSPoint) -> Bool {
         guard let window else { return false }
         let list = sidebar.list.enclosingScrollView ?? sidebar.list
-        return list.convert(list.bounds, to: nil).contains(window.convertPoint(fromScreen: screenPoint))
+        let frame = list.convert(list.bounds, to: nil)
+        let point = window.convertPoint(fromScreen: screenPoint)
+        // The list draws its line up to its top edge, so a drop on that edge is the list's, as `contains` leaves
+        // the maximum edges out.
+        return point.x >= frame.minX && point.x <= frame.maxX && point.y >= frame.minY && point.y <= frame.maxY
     }
 
     /// The window showing where a favorite carried from here would land, when that's another window's list.
@@ -681,6 +697,551 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     /// Settings › Sidebar › Pinned tabs as tiles turned on or off (#539).
     private var pinnedTilesToken: NSObjectProtocol?
     private var privatePinsToken: NSObjectProtocol?
+
+    /// A picked set on the card grids: favourites or pinned tiles, in grid order, with the anchor a ⇧-click extends
+    /// from. The two grids never share a set; a plain click, Esc, empty sidebar space or a space switch lets it go.
+    struct CardPick: Equatable {
+        var favorites: [UUID] = []
+        var pinned: [UUID] = []
+        var favoriteAnchor: UUID?
+        var pinnedAnchor: UUID?
+        var ids: [UUID] { favorites + pinned }
+        static let none = CardPick()
+
+        /// Another window can remove, move or reorder cards. Keep the range anchor after Esc only while its card exists.
+        static func visible(_ picked: [UUID], anchor: UUID?, in tiles: [(Bookmark, partners: [Bookmark])]) -> ([UUID], UUID?) {
+            guard !picked.isEmpty || anchor != nil else { return ([], nil) }
+            var remaining = Set(picked)
+            let ids = tiles.compactMap { remaining.remove($0.0.id) }
+            if let anchor, tiles.contains(where: { $0.0.id == anchor }) { return (ids, anchor) }
+            return (ids, ids.last)
+        }
+    }
+    private(set) var cardPick = CardPick.none
+    var hasCardPicks: Bool { !cardPick.ids.isEmpty }
+    private var cardPickMonitor: Any?
+    /// The card drag's whole set, frozen at the first move: a dot's space switch clears the live picks.
+    private var cardDragItems: [SidebarItem]?
+    /// Where a card drag was picked up, on screen. Same-window drops measure the sideways move from here.
+    private var cardDragStartX: CGFloat?
+
+    /// Handles a click on a card before it opens. ⌘ toggles one card and ⇧ extends from the anchor, in grid order;
+    /// a plain click lets the pick go and the card opens. Returns true when the click was a pick.
+    func cardClicked(isFavorite: Bool, id: UUID, event: NSEvent) -> Bool {
+        let flags = event.modifierFlags.intersection([.command, .shift])
+        guard !flags.isEmpty else {
+            clearCardPick()
+            sidebar.list.clearMarks()
+            return false
+        }
+        let grid = isFavorite ? sidebar.favorites : sidebar.pinnedTiles
+        let order = grid.tileIDs
+        guard order.contains(id) else { return false }
+        var ids = isFavorite ? cardPick.favorites : cardPick.pinned
+        let anchor = isFavorite ? cardPick.favoriteAnchor : cardPick.pinnedAnchor
+        var nextAnchor = anchor
+        if flags.contains(.shift), let from = anchor ?? ids.last,
+           let a = order.firstIndex(of: from), let b = order.firstIndex(of: id) {
+            let range = Array(order[min(a, b)...max(a, b)])
+            if ids.isEmpty { ids = range } else {
+                for card in range where !ids.contains(card) { ids.append(card) }
+                ids.sort { (order.firstIndex(of: $0) ?? 0) < (order.firstIndex(of: $1) ?? 0) }
+            }
+            nextAnchor = from
+        } else if flags.contains(.command) {
+            if let at = ids.firstIndex(of: id) { ids.remove(at: at) } else {
+                ids.append(id)
+                nextAnchor = id
+            }
+            ids.sort { (order.firstIndex(of: $0) ?? 0) < (order.firstIndex(of: $1) ?? 0) }
+        } else {
+            // ⇧ without an anchor starts the run at the card clicked.
+            nextAnchor = id
+            ids = [id]
+        }
+        if isFavorite {
+            cardPick.favorites = ids
+            cardPick.favoriteAnchor = nextAnchor
+        } else {
+            cardPick.pinned = ids
+            cardPick.pinnedAnchor = nextAnchor
+        }
+        applyCardPick()
+        return true
+    }
+
+    /// Draws each grid's own picks. The two grids and the list pick into one set.
+    func applyCardPick() {
+        bothSidebars {
+            $0.favorites.setMarked(cardPick.favorites)
+            $0.pinnedTiles.setMarked(cardPick.pinned)
+        }
+    }
+
+    func clearCardPick() {
+        guard hasCardPicks else { return }
+        cardPick.favorites = []
+        cardPick.pinned = []
+        applyCardPick()
+    }
+
+    /// The picked favorites moved as one set, in grid order, one ⌘Z.
+    private func moveFavoriteSet(_ ids: [UUID], toSlot slot: Int) {
+        guard !tabManager.isPrivate, !ids.isEmpty else { return }
+        pageChange(String(localized: "Move Favorite", comment: "Undo action name, shown in the Edit menu as Undo Move Favorite.")) {
+            Library.shared.moveFavorites(ids, to: slot, in: self.tabManager.profile.id)
+        }
+    }
+
+    /// The picked pinned cards moved as one set, in grid order, one ⌘Z.
+    private func movePinnedTileSet(_ ids: [UUID], toSlot slot: Int) {
+        guard !tabManager.isPrivate, !ids.isEmpty else { return }
+        pageChange(String(localized: "Move Pinned Tab", comment: "Undo action name, shown in the Edit menu as Undo Move Pinned Tab.")) {
+            Library.shared.movePinnedTiles(ids, toSlot: slot, in: self.tabManager.currentSpaceID)
+        }
+    }
+
+    /// A picked tab and all the tabs nested under it, once each, in list order; other rows stay as they are.
+    private func expandedCardItems(_ items: [SidebarItem], in manager: TabManager) -> [SidebarItem] {
+        var rows: [SidebarItem] = []
+        var seen = Set<SidebarItem>()
+        for item in items {
+            if case .tab(let id) = item, let tab = manager.tab(with: id) {
+                for row in [tab] + manager.nestedTabs(under: tab) {
+                    let card = SidebarItem.tab(row.id)
+                    if seen.insert(card).inserted { rows.append(card) }
+                }
+            } else if seen.insert(item).inserted {
+                rows.append(item)
+            }
+        }
+        return rows
+    }
+
+    /// The favorites in a picked set, one id per card, in sidebar order. A split favorite counts once.
+    func pickedFavoriteIDs(in items: [SidebarItem]) -> [UUID] {
+        var ids: [UUID] = []
+        for case .bookmark(let id) in items where Library.shared.isFavorite(id) {
+            let card = Library.shared.favoriteSplits.first { $0.contains(id) }?.ids.first ?? id
+            if !ids.contains(card) { ids.append(card) }
+        }
+        return ids
+    }
+
+    /// The cards a grid is carrying, then the picked rows: the primary card first in its grid's order, then the list
+    /// in its own. A tab brings every tab nested under it as its own card.
+    private func cardSetItems(_ grid: FavoritesView, primary: UUID) -> [SidebarItem] {
+        let ids = cardPick.ids.isEmpty ? (grid.draggingIDs.isEmpty ? [primary] : grid.draggingIDs) : cardPick.ids
+        var items = ids.map { SidebarItem.bookmark($0) }
+        for row in sidebar.list.marked where !items.contains(row) { items.append(row) }
+        return expandedCardItems(items, in: tabManager)
+    }
+
+    /// A picked card set let go in this window: on a grid, the tiles, the list or a space's dot. Returns whether it
+    /// was taken and the view it landed on.
+    private func dropCardSet(_ items: [SidebarItem], primary: UUID, at point: NSPoint) -> (Bool, NSView?) {
+        // The caller's order is the source sidebar's order, read before the dot switched this window. Sorting
+        // again here would read the target's grids and list, where the set has not landed yet.
+        guard !tabManager.isPrivate, !items.isEmpty else { return (false, nil) }
+        defer {
+            clearCardDropTargets()
+            sidebar.list.externalHover(at: nil)
+        }
+        if !items.allSatisfy(\.canBeFavorite) {
+            if pinnedTilesTakeDrop || sidebar.favorites.isDropTarget { return (false, nil) }
+            if let (_, list) = SidebarListView.list(at: point), let window = list.window,
+               list.favoritesGrid(at: window.convertPoint(fromScreen: point)) != nil { return (false, nil) }
+        }
+        // A space's dot takes the set to that space, in this window or the one under the pointer.
+        if let dot = sidebar.spaceDot(at: window?.convertPoint(fromScreen: point) ?? point) {
+            moveCardSet(items, toSpace: dot, originSpace: favoriteDragOrigin)
+            return (true, nil)
+        }
+        if let (target, list) = SidebarListView.list(at: point),
+           let local = target.window?.convertPoint(fromScreen: point),
+           let dot = target.sidebar.spaceDot(at: local), !target.tabManager.isPrivate {
+            list.externalHover(at: nil)
+            target.moveCardSet(items, toSpace: dot, from: self, originSpace: favoriteDragOrigin)
+            return (true, nil)
+        }
+        if let other = otherWindowForFavorite(at: point) {
+            // The release point resolves the target list again, so a set lands even if its last hover was missed.
+            if !other.sidebar.favorites.isDropTarget, !other.pinnedTilesTakeDrop {
+                other.sidebar.list.externalHover(at: point, allowsPinned: true, carrying: .bookmark(primary))
+            }
+            return (true, other.takeCardSet(items, from: self, at: point))
+        }
+        if let dot = sidebar.spaceDot(at: window?.convertPoint(fromScreen: point) ?? point) {
+            moveCardSet(items, toSpace: dot, originSpace: favoriteDragOrigin)
+            return (true, nil)
+        }
+        if pinnedTilesTakeDrop {
+            let target = TileTarget(slot: sidebar.pinnedTiles.dropIndex, split: sidebar.pinnedTiles.splitTarget)
+            let space = tabManager.currentSpaceID
+            let open = pickedOpenPages(items, from: self)
+            confirmProfileCrossing(open, to: space, restoreSpace: favoriteDragOrigin) { [weak self] in
+                guard let self, self.tabManager.currentSpaceID == space else { return }
+                _ = self.dropOnPinnedTiles(items, dragged: items[0], tile: target)
+            }
+            return (true, sidebar.pinnedTiles.tile(for: primary))
+        }
+        if sidebar.favorites.isDropTarget {
+            _ = listDropOnFavorites(items, dragged: .bookmark(primary))
+            return (true, sidebar.favorites.tile(for: primary))
+        }
+        guard isOverList(point) else { return (false, nil) }
+        guard let drop = sidebar.list.externalDropTarget
+                ?? sidebar.list.externalHover(at: point, allowsPinned: true, carrying: .bookmark(primary),
+                                              nestX: cardNestX(for: point)) else {
+            return (false, nil)
+        }
+        if drop.section == .bookmarks {
+            listMovePicked(items, around: items.first ?? .bookmark(primary), to: drop,
+                           in: tabManager.currentSpaceID, from: favoriteDragOrigin)
+        } else {
+            landPickedCardsInTabs(items, at: drop.index, group: drop.group, under: drop.folder)
+        }
+        return (true, nil)
+    }
+
+    /// A card set let go among a Tabs section: every card becomes a tab there, one profile question for the set and
+    /// one undo. The destination is the window's current space, which the drop may have switched to.
+    private func landPickedCardsInTabs(_ items: [SidebarItem], at index: Int, group: UUID?, under parent: UUID?) {
+        let space = tabManager.currentSpaceID
+        let from = favoriteDragOrigin ?? sourceSpace(of: items) ?? space
+        let open = pickedOpenPages(items, from: self)
+        confirmProfileCrossing(open, to: space, restoreSpace: favoriteDragOrigin) { [weak self] in
+            self?.movePickedToTabs(items, at: index, in: space, group: group, under: parent, nestEach: true)
+        }
+    }
+
+    /// The source space and the whole set are fixed when a card drag begins, before a swipe can change the space.
+    private func cardDragBegan(_ grid: FavoritesView, primary: UUID, at start: NSPoint) {
+        favoriteDragOrigin = tabManager.currentSpaceID
+        cardDragStartX = start.x
+        cardDragItems = sidebarOrdered(cardSetItems(grid, primary: primary))
+    }
+
+    /// A card drag in this window measures its sideways movement from where it was picked up, as a row drag does.
+    /// Another window has no pick-up point here and uses the target list's own indent instead.
+    private func cardNestX(for screenPoint: NSPoint) -> CGFloat? {
+        guard let cardDragStartX else { return nil }
+        return SidebarListView.nestX(pointer: screenPoint.x, grabbedAt: cardDragStartX, depth: 0)
+    }
+
+    /// Where a set comes from: the first tab, pinned page, folder or group in it that knows its space. The space
+    /// a drag began in, when the list has already switched under it.
+    private func sourceSpace(of items: [SidebarItem]) -> UUID? {
+        for item in items {
+            switch item {
+            case .tab(let id):
+                if let space = tabManager.tab(with: id)?.spaceID { return space }
+            case .bookmark(let id):
+                if let space = Library.shared.spaceID(ofBookmark: id) { return space }
+            case .folder(let id):
+                if let space = Library.shared.spaceID(ofFolder: id) { return space }
+            case .tabGroup(let id):
+                if let space = tabManager.tabs(inGroup: id).first?.spaceID { return space }
+            default:
+                continue
+            }
+        }
+        return nil
+    }
+
+    /// Every card to a space, in order, as one change: a favourite comes down as a tab there, a pinned page moves.
+    /// From another window, the tabs travel once and one undo covers both windows.
+    func moveCardSet(_ items: [SidebarItem], toSpace space: UUID, from source: BrowserWindowController? = nil,
+                     originSpace: UUID? = nil) {
+        let origin = source ?? self
+        guard !tabManager.isPrivate, !origin.tabManager.isPrivate, tabManager.keepsTo(space) else { return }
+        // `items` is already in the source sidebar's order. It was read before a space dot could switch the source
+        // window; sorting again would use the target's grids and list and pull unmatched rows to the end.
+        let name = String(localized: "Move Picked Rows", comment: "Undo action name, shown in the Edit menu as Undo Move Picked Rows.")
+        let open = pickedOpenPages(items, from: origin)
+        let from = originSpace ?? sourceSpace(of: items) ?? origin.tabManager.currentSpaceID
+        confirmProfileCrossing(open, to: space,
+                               restoreSpace: origin === self ? from : nil) { [weak self] in
+            guard let self else { return }
+            let tabs = items.compactMap { item -> Tab? in
+                guard case .tab(let id) = item else { return nil }
+                return origin.tabManager.tab(with: id)
+            }
+            // Favorites are per profile, so a move to a space in another profile joins that profile's Favorites
+            // after the ones it has. A space in the same profile already shows them, so nothing moves.
+            let targetProfile = Library.shared.profileID(ofSpace: space)
+            let movingFavorites = origin.pickedFavoriteIDs(in: items).filter {
+                Library.shared.profileID(ofFavorite: $0) != targetProfile
+            }
+            let change = { [self] in
+                if origin !== self, !tabs.isEmpty {
+                    // The window may be showing a different profile from the dot. Never load the pages there.
+                    if space == tabManager.currentSpaceID {
+                        origin.move(tabs, to: self, at: 0)
+                    } else if origin.tabManager.store !== tabManager.store {
+                        receiveRows(tabs, from: origin, at: tabManager.tabs(in: space).count, in: space)
+                    }
+                }
+                if !movingFavorites.isEmpty {
+                    let slot = Library.shared.favoriteTiles(in: targetProfile).count
+                    Library.shared.moveFavorites(movingFavorites, to: slot, in: targetProfile)
+                }
+                for item in items {
+                    switch item {
+                    case .bookmark(let id):
+                        if Library.shared.isFavorite(id) {
+                            // A favorite moved to the target profile's Favorites above, not down as a tab.
+                        } else if Library.shared.spaceID(ofBookmark: id) != space {
+                            Library.shared.moveBookmark(id, to: Int.max, in: space)
+                        }
+                    case .tab(let id):
+                        if let tab = tabManager.tab(with: id), tab.spaceID != space {
+                            tabManager.moveTabToSpace(tab, spaceID: space, at: Int.max)
+                        }
+                    case .folder(let id):
+                        if !Library.shared.folders(in: space).contains(where: { $0.id == id }) {
+                            Library.shared.moveFolder(id, to: Int.max, in: space, parent: nil)
+                        }
+                    case .tabGroup(let id):
+                        if tabManager.tabs(inGroup: id).first?.spaceID != space {
+                            tabManager.moveGroup(id, to: Int.max, in: space)
+                        }
+                    default: break
+                    }
+                }
+            }
+            if origin !== self {
+                self.performCardSetUndoably(name: name, source: origin,
+                                            movedTabs: origin.movedCardTabs(items, from: origin), change)
+            } else {
+                self.pageChange(name, change)
+            }
+        }
+    }
+
+    /// The tabs in a set, with their source window's place, for an undo that takes them back before restoring the
+    /// windows' arrangements.
+    private func movedCardTabs(_ items: [SidebarItem], from source: BrowserWindowController) -> [MovedCardTab] {
+        items.compactMap { item -> MovedCardTab? in
+            guard case .tab(let id) = item, let tab = source.tabManager.tab(with: id) else { return nil }
+            let index = source.tabManager.tabs(in: tab.spaceID).firstIndex { $0 === tab } ?? 0
+            return MovedCardTab(tab: tab, index: index, space: tab.spaceID)
+        }
+    }
+
+    /// A picked card set from another window: every card at the grid or list its line showed, one profile question and
+    /// one undo in both windows. A private window refuses the whole set.
+    func takeCardSet(_ incoming: [SidebarItem], from source: BrowserWindowController, at point: NSPoint) -> NSView? {
+        let items = source.sidebarOrdered(expandedCardItems(incoming, in: source.tabManager))
+        guard !tabManager.isPrivate, !source.tabManager.isPrivate, !items.isEmpty else {
+            sidebar.list.externalHover(at: nil)
+            clearCardDropTargets()
+            return nil
+        }
+        let overFavorites = sidebar.favorites.isDropTarget
+        let overTiles = pinnedTilesTakeDrop
+        if (overFavorites || overTiles) && !items.allSatisfy(\.canBeFavorite) {
+            clearCardDropTargets()
+            sidebar.list.externalHover(at: nil)
+            return nil
+        }
+        let favoriteSlot = sidebar.favorites.dropIndex
+        let tileTarget = overTiles
+            ? TileTarget(slot: sidebar.pinnedTiles.dropIndex, split: sidebar.pinnedTiles.splitTarget) : nil
+        let resolved = sidebar.list.externalDropTarget
+        guard resolved != nil || overFavorites || overTiles else { return nil }
+        sidebar.favorites.clearAim()
+        sidebar.pinnedTiles.clearAim()
+        sidebar.list.externalHover(at: nil)
+        let space = tabManager.currentSpaceID
+        let profile = tabManager.profile.id
+        let name = String(localized: "Move Picked Rows", comment: "Undo action name, shown in the Edit menu as Undo Move Picked Rows.")
+        window?.makeKeyAndOrderFront(nil)
+        let open = pickedOpenPages(items, from: source)
+        confirmProfileCrossing(open, to: space) { [weak self] in
+            guard let self else { return }
+            let tabs = items.compactMap { item -> Tab? in
+                guard case .tab(let id) = item else { return nil }
+                return source.tabManager.tab(with: id)
+            }
+            self.performCardSetUndoably(name: name, source: source, movedTabs: self.movedCardTabs(items, from: source)) {
+                if self.tabManager.store !== source.tabManager.store, !tabs.isEmpty {
+                    source.move(tabs, to: self, at: 0)
+                }
+                if overTiles {
+                    _ = self.dropOnPinnedTiles(items, dragged: items[0], tile: tileTarget)
+                } else if overFavorites {
+                    var slot = favoriteSlot ?? Library.shared.favoriteTiles(in: profile).count
+                    for item in items {
+                        let before = Library.shared.favoriteTiles(in: profile).count
+                        switch item {
+                        case .tab(let id):
+                            guard let tab = self.tabManager.tab(with: id) else { continue }
+                            self.tabManager.favoriteTab(tab, at: slot)
+                        case .bookmark(let id):
+                            if Library.shared.isFavorite(id) {
+                                Library.shared.moveFavorite(id, to: slot, in: profile)
+                            } else {
+                                Library.shared.makeFavorite(id, at: slot, in: profile)
+                            }
+                        default:
+                            continue
+                        }
+                        slot += max(1, Library.shared.favoriteTiles(in: profile).count - before)
+                    }
+                } else if let resolved {
+                    if resolved.section == .bookmarks {
+                        self.performPickedMove(items, around: items[0], to: resolved, in: space)
+                    } else {
+                        self.movePickedToTabs(items, at: resolved.index, in: space,
+                                              group: resolved.group, under: resolved.folder, nestEach: true)
+                    }
+                }
+            }
+        }
+        return nil
+    }
+
+    /// A picked set of rows from another window over this window's Favorites: every item becomes a card at the slot,
+    /// in order, with one profile question and one undo in both windows.
+    func listFavoritePickedInWindow(_ incoming: [SidebarItem], from source: BrowserWindowController) -> Bool {
+        guard incoming.allSatisfy(\.canBeFavorite) else { return false }
+        let items = expandedCardItems(incoming, in: source.tabManager)
+        guard !tabManager.isPrivate, !source.tabManager.isPrivate, sidebar.favorites.isDropTarget else { return false }
+        let index = sidebar.favorites.dropIndex
+        let space = tabManager.currentSpaceID
+        let profile = tabManager.profile.id
+        let name = String(localized: "Add to Favorites", comment: "Undo action name, shown in the Edit menu as Undo Add to Favorites.")
+        window?.makeKeyAndOrderFront(nil)
+        let open = pickedOpenPages(items, from: source)
+        confirmProfileCrossing(open, to: space) { [weak self] in
+            guard let self else { return }
+            let tabs = items.compactMap { item -> Tab? in
+                guard case .tab(let id) = item else { return nil }
+                return source.tabManager.tab(with: id)
+            }
+            self.performCardSetUndoably(name: name, source: source, movedTabs: self.movedCardTabs(items, from: source)) {
+                if self.tabManager.store !== source.tabManager.store, !tabs.isEmpty {
+                    source.move(tabs, to: self, at: 0)
+                }
+                var slot = index ?? Library.shared.favoriteTiles(in: profile).count
+                for item in items {
+                    let before = Library.shared.favoriteTiles(in: profile).count
+                    switch item {
+                    case .tab(let id):
+                        guard let tab = self.tabManager.tab(with: id) else { continue }
+                        self.tabManager.favoriteTab(tab, at: slot)
+                    case .bookmark(let id):
+                        if Library.shared.isFavorite(id) {
+                            Library.shared.moveFavorite(id, to: slot, in: profile)
+                        } else {
+                            Library.shared.makeFavorite(id, at: slot, in: profile)
+                        }
+                    default:
+                        continue
+                    }
+                    slot += max(1, Library.shared.favoriteTiles(in: profile).count - before)
+                }
+            }
+        }
+        return true
+    }
+
+    /// A picked set of rows from another window over this window's pinned tiles: every item becomes a tile at the
+    /// slot, in order, with one profile question and one undo in both windows.
+    func listPinPickedInWindowToTiles(_ incoming: [SidebarItem], from source: BrowserWindowController) -> Bool {
+        guard incoming.allSatisfy(\.canBeFavorite) else { return false }
+        let items = expandedCardItems(incoming, in: source.tabManager)
+        guard !tabManager.isPrivate, !source.tabManager.isPrivate, pinnedTilesTakeDrop, !items.isEmpty else { return false }
+        let target = TileTarget(slot: sidebar.pinnedTiles.dropIndex, split: sidebar.pinnedTiles.splitTarget)
+        let space = tabManager.currentSpaceID
+        let name = String(localized: "Pin Tab", comment: "Undo action name, shown in the Edit menu as Undo Pin Tab.")
+        window?.makeKeyAndOrderFront(nil)
+        let open = pickedOpenPages(items, from: source)
+        confirmProfileCrossing(open, to: space) { [weak self] in
+            guard let self else { return }
+            let tabs = items.compactMap { item -> Tab? in
+                guard case .tab(let id) = item else { return nil }
+                return source.tabManager.tab(with: id)
+            }
+            self.performCardSetUndoably(name: name, source: source, movedTabs: self.movedCardTabs(items, from: source)) {
+                if self.tabManager.store !== source.tabManager.store, !tabs.isEmpty {
+                    source.move(tabs, to: self, at: 0)
+                }
+                _ = self.dropOnPinnedTiles(items, dragged: items[0], tile: target)
+            }
+        }
+        return true
+    }
+
+    /// One cross-window card-set move undone once from either window: the library and both windows' tabs go back.
+    private final class CrossWindowCardUndo {
+        var used = false
+    }
+
+    private struct CardSetState {
+        let library: Library.Snapshot
+        let target: TabManager.Arrangement
+        let source: TabManager.Arrangement
+    }
+
+    /// A tab the landing moved between windows, and where it came from, to take it back before the arrangements
+    /// are restored.
+    private struct MovedCardTab {
+        let tab: Tab
+        let index: Int
+        let space: UUID
+    }
+
+    private func performCardSetUndoably(name: String, source: BrowserWindowController,
+                                       movedTabs: [MovedCardTab] = [], _ change: () -> Void) {
+        let before = CardSetState(library: Library.shared.snapshot, target: tabManager.arrangement, source: source.tabManager.arrangement)
+        let wasTarget = isInPageChange, wasSource = source.isInPageChange
+        isInPageChange = true
+        source.isInPageChange = true
+        change()
+        isInPageChange = wasTarget
+        source.isInPageChange = wasSource
+        let after = CardSetState(library: Library.shared.snapshot, target: tabManager.arrangement, source: source.tabManager.arrangement)
+        guard before.library != after.library
+                || !before.target.isSame(as: after.target)
+                || !before.source.isSame(as: after.source) else { return }
+        let token = CrossWindowCardUndo()
+        for controller in [self, source] {
+            controller.sidebarUndo.registerUndo(withTarget: controller) { target in
+                guard !token.used else { return }
+                guard target.libraryUnchanged(since: after.library) else { return }
+                guard self.tabManager.isUnchanged(since: after.target),
+                      source.tabManager.isUnchanged(since: after.source) else {
+                    target.sayTabsChanged()
+                    return
+                }
+                token.used = true
+                Library.shared.restore(before.library, undoing: after.library)
+                // A tab that changed windows comes back first: restoring the target would otherwise close it.
+                for moved in movedTabs
+                where self.tabManager.tab(with: moved.tab.id) === moved.tab
+                    && source.tabManager.tab(with: moved.tab.id) !== moved.tab {
+                    source.receiveRows([moved.tab], from: self, at: moved.index, in: moved.space)
+                }
+                self.tabManager.restore(before.target, undoing: after.target)
+                source.tabManager.restore(before.source, undoing: after.source)
+                self.clearCardPick()
+                source.clearCardPick()
+                target.sidebarUndo.setActionName(name)
+            }
+            controller.sidebarUndo.setActionName(name)
+        }
+    }
+
+    /// Ends a card drag: the list it ended over keeps the row it landed in open, and closes the rest it opened from
+    /// shut. A private or missed drop keeps none. Every other list this drag hovered is closed out too.
+    private func finishCardDragEnd() {
+        sidebar.list.externalHover(at: nil)
+        favoriteDropWindow?.sidebar.list.externalHover(at: nil)
+        favoriteDropWindow?.clearCardDropTargets()
+        favoriteDropWindow = nil
+    }
 
     /// Another window whose list is in front at a screen point, to take a favorite carried from here. Never to or
     /// from a private window: its pages stay in it.
@@ -693,14 +1254,14 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     /// Where a kept item let go over this window's list lands: a row's middle, or a gap in the list of a space.
     private enum ListLanding {
         case middle(of: TabManager.RowPage, onRight: Bool)
-        case gap(SidebarListView.Section, index: Int, folder: UUID?, group: UUID?, space: UUID)
+        case gap(SidebarListView.Section, index: Int, folder: UUID?, group: UUID?, space: UUID, drop: SidebarDrop?)
     }
 
     /// Whether what lands there is a tab from then on.
     private func isAmongTabs(_ landing: ListLanding) -> Bool {
         switch landing {
         case .middle(let target, _): tabManager.resolved(target).isTab
-        case .gap(let section, _, _, _, _): section == .tabs
+        case .gap(let section, _, _, _, _, _): section == .tabs
         }
     }
 
@@ -708,9 +1269,14 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     /// target another window's line resolved.
     private func listLanding(of page: TabManager.RowPage, to drop: SidebarDrop?, at screenPoint: NSPoint) -> ListLanding {
         if let split = sidebar.list.externalSplitTarget { return .middle(of: split.page, onRight: split.onRight) }
-        let landing = drop.map { (section: $0.section, index: $0.index, folder: $0.folder) }
-            ?? sidebar.list.dropTarget(at: screenPoint, allowsPinned: true, carrying: [page.sidebarItem])
-        return .gap(landing.section, index: landing.index, folder: landing.folder, group: drop?.group, space: tabManager.currentSpaceID)
+        let landing: (section: SidebarListView.Section, index: Int, folder: UUID?)
+        if let drop {
+            landing = (drop.section, drop.index, drop.folder)
+        } else {
+            landing = sidebar.list.dropTarget(at: screenPoint, allowsPinned: true, carrying: [page.sidebarItem])
+        }
+        return .gap(landing.section, index: landing.index, folder: landing.folder, group: drop?.group,
+                    space: tabManager.currentSpaceID, drop: drop)
     }
 
     /// A kept item let go over this window's list: on a row's middle the two go side by side or it joins the split
@@ -720,10 +1286,11 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         case .middle(let target, let onRight):
             dropOnMiddle(page, onto: target, onRight: onRight)
             return tabManager.liveTab(of: target).flatMap { sidebar.list.row(for: $0) } ?? sidebar.list.row(forBookmark: target.id)
-        case .gap(.bookmarks, let index, let folder, _, let space):
-            move(page, to: folder == nil ? .pinned : .folder, folder: folder, at: TabManager.ItemLanding(space: space, index: index))
+        case .gap(.bookmarks, let index, let folder, _, let space, let drop):
+            move(page, to: folder == nil ? .pinned : .folder, folder: folder,
+                 at: TabManager.ItemLanding(space: space, index: index, gap: drop))
             return sidebar.list.row(forBookmark: page.id)
-        case .gap(.tabs, let index, let parent, let group, let space):
+        case .gap(.tabs, let index, let parent, let group, let space, _):
             move(page, to: .tabs, at: TabManager.ItemLanding(space: space, index: index,
                                                             nesting: parent.map { .under($0) } ?? .fit,
                                                             grouping: group.map { .into($0) } ?? .fit))
@@ -827,8 +1394,11 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         let favorites = SidebarView.showsSavedPages(isPrivate: tabManager.isPrivate) ? Library.shared.favorites(in: tabManager.profile.id) : []
         // A library file with a favorite twice (a merged or restored copy) must not trap here: the first one counts.
         let tabs = Dictionary(favorites.compactMap { favorite in tabManager.bookmarkTab(for: favorite.id).map { (favorite.id, $0) } }, uniquingKeysWith: { first, _ in first })
+        let tiles = shownFavoriteTiles
+        (cardPick.favorites, cardPick.favoriteAnchor) = CardPick.visible(cardPick.favorites, anchor: cardPick.favoriteAnchor, in: tiles)
+        let selected = tabManager.selectedTab?.isFavorite == true ? tabManager.selectedTab?.bookmarkID : nil
         bothSidebars {
-            $0.favorites.reload(favorites: shownFavoriteTiles, selectedID: tabManager.selectedTab?.isFavorite == true ? tabManager.selectedTab?.bookmarkID : nil, tabs: tabs)
+            $0.favorites.reload(favorites: tiles, selectedID: selected, tabs: tabs, marked: cardPick.favorites)
             $0.needsLayout = true
         }
         reloadPinnedTiles()
@@ -4455,6 +5025,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         zoomEscMonitor = nil
         if let monitor = autohidePointerMonitor { EventMonitors.remove(monitor) }
         autohidePointerMonitor = nil
+        if let monitor = cardPickMonitor { EventMonitors.remove(monitor) }
+        cardPickMonitor = nil
         paneTokens = []
         // An extension's page in the side panel would go on asking in the closed window, with no one to answer.
         root.sidePanel.clear()
@@ -4921,20 +5493,30 @@ extension BrowserWindowController: SidebarDelegate {
             let closing = tabManager.closing(tab)
             if closing.count > 1 { closeManyWithUndoToast(closing, asking: asking); return }
         }
-        if asking {
-            tab.askToLeave { [weak self, weak tab] leaves in
-                guard leaves, let tab, !tab.isClosed else { return }
-                self?.closeWithUndo(tab, alone: true, asking: false)
-            }
-            return
+        // Back to Opener and closing a popup's source have asked only this page.
+        guard asking else { closeApprovedPage(tab, copies: []); return }
+        let copies = keptCopies(of: tab).map(\.tab)
+        Tab.askToLeave([tab] + copies) { [weak self, weak tab] leaves in
+            guard leaves, let self, let tab, !tab.isClosed, tabManager.tab(with: tab.id) === tab else { return }
+            closeApprovedPage(tab, copies: copies)
         }
+    }
+
+    private func closeApprovedPage(_ tab: Tab, copies approved: [Tab]) {
+        // Another window can open a new copy while the leave question is up.
+        let copies = approved.isEmpty ? [] : keptCopies(of: tab).filter { copy in approved.contains { $0 === copy.tab } }
         let id = tab.id
+        let closedCopies = copies.map { KeptCopy(controller: $0.controller, id: $0.tab.id) }
+        func closeCopies() {
+            for (controller, copy) in copies where !copy.isClosed { controller.tabManager.close(copy) }
+        }
         // A pinned page you'd wandered away from: the pin keeps its own address, and the note offers to keep where
         // you were instead, so the page you were reading isn't simply gone.
         if let bookmarkID = tab.bookmarkID, let here = tab.url, let pin = Library.shared.bookmark(bookmarkID),
            TabManager.normalize(here) != TabManager.normalize(pin.url) {
             tabManager.close(tab)
-            registerReopenUndo(id)
+            closeCopies()
+            registerReopenUndo(id, copies: closedCopies)
             // A private window never writes where it's been into your pins, so there's nothing to offer. Nor when you
             // turned the offer off: on a site like DeepSeek every new chat is a new address.
             guard !tabManager.isPrivate, Self.offersToPinWanderedPage else { return }
@@ -4947,14 +5529,44 @@ extension BrowserWindowController: SidebarDelegate {
             return
         }
         tabManager.close(tab)
-        registerReopenUndo(id)
+        closeCopies()
+        registerReopenUndo(id, copies: closedCopies)
         if tab.bookmarkID == nil { bothSidebars { $0.list.refreshAfterClose() } }
     }
 
+    /// The same kept page's other live copies, in the other windows.
+    func keptCopies(of tab: Tab) -> [(controller: BrowserWindowController, tab: Tab)] {
+        guard let bookmarkID = tab.bookmarkID else { return [] }
+        var controllers = WindowManager.shared.everyController
+        for window in NSApp.windows {
+            if let controller = window.windowController as? BrowserWindowController,
+               !controllers.contains(where: { $0 === controller }) { controllers.append(controller) }
+        }
+        var seen: Set<ObjectIdentifier> = [ObjectIdentifier(tab)]
+        var found: [(controller: BrowserWindowController, tab: Tab)] = []
+        for controller in controllers where controller !== self {
+            guard controller.tabManager.isPrivate == tabManager.isPrivate,
+                  let copy = controller.tabManager.bookmarkTab(for: bookmarkID),
+                  !copy.isClosed, seen.insert(ObjectIdentifier(copy)).inserted else { continue }
+            found.append((controller, copy))
+        }
+        return found
+    }
+
+    /// A copy in another window, remembered for undo.
+    struct KeptCopy {
+        weak var controller: BrowserWindowController?
+        let id: UUID
+    }
+
     /// ⌘Z after closing a tab, pinned page or favorite: it comes back where it was, beside its partner in a split.
-    private func registerReopenUndo(_ id: UUID) {
+    private func registerReopenUndo(_ id: UUID, copies: [KeptCopy] = []) {
         sidebarUndo.registerUndo(withTarget: self) { controller in
             guard let reopened = controller.tabManager.reopenClosedTab(id) else { return }
+            for copy in copies {
+                guard let other = copy.controller, other.window != nil else { continue }
+                _ = other.tabManager.reopenClosedTab(copy.id, select: false)
+            }
             controller.sidebarUndo.registerUndo(withTarget: controller) { controller in
                 if let tab = controller.tabManager.tabNow(reopened.id) { controller.closeWithUndo(tab) }
             }
@@ -5116,6 +5728,9 @@ extension BrowserWindowController: SidebarDelegate {
         sidebar.clearDropTargets()
         sidebar.favorites.isDropTarget = false
         sidebar.pinnedTiles.isDropTarget = false
+        sidebar.pinnedTiles.clearAim()
+        edgeSidebar?.pinnedTiles.isDropTarget = false
+        edgeSidebar?.pinnedTiles.clearAim()
         root.splitDropHint.show(nil)
     }
     func listFavoriteTile(for bookmarkID: UUID) -> NSView? { sidebar.tile(for: bookmarkID) }
@@ -5152,6 +5767,8 @@ extension BrowserWindowController: SidebarDelegate {
         guard !tabManager.isPrivate, drop.section == .bookmarks else { return }
         // A live folder fills itself: a picked set never files pages into one.
         if let folder = drop.folder, Library.shared.folder(folder)?.live != nil { return }
+        let from = originSpace ?? sourceSpace(of: items) ?? tabManager.currentSpaceID
+        let items = from == tabManager.currentSpaceID ? sidebarOrdered(items) : items
         // Every open page behind the picked rows: their tabs, their pinned pages (a split's other half included) and
         // the pages inside a picked folder, which the folder carries with it. The question is asked once for all of
         // them, as a single pinned page asks it for its own open pages.
@@ -5164,33 +5781,64 @@ extension BrowserWindowController: SidebarDelegate {
     /// A picked selection dropped in the Tabs section after the dot switched the window: one profile question for the
     /// whole set, then every item becomes a tab there in the carried order, one change.
     func listMovePickedToTabs(_ items: [SidebarItem], at index: Int, in spaceID: UUID, from originSpace: UUID?,
-                              group: UUID? = nil, under parent: UUID? = nil) {
+                              group: UUID?, under parent: UUID?) {
+        listMovePickedToTabs(items, at: index, in: spaceID, from: originSpace,
+                             group: group, under: parent, expandingRuns: true)
+    }
+
+    func listMovePickedToTabs(_ items: [SidebarItem], at index: Int, in spaceID: UUID, from originSpace: UUID?,
+                              group: UUID? = nil, under parent: UUID? = nil, expandingRuns: Bool = true) {
         guard !tabManager.isPrivate else { return }
+        let from = originSpace ?? sourceSpace(of: items) ?? tabManager.currentSpaceID
+        let items = from == tabManager.currentSpaceID ? sidebarOrdered(items) : items
         let open = pickedOpenPages(items, from: self)
         confirmProfileCrossing(open, to: spaceID, restoreSpace: originSpace) { [weak self] in
-            self?.movePickedToTabs(items, at: index, in: spaceID, group: group, under: parent)
+            self?.movePickedToTabs(items, at: index, in: spaceID, group: group, under: parent,
+                                   nestEach: true, expandingRuns: expandingRuns)
         }
     }
 
     /// A picked selection dropped on a space's dot: one profile question for all its open pages, then every row
-    /// moves to that space in one change.
-    func listMovePickedToSpace(_ items: [SidebarItem], spaceID: UUID, from originSpace: UUID? = nil) {
+    /// moves to that space in one change. `originSpace` is where the drag began: the dot's own switch may already
+    /// have made the target current, and that must not turn a profile crossing into a silent move. A picked tab
+    /// takes every tab nested under it, in the source list's order, as a drop into another window does.
+    func listMovePickedToSpace(_ items: [SidebarItem], spaceID: UUID, from originSpace: UUID? = nil,
+                               at index: Int? = nil, select: Bool = false, expandingRuns: Bool = true) {
+        movePickedToSpace(items, spaceID: spaceID, from: originSpace, at: index, select: select,
+                          expandingRuns: expandingRuns,
+                          undoName: String(localized: "Move Picked Rows", comment: "Undo action name, shown in the Edit menu as Undo Move Picked Rows."),
+                          toast: false)
+    }
+
+    private func movePickedToSpace(_ items: [SidebarItem], spaceID: UUID, from originSpace: UUID?,
+                                   at index: Int?, select: Bool, expandingRuns: Bool,
+                                   undoName: String, toast: Bool) {
         guard !tabManager.isPrivate else { return }
+        let from = originSpace ?? sourceSpace(of: items) ?? tabManager.currentSpaceID
+        // A drag that has already switched this window keeps the order it was carried in. A menu or a test that
+        // moves from the space it is showing reads the sidebar's order now.
+        let items = from == tabManager.currentSpaceID ? sidebarOrdered(items) : items
+        let run = nestedRun(items, in: from, expandingRuns: expandingRuns)
         let open = pickedOpenPages(items, from: self)
-        let sourceSpace = originSpace ?? items.compactMap { item -> UUID? in
-            guard case .tab(let id) = item else { return nil }
-            return tabManager.tab(with: id)?.spaceID
-        }.first ?? tabManager.currentSpaceID
-        let run = nestedRun(items, in: sourceSpace)
         let movesGroup = items.contains { if case .tabGroup = $0 { true } else { false } }
         var nestedFoldIDs = Set(run.map(\.id))
         for item in items {
             if case .tabGroup(let id) = item { nestedFoldIDs.formUnion(tabManager.tabs(inGroup: id).map(\.id)) }
         }
-        let landingIndex = items.count == 1 && !run.isEmpty ? 0 : Int.max
+        let landingIndex = index ?? (items.count == 1 && !run.isEmpty ? 0 : Int.max)
         confirmProfileCrossing(open, to: spaceID, restoreSpace: originSpace) { [weak self] in
             guard let self else { return }
             let change = {
+                // Favorites are per profile: they join the target profile's Favorites after the ones there. A space
+                // in the same profile already shows them, so nothing moves.
+                let targetProfile = Library.shared.profileID(ofSpace: spaceID)
+                let movingFavorites = self.pickedFavoriteIDs(in: items).filter {
+                    Library.shared.profileID(ofFavorite: $0) != targetProfile
+                }
+                if !movingFavorites.isEmpty {
+                    let slot = Library.shared.favoriteTiles(in: targetProfile).count
+                    Library.shared.moveFavorites(movingFavorites, to: slot, in: targetProfile)
+                }
                 var movedRun = false
                 for item in items {
                     switch item {
@@ -5204,7 +5852,9 @@ extension BrowserWindowController: SidebarDelegate {
                             self.tabManager.moveTabToSpace(tab, spaceID: spaceID, at: landingIndex)
                         }
                     case .bookmark(let id):
-                        if Library.shared.spaceID(ofBookmark: id) != spaceID {
+                        if Library.shared.isFavorite(id) {
+                            // Moved to the target profile's Favorites above, not down as a tab.
+                        } else if Library.shared.spaceID(ofBookmark: id) != spaceID {
                             Library.shared.moveBookmark(id, to: Int.max, in: spaceID)
                         }
                     case .folder(let id):
@@ -5218,14 +5868,19 @@ extension BrowserWindowController: SidebarDelegate {
                     default: break
                     }
                 }
-                if items.count == 1, spaceID == self.tabManager.currentSpaceID, let first = run.first,
+                // Dropped into the space a drag opened, with the old page still showing: you're there now, so it's
+                // the tab you let go of.
+                if select, spaceID == self.tabManager.currentSpaceID, let first = run.first,
                    self.shownTab !== self.tabManager.selectedTab {
                     self.tabManager.select(first)
                 }
             }
-            self.pageChange(String(localized: "Move Picked Rows", comment: "Undo action name, shown in the Edit menu as Undo Move Picked Rows."),
+            self.pageChange(undoName,
                             checkingGroupFold: movesGroup, checkingNestedFold: nestedFoldIDs) {
                 self.tabManager.leaveTogether { Library.shared.together(change) }
+            }
+            if toast, let name = Library.shared.space(spaceID)?.name {
+                self.toastMoved(items, to: spaceID, name: name)
             }
         }
     }
@@ -5251,7 +5906,14 @@ extension BrowserWindowController: SidebarDelegate {
             var primary = dragged
             for item in items {
                 switch item {
-                case .bookmark, .folder:
+                case .bookmark(let id):
+                    // A favourite card leaves Favorites to become a pinned page at the line.
+                    if Library.shared.isFavorite(id) {
+                        Library.shared.pinFavorite(id, in: spaceID, at: Library.shared.bookmarks(in: spaceID).count)
+                    }
+                    bring(item, to: spaceID)
+                    pinned.append(item)
+                case .folder:
                     bring(item, to: spaceID)
                     pinned.append(item)
                 case .tab(let id):
@@ -5301,79 +5963,39 @@ extension BrowserWindowController: SidebarDelegate {
 
     /// The rows as the sidebar draws them, for ordering a picked set.
     func sidebarOrdered(_ items: [SidebarItem]) -> [SidebarItem] {
-        let places = Dictionary(sidebar.list.itemOrder().enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
-        // Rows not on show keep their order after the rest.
-        return items.enumerated().sorted { a, b in
-            (places[a.element] ?? Int.max, a.offset) < (places[b.element] ?? Int.max, b.offset)
-        }.map(\.element)
+        sidebar.list.sidebarOrdered(items)
     }
 
     /// The whole pick a right-click acts on, in sidebar order. The clicked row starts over unless it is already
     /// picked, as a drag from it does.
     func pickedSidebarItems(including item: SidebarItem) -> [SidebarItem] {
-        let marked = sidebar.list.marked
-        guard marked.count > 1, marked.contains(item) else { return [item] }
-        return sidebarOrdered(marked)
+        var items = cardPick.ids.map(SidebarItem.bookmark)
+        for row in sidebar.list.marked where !items.contains(row) { items.append(row) }
+        guard items.count > 1, items.contains(item) else { return [item] }
+        return sidebarOrdered(items)
     }
 
-    /// The picked rows in sidebar order.
+    /// The picked rows plus every picked card, in sidebar order. A menu that already knows its rows are picked.
     func pickedSidebarItems(with rows: [SidebarItem]) -> [SidebarItem] {
-        sidebarOrdered(rows)
+        var items = rows
+        for card in cardPick.ids.map(SidebarItem.bookmark) where !items.contains(card) { items.append(card) }
+        return sidebarOrdered(items)
     }
 
-    /// A picked set dropped into this window's tabs: every tab moves there, and every picked pinned page comes down
-    /// as a tab, in the selection's order, all in one change. A folder stays among the pinned rows and is left here.
-    /// Into another space, every picked row in sidebar order, one profile question and one undo, as a drag to the
-    /// dot does. They leave the list on show, so a toast says where they went, with Undo.
+    /// A right-clicked picked set to another space: every card, row, folder and group, one profile question and one
+    /// undo, exactly as dragging the set to a space's dot does. The caller passes the whole pick, so an unmarked
+    /// element still starts over.
     func movePickedSidebarSet(_ items: [SidebarItem], to spaceID: UUID) {
-        guard !tabManager.isPrivate, let name = Library.shared.space(spaceID)?.name else { return }
+        guard !tabManager.isPrivate else { return }
         let all = sidebarOrdered(items)
         guard !all.isEmpty else { return }
-        let tabs = markedTabRows(all)
-        let pins = markedPinRows(all)
-        let folders = markedFolderRows(all)
-        let groups = all.compactMap { item -> [Tab]? in
-            guard case .tabGroup(let id) = item else { return nil }
-            return tabManager.tabs(inGroup: id).flatMap(tabManager.panes(of:))
-        }.flatMap { $0 }
-        let open = tabs.flatMap(tabManager.panes(of:)) + groups
-            + tabManager.loadedKept(markedPinPages(pins) + folders.flatMap { Library.shared.allBookmarkIDs(inFolder: $0) })
-        confirmProfileCrossing(open, to: spaceID) { [weak self] in
-            self?.movePickedSidebarSetNow(all, to: spaceID, name: name)
-        }
-    }
-
-    private func movePickedSidebarSetNow(_ items: [SidebarItem], to spaceID: UUID, name: String) {
+        // The drag's own path, so a tab takes its nested run and keeps every parent. A single tab goes to the top,
+        // as dragging it to the dot does; a picked set appends, and one row acts like a plain drag.
+        let singleTab: Bool = if all.count == 1, case .tab = all[0] { true } else { false }
         let undoName = String(localized: "Move to Space", comment: "Undo action name, shown in Edit › Undo.")
-        let movesGroup = items.contains { if case .tabGroup = $0 { true } else { false } }
-        let change = { [self] in
-            for item in items {
-                switch item {
-                case .tab(let id):
-                    if let tab = tabManager.tab(with: id), tab.spaceID != spaceID {
-                        tabManager.moveTabToSpace(tab, spaceID: spaceID, at: Int.max)
-                    }
-                case .bookmark(let id):
-                    if Library.shared.spaceID(ofBookmark: id) != spaceID {
-                        Library.shared.moveBookmark(id, to: Int.max, in: spaceID)
-                    }
-                case .folder(let id):
-                    if !Library.shared.folders(in: spaceID).contains(where: { $0.id == id }) {
-                        Library.shared.moveFolder(id, to: Int.max, in: spaceID, parent: nil)
-                    }
-                case .tabGroup(let id):
-                    if tabManager.tabs(inGroup: id).first?.spaceID != spaceID {
-                        tabManager.moveGroup(id, to: Int.max, in: spaceID)
-                    }
-                default:
-                    break
-                }
-            }
-        }
-        pageChange(undoName, checkingGroupFold: movesGroup) { [tabManager] in
-            tabManager.leaveTogether { Library.shared.together(change) }
-        }
-        toastMoved(items, to: spaceID, name: name)
+        movePickedToSpace(all, spaceID: spaceID, from: tabManager.currentSpaceID,
+                          at: singleTab ? 0 : Int.max, select: singleTab, expandingRuns: all.count == 1,
+                          undoName: undoName, toast: true)
     }
 
     /// A right-clicked picked set into the tabs: every picked page and folder comes down as tabs in order, one undo.
@@ -5388,13 +6010,15 @@ extension BrowserWindowController: SidebarDelegate {
     /// `group` and `under parent` come from the line the drop showed, so a set over another window's group joins it
     /// as the row it was dropped on would. A picked parent carries its whole nested run.
     private func movePickedToTabs(_ items: [SidebarItem], at index: Int, in space: UUID,
-                                  place: (() -> Int)? = nil, group: UUID? = nil, under parent: UUID? = nil) {
+                                  place: (() -> Int)? = nil, group: UUID? = nil, under parent: UUID? = nil,
+                                  nestEach: Bool = false, expandingRuns: Bool = true) {
         let movesGroup = items.contains { if case .tabGroup = $0 { true } else { false } }
         let sourceSpace = items.compactMap { item -> UUID? in
             guard case .tab(let id) = item else { return nil }
             return tabManager.tab(with: id)?.spaceID
         }.first
-        let run = sourceSpace.map { nestedRun(items, in: $0) } ?? []
+        let run = sourceSpace.map { nestedRun(items, in: $0, expandingRuns: expandingRuns) } ?? []
+        let runCrosses = run.first.map { $0.spaceID != space } ?? false
         var nestedFoldIDs = Set(run.map(\.id))
         for item in items {
             if case .tabGroup(let id) = item { nestedFoldIDs.formUnion(tabManager.tabs(inGroup: id).map(\.id)) }
@@ -5411,7 +6035,7 @@ extension BrowserWindowController: SidebarDelegate {
             }
             // Pages from another space come into this one first: an open one follows its pin only once the library says so.
             Library.shared.together {
-                for id in rows.flatMap({ $0.pins }) where Library.shared.spaceID(ofBookmark: id) != space {
+                for id in rows.flatMap({ $0.pins }) where !Library.shared.isFavorite(id) && Library.shared.spaceID(ofBookmark: id) != space {
                     Library.shared.moveBookmark(id, to: Int.max, in: space)
                 }
             }
@@ -5421,8 +6045,16 @@ extension BrowserWindowController: SidebarDelegate {
                     var next = index
                     var at: Int { place?() ?? next }
                     var first = true
+                    var movedRun = false
                     for (item, pins) in rows {
                         if case .tab(let id) = item, let tab = tabManager.tab(with: id) {
+                            if runCrosses {
+                                guard !movedRun else { continue }
+                                tabManager.moveRun(run, to: space, at: at, group: group)
+                                next += run.count
+                                movedRun = true
+                                continue
+                            }
                             if tab.spaceID == space {
                                 // `place` counts the tab still in the list; a move within the list counts without it.
                                 let to = at, isAbove = place != nil && tabManager.tabs(in: space).prefix(to).contains { $0 === tab }
@@ -5438,7 +6070,7 @@ extension BrowserWindowController: SidebarDelegate {
                         for id in pins {
                             // One pin may bring down a whole group. Its subfolders' pages go after the group.
                             let before = tabManager.tabs(in: space).count
-                            if tabManager.unbookmark(id, toIndex: at, under: first ? parent : nil, group: group) != nil {
+                            if tabManager.unbookmark(id, toIndex: at, under: (nestEach || first) ? parent : nil, group: group) != nil {
                                 next += tabManager.tabs(in: space).count - before
                                 first = false
                             }
@@ -5464,6 +6096,7 @@ extension BrowserWindowController: SidebarDelegate {
               drop.section == .bookmarks || drop.section == .tabs else { return nil }
         // A live folder fills itself: a picked set never files pages into one.
         if let folder = drop.folder, Library.shared.folder(folder)?.live != nil { return nil }
+        let items = source.sidebarOrdered(items)
         let space = tabManager.currentSpaceID
         window?.makeKeyAndOrderFront(nil)
         let open = pickedOpenPages(items, from: source)
@@ -5489,7 +6122,23 @@ extension BrowserWindowController: SidebarDelegate {
             if self.tabManager.store !== source.tabManager.store, !tabs.isEmpty {
                 let run = Set(tabs.map(\.id))
                 let roots = drop.section == .tabs ? tabs.filter { $0.parentID == nil || !run.contains($0.parentID!) }.map(\.id) : []
+                var nearestMoving: [UUID: UUID] = [:]
+                for tab in tabs {
+                    var ancestor = tab.parentID
+                    var seen: Set<UUID> = []
+                    while let above = ancestor, seen.insert(above).inserted {
+                        if run.contains(above) { nearestMoving[tab.id] = above; break }
+                        ancestor = source.tabManager.tab(with: above)?.parentID
+                    }
+                }
                 source.move(tabs, to: self, at: drop.section == .tabs ? place() : 0, joining: drop.group)
+                if drop.section == .tabs {
+                    for tab in tabs where self.tabManager.tab(with: tab.id) === tab {
+                        if let parent = nearestMoving[tab.id] { tab.parentID = parent }
+                        else if let current = tab.parentID, !run.contains(current) { tab.parentID = nil }
+                    }
+                    self.tabManager.structureChanged()
+                }
                 if let parent = drop.folder {
                     for id in roots { self.tabManager.tab(with: id)?.parentID = parent }
                     self.tabManager.tab(with: parent)?.isCollapsed = false
@@ -5596,6 +6245,9 @@ extension BrowserWindowController: SidebarDelegate {
     /// The loaded pages that move with an item. Carried from another window (`source`), a kept page counts once for the
     /// two, even loaded in both. `asTab`: it's to be a tab (`TabManager.loadedKept`).
     private func loadedPages(of page: TabManager.RowPage, from source: BrowserWindowController?, asTab: Bool = false) -> [Tab] {
+        if case .tab(let id) = page, let source, source.tabManager.tab(with: id) != nil {
+            return source.tabManager.loadedPages(of: page, alone: true, asTab: asTab)
+        }
         guard let source, case .pinned(let id) = page else { return tabManager.loadedPages(of: page, alone: true, asTab: asTab) }
         let ids = Library.shared.pinnedSplit(containing: id)?.ids ?? [id]
         let both = Set(openPages(ids, from: source).map(\.id))
@@ -5671,7 +6323,10 @@ extension BrowserWindowController: SidebarDelegate {
         let name = parent == nil
             ? String(localized: "Move Folder", comment: "Undo action name, shown in the Edit menu as Undo Move Folder.")
             : String(localized: "Move into Folder", comment: "Undo action name, shown in the Edit menu as Undo Move into Folder.")
-        pageChange(name) { Library.shared.moveFolder(id, to: index, in: spaceID, parent: .some(parent)) }
+        let open = pickedOpenPages([.folder(id)], from: self)
+        confirmProfileCrossing(open, to: spaceID) { [weak self] in
+            self?.pageChange(name) { Library.shared.moveFolder(id, to: index, in: spaceID, parent: .some(parent)) }
+        }
     }
     func listSetFolderOpen(_ id: UUID, _ open: Bool) {
         // Opening and closing isn't an edit to undo. Shut on purpose, it hides its pages that are open now, in any
@@ -5830,6 +6485,31 @@ extension BrowserWindowController: SidebarDelegate {
     }
     func listMove(_ page: TabManager.RowPage, to place: TabManager.ItemPlace, folder: UUID?, at landing: TabManager.ItemLanding) {
         move(page, to: place, folder: folder, at: landing)
+    }
+    func listMovePicked(_ tabs: [Tab], around dragged: Tab, to index: Int, in spaceID: UUID, parent: UUID?, group: UUID?) {
+        pageChange(String(localized: "Move Picked Rows", comment: "Undo action name, shown in the Edit menu as Undo Move Picked Rows.")) { [tabManager] in
+            // `index` comes from the list with only the dragged tab taken out; `movePickedTabs` wants where the
+            // dragged tab lands with the whole picked block taken out.
+            let full = tabManager.tabs(in: spaceID)
+            let movingIDs = Set(tabs.map(\.id))
+            let rest = full.filter { !movingIDs.contains($0.id) }
+            let withoutDragged = full.filter { $0.id != dragged.id }
+            let restIndex: Int
+            if index <= 0 {
+                restIndex = 0
+            } else if index >= withoutDragged.count {
+                restIndex = rest.count
+            } else {
+                let nextID = withoutDragged[index].id
+                let cut = full.firstIndex { $0.id == nextID } ?? full.count
+                restIndex = rest.filter { tab in
+                    (full.firstIndex { $0.id == tab.id } ?? 0) < cut
+                }.count
+            }
+            let block = full.filter { movingIDs.contains($0.id) }
+            let offset = block.firstIndex { $0 === dragged } ?? 0
+            tabManager.movePickedTabs(tabs, around: dragged, to: restIndex + offset, parent: parent, group: group)
+        }
     }
     func listSetNestedTabsCollapsed(_ tab: Tab, _ collapsed: Bool) { tabManager.setNestedTabsCollapsed(tab, collapsed) }
     /// A tab in a window of its own, a little down and to the right of this one, so both stay in view.
@@ -6105,14 +6785,23 @@ extension BrowserWindowController: SidebarDelegate {
     }
 
     func listDragOverFavorites(at windowPoint: NSPoint?, carrying: TabManager.RowPage?) -> Bool {
+        listDragOverFavorites(at: windowPoint, carrying: carrying, multiple: false)
+    }
+
+    func listDragOverFavorites(at windowPoint: NSPoint?, carrying: TabManager.RowPage?, multiple: Bool) -> Bool {
+        // The drag has left the cards: nothing stays lit.
+        guard let windowPoint else {
+            clearCardDropTargets()
+            return false
+        }
         // The favorites first: the first one's place opening or going moves the tiles under it.
-        let over = dragOverFavoritesGrid(at: windowPoint, carrying: carrying)
-        let overTiles = dragOverPinnedTiles(at: over ? nil : windowPoint, carrying: carrying)
+        let over = dragOverFavoritesGrid(at: windowPoint, carrying: carrying, multiple: multiple)
+        let overTiles = dragOverPinnedTiles(at: over ? nil : windowPoint, carrying: carrying, multiple: multiple)
         return over || overTiles
     }
 
     /// Carried over the favorites' tiles, or the band where the first would go.
-    func dragOverFavoritesGrid(at windowPoint: NSPoint?, carrying: TabManager.RowPage?) -> Bool {
+    func dragOverFavoritesGrid(at windowPoint: NSPoint?, carrying: TabManager.RowPage?, multiple: Bool = false) -> Bool {
         let favorites = sidebar.favorites
         // Favorites are shared by every window: a private one doesn't change them.
         let over = !tabManager.isPrivate && windowPoint.map(favorites.takes) == true
@@ -6120,14 +6809,21 @@ extension BrowserWindowController: SidebarDelegate {
         favorites.isDropTarget = over
         // Settled at once, so what's under the pointer is read where it now is.
         if moves { sidebar.layoutSubtreeIfNeeded() }
-        if over, let windowPoint { favorites.hoverDrop(at: windowPoint, carrying: carrying) }
+        if over, let windowPoint {
+            sidebar.pinnedTiles.clearAim()
+            favorites.hoverDrop(at: windowPoint, carrying: carrying, multiple: multiple)
+        } else {
+            favorites.clearAim()
+        }
         return over
     }
 
     func listDropOnFavorites(_ items: [SidebarItem], dragged: SidebarItem) -> Bool { listDropOnFavorites(items, dragged: dragged, from: nil) }
 
     /// `source`: the other window the rows are carried from.
-    func listDropOnFavorites(_ items: [SidebarItem], dragged: SidebarItem, from source: BrowserWindowController?) -> Bool {
+    func listDropOnFavorites(_ incoming: [SidebarItem], dragged: SidebarItem, from source: BrowserWindowController?) -> Bool {
+        guard incoming.allSatisfy(\.canBeFavorite) else { return false }
+        let items = expandedCardItems(incoming, in: source?.tabManager ?? tabManager)
         guard let target = takeGridTarget(single: items.count == 1), let page = SidebarListView.rowPage(dragged) else { return false }
         drop(items.compactMap(SidebarListView.rowPage), dragged: page, on: target, from: source)
         return true
@@ -6143,7 +6839,7 @@ extension BrowserWindowController: SidebarDelegate {
 
     /// The grid's offer, taken down as it's read; nil when neither grid is offering.
     private func takeGridTarget(single: Bool) -> GridTarget? {
-        let tiles = sidebar.pinnedTiles.isDropTarget
+        let tiles = pinnedTilesTakeDrop
         let grid = tiles ? sidebar.pinnedTiles : sidebar.favorites
         guard grid.isDropTarget, !tabManager.isPrivate else { return nil }
         let target = GridTarget(tiles: tiles, slot: grid.dropIndex, split: single ? grid.splitTarget : nil)
@@ -6172,7 +6868,7 @@ extension BrowserWindowController: SidebarDelegate {
                 for page in pages {
                     let before = count()
                     move(page, to: tiles ? .pinned : .favorites, at: TabManager.ItemLanding(space: space, index: at, asTile: tiles, alone: true))
-                    at = at.map { $0 + count() - before }
+                    at = at.map { $0 + max(1, count() - before) }
                 }
             }
         }
@@ -6412,7 +7108,7 @@ extension BrowserWindowController: SidebarDelegate {
     func listMovePinnedToWindow(_ bookmarkID: UUID, controller: BrowserWindowController, to drop: SidebarDrop?,
                                 at screenPoint: NSPoint) -> NSView? {
         guard !tabManager.isPrivate, !controller.tabManager.isPrivate else { return nil }
-        return controller.take(bookmarkID, from: self, to: drop, at: screenPoint)
+        return controller.takePinned(bookmarkID, from: self, to: drop, at: screenPoint)
     }
 
     /// A tab from another window dropped among this window's pinned rows: it becomes a pinned page here, at the gap or
@@ -6545,6 +7241,9 @@ extension BrowserWindowController: SidebarDelegate {
 
 #if DEBUG
 extension BrowserWindowController {
+    /// The set a card drag froze at its first move.
+    func debugCardDragItems() -> [SidebarItem] { cardDragItems ?? [] }
+
     func debugHover(index: Int) {
         let tabs = tabManager.currentTabs
         guard tabs.indices.contains(index), let row = sidebar.list.row(for: tabs[index]) else { previews.debugRow = nil; return }
@@ -6853,8 +7552,9 @@ extension BrowserWindowController {
         let ids = tiles.flatMap { [$0.0.id] + $0.partners.map(\.id) }
         let tabs = Dictionary(ids.compactMap { id in tabManager.bookmarkTab(for: id).map { (id, $0) } }, uniquingKeysWith: { a, _ in a })
         let selected = tabManager.selectedTab?.bookmarkID.flatMap { ids.contains($0) ? $0 : nil }
+        (cardPick.pinned, cardPick.pinnedAnchor) = CardPick.visible(cardPick.pinned, anchor: cardPick.pinnedAnchor, in: tiles)
         bothSidebars {
-            $0.pinnedTiles.reload(favorites: tiles, selectedID: selected, tabs: tabs)
+            $0.pinnedTiles.reload(favorites: tiles, selectedID: selected, tabs: tabs, marked: cardPick.pinned)
             $0.tilesReloaded(for: tabManager.currentSpaceID)
         }
     }
@@ -6868,11 +7568,375 @@ extension BrowserWindowController {
         }
     }
 
+    /// A favorite let go over this window's list: a pinned tab among the pinned ones (in a folder, if it's let go
+    /// among a folder's pages), or a regular tab among the tabs, right where it was dropped. Returns its new row.
+    @discardableResult
+    func dropFavorite(_ favorite: Bookmark, at screenPoint: NSPoint, to drop: SidebarDrop? = nil) -> NSView? {
+        guard let resolved = drop ?? sidebar.list.externalDropTarget else { return nil }
+        let landing = (section: resolved.section, index: resolved.index, folder: resolved.folder)
+        let space = tabManager.currentSpaceID
+        if landing.section == .bookmarks {
+            move(.pinned(favorite.id), to: landing.folder == nil ? .pinned : .folder, folder: landing.folder,
+                 at: TabManager.ItemLanding(space: space, index: landing.index, gap: resolved))
+            return sidebar.list.row(forBookmark: favorite.id)
+        }
+        move(.pinned(favorite.id), to: .tabs, at: TabManager.ItemLanding(space: space, index: landing.index))
+        let tabs = tabManager.tabs(in: space)
+        return tabs.indices.contains(landing.index) ? sidebar.list.row(for: tabs[landing.index]) : nil
+    }
+
+    /// A card can have an open page in both windows. As with a row, the destination's copy stays.
+    /// Ask before discarding the source's copy, and move no part of a split if any page stays.
+    private func takeCardPages(_ ids: [UUID], from source: BrowserWindowController, into space: UUID,
+                               asTab: Bool = false, then land: @escaping () -> Void) {
+        let pages = ids.map { id in
+            (id: id, here: tabManager.bookmarkTab(for: id), there: source.tabManager.bookmarkTab(for: id))
+        }
+        let shared = source.tabManager.store === tabManager.store
+        let closing = openInBoth(ids, with: source)
+        let views = closing.map { $0.webView }
+        // Either window may have opened a different page while a sheet was up.
+        @MainActor func stillCurrent(_ target: BrowserWindowController, _ origin: BrowserWindowController) -> Bool {
+            guard !origin.windowClosed, !target.windowClosed, target.tabManager.currentSpaceID == space,
+                  shared == (origin.tabManager.store === target.tabManager.store),
+                  zip(closing, views).allSatisfy({ $0.webView === $1 }) else { return false }
+            return pages.allSatisfy { page in
+                Library.shared.bookmark(page.id) != nil &&
+                target.tabManager.bookmarkTab(for: page.id) === page.here &&
+                origin.tabManager.bookmarkTab(for: page.id) === page.there
+            }
+        }
+        // A kept page can reload in a third window even when neither drag window has opened it.
+        let open = openPages(ids, from: source)
+        let seen = Set(open.map(\.id))
+        let elsewhere = tabManager.loadedKept(ids, asTab: asTab).filter { !seen.contains($0.id) }
+        confirmProfileCrossing(open + elsewhere, to: space) { [weak self, weak source] in
+            guard let self, let source, stillCurrent(self, source) else { return }
+            self.askToLeave(closing) { [weak self, weak source] in
+                guard let self, let source, stillCurrent(self, source) else { return }
+                if !shared {
+                    for page in pages {
+                        if let live = page.there, page.here != nil {
+                            source.tabManager.close(live)
+                        } else if let live = source.tabManager.detachBookmarkTab(page.id) {
+                            self.tabManager.insertBookmarkTab(live, bookmarkID: page.id, space: space)
+                        }
+                    }
+                }
+                land()
+            }
+        }
+    }
+
+    /// A pinned page carried over from another window: another window's grids take it at the slot or split they
+    /// showed, otherwise it lands on this window's list as its row would.
+    func takePinned(_ bookmarkID: UUID, from source: BrowserWindowController, to drop: SidebarDrop? = nil,
+                    at screenPoint: NSPoint) -> NSView? {
+        guard !tabManager.isPrivate, !source.tabManager.isPrivate else {
+            sidebar.list.externalHover(at: nil)
+            clearCardDropTargets()
+            return nil
+        }
+        let overFavorites = sidebar.favorites.isDropTarget
+        let overPinnedTiles = pinnedTilesTakeDrop
+        guard overFavorites || overPinnedTiles else {
+            return take(bookmarkID, from: source, to: drop, at: screenPoint)
+        }
+        let favoriteSlot = sidebar.favorites.dropIndex
+        let tileTarget = overPinnedTiles
+            ? TileTarget(slot: sidebar.pinnedTiles.dropIndex, split: sidebar.pinnedTiles.splitTarget) : nil
+        let ids = Library.shared.pinnedSplit(containing: bookmarkID).map(\.ids) ?? [bookmarkID]
+        sidebar.list.externalHover(at: nil)
+        let space = tabManager.currentSpaceID
+        window?.makeKeyAndOrderFront(nil)
+        clearCardDropTargets()
+        takeCardPages(ids, from: source, into: space) { [weak self] in
+            guard let self else { return }
+            if overFavorites {
+                self.pageChange(String(localized: "Add to Favorites", comment: "Undo action name, shown in the Edit menu as Undo Add to Favorites.")) { [tabManager = self.tabManager] in
+                    tabManager.favoriteBookmark(bookmarkID, at: favoriteSlot)
+                }
+                return
+            }
+            _ = self.dropOnPinnedTiles([.bookmark(bookmarkID)], dragged: .bookmark(bookmarkID), tile: tileTarget)
+        }
+        return nil
+    }
+
+    /// A favorite carried over from another window's Favorites: its open pages come along (one already open here
+    /// stays instead), it lands as it would from this window's own, and this window comes forward.
+    @discardableResult
+    func takeFavorite(_ favorite: Bookmark, from source: BrowserWindowController, at screenPoint: NSPoint) -> NSView? {
+        guard !tabManager.isPrivate, !source.tabManager.isPrivate else {
+            sidebar.list.externalHover(at: nil)
+            clearCardDropTargets()
+            return nil
+        }
+        let ids = Library.shared.favoriteSplits.first { $0.contains(favorite.id) }.map(\.ids) ?? [favorite.id]
+        let overFavorites = sidebar.favorites.isDropTarget
+        let overPinnedTiles = pinnedTilesTakeDrop
+        let favoriteSlot = sidebar.favorites.dropIndex
+        let tileTarget = overPinnedTiles
+            ? TileTarget(slot: sidebar.pinnedTiles.dropIndex, split: sidebar.pinnedTiles.splitTarget) : nil
+        let resolved = sidebar.list.externalDropTarget
+        let space = tabManager.currentSpaceID
+        let profile = tabManager.profile.id
+        guard overFavorites || overPinnedTiles || resolved != nil else { return nil }
+        window?.makeKeyAndOrderFront(nil)
+        clearCardDropTargets()
+        let asTab = !overFavorites && !overPinnedTiles && resolved?.section == .tabs
+        takeCardPages(ids, from: source, into: space, asTab: asTab) { [weak self] in
+            guard let self else { return }
+            self.isCrossingAnswered = true
+            defer { self.isCrossingAnswered = false }
+            if overFavorites {
+                let index = favoriteSlot ?? Library.shared.favoriteTiles(in: profile).count
+                self.pageChange(String(localized: "Move Favorite", comment: "Undo action name, shown in the Edit menu as Undo Move Favorite.")) {
+                    Library.shared.moveFavorite(favorite.id, to: index, in: profile)
+                }
+                return
+            }
+            if overPinnedTiles {
+                _ = self.dropFavoriteOnPinnedTiles(favorite, tile: tileTarget)
+                return
+            }
+            _ = self.dropFavorite(favorite, at: screenPoint, to: resolved)
+        }
+        return nil
+    }
+
+    /// Where a drop on the pinned tiles landed: the bar's slot, or the tile whose middle takes a split. Read before
+    /// a profile question, because the grid clears its target as the drag ends.
+    private struct TileTarget {
+        var slot: Int?
+        var split: (id: UUID, onRight: Bool)?
+    }
+
+    /// The tile a slot names, read before anything moves: the tile at the slot, or the last tile for the slot after it.
+    /// A slot past the last tile is after that tile, not the end of every pinned page.
+    private func tileLanding(slot: Int?, in space: UUID, moving: Set<UUID> = []) -> (anchor: UUID, after: Bool)? {
+        let tiles = shownPinnedTiles.filter { !moving.contains($0.0.id) }
+        guard !tiles.isEmpty else { return nil }
+        let at = min(max(0, slot ?? tiles.count), tiles.count)
+        if at >= tiles.count { return (tiles[tiles.count - 1].0.id, true) }
+        return (tiles[at].0.id, false)
+    }
+
+    /// A top-level gap at a tile, or after it, for the pinned place transaction. `moving` leaves the carried page out of
+    /// the anchor's place in the page order. A slot names a tile, never a folder's page.
+    private func tileDrop(anchor: UUID, after: Bool, in space: UUID, moving: Set<UUID>) -> SidebarDrop {
+        let order = Library.shared.bookmarks(in: space).map(\.id).filter { !moving.contains($0) }
+        let ids = Library.shared.pinnedSplit(containing: anchor).map(\.ids) ?? [anchor]
+        let placed = ids.filter { order.contains($0) }
+        let first = placed.compactMap { order.firstIndex(of: $0) }.min() ?? 0
+        let index = after ? first + max(placed.count, 1) : first
+        let place: SidebarDropPlace = after
+            ? .gap(above: .bookmark(anchor), below: nil, depth: 0)
+            : .gap(above: nil, below: .bookmark(anchor), depth: 0)
+        return SidebarDrop(section: .bookmarks, index: min(max(0, index), order.count), folder: nil, place: place)
+    }
+
+    /// Joins a pinned page to the tile's split, creating the split when needed.
+    private func joinPinnedPage(_ id: UUID, onto target: UUID, onRight: Bool) {
+        guard let page = Library.shared.bookmark(id),
+              let drop = tabManager.middleDrop(.pinned(id), onto: .pinned(target), onRight: onRight) else { return }
+        Library.shared.joinKept(page, onto: target, drop)
+        tabManager.openBookmark(page)
+    }
+
+    /// A regular tab dropped into this window's pinned-card grid: it moves here and is pinned at the bar's slot, or
+    /// beside the tile whose middle it took.
+    func listPinTabInWindowToTiles(_ tab: Tab, from source: BrowserWindowController) -> Bool {
+        guard !tabManager.isPrivate, !source.tabManager.isPrivate, pinnedTilesTakeDrop else { return false }
+        let space = tabManager.currentSpaceID
+        let split = sidebar.pinnedTiles.splitTarget
+        let landing = tileLanding(slot: sidebar.pinnedTiles.dropIndex, in: space)
+        window?.makeKeyAndOrderFront(nil)
+        confirmProfileCrossing([tab], to: space) { [weak self, weak source] in
+            guard let self else { return }
+            self.clearCardDropTargets()
+            if self.tabManager.tab(with: tab.id) !== tab { source?.move([tab], to: self, at: 0) }
+            if let split {
+                self.pageChange(SavePath.saveName) { [tabManager = self.tabManager] in
+                    if tab.spaceID != space { tabManager.moveTabToSpace(tab, spaceID: space, at: 0) }
+                    if tab.bookmarkID == nil { tabManager.bookmarkTab(tab, at: Library.shared.bookmarks(in: space).count, in: space, keepingGroup: false) }
+                    if let mark = tab.bookmarkID { self.joinPinnedPage(mark, onto: split.id, onRight: split.onRight) }
+                }
+                return
+            }
+            self.pageChange(SavePath.saveName) {
+                self.tabManager.bookmarkTab(tab, at: Library.shared.bookmarks(in: space).count, in: space, keepingGroup: false)
+                if let bookmarkID = tab.bookmarkID, let landing {
+                    Library.shared.movePinned(.bookmark(bookmarkID),
+                                              to: self.tileDrop(anchor: landing.anchor, after: landing.after, in: space,
+                                                                moving: [bookmarkID]), in: space)
+                }
+            }
+        }
+        return true
+    }
+
+    /// A regular tab dropped into this window's favorite grid: it moves here and becomes a favorite card.
+    func listFavoriteTabInWindow(_ tab: Tab, controller: BrowserWindowController) -> Bool {
+        guard !tabManager.isPrivate, !controller.tabManager.isPrivate else { return false }
+        let index = sidebar.favorites.dropIndex
+        let space = tabManager.currentSpaceID
+        window?.makeKeyAndOrderFront(nil)
+        // The tab leaves its window for this one, so a profile crossing is asked before it moves.
+        confirmProfileCrossing([tab], to: space) { [weak self, weak controller] in
+            guard let self, let controller else { return }
+            self.sidebar.favorites.isDropTarget = false
+            controller.move([tab], to: self, at: 0)
+            self.move(.tab(tab.id), to: .favorites, at: TabManager.ItemLanding(space: space, index: index))
+        }
+        return true
+    }
+
+    /// Rows let go over the pinned tiles: pinned at the bar, out of folders, or split with a tile. `tile`: the target
+    /// read before a profile question, when there was one.
+    @discardableResult
+    private func dropOnPinnedTiles(_ items: [SidebarItem], dragged: SidebarItem,
+                                   tile: TileTarget? = nil) -> Bool {
+        let grid = sidebar.pinnedTiles
+        let target = tile ?? TileTarget(slot: grid.dropIndex, split: grid.splitTarget)
+        let slot = target.slot
+        // A picked set never splits, even if a split target was read before the drag knew its size.
+        let split = items.count > 1 ? nil : target.split
+        clearCardDropTargets()
+        guard !tabManager.isPrivate, !items.isEmpty else { return false }
+        let space = tabManager.currentSpaceID
+        if let split {
+            switch dragged {
+            case .tab(let id):
+                guard let tab = tabManager.tab(with: id) else { return true }
+                pageChange(SavePath.saveName) { [tabManager] in
+                    if tab.spaceID != space { tabManager.moveTabToSpace(tab, spaceID: space, at: 0) }
+                    if tab.bookmarkID == nil { tabManager.bookmarkTab(tab, at: Library.shared.bookmarks(in: space).count, in: space, keepingGroup: false) }
+                    if let mark = tab.bookmarkID { self.joinPinnedPage(mark, onto: split.id, onRight: split.onRight) }
+                }
+            case .bookmark(let id):
+                pageChange(String(localized: "Split View", comment: "Undo action name, shown in the Edit menu as Undo Split View.")) { [tabManager] in
+                    if Library.shared.isFavorite(id) {
+                        Library.shared.pinFavorite(id, in: space, at: Library.shared.bookmarks(in: space).count)
+                    } else if Library.shared.spaceID(ofBookmark: id) != space {
+                        Library.shared.moveBookmark(id, to: Int.max, in: space, folder: .some(nil))
+                    }
+                    self.joinPinnedPage(id, onto: split.id, onRight: split.onRight)
+                }
+            default: break
+            }
+            return true
+        }
+        // The tile a slot names, read before anything moves. The whole drop goes through the pinned place
+        // transaction at a top-level gap, so a folder's pages never decide where the tile goes.
+        let movingTiles = Set(items.flatMap { item -> [UUID] in
+            switch item {
+            case .bookmark(let id):
+                return Library.shared.pinnedSplit(containing: id)?.ids ?? [id]
+            case .tab(let id):
+                guard let mark = tabManager.tab(with: id)?.bookmarkID else { return [] }
+                return Library.shared.pinnedSplit(containing: mark)?.ids ?? [mark]
+            default:
+                return []
+            }
+        })
+        let landing = tileLanding(slot: slot, in: space, moving: movingTiles)
+        listAsOne(SavePath.saveName) { [weak self, tabManager] in
+            guard let self else { return }
+            var previous: UUID?
+            for item in items {
+                let bookmarkID: UUID?
+                switch item {
+                case .tab(let id):
+                    guard let tab = tabManager.tab(with: id) else { continue }
+                    if tab.spaceID != space { tabManager.moveTabToSpace(tab, spaceID: space, at: 0) }
+                    if tab.bookmarkID == nil { tabManager.bookmarkTab(tab, at: Library.shared.bookmarks(in: space).count, in: space, keepingGroup: false) }
+                    bookmarkID = tab.bookmarkID
+                case .bookmark(let id):
+                    bookmarkID = id
+                    // A favourite becomes a pin of this space; a pinned page from another space comes here first.
+                    if Library.shared.isFavorite(id) {
+                        Library.shared.pinFavorite(id, in: space, at: Library.shared.bookmarks(in: space).count)
+                    } else if Library.shared.spaceID(ofBookmark: id) != space {
+                        Library.shared.moveBookmark(id, to: Int.max, in: space, folder: .some(nil))
+                    }
+                default:
+                    bookmarkID = nil
+                }
+                guard let bookmarkID, let anchor = previous ?? landing?.anchor else { continue }
+                let after = previous != nil || landing?.after == true
+                let moving = Set(Library.shared.pinnedSplit(containing: bookmarkID)?.ids ?? [bookmarkID])
+                Library.shared.movePinned(.bookmark(bookmarkID),
+                                         to: self.tileDrop(anchor: anchor, after: after, in: space, moving: moving), in: space)
+                Library.shared.showAsTile(true, [bookmarkID])
+                previous = bookmarkID
+            }
+        }
+        return true
+    }
+
+    /// A favorite let go over the pinned tiles: pinned where the bar is, or beside the tile whose middle it took.
+    /// It leaves Favorites and becomes a pin of this space. `tile`: the target read before a profile question.
+    private func dropFavoriteOnPinnedTiles(_ favorite: Bookmark, tile: TileTarget? = nil) -> NSView? {
+        let target = tile ?? TileTarget(slot: sidebar.pinnedTiles.dropIndex, split: sidebar.pinnedTiles.splitTarget)
+        let slot = target.slot, split = target.split
+        clearCardDropTargets()
+        let space = tabManager.currentSpaceID
+        let index = pinnedIndex(forTile: slot, moving: [])
+        if let split {
+            pageChange(String(localized: "Split View", comment: "Undo action name, shown in the Edit menu as Undo Split View.")) { [tabManager] in
+                Library.shared.pinFavorite(favorite.id, in: space, at: index)
+                self.joinPinnedPage(favorite.id, onto: split.id, onRight: split.onRight)
+            }
+            return sidebar.pinnedTiles.tile(for: split.id) ?? sidebar.pinnedTiles.tile(for: favorite.id)
+        }
+        let landing = tileLanding(slot: slot, in: space)
+        pageChange(SavePath.saveName) {
+            Library.shared.pinFavorite(favorite.id, in: space, at: Library.shared.bookmarks(in: space).count)
+            if let landing {
+                Library.shared.movePinned(.bookmark(favorite.id),
+                                          to: self.tileDrop(anchor: landing.anchor, after: landing.after, in: space,
+                                                            moving: [favorite.id]), in: space)
+            }
+            Library.shared.showAsTile(true, [favorite.id])
+        }
+        return sidebar.pinnedTiles.tile(for: favorite.id)
+    }
+
+    /// Another window's two card grids, at a screen point: the favorites and the pinned tiles.
+    func hoverCardTargets(at screenPoint: NSPoint, carrying: TabManager.RowPage, multiple: Bool = false) -> Bool {
+        guard let window else { return false }
+        let local = window.convertPoint(fromScreen: screenPoint)
+        if dragOverPinnedTiles(at: local, carrying: carrying, multiple: multiple) {
+            sidebar.favorites.isDropTarget = false
+            sidebar.favorites.clearAim()
+            return true
+        }
+        return dragOverFavoritesGrid(at: local, carrying: carrying, multiple: multiple)
+    }
+
+    func clearCardDropTargets() {
+        sidebar.favorites.isDropTarget = false
+        sidebar.pinnedTiles.isDropTarget = false
+        sidebar.favorites.clearAim()
+        sidebar.pinnedTiles.clearAim()
+    }
+
+    /// Whether the pinned tiles grid is taking a drop itself, rather than the list taking it at a gap.
+    var pinnedTilesTakeDrop: Bool { sidebar.pinnedTiles.isDropTarget }
+
     /// A grid of tiles asks the one rule whether a middle takes the page carried, and hands the drop to it.
     fileprivate func wireMiddleDrops(_ grid: FavoritesView) {
         wireTileClosing(grid)
         grid.canJoin = { [weak self] page, target, onRight in
             guard let self else { return false }
+            if case .tab(let id) = page, self.tabManager.tab(with: id) == nil {
+                guard !self.tabManager.isPrivate, Library.shared.bookmark(target) != nil else { return false }
+                if let kept = Library.shared.pinnedSplit(containing: target) {
+                    return TileShape.joining(kept.shape.regions, onRight: onRight) != nil
+                }
+                return true
+            }
             return self.tabManager.middleDrop(page, onto: .pinned(target), at: .half(onRight: onRight), leaving: page == self.pulledPage) != nil
         }
         grid.onJoin = { [weak self] page, target, onRight in self?.dropOnMiddle(.pinned(page.id), onto: .pinned(target), onRight: onRight) }
@@ -6915,11 +7979,16 @@ extension BrowserWindowController {
     }
 
     /// Carried over the pinned tiles: a bar shows where it lands, a tile's middle offers a split.
-    func dragOverPinnedTiles(at windowPoint: NSPoint?, carrying: TabManager.RowPage?) -> Bool {
+    func dragOverPinnedTiles(at windowPoint: NSPoint?, carrying: TabManager.RowPage?, multiple: Bool = false) -> Bool {
         let grid = sidebar.pinnedTiles
         let over = !tabManager.isPrivate && !grid.isHidden && windowPoint.map(grid.takes) == true
         grid.isDropTarget = over
-        if over, let windowPoint { grid.hoverDrop(at: windowPoint, carrying: carrying) }
+        if over, let windowPoint {
+            sidebar.favorites.clearAim()
+            grid.hoverDrop(at: windowPoint, carrying: carrying, multiple: multiple)
+        } else {
+            grid.clearAim()
+        }
         return over
     }
 
@@ -6931,10 +8000,18 @@ extension BrowserWindowController {
         if favoriteDragOrigin == nil { favoriteDragOrigin = tabManager.currentSpaceID }
         // Over another window's list, the line shows there instead. A pulled page stays in its window.
         let other = pulled ? nil : otherWindowForFavorite(at: point)
-        if favoriteDropWindow !== other { favoriteDropWindow?.sidebar.list.externalHover(at: nil) }
+        if favoriteDropWindow !== other {
+            favoriteDropWindow?.sidebar.list.externalHover(at: nil)
+            favoriteDropWindow?.clearCardDropTargets()
+        }
         favoriteDropWindow = other
         let favorite = tabManager.place(of: page) == .favorites
-        other?.sidebar.list.externalHover(at: point, allowsPinned: true, carrying: page.sidebarItem, joining: page)
+        let overOtherCards = other?.hoverCardTargets(at: point, carrying: page) ?? false
+        if overOtherCards {
+            other?.sidebar.list.externalHover(at: nil)
+        } else {
+            other?.sidebar.list.externalHover(at: point, allowsPinned: true, carrying: page.sidebarItem, joining: page)
+        }
         let local = other == nil ? window.convertPoint(fromScreen: point) : nil
         // A tile carried whole is its own grid's to place. In the other grid it would be kept there: a favorite
         // pinned among the tiles (#539), a tile a favorite. So would a pinned tile in the tiles of a space it isn't in,
@@ -6944,7 +8021,8 @@ extension BrowserWindowController {
         let overTiles = own !== sidebar.pinnedTiles && dragOverPinnedTiles(at: overFavorites ? nil : local, carrying: page)
         let overOwn = local.map { own?.takes($0) == true } ?? false
         let over = other == nil && !overTiles && !overFavorites && !overOwn && isOverList(point)
-        sidebar.list.externalHover(at: over ? point : nil, allowsPinned: !tabManager.isPrivate, carrying: pulled ? nil : page.sidebarItem, joining: page, leaving: pulled)
+        sidebar.list.externalHover(at: over ? point : nil, allowsPinned: !tabManager.isPrivate, carrying: pulled ? nil : page.sidebarItem, joining: page, leaving: pulled,
+                                   nestX: pulled ? nil : cardNestX(for: point))
         // Over the page, a whole tile is offered a place beside it, or on the bookmarks bar, as its row is.
         if !pulled { listDragOverPage(at: other == nil && isOverPage(point) ? local : nil, item: page.sidebarItem) }
         favoriteSpring(at: local)
@@ -6973,7 +8051,10 @@ extension BrowserWindowController {
         if !pulled, let other = otherWindowForFavorite(at: point) {
             // Over a live folder, which fills itself: it goes back to its tile.
             if other.sidebar.list.externalRefused { return (true, shownView(of: page)) }
-            return (true, other.take(page.id, from: self, at: point))
+            if case .pinned(let id) = page, Library.shared.isFavorite(id), let favorite = Library.shared.bookmark(id) {
+                return (true, other.takeFavorite(favorite, from: self, at: point))
+            }
+            return (true, other.takePinned(page.id, from: self, at: point))
         }
         func change(to space: UUID?, asTab: Bool, _ land: @escaping () -> Void) {
             if pulled { pullOut(page, to: space, asTab: asTab) { _ in land() } } else { land() }
@@ -7012,20 +8093,21 @@ extension BrowserWindowController {
     }
 
     private func carryEnded(cancelled: Bool) {
-        favoriteDropWindow?.sidebar.list.externalHover(at: nil)
-        favoriteDropWindow = nil
-        sidebar.list.externalHover(at: nil)
+        finishCardDragEnd()
+        // A drop that landed lets the card marks go; Esc keeps them as it calls the drag off.
+        if !cancelled { clearCardPick() }
         favoriteSpring(at: nil)
         sidebar.list.carryToEdge(at: nil)
         sidebar.clearDropTargets()
-        sidebar.favorites.isDropTarget = false
-        sidebar.pinnedTiles.isDropTarget = false
+        clearCardDropTargets()
         root.bookmarksBar.carry(nil)
         dragPageDrop = nil
         root.splitDropHint.show(nil)
         // Called off: back to the space it started in, as if it had never moved.
         if cancelled, let origin = favoriteDragOrigin { showSpaceWhileCarrying(origin) }
         favoriteDragOrigin = nil
+        cardDragItems = nil
+        cardDragStartX = nil
         listDropFinished()
     }
 
@@ -7033,11 +8115,88 @@ extension BrowserWindowController {
     /// ⌥ is pulled out alone.
     fileprivate func wireTileDrags(_ grid: FavoritesView) {
         wireMiddleDrops(grid)
-        grid.onDragMove = { [weak self] page, point in self?.carried(.pinned(page.id), to: point, pulled: false) ?? false }
-        grid.onDrop = { [weak self] page, point in self?.dropped(.pinned(page.id), at: point, pulled: false) ?? (false, nil) }
+        let isFavoriteGrid = grid === sidebar.favorites
+        grid.onPick = { [weak self] id, event in self?.cardClicked(isFavorite: isFavoriteGrid, id: id, event: event) ?? false }
+        grid.onClearPicks = { [weak self] in
+            guard let self else { return }
+            self.clearCardPick()
+            self.sidebar.list.clearMarks()
+        }
+        grid.onReorderSet = { [weak self] ids, slot in
+            guard let self else { return }
+            if isFavoriteGrid { self.moveFavoriteSet(ids, toSlot: slot) } else { self.movePinnedTileSet(ids, toSlot: slot) }
+        }
+        grid.additionalPick = { [weak self] in
+            guard let self else { return (0, true) }
+            let rows = self.expandedCardItems(self.sidebar.list.marked, in: self.tabManager)
+            let other = isFavoriteGrid ? self.cardPick.pinned.count : self.cardPick.favorites.count
+            let count = rows.reduce(other) { count, item in
+                if case .tabGroup(let id) = item { return count + self.tabManager.tabs(inGroup: id).count }
+                return count + 1
+            }
+            return (count, rows.allSatisfy(\.canBeFavorite))
+        }
+        grid.onDragBegin = { [weak self, weak grid] page, start in
+            guard let self, let grid else { return }
+            self.cardDragBegan(grid, primary: page.id, at: start)
+        }
+        grid.onDragMove = { [weak self, weak grid] page, point in
+            guard let self, let grid else { return false }
+            let items = self.cardDragItems ?? self.sidebarOrdered(self.cardSetItems(grid, primary: page.id))
+            if items.count > 1 {
+                return self.carriedCardSet(items, from: grid, primary: page.id, to: point)
+            }
+            return self.carried(.pinned(page.id), to: point, pulled: false)
+        }
+        grid.onDrop = { [weak self, weak grid] page, point in
+            guard let self, let grid else { return (false, nil) }
+            let items = self.cardDragItems ?? self.sidebarOrdered(self.cardSetItems(grid, primary: page.id))
+            if items.count > 1 { return self.dropCardSet(items, primary: page.id, at: point) }
+            return self.dropped(.pinned(page.id), at: point, pulled: false)
+        }
         grid.onDragScroll = { [weak self] in self?.carryScrolled(by: $0) }
         grid.onDragEnd = { [weak self] cancelled in self?.carryEnded(cancelled: cancelled) }
         grid.onDragPart = { [weak self] page, tile, faint, event in self?.dragPart(.pinned(page.id), from: tile, faint: faint, event: event) ?? false }
+    }
+
+    /// A picked card set carried over the windows: the target list's line and grids show where it would land.
+    private func carriedCardSet(_ items: [SidebarItem], from grid: FavoritesView, primary: UUID, to point: NSPoint) -> Bool {
+        if favoriteDragOrigin == nil {
+            favoriteDragOrigin = tabManager.currentSpaceID
+        }
+        let page = TabManager.RowPage.pinned(primary)
+        let multiple = items.count > 1
+        let canLandOnGrid = items.allSatisfy(\.canBeFavorite)
+        let other = otherWindowForFavorite(at: point)
+        if favoriteDropWindow !== other { favoriteDropWindow?.sidebar.list.externalHover(at: nil) }
+        favoriteDropWindow = other
+        if let other, let window = other.window {
+            let local = window.convertPoint(fromScreen: point)
+            let overCards = canLandOnGrid && other.hoverCardTargets(at: point, carrying: page, multiple: multiple)
+            if overCards || (!canLandOnGrid && other.sidebar.list.favoritesGrid(at: local) != nil) {
+                other.sidebar.list.externalHover(at: nil)
+            } else {
+                other.sidebar.list.externalHover(at: point, allowsPinned: true, carrying: .bookmark(primary))
+            }
+            favoriteSpring(at: nil)
+            sidebar.list.carryToEdge(at: nil)
+            return false
+        }
+        let local = window?.convertPoint(fromScreen: point)
+        var overCards = false
+        if !canLandOnGrid {
+            clearCardDropTargets()
+        } else if grid === sidebar.favorites {
+            overCards = dragOverPinnedTiles(at: local, carrying: page, multiple: multiple)
+        } else {
+            overCards = dragOverFavoritesGrid(at: local, carrying: page, multiple: multiple)
+        }
+        let overList = !overCards && (canLandOnGrid || local.flatMap { sidebar.list.favoritesGrid(at: $0) } == nil) && !tabManager.isPrivate && isOverList(point)
+        sidebar.list.externalHover(at: overList ? point : nil, allowsPinned: true, carrying: .bookmark(primary),
+                                   nestX: cardNestX(for: point))
+        favoriteSpring(at: local)
+        sidebar.list.carryToEdge(at: overList ? point : nil)
+        return overList
     }
 
     func listDragPart(_ page: TabManager.RowPage, from view: NSView, faint: @escaping (Bool) -> Void, event: NSEvent) -> Bool {
@@ -7509,18 +8668,38 @@ extension BrowserWindowController {
         }
     }
 
-    /// The tabs a picked set takes with it to another space: each picked tab and every tab nested under it, folded
-    /// ones too. Roots keep the order they were picked in; each root's subtree keeps its source order.
-    private func nestedRun(_ items: [SidebarItem], in spaceID: UUID, from source: TabManager? = nil) -> [Tab] {
+    /// The tabs a picked set takes with it to another space. A plain drag carries each picked tab and the whole run
+    /// under a picked tab that has no picked tab above it and none below it. A pick the user built
+    /// (`expandingRuns` false) takes exactly the marked tabs, plus the run hidden under a picked folded tab.
+    private func nestedRun(_ items: [SidebarItem], in spaceID: UUID, from source: TabManager? = nil,
+                           expandingRuns: Bool = true) -> [Tab] {
         let manager = source ?? tabManager
-        let sourceTabs = manager.tabs(in: spaceID)
-        var seen: Set<UUID> = []
-        var run: [Tab] = []
-        for item in items {
-            guard case .tab(let id) = item, let root = manager.tab(with: id), root.spaceID == spaceID else { continue }
-            let ids = Set([id] + manager.nestedTabs(under: root).map(\.id))
-            for tab in sourceTabs where ids.contains(tab.id) && seen.insert(tab.id).inserted { run.append(tab) }
+        let picked = Set(items.compactMap { item -> UUID? in
+            if case .tab(let id) = item { return id }
+            return nil
+        })
+        let ids = manager.pickedRunIDs(picked, expandingRuns: expandingRuns)
+        guard !ids.isEmpty else { return [] }
+        // The source lists parents before children. Keep each moving tree in that order,
+        // including across an unpicked intermediate parent, then emit trees in pick order.
+        var roots: [UUID: UUID] = [:]
+        var runs: [UUID: [Tab]] = [:]
+        for tab in manager.tabs(in: spaceID) {
+            let inherited = tab.parentID.flatMap { roots[$0] }
+            if ids.contains(tab.id) {
+                let root = inherited ?? tab.id
+                roots[tab.id] = root
+                runs[root, default: []].append(tab)
+            } else if let inherited {
+                roots[tab.id] = inherited
+            }
         }
-        return run
+        var ordered: [Tab] = []
+        for case .tab(let id) in items {
+            if let root = roots[id], let run = runs.removeValue(forKey: root) {
+                ordered.append(contentsOf: run)
+            }
+        }
+        return ordered
     }
 }

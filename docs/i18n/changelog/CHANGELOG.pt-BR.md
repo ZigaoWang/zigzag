@@ -5,11 +5,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 ## [Unreleased]
 
 ### Novo
-- Agora você pode usar o AppleScript para criar e renomear grupos de abas, adicionar ou remover abas dos grupos e listar os grupos salvos sem abrir as páginas. ([#1077](https://github.com/ZigaoWang/zigzag/issues/1077))
 - Com Ajuda › Iniciar registro de diagnóstico (10 segundos), você pode salvar um breve registro do que o Zigzag fazia quando ocorreu um problema. O arquivo fica no Mac até você compartilhá-lo. Para anexá-lo ao relatório, arraste-o do Finder para o e-mail ou para a issue no GitHub. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
-
-### Corrigido
-- Se você desativar o bloqueio de anúncios enquanto uma página estiver carregando, o Zigzag não voltará a aplicar os filtros dessa página ao terminar o carregamento. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 
@@ -61,6 +57,8 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - “Fixar e fechar grupo” salva o grupo como uma pasta fixada e fecha as abas. Para reabri-las, escolha “Desafixar grupo” no menu da pasta. ([#1074](https://github.com/ZigaoWang/zigzag/issues/1074))
 - Clique com o botão direito em uma aba e escolha “Suspender as outras abas” para suspender as abas em segundo plano neste espaço. Passe o cursor sobre uma aba em execução na barra lateral para ver uma estimativa do uso de memória. ([#1075](https://github.com/ZigaoWang/zigzag/issues/1075))
 - Agora você pode estreitar a barra lateral sem perder de vista o início do título de cada aba. Arraste um pouco mais para ver só os ícones.
+- Agora você pode usar o AppleScript para criar e renomear grupos de abas, adicionar ou remover abas dos grupos e listar os grupos salvos sem abrir as páginas. ([#1077](https://github.com/ZigaoWang/zigzag/issues/1077))
+- Use ⌘-clique ou ⇧-clique para selecionar favoritos, blocos fixados e linhas da barra lateral juntos. Arraste a seleção para outra seção, janela, espaço ou perfil. Pressione ⌘Z uma vez para desfazer a mudança. Obrigado a [datarip](https://github.com/datarip). ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009), [#569](https://github.com/ZigaoWang/zigzag/issues/569))
 
 ### Alterado
 - Páginas fixadas e pastas arrastadas na barra lateral caem exatamente onde a linha mostra. Solte logo abaixo do nome de uma pasta aberta e a linha entra no topo dela; abaixo da última linha, um passo para a direita a mantém dentro. Uma pasta fechada abre quando você segura o arraste sobre ela, a lista rola perto da borda de cima ou de baixo, uma pasta vazia mantém seu lugar e um ⌘Z desfaz a mudança. Agradecimentos a [datarip](https://github.com/datarip). ([#729](https://github.com/ZigaoWang/zigzag/pull/729))
@@ -878,6 +876,14 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Se fechar uma aba fosse reativar uma aba suspensa ao lado, o Zigzag agora volta, quando possível, a uma aba recente que ainda esteja em execução no mesmo espaço. ([#1076](https://github.com/ZigaoWang/zigzag/issues/1076))
 - Os sites incorporados ao painel lateral de uma extensão agora podem enviar mensagens a ela se a extensão permitir. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 - Corrigida uma falha que podia fechar o Zigzag ao redesenhar uma janela durante a impressão ou ao salvar em PDF. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- “Descarregar página” agora descarrega um favorito ou uma página fixada em todas as janelas. Ao desfazer, a página só é recarregada na janela de origem. Obrigado a [datarip](https://github.com/datarip). ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Se você desativar o bloqueio de anúncios enquanto uma página estiver carregando, o Zigzag não voltará a aplicar os filtros dessa página ao terminar o carregamento. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Ao desfazer uma exclusão nos resultados de busca do histórico, você pode continuar navegando com as setas a partir da página selecionada. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Ao voltar a um documento, você pode redefinir o zoom mesmo que a Visualização Rápida ainda esteja carregando o documento. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Em páginas com muitos vídeos, o Zigzag executa menos tarefas ao reproduzir um vídeo de novo ou silenciá-lo. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- Os relatórios de problemas agora mostram quando uma extensão pediu para recarregar uma página visível. Incluem o nome do host do site e ignoram as abas privadas. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
+- Em janelas normais, as páginas no painel lateral de uma extensão agora podem receber uma resposta à primeira mensagem. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
+- Os campos de telefone compatíveis com chaves de acesso agora as mostram junto com os dados de contato. ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
 
 ## [1.0.1] - 2026-12-20
 

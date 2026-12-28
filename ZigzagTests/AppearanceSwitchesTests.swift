@@ -259,6 +259,44 @@ struct AppearanceSwitchesTests {
         }
     }
 
+    /// Turning Pinned tabs as tiles on or off updates every open window, not only the one in front.
+    @Test func togglingPinnedTilesUpdatesEveryWindow() throws {
+        try fresh(SidebarView.pinnedTilesKey) {
+            let before = Library.shared.snapshot
+            defer { Library.shared.restore(before) }
+            let space = Library.shared.spaces[0].id
+            let pin = try #require(Library.shared.addBookmark(url: URL(string: "https://example.com/tiles/window")!,
+                                                              title: "Window Tile", to: space))
+            var managers: [TabManager] = []
+            var controllers: [BrowserWindowController] = []
+            defer {
+                controllers.forEach { $0.window?.close() }
+                managers.forEach { $0.invalidate() }
+            }
+            for index in 0..<2 {
+                let manager = TabManager(spaceID: space)
+                managers.append(manager)
+                let controller = BrowserWindowController(tabManager: manager,
+                                                         frame: NSRect(x: CGFloat(index) * 700, y: 0, width: 700, height: 600))
+                controllers.append(controller)
+                controller.window?.orderFront(nil)
+                controller.sidebar.layoutSubtreeIfNeeded()
+            }
+            func waitUntil(_ condition: () -> Bool) {
+                let deadline = Date().addingTimeInterval(2)
+                while !condition() && Date() < deadline {
+                    RunLoop.main.run(until: Date().addingTimeInterval(0.01))
+                }
+            }
+            SidebarView.pinnedTabsAsTiles = true
+            waitUntil { controllers.allSatisfy { $0.sidebar.pinnedTiles.tileIDs == [pin.id] } }
+            #expect(controllers.allSatisfy { $0.sidebar.pinnedTiles.tileIDs == [pin.id] })
+            SidebarView.pinnedTabsAsTiles = false
+            waitUntil { controllers.allSatisfy { $0.sidebar.pinnedTiles.tileIDs.isEmpty } }
+            #expect(controllers.allSatisfy { $0.sidebar.pinnedTiles.tileIDs.isEmpty })
+        }
+    }
+
     @Test func aTileOpensUnloadsAndHasThePinnedTabsMenu() throws {
         try pinned { controller, marks, _ in
             SidebarView.pinnedTabsAsTiles = true

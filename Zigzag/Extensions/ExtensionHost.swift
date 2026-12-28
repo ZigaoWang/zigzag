@@ -190,6 +190,11 @@ final class ExtensionHost: NSObject {
     private var isGone: Bool { stopped || profile == nil }
     let controller: WKWebExtensionController
     private(set) var contexts: [WKWebExtensionContext] = []
+    private var startingBackgrounds: [ObjectIdentifier: Signal<Void>] = [:]
+
+    func backgroundStart(for context: WKWebExtensionContext) -> Signal<Void>? {
+        startingBackgrounds[ObjectIdentifier(context)]
+    }
     /// Fires when extensions load or their toolbar actions change.
     let changed = Signal<Void>()
     /// Answers the Chrome APIs WebKit doesn't have, for this profile's extensions. Its pieces hold the host weakly;
@@ -524,11 +529,12 @@ final class ExtensionHost: NSObject {
         gestureMonitor = TouchPress.addMonitor(matching: [.leftMouseDown, .rightMouseDown, .keyDown]) { [weak self] event in
             // Ignore key repeats.
             if let self, !self.isGone, ExtensionUse.isGesture(event.type, isRepeat: event.type == .keyDown && event.isARepeat) {
-                if let id = self.extensionPage(under: event) {
+                guard let page = self.webView(under: event) else { return event }
+                if let id = self.extensionPageID(for: page) {
                     self.use.touched(id)
                     let window = WindowManager.shared.controller(for: event.window) ?? WindowManager.shared.controller(for: event.window?.parent)
                     self.noteOwnUse(id, in: window)
-                } else if let tab = self.webPage(under: event) {
+                } else if let tab = self.webPage(for: page) {
                     self.use.pageGesture(on: tab.webView?.url?.host() ?? tab.url?.host())
                     self.pageUse = (WeakTab(value: tab), Date())
                     self.waitingOnApp.used()
@@ -555,8 +561,8 @@ final class ExtensionHost: NSObject {
     }
 
     /// The page in this profile's tabs that got the click or key. A private tab only while an extension here runs there.
-    private func webPage(under event: NSEvent) -> Tab? {
-        guard let page = webView(under: event) as? BrowserWebView, let tab = page.owner else { return nil }
+    private func webPage(for view: WKWebView) -> Tab? {
+        guard let page = view as? BrowserWebView, let tab = page.owner else { return nil }
         if tab.isPrivate { return runsInPrivate && tab.profile === profile ? tab : nil }
         return page.configuration.websiteDataStore === store ? tab : nil
     }
@@ -568,11 +574,10 @@ final class ExtensionHost: NSObject {
         return use.carriesPageGesture(messageHosts: contentMessage.hosts, messageAt: now.addingTimeInterval(-contentMessage.age), now: now)
     }
 
-    private func extensionPage(under event: NSEvent) -> String? {
-        let view = webView(under: event)
+    private func extensionPageID(for page: WKWebView) -> String? {
         // The same extension can be open in another profile at the same address: only this profile's page counts here.
-        guard let page = view, page.configuration.websiteDataStore === store,
-              let url = page.url, ExtensionOrigin.isExtensionURL(url), let id = url.host(), context(for: id) != nil else { return nil }
+        guard let url = page.url, ExtensionOrigin.isExtensionURL(url), let id = url.host(),
+              page.configuration.websiteDataStore === store, context(for: id) != nil else { return nil }
         return id
     }
 
@@ -611,6 +616,7 @@ final class ExtensionHost: NSObject {
             if !startingAgain { bridge.proxy.release(id) }
             return
         }
+        startingBackgrounds[ObjectIdentifier(context)] = nil
         try? controller.unload(context)
         contexts.removeAll { $0 === context }
         // Its companion-app helpers end with it, whether or not WebKit closed their ports.
@@ -618,6 +624,7 @@ final class ExtensionHost: NSObject {
         bridge.release(id, startingAgain: startingAgain)
         if oldTwitterSolver.extensionID == id { oldTwitterSolver.release() }
         use.forget(id)
+        storms.forgetBackground(id)
         Passkeys.refresh()
         changed.send()
     }
@@ -725,17 +732,20 @@ final class ExtensionHost: NSObject {
             bridge.userScripts.refresh()
             announceExistingWindows(to: context)
             Passkeys.refresh()
-            changed.send()
             // A background that won't start leaves its popup waiting with nothing in the log; it says why here. One
             // with no background isn't asked: WebKit answers that twice, which brought Zigzag down.
             if ext.hasBackgroundContent {
+                let key = ObjectIdentifier(context)
+                startingBackgrounds[key] = Signal()
                 Task { [weak self] in
+                    defer { self?.startingBackgrounds.removeValue(forKey: key)?.send() }
                     do { try await context.loadBackgroundContent() } catch {
                         DebugRecording.record(.backgroundStartFailed)
                         ExtensionLog.write("background for \(self?.displayName(for: id) ?? id) didn't start: \(error.localizedDescription)")
                     }
                 }
             }
+            changed.send()
             return context
         } catch {
             debugLog("Extension \(id) failed to load: \(error.localizedDescription)")
@@ -2462,6 +2472,12 @@ extension Tab: WKWebExtensionTab {
     }
 
     func reload(fromOrigin: Bool, for context: WKWebExtensionContext, completionHandler: @escaping ((any Error)?) -> Void) {
+        // A reload while watching a page can look like a WebKit restart (#1021). Skip background
+        // refreshes and extension pages, whose host is the extension's ID.
+        if !isPrivate, !isHeldOutOfSight, let webView, webView.window != nil, let page = webView.url,
+           ["http", "https"].contains(page.scheme?.lowercased()), let host = page.host() {
+            Diagnostics.note("Extension requested reload", site: host, keepingLast: 12)
+        }
         fromOrigin ? reloadFromOrigin() : reload()
         completionHandler(nil)
     }

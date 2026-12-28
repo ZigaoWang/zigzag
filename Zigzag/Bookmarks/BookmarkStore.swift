@@ -143,7 +143,9 @@ final class BookmarkStore {
     func set(_ tree: BookmarkTree, for profile: UUID, entries made: [UUID: Entry] = [:]) {
         guard trees[profile] != tree else { return }
         trees[profile] = tree
-        entries.merge(made) { _, new in new }
+        // On the first import, keep the index already built off the main thread.
+        if entries.isEmpty { entries = made }
+        else { entries.merge(made) { _, new in new } }
         save()
         changed.send(profile)
     }

@@ -5,11 +5,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 ## [Unreleased]
 
 ### Neu
-- Mit AppleScript kannst du jetzt Tabgruppen erstellen und umbenennen, Tabs hinzufügen oder herausnehmen und gespeicherte Gruppen auflisten, ohne ihre Seiten zu öffnen. ([#1077](https://github.com/ZigaoWang/zigzag/issues/1077))
 - Mit Hilfe › Diagnoseaufzeichnung starten (10 Sekunden) zeichnest du kurz auf, was Zigzag beim Auftreten eines Problems gemacht hat. Die Datei bleibt auf deinem Mac, bis du sie teilst. Zieh sie dazu aus dem Finder in deine E-Mail oder dein GitHub-Issue. Danke an [Lakeland97](https://github.com/Lakeland97). ([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
-
-### Behoben
-- Wenn du den Werbeblocker während des Ladens einer Seite ausschaltest, aktiviert Zigzag die Filter für diese Seite danach nicht wieder. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 
@@ -61,6 +57,8 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - „Gruppe fixieren und schließen“ speichert eine Tabgruppe als fixierten Ordner und schließt ihre Tabs. Mit „Gruppe lösen“ im Ordnermenü holst du sie zurück. ([#1074](https://github.com/ZigaoWang/zigzag/issues/1074))
 - Klicke mit der rechten Maustaste auf einen Tab und wähle „Andere Tabs ruhen lassen“, um die Hintergrundtabs in diesem Space ruhen zu lassen. Bewege den Zeiger über einen laufenden Tab in der Seitenleiste, um seinen geschätzten Speicherverbrauch zu sehen. ([#1075](https://github.com/ZigaoWang/zigzag/issues/1075))
 - Die Seitenleiste lässt sich jetzt schmaler ziehen, sodass der Anfang jedes Tabtitels sichtbar bleibt. Ziehe sie noch schmaler, um nur die Symbole zu sehen.
+- Mit AppleScript kannst du jetzt Tabgruppen erstellen und umbenennen, Tabs hinzufügen oder herausnehmen und gespeicherte Gruppen auflisten, ohne ihre Seiten zu öffnen. ([#1077](https://github.com/ZigaoWang/zigzag/issues/1077))
+- Mit ⌘-Klick oder ⇧-Klick wählst du Favoriten, fixierte Kacheln und Zeilen der Seitenleiste gemeinsam aus. Ziehe sie in einen anderen Bereich, ein anderes Fenster, einen anderen Space oder ein anderes Profil. Einmal ⌘Z macht alles rückgängig. Danke an [datarip](https://github.com/datarip). ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009), [#569](https://github.com/ZigaoWang/zigzag/issues/569))
 
 ### Geändert
 - Angeheftete Seiten und Ordner landen beim Ziehen in der Seitenleiste genau dort, wo die Linie es zeigt. Direkt unter dem Namen eines offenen Ordners losgelassen, kommt die Zeile ganz oben hinein; unter seiner letzten Zeile bleibt sie mit einem Schritt nach rechts darin. Ein geschlossener Ordner öffnet sich, wenn du eine Zeile darauf hältst, die Liste scrollt nahe ihrem oberen oder unteren Rand, ein leerer Ordner behält seinen Platz, und ein ⌘Z macht eine Verschiebung rückgängig. Danke an [datarip](https://github.com/datarip). ([#729](https://github.com/ZigaoWang/zigzag/pull/729))
@@ -878,6 +876,14 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Wenn beim Schließen eines Tabs ein ruhender Nachbartab aufwachen würde, kehrt Zigzag nach Möglichkeit zu einem kürzlich verwendeten Tab zurück, der im selben Space noch läuft. ([#1076](https://github.com/ZigaoWang/zigzag/issues/1076))
 - In die Seitenleiste einer Erweiterung eingebettete Websites können der Erweiterung jetzt Nachrichten senden, wenn diese es erlaubt. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 - Ein Absturz beim Neuzeichnen eines Fensters während des Druckens oder Speicherns einer PDF-Datei wurde behoben. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- „Seite entladen“ entlädt Favoriten und fixierte Seiten in allen Fenstern. Beim Widerrufen wird die Seite nur im ursprünglichen Fenster wieder geladen. Danke an [datarip](https://github.com/datarip). ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Wenn du den Werbeblocker während des Ladens einer Seite ausschaltest, aktiviert Zigzag die Filter für diese Seite danach nicht wieder. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Wenn du in den Suchergebnissen im Verlauf eine Löschung rückgängig machst, navigierst du mit den Pfeiltasten jetzt von der ausgewählten Seite aus weiter. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Wenn du zu einem Dokument zurückkehrst, kannst du den Zoom sofort zurücksetzen, auch wenn die Übersicht noch lädt. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Auf Seiten mit vielen Videos hat Zigzag weniger zu tun, wenn du einen Clip erneut abspielst oder stummschaltest. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- Problemberichte zeigen jetzt, wann eine Erweiterung das Neuladen einer sichtbaren Seite angefordert hat. Sie enthalten den Hostnamen der Website. Private Tabs bleiben außen vor. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
+- In normalen Fenstern erhalten Webseiten in der Seitenleiste einer Erweiterung jetzt schon auf ihre erste Nachricht eine Antwort. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
+- Telefonnummernfelder mit Passkey-Unterstützung zeigen jetzt neben den Kontaktdaten auch Passkeys an. ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
 
 ## [1.0.1] - 2026-12-20
 

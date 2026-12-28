@@ -510,6 +510,23 @@ struct ExtensionTabStateTests {
         }
     }
 
+    @Test func reloadingAnExtensionGivesItsNewWorkerAFreshWake() async throws {
+        guard #available(macOS 15.4, *) else { return }
+        try await world(.chromium, background: "browser.runtime.onMessage.addListener(() => {});") { _, _, _, context, profile in
+            let host = profile.extensions, id = context.uniqueIdentifier
+            let now = Date()
+            #expect(host.storms.wakeBackground(id, now: now))
+            #expect(!host.storms.wakeBackground(id, now: now.addingTimeInterval(1)))
+            host.unload(id, startingAgain: true)
+            #expect(!host.storms.wakeBackground(id, now: now.addingTimeInterval(2)))
+            let loaded = await host.loadAgain(id)
+            let replacement = try #require(loaded)
+            #expect(replacement !== context)
+            #expect(host.storms.wakeBackground(id, now: now.addingTimeInterval(3)))
+            #expect(!host.storms.wakeBackground(id, now: now.addingTimeInterval(4)))
+        }
+    }
+
     /// A password manager can show its popup long before its worker answers. A second load would
     /// disconnect the waiting popup and lose the reply.
     @Test func aShownPopupKeepsItsWorkerConnectionWhileWaiting() async throws {

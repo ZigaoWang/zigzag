@@ -133,6 +133,16 @@ import Testing
         #expect(abs(Tokens.Symbol.inkOffset("chevron.up", size: Tokens.Symbol.glyph).height) < 0.2)
     }
 
+    /// Moving a window to a 1x screen must not reuse the Retina measurement for the sidebar's ×.
+    @Test func closeUsesItsDisplaysPixels() {
+        let size = Tokens.Sidebar.scaled(11, for: .medium)
+        let image = Tokens.Symbol.image("xmark", size: size)
+        let native = Tokens.Symbol.inkOffset(of: image, key: "test sidebar xmark", scale: 1)
+        let retina = Tokens.Symbol.inkOffset("xmark", size: size, backingScale: 2)
+        #expect(Tokens.Symbol.inkOffset("xmark", size: size, backingScale: 1) == native)
+        #expect(Tokens.Symbol.inkOffset("xmark", size: size, backingScale: 2) == retina)
+    }
+
     /// The row sits as far below the card's top as above the hairline, to the screen's pixel.
     @Test func theRowIsCenteredAboveTheHairline() {
         let header = PaneHeaderView(frame: NSRect(x: 0, y: 0, width: 700, height: PaneHeaderView.height))

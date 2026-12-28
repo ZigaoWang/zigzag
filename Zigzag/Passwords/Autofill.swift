@@ -149,12 +149,7 @@ final class Autofill: NSObject, WKScriptMessageHandler {
             lastFrame = frame
             #endif
             let current = generation
-            // A name, email, phone or address field: offer your card from Contacts. Read only once you pick it.
-            if body["isForm"] as? Bool == true {
-                guard fills, Self.fillsForms(in: Self.owner(of: webView)) else { hide(); return }
-                show([.contact], under: field, in: webView, frame: frame, origin: origin)
-                return
-            }
+            let isForm = body["isForm"] as? Bool == true
             let isNew = body["isNew"] as? Bool == true
             let isPrivate = Self.isPrivate(webView)
             if isNew {
@@ -164,6 +159,12 @@ final class Autofill: NSObject, WKScriptMessageHandler {
             Task {
                 let passkeys = passkeysHere ? await PasskeySuggestions.shared.items(in: webView, origin: origin) : []
                 guard current == self.generation else { return }
+                if isForm {
+                    let items = Self.formItems(passkeys: passkeys, offerContact: fills && Self.fillsForms(in: Self.owner(of: webView)))
+                    guard !items.isEmpty else { self.hide(); return }
+                    self.show(items, under: field, in: webView, frame: frame, origin: origin)
+                    return
+                }
                 // Zigzag doesn't fill passwords here: the passkeys alone, or no menu.
                 guard fills else {
                     if passkeys.isEmpty { self.hide() } else { self.show(passkeys, under: field, in: webView, frame: frame, origin: origin) }
@@ -227,6 +228,13 @@ final class Autofill: NSObject, WKScriptMessageHandler {
             }
         default: break
         }
+    }
+
+    /// A phone field marked "tel webauthn" can offer both. Keep My Card available without
+    /// looking up passwords for a contact field. Contacts is read only when the row is picked.
+    static func formItems(passkeys: [AutofillMenu.Item], offerContact: Bool) -> [AutofillMenu.Item] {
+        guard offerContact else { return passkeys }
+        return passkeys.prefix(AutofillMenu.maxRows - 1) + [.contact]
     }
 
     /// The rows for the logins that may fill on `origin`: those saved for this host, newest used first, then one quiet
@@ -820,7 +828,7 @@ final class Autofill: NSObject, WKScriptMessageHandler {
 
     /// Whether a field is one you sign in with: a password (not a new one), or the username beside one.
     static let signInCheck = """
-    const signIn = (el) => {
+    const isSignInField = (el, passwords) => {
         if (!el || el.tagName !== 'INPUT' || el.disabled || el.readOnly) return false;
         if (el.type === 'password') return !/new-password/.test(el.autocomplete || '');
         if (!['text', 'email', 'tel', ''].includes(el.type)) return false;
@@ -830,9 +838,14 @@ final class Autofill: NSObject, WKScriptMessageHandler {
         const hint = [el.name, el.id, el.placeholder, el.getAttribute('aria-label')].filter(Boolean).join(' ');
         if (/\\b(given-name|additional-name|family-name)\\b/.test(auto)) return false;
         if (/(first|last|middle|full|given|family)[ _-]?name|surname/i.test(hint) && !/user[ _-]?name|e-?mail|login/i.test(hint)) return false;
+        if (!/user|login|email|account|id|name/i.test((el.name || '') + (el.id || '') + (el.placeholder || '') + (el.getAttribute('aria-label') || ''))) return false;
         const scope = el.form || document;
-        return !!scope.querySelector('input[type=password]') && /user|login|email|account|id|name/i.test((el.name || '') + (el.id || '') + (el.placeholder || '') + (el.getAttribute('aria-label') || ''));
+        if (passwords?.has(scope)) return passwords.get(scope);
+        const found = !!scope.querySelector('input[type=password]');
+        passwords?.set(scope, found);
+        return found;
       };
+    const signIn = (el) => isSignInField(el);
     """
 
     /// Reports focus on sign-in fields (with the field's place on screen), blur, and the keys the menu takes.

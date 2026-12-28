@@ -5,11 +5,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 ## [Unreleased]
 
 ### Nuevo
-- Ahora puedes usar AppleScript para crear grupos de pestañas y cambiarles el nombre, añadir o quitar pestañas y consultar los grupos guardados sin abrir sus páginas. ([#1077](https://github.com/ZigaoWang/zigzag/issues/1077))
 - Con Ayuda › Iniciar el registro de diagnóstico (10 segundos) puedes guardar un breve registro de lo que hacía Zigzag cuando surgió un problema. El archivo se queda en tu Mac hasta que lo compartas. Para adjuntarlo al informe, arrástralo desde el Finder al correo o a la incidencia de GitHub. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
-
-### Correcciones
-- Si desactivas el bloqueo de anuncios mientras se carga una página, Zigzag ya no vuelve a aplicar los filtros de esa página al terminar la carga. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 
@@ -61,6 +57,8 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - «Fijar y cerrar grupo» guarda el grupo como una carpeta fijada y cierra sus pestañas. Para recuperarlas, elige «Dejar de fijar grupo» en el menú de la carpeta. ([#1074](https://github.com/ZigaoWang/zigzag/issues/1074))
 - Haz clic derecho en una pestaña y elige «Suspender las demás pestañas» para suspender las pestañas en segundo plano de este espacio. Pasa el puntero por una pestaña en ejecución en la barra lateral para ver su consumo estimado de memoria. ([#1075](https://github.com/ZigaoWang/zigzag/issues/1075))
 - Ahora puedes estrechar la barra lateral sin perder de vista el inicio del título de cada pestaña. Si la estrechas un poco más, solo verás los iconos.
+- Ahora puedes usar AppleScript para crear grupos de pestañas y cambiarles el nombre, añadir o quitar pestañas y consultar los grupos guardados sin abrir sus páginas. ([#1077](https://github.com/ZigaoWang/zigzag/issues/1077))
+- Con ⌘-clic o ⇧-clic puedes seleccionar favoritos, mosaicos fijados y filas de la barra lateral a la vez. Arrástralos a otra sección, ventana, espacio o perfil. Pulsa ⌘Z una vez para deshacer el cambio. Gracias a [datarip](https://github.com/datarip). ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009), [#569](https://github.com/ZigaoWang/zigzag/issues/569))
 
 ### Cambios
 - Al arrastrar páginas fijadas y carpetas en la barra lateral, caen justo donde muestra la línea. Suelta justo bajo el nombre de una carpeta abierta y la fila entra arriba del todo; bajo su última fila, mueve un paso a la derecha para quedarte dentro. Una carpeta cerrada se abre si mantienes el arrastre sobre ella, la lista se desplaza al acercarte a su borde superior o inferior, una carpeta vacía conserva su sitio y un ⌘Z deshace el movimiento. Gracias a [datarip](https://github.com/datarip). ([#729](https://github.com/ZigaoWang/zigzag/pull/729))
@@ -878,6 +876,14 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Si al cerrar una pestaña se reactivaría una pestaña contigua suspendida, Zigzag vuelve, siempre que sea posible, a una pestaña reciente que siga en ejecución en el mismo espacio. ([#1076](https://github.com/ZigaoWang/zigzag/issues/1076))
 - Los sitios web integrados en el panel lateral de una extensión ya pueden enviarle mensajes si la extensión lo permite. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 - Se ha corregido un cierre inesperado al redibujar una ventana mientras se imprimía o se guardaba un PDF. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- «Liberar página» libera un favorito o una página fijada en todas las ventanas. Al deshacer, solo se carga de nuevo en la ventana original. Gracias a [datarip](https://github.com/datarip). ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Si desactivas el bloqueo de anuncios mientras se carga una página, Zigzag ya no vuelve a aplicar los filtros de esa página al terminar la carga. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Al deshacer una eliminación en los resultados de búsqueda del historial, las flechas del teclado siguen navegando desde la página seleccionada. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Al volver a un documento, puedes restablecer el zoom aunque Vista Rápida aún lo esté cargando. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- En páginas con muchos vídeos, Zigzag hace menos trabajo al volver a reproducir o silenciar un vídeo. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- Los informes de problemas ahora indican cuándo una extensión pidió recargar una página visible. Incluyen el nombre de host del sitio y excluyen las pestañas privadas. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
+- En las ventanas normales, las páginas del panel lateral de una extensión ya pueden recibir respuesta a su primer mensaje. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
+- Los campos de teléfono compatibles con llaves de acceso ahora las muestran junto a los datos de contacto. ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
 
 ## [1.0.1] - 2026-12-20
 

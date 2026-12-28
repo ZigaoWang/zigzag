@@ -12,7 +12,10 @@ struct SidebarPolishShots {
 
     private func render(_ view: NSView) throws -> NSBitmapImageRep {
         view.layoutSubtreeIfNeeded()
+        // The window is off screen. Commit the current layout before comparing layer pixels with view frames.
+        view.window?.displayIfNeeded()
         view.displayIfNeeded()
+        CATransaction.flush()
         let layer = try #require(view.layer)
         let scale: CGFloat = 2
         let size = view.bounds.size
@@ -369,6 +372,10 @@ struct SidebarPolishShots {
                         return try #require(ink(in: rep, rect: NSRect(x: t.minX + 2, y: t.minY + 2, width: width, height: t.height - 4), in: content)).maxX
                     }
                     let refGap = close.minX - (try titleEnd(row(reference), before: row(reference).closeButton))
+                    let titleEnds = try shown.map { tab, _ in
+                        let r = try row(tab)
+                        return try titleEnd(r, before: r.audioButton)
+                    }
                     for (i, (t, state)) in shown.enumerated() {
                         let s = speakers[i]
                         print("SidebarPolishShots \(name) \(state) \(t.title.count > 5 ? "long" : "short") speakerInk=\(s) closeInk=\(close)")
@@ -379,7 +386,7 @@ struct SidebarPolishShots {
                     // Each ink's middle from its own button's middle, in 2x pixels from the picture's top.
                     func middle(_ f: NSRect) -> Double { Double((content.isFlipped ? f.midY : content.bounds.height - f.midY) * 2) }
                     let dy = (Double(s.minY + s.maxY) / 2 - middle(speakerFrame)) - (Double(close.minY + close.maxY) / 2 - middle(closeFrame))
-                    let gap = s.minX - (try titleEnd(row(longRest), before: row(longRest).audioButton))
+                    let gap = s.minX - titleEnds[1]
                     print("SidebarPolishShots \(name) slotGap=\(slotDX)pt speakerHeight=\(s.maxY - s.minY + 1)px closeHeight=\(close.maxY - close.minY + 1)px dy=\(dy)px titleToSpeaker=\(gap)px titleToClose=\(refGap)px")
                     #expect(slotDX == 2, "\(name): speaker \(speakerFrame), × \(closeFrame)")
                     #expect(abs(dy) <= 1, "\(name): speaker ink \(s), × ink \(close)")
