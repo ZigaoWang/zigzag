@@ -8,7 +8,8 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Quando i titoli dei pannelli sono visibili, la barra laterale mantiene la larghezza scelta al passaggio del puntatore. Si allarga ancora se mostra solo le icone.
 
 ### Correzioni
-- Se un altro video passa a tutto schermo mentre si chiude Picture in Picture, l’anteprima sul bordo dello schermo lascia la pagina nella sua finestra. ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
+- La barra degli indirizzi mantiene lo sfondo quando scorri oltre l’inizio della pagina. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
+- Se un altro video passa a tutto schermo mentre si chiude Picture in Picture, l’anteprima sul bordo dello schermo lascia la pagina nella sua finestra. L’anteprima sul bordo dello schermo attende la chiusura di Picture in Picture prima di spostare il video. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
 
 ## [1.1.0] - 2026-12-18
 

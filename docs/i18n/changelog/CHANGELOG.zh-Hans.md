@@ -16,7 +16,8 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 侧栏还能看到标签页标题时，鼠标移上去会保持你设置的宽度。只有缩到只剩图标时才会自动展开。
 
 ### 修复
-- 关闭画中画时，如果另一个视频进入全屏，网页会留在原窗口，不会移到屏幕边缘的预览里。 ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
+- 在页首继续往下拉时，地址栏的背景不再断成两截。 ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
+- 关闭画中画时，如果另一个视频进入全屏，网页会留在原窗口，不会移到屏幕边缘的预览里。 屏幕边缘的预览会等画中画关闭后再移入视频。 感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
 
 ## [1.1.0] - 2026-12-18
 

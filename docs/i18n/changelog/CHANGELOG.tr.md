@@ -8,7 +8,8 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Sekme başlıkları görünüyorsa imleci üzerine getirdiğinizde kenar çubuğu seçtiğiniz genişlikte kalır. Yalnızca simgeler görünüyorsa genişlemeye devam eder.
 
 ### Düzeltmeler
-- Resim İçinde Resim kapanırken başka bir video tam ekrana geçerse sayfa ekran kenarındaki önizlemeye taşınmadan kendi penceresinde kalır. ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
+- Sayfanın üst kenarını geçerek kaydırdığınızda adres çubuğunun arka planı artık kesilmiyor. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
+- Resim İçinde Resim kapanırken başka bir video tam ekrana geçerse sayfa ekran kenarındaki önizlemeye taşınmadan kendi penceresinde kalır. Ekran kenarındaki önizleme videoyu taşımadan önce Resim İçinde Resim’in kapanmasını bekler. [Lakeland97](https://github.com/Lakeland97)’ye teşekkürler. ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
 
 ## [1.1.0] - 2026-12-18
 

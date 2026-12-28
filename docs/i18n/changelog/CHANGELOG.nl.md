@@ -8,7 +8,8 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Als de tabtitels zichtbaar zijn, behoudt de navigatiekolom de gekozen breedte als je de aanwijzer erover beweegt. Bij alleen symbolen wordt de kolom nog steeds breder.
 
 ### Opgelost
-- Als een andere video schermvullend wordt terwijl beeld in beeld sluit, blijft de pagina in het eigen venster bij een voorvertoning aan de schermrand. ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
+- De adresbalk behoudt zijn achtergrond als je voorbij de bovenkant van de pagina scrolt. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
+- Als een andere video schermvullend wordt terwijl beeld in beeld sluit, blijft de pagina in het eigen venster bij een voorvertoning aan de schermrand. De voorvertoning aan de schermrand verplaatst de video pas als beeld-in-beeld is gesloten. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
 
 ## [1.1.0] - 2026-12-18
 

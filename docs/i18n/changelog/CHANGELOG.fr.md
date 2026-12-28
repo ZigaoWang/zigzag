@@ -8,7 +8,8 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Si les titres des onglets sont visibles, la barre latérale garde la largeur choisie au survol. Elle s’élargit toujours si seules les icônes sont visibles.
 
 ### Corrections
-- Si une autre vidéo passe en plein écran pendant la fermeture de l’incrustation vidéo, l’aperçu au bord de l’écran laisse la page dans sa fenêtre. ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
+- La barre d’adresse garde son arrière-plan quand vous faites défiler la page au-delà de son bord supérieur. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
+- Si une autre vidéo passe en plein écran pendant la fermeture de l’incrustation vidéo, l’aperçu au bord de l’écran laisse la page dans sa fenêtre. L’aperçu au bord de l’écran attend la fermeture de l’incrustation vidéo avant de déplacer la vidéo. Merci à [Lakeland97](https://github.com/Lakeland97). ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
 
 ## [1.1.0] - 2026-12-18
 

@@ -8,7 +8,8 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Quando os títulos das abas estão visíveis, a barra lateral mantém a largura escolhida ao passar o cursor. Ela ainda se expande quando só os ícones aparecem.
 
 ### Corrigido
-- Se outro vídeo entrar em tela cheia enquanto o modo Picture in Picture é fechado, a prévia na borda da tela mantém a página na janela original. ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
+- A barra de endereços mantém o fundo ao rolar além do topo da página. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
+- Se outro vídeo entrar em tela cheia enquanto o modo Picture in Picture é fechado, a prévia na borda da tela mantém a página na janela original. A prévia na borda da tela espera o Picture in Picture fechar antes de mover o vídeo. Agradecemos a [Lakeland97](https://github.com/Lakeland97). ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
 
 ## [1.1.0] - 2026-12-18
 

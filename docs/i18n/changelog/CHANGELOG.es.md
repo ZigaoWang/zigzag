@@ -8,7 +8,8 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Si se ven los títulos de las pestañas, la barra lateral conserva el ancho elegido al pasar el cursor. Si solo se ven los iconos, se sigue ampliando.
 
 ### Correcciones
-- Si otro vídeo pasa a pantalla completa mientras se cierra Imagen dentro de imagen, la vista previa del borde de la pantalla deja la página en su ventana. ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
+- La barra de direcciones conserva su fondo al desplazarte más allá del inicio de la página. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
+- Si otro vídeo pasa a pantalla completa mientras se cierra Imagen dentro de imagen, la vista previa del borde de la pantalla deja la página en su ventana. La vista previa del borde de la pantalla espera a que se cierre Imagen dentro de imagen antes de mover el vídeo. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
 
 ## [1.1.0] - 2026-12-18
 
