@@ -97,7 +97,7 @@ nonisolated final class DebugRecording: @unchecked Sendable {
         }
 
         @MainActor func reveal() {
-            guard canReveal(at: Date()) else { AlertSound.beep(); return }
+            guard DebugRecording.shared.canShowInFinder(self) else { AlertSound.beep(); return }
             NSWorkspace.shared.activateFileViewerSelecting([url])
         }
 
@@ -131,6 +131,7 @@ nonisolated final class DebugRecording: @unchecked Sendable {
     private struct State {
         var active: Active?
         var historyGeneration: UInt64 = 0
+        var removedGeneration: UInt64 = 0
     }
 
     private let base: URL
@@ -269,7 +270,11 @@ nonisolated final class DebugRecording: @unchecked Sendable {
         if let date, date > wall() { return }
         let active = state.withLock { s -> Active? in
             s.historyGeneration &+= 1
-            writeQueue.async { [base] in Self.removeRecordings(in: Self.folder(in: base), since: date) }
+            let generation = s.historyGeneration
+            writeQueue.async { [base, state] in
+                Self.removeRecordings(in: Self.folder(in: base), since: date)
+                state.withLock { $0.removedGeneration = generation }
+            }
             defer { s.active = nil }
             return s.active
         }
@@ -439,7 +444,23 @@ nonisolated final class DebugRecording: @unchecked Sendable {
         recordings(in: base, now: now).first
     }
 
-    nonisolated static func latest() -> Metadata? { latest(in: CrashReports.folder) }
+    // A report may be opened, or a previous toast clicked, while a clear waits behind a save.
+    // Never wait for the writer on the main thread. Also reject reads that raced with a clear.
+    private func readIfCurrent<T>(_ read: () -> T?) -> T? {
+        let generation = state.withLock { s in
+            s.removedGeneration == s.historyGeneration ? s.historyGeneration : nil
+        }
+        guard let generation, let result = read() else { return nil }
+        return state.withLock { $0.historyGeneration == generation } ? result : nil
+    }
+
+    func latestForReport() -> Metadata? {
+        readIfCurrent { Self.latest(in: base, now: wall()) }
+    }
+
+    func canShowInFinder(_ metadata: Metadata) -> Bool {
+        readIfCurrent { metadata.canReveal(at: wall()) } == true
+    }
 
     private nonisolated static func parse(_ url: URL) -> Metadata? {
         guard url.pathExtension == "txt", let size = regularFileSize(url) else { return nil }

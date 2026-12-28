@@ -463,6 +463,34 @@ struct DebugRecordingTests {
         #expect(FileManager.default.fileExists(atPath: unrelated.path))
     }
 
+    @Test func pendingHistoryClearHidesRecordingsFromReportsAndFinder() throws {
+        let base = makeDebugRecordingTestBase()
+        defer { removeDebugRecordingTestBase(base) }
+        let folder = Paths.privateDirectory("Debug Recordings", in: base)
+        let now = Date()
+        let queue = DispatchQueue(label: "test.debug-recording.pending-clear")
+        let recording = DebugRecording(base: base, writeQueue: queue)
+        let older = try DebugRecording.write(Data("older".utf8), folder: folder, startedWall: now.addingTimeInterval(-120),
+                                             duration: 10, now: now)
+        let recent = try DebugRecording.write(Data("new".utf8), folder: folder, startedWall: now.addingTimeInterval(-20),
+                                              duration: 10, now: now)
+        let shown = try #require(recording.latestForReport())
+        #expect(shown.url.lastPathComponent == recent.url.lastPathComponent)
+        #expect(recording.canShowInFinder(shown))
+
+        queue.suspend()
+        recording.forget(since: now.addingTimeInterval(-60))
+        #expect(FileManager.default.fileExists(atPath: recent.url.path))
+        #expect(recording.latestForReport() == nil)
+        #expect(!recording.canShowInFinder(shown))
+        queue.resume()
+        recording.finishWriting()
+
+        #expect(recording.latestForReport()?.url.lastPathComponent == older.url.lastPathComponent)
+        #expect(recording.canShowInFinder(older))
+        #expect(!recording.canShowInFinder(shown))
+    }
+
     @Test func clearingHistoryInvalidatesQueuedSavesButAllowsFreshRecordings() async throws {
         let base = makeDebugRecordingTestBase()
         defer { removeDebugRecordingTestBase(base) }

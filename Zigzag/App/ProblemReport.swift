@@ -34,7 +34,7 @@ enum ProblemReport {
                                     detail: String(localized: "Read it first, or drag it into an email or a GitHub issue.",
                                                    comment: "A row of the Report a Problem sheet, beside the Show Report button."),
                                     trailing: "arrow.up.right")
-        let recordingRow = debugRecordingRow(DebugRecording.latest())
+        let recordingRow = debugRecordingRow(DebugRecording.shared.latestForReport())
         let note = FormSheet.Row.note(String(localized: "You can drag the report, a debug recording, a screenshot or a video (.mov or .mp4) into the email or the GitHub page.",
                                              comment: "Last line of the Report a Problem sheet."))
         email.onClick = { _ in
@@ -384,7 +384,7 @@ enum ProblemReport {
     }
 
     /// A line naming the latest saved debug recording by time, duration and size, or none. Never its contents.
-    nonisolated static func debugRecordingMetadata(_ metadata: DebugRecording.Metadata? = DebugRecording.latest()) -> String {
+    nonisolated static func debugRecordingMetadata(_ metadata: DebugRecording.Metadata? = DebugRecording.shared.latestForReport()) -> String {
         "\nDebug recording: \(metadata?.summary ?? "none")\n"
     }
 
