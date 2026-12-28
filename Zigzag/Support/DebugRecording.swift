@@ -332,9 +332,13 @@ nonisolated final class DebugRecording: @unchecked Sendable {
             guard let entry = readdir(stream) else { return success && errno == 0 }
             let count = Int(entry.pointee.d_namlen)
             let name = withUnsafeBytes(of: &entry.pointee.d_name) { String(bytes: $0.prefix(count), encoding: .utf8) }
-            guard let name, let times = timestamps(name) else { continue }
-            let trace = DateInterval(start: times.start, duration: times.duration)
-            guard ranges.contains(where: { $0.intersects(trace) }) else { continue }
+            guard let name else { continue }
+            // The writer runs on this queue, so a partial file here is from an interrupted save.
+            if !isTemporaryRecording(name) {
+                guard let times = timestamps(name) else { continue }
+                let trace = DateInterval(start: times.start, duration: times.duration)
+                guard ranges.contains(where: { $0.intersects(trace) }) else { continue }
+            }
             var info = stat()
             guard fstatat(directory, name, &info, AT_SYMLINK_NOFOLLOW) == 0 else {
                 if errno != ENOENT { success = false }
@@ -472,11 +476,18 @@ nonisolated final class DebugRecording: @unchecked Sendable {
         }
     }
 
+    private static func isTemporaryRecording(_ name: String) -> Bool {
+        let prefix = ".debug-recording-", suffix = ".tmp"
+        guard name.hasPrefix(prefix), name.hasSuffix(suffix) else { return false }
+        let id = name.dropFirst(prefix.count).dropLast(suffix.count)
+        return UUID(uuidString: String(id)) != nil
+    }
+
     /// Latest 3 recordings, and nothing older than 7 days. Also drops leftover hidden temp files from a crash mid-write.
     nonisolated static func prune(in folder: URL = DebugRecording.folder, now: Date = Date(),
                                   keep: Int = maxRecordings, maxAge: TimeInterval = keepFor) {
         let files = entries(in: folder)
-        for file in files where file.lastPathComponent.hasPrefix(".debug-recording-") && file.pathExtension == "tmp" {
+        for file in files where isTemporaryRecording(file.lastPathComponent) {
             if regularFileSize(file) != nil { unlink(file.path) }
         }
         let recordings = files.compactMap { parse($0) }.sorted { $0.date > $1.date }

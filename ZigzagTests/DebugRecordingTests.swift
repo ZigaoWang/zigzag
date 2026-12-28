@@ -480,6 +480,35 @@ struct DebugRecordingTests {
         #expect(recording.latestForReport()?.url.resolvingSymlinksInPath() == fresh.url.resolvingSymlinksInPath())
     }
 
+    @Test func clearingHistoryRetriesInterruptedSavesWithoutFollowingLinks() throws {
+        let base = makeDebugRecordingTestBase()
+        defer { removeDebugRecordingTestBase(base) }
+        let folder = Paths.privateDirectory("Debug Recordings", in: base)
+        let manager = FileManager.default
+        func temporary() -> URL { folder.appendingPathComponent(".debug-recording-\(UUID().uuidString).tmp") }
+        let partial = temporary(), link = temporary(), directory = temporary()
+        let unrelated = folder.appendingPathComponent(".debug-recording-notes.tmp")
+        try Data("partial".utf8).write(to: partial)
+        try Data("keep".utf8).write(to: unrelated)
+        try manager.createSymbolicLink(at: link, withDestinationURL: unrelated)
+        try manager.createDirectory(at: directory, withIntermediateDirectories: false)
+        try manager.setAttributes([.immutable: true], ofItemAtPath: partial.path)
+        defer { try? manager.setAttributes([.immutable: false], ofItemAtPath: partial.path) }
+        let recording = DebugRecording(base: base)
+        recording.forget(since: nil)
+        recording.finishWriting()
+        #expect(manager.fileExists(atPath: partial.path))
+        try manager.setAttributes([.immutable: false], ofItemAtPath: partial.path)
+        // A new save must retry the failed removal even without launch pruning.
+        try #require(recording.start())
+        try #require(recording.stop())
+        recording.finishWriting()
+        #expect(!manager.fileExists(atPath: partial.path))
+        #expect(manager.fileExists(atPath: unrelated.path))
+        #expect(manager.fileExists(atPath: directory.path))
+        #expect(try manager.destinationOfSymbolicLink(atPath: link.path) == unrelated.path)
+    }
+
     @Test func pendingHistoryClearHidesRecordingsFromReportsAndFinder() throws {
         let base = makeDebugRecordingTestBase()
         defer { removeDebugRecordingTestBase(base) }
@@ -616,7 +645,7 @@ struct DebugRecordingTests {
                                                     startedWall: date, duration: Double(days), now: now)
             urls[days] = metadata.url
         }
-        let temp = folder.appendingPathComponent(".debug-recording-leftover.tmp")
+        let temp = folder.appendingPathComponent(".debug-recording-\(UUID().uuidString).tmp")
         try Data("partial".utf8).write(to: temp)
         let stray = folder.appendingPathComponent("unrelated.txt")
         try Data("keep".utf8).write(to: stray)
