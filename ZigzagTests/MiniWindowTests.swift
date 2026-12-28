@@ -225,14 +225,14 @@ struct MiniWindowTests {
         defer { server.stop() }
         let before = MiniWindowController.open(url: try await server.start())
         defer { before.window?.close() }
-        #expect(try await title(of: before, becomes: "played"))
+        try #require(try await title(of: before, becomes: "played"), "Initial playback: \(before.tab.webView?.title ?? "no title")")
         _ = try await before.tab.webView?.evaluateJavaScript("document.getElementById('a').pause()")
         let saved = try #require(before.savedForRelaunch)
         before.window?.close()
 
         let after = MiniWindowController.reopen(saved)
         defer { after.window?.close() }
-        #expect(try await title(of: after, becomes: "blocked"), "\(after.tab.webView?.title ?? "")")
+        try #require(try await title(of: after, becomes: "blocked"), "\(after.tab.webView?.title ?? "")")
     }
 
     private func title(of mini: MiniWindowController, becomes title: String) async throws -> Bool {

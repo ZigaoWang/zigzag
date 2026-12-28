@@ -27,8 +27,8 @@ nonisolated final class LocalPageServer: @unchecked Sendable {
 
         static func html(_ text: String) -> Reply { Reply(body: Data(text.utf8)) }
 
-        /// A page that plays as it opens, titled "played" or "blocked". Its sound is half a second of silence, too short
-        /// for WebKit to make the test host the Mac's Now Playing app.
+        /// Only a policy refusal counts as blocked. Inline the half-second silent WAV so the autoplay
+        /// check doesn't also depend on WebKit registering a new blob URL.
         static let playsOnItsOwn = html("""
         <!doctype html><title>waiting</title><audio id="a" loop></audio><script>
         const bytes = 8000, b = new ArrayBuffer(44 + bytes), v = new DataView(b);
@@ -37,8 +37,10 @@ nonisolated final class LocalPageServer: @unchecked Sendable {
         v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 16000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
         text(36, 'data'); v.setUint32(40, bytes, true);
         const a = document.getElementById('a');
-        a.src = URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
-        a.play().then(() => document.title = 'played', () => document.title = 'blocked');
+        a.src = 'data:audio/wav;base64,' + btoa(String.fromCharCode(...new Uint8Array(b)));
+        a.play().then(() => document.title = 'played', error => {
+            document.title = error.name === 'NotAllowedError' ? 'blocked' : 'play failed: ' + error.name;
+        });
         </script>
         """)
 
