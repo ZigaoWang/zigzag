@@ -421,6 +421,12 @@ final class SidebarListView: NSView {
     private var rows: [SidebarItem: NSView] = [:]
     /// Missing-icon requests wait until the list is laid out and are spaced one visible row apart.
     private let iconPrefetch = DeferredPrefetch()
+    /// False while the sidebar form or reveal hides this list, even though it remains in the view hierarchy.
+    var isVisibleForPrefetch = true {
+        didSet {
+            if !isVisibleForPrefetch && oldValue { iconPrefetch.cancel() }
+        }
+    }
     private var drag: DragState?
     /// Rows picked with ⌘-click or ⇧-click, in list order, to drag or act on together.
     private(set) var marked: [SidebarItem] = [] {
@@ -1295,7 +1301,7 @@ final class SidebarListView: NSView {
 
     /// Asks for missing icons only for rows actually in view, not the buffer made ready above and below for scrolling.
     func prefetchVisibleIcons() {
-        guard window != nil, !isHiddenOrHasHiddenAncestor else {
+        guard isVisibleForPrefetch, window != nil, !isHiddenOrHasHiddenAncestor else {
             iconPrefetch.cancel()
             return
         }
@@ -1303,7 +1309,7 @@ final class SidebarListView: NSView {
         let actions = rows.filter({ $0.value.frame.intersects(visible) }).compactMap { entry -> (@MainActor () -> Void)? in
             guard case .bookmark(let id) = entry.key else { return nil }
             return { [weak self] in
-                guard let self, self.window != nil, !self.isHiddenOrHasHiddenAncestor,
+                guard let self, self.isVisibleForPrefetch, self.window != nil, !self.isHiddenOrHasHiddenAncestor,
                       let view = self.rows[entry.key], view.frame.intersects(self.visibleRect),
                       let bookmark = Library.shared.bookmark(id) else { return }
                 if bookmark.displayIcon == nil { FaviconStore.shared.prefetch(for: bookmark.url) }

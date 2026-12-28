@@ -2270,6 +2270,14 @@ final class SidebarView: NSView {
 
     /// The sidebar and its grids may become visible without their own bounds changing (a hidden sidebar is moved
     /// offscreen), so ask every surface for the icons its frames now show.
+    func setVisibleForPrefetch(_ visible: Bool) {
+        favorites.isVisibleForPrefetch = visible
+        pinnedTiles.isVisibleForPrefetch = visible
+        for pane in [main, panes.left, panes.right] {
+            pane.list.isVisibleForPrefetch = visible
+        }
+    }
+
     func refreshVisibleIconPrefetch() {
         favoritesScroll.layoutSubtreeIfNeeded()
         favorites.prefetchVisibleIcons()

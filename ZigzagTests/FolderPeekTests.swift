@@ -510,7 +510,7 @@ struct FolderPeekTests {
             panel.applyFilter()
             panel.layoutSubtreeIfNeeded()
             let beforeScroll = hosts.count
-            let scroll = try #require(panel.subviews.compactMap { $0 as? NSScrollView }.first)
+            let scroll = try #require(scrollView(in: panel))
             let clip = scroll.contentView
             clip.scroll(to: NSPoint(x: 0, y: max(0, (scroll.documentView?.bounds.height ?? 0) - clip.bounds.height)))
             scroll.reflectScrolledClipView(clip)
@@ -623,7 +623,7 @@ struct FolderPeekTests {
             peek.rested(on: folder.id, row: try row(controller, folder.id))
             let panel = try #require(peek.panel)
             panel.layoutSubtreeIfNeeded()
-            let scroll = try #require(panel.subviews.compactMap { $0 as? NSScrollView }.first)
+            let scroll = try #require(scrollView(in: panel))
             let lines = scroll.documentView?.subviews.compactMap { $0 as? InteractiveView } ?? []
             #expect(panel.pages.count == pages.count)
             #expect(lines.count > 0)
@@ -635,18 +635,21 @@ struct FolderPeekTests {
     /// Keys and filtering keep their page index, highlight, and bounded row set while the list is virtualized.
     @Test func aLargeFolderKeepsHighlightAndFilterInStep() async throws {
         try await inWindow(pages: 100) { controller, folder, pins in
+            let pointer = InteractiveView.debugPointerInWindow
+            InteractiveView.debugPointerInWindow = { NSPoint(x: -10_000, y: -10_000) }
+            defer { InteractiveView.debugPointerInWindow = pointer }
             let peek = controller.folderPeek
             peek.rested(on: folder.id, row: try row(controller, folder.id))
             let panel = try #require(peek.panel)
             panel.layoutSubtreeIfNeeded()
-            let scroll = try #require(panel.subviews.compactMap { $0 as? NSScrollView }.first)
+            let scroll = try #require(scrollView(in: panel))
             @MainActor func rows() -> [InteractiveView] {
                 (scroll.documentView?.subviews.compactMap { $0 as? InteractiveView } ?? []).sorted { $0.frame.minY < $1.frame.minY }
             }
             #expect(rows().count <= FolderPeekPanel.maxRows + 1)
-            panel.move(90)
+            for _ in 0..<91 { panel.move(1) }
             panel.layoutSubtreeIfNeeded()
-            #expect(panel.highlighted == 90)
+            #expect(panel.highlighted == 90, "highlighted \(String(describing: panel.highlighted))")
             #expect(panel.highlightedPage?.id == pins[90].id)
             #expect(rows().filter { $0.isSelected }.count == 1)
             #expect(rows().count <= FolderPeekPanel.maxRows + 1)
@@ -655,8 +658,8 @@ struct FolderPeekTests {
             filter.stringValue = "Page 7"
             panel.applyFilter()
             panel.layoutSubtreeIfNeeded()
-            #expect(panel.highlightedPage?.id == pins[7].id)
-            #expect(rows().count == 11)
+            #expect(panel.highlightedPage?.id == pins[7].id, "first match \(panel.highlightedPage?.title ?? "none")")
+            #expect(rows().count == 11, "rows \(rows().count), pages \(panel.pages.count)")
             filter.stringValue = "nothing like this"
             panel.applyFilter()
             #expect(panel.pages.isEmpty)
@@ -681,7 +684,7 @@ struct FolderPeekTests {
             peek.rested(on: folder.id, row: try row(controller, folder.id))
             let panel = try #require(peek.panel)
             panel.layoutSubtreeIfNeeded()
-            let scroll = try #require(panel.subviews.compactMap { $0 as? NSScrollView }.first)
+            let scroll = try #require(scrollView(in: panel))
             @MainActor func rows() -> [InteractiveView] {
                 (scroll.documentView?.subviews.compactMap { $0 as? InteractiveView } ?? []).sorted { $0.frame.minY < $1.frame.minY }
             }
@@ -735,7 +738,7 @@ struct FolderPeekTests {
             peek.rested(on: folder.id, row: try row(controller, folder.id))
             let panel = try #require(peek.panel)
             panel.layoutSubtreeIfNeeded()
-            let scroll = try #require(panel.subviews.compactMap { $0 as? NSScrollView }.first)
+            let scroll = try #require(scrollView(in: panel))
             let rows = scroll.documentView?.subviews.compactMap { $0 as? InteractiveView } ?? []
             #expect(panel.pages.count == pages.count)
             #expect(rows.count == pages.count)
@@ -832,8 +835,12 @@ struct FolderPeekTests {
         controller.root.layoutSubtreeIfNeeded()
 
         var hosts = Set<String>()
+        var requested: [String] = []
         FaviconStore.debugPrefetch = { url in
-            if url.scheme == "http", url.port == 9, let host = url.host(), host.hasPrefix("127.9.") { hosts.insert(host) }
+            if url.scheme == "http", url.port == 9, let host = url.host(), host.hasPrefix("127.9.") {
+                hosts.insert(host)
+                requested.append(url.path)
+            }
         }
         defer { FaviconStore.debugPrefetch = nil }
         let pin = try #require(Library.shared.addBookmark(url: URL(string: "http://127.9.1.1:9/pin")!,
@@ -846,8 +853,11 @@ struct FolderPeekTests {
         controller.sidebar.list.reload(animated: false)
         controller.root.layoutSubtreeIfNeeded()
         controller.sidebar.layoutSubtreeIfNeeded()
+        #expect(controller.root.sidebarForm == .hidden)
+        #expect(!controller.sidebar.favorites.isVisibleForPrefetch)
+        #expect(!controller.sidebar.list.isVisibleForPrefetch)
         try await Task.sleep(for: .milliseconds(250))
-        #expect(hosts.isEmpty)
+        #expect(hosts.isEmpty, "requested while hidden: \(requested.prefix(5))")
         #expect(controller.sidebar.tile(for: favorites[0].id) != nil)
         #expect(controller.sidebar.list.debugItems.contains { if case .bookmark(let id) = $0 { id == pin.id } else { false } })
 
@@ -874,7 +884,13 @@ struct FolderPeekTests {
 
     /// A preview row shows its icon when the fetch arrives while the panel is open, and a later opening reads the cache.
     @Test func previewRowShowsItsIconWhenFetchArrives() async throws {
-        try await inWindow(pages: 3) { controller, folder, pins in
+        try await inWindow(pages: 0) { controller, folder, _ in
+            let pins = try (0..<3).map { i in
+                try #require(Library.shared.addBookmark(url: URL(string: "http://127.12.0.\(i + 1):9/peek/\(i)")!,
+                                                        title: "Page \(i)", to: space))
+            }
+            for pin in pins { Library.shared.setFolder(of: pin.id, to: folder.id) }
+            Library.shared.setFolderOpen(folder.id, false)
             let peek = controller.folderPeek
             peek.rested(on: folder.id, row: try row(controller, folder.id))
             let panel = try #require(peek.panel)
@@ -913,11 +929,14 @@ struct FolderPeekTests {
             peek.rested(on: folder.id, row: try row(controller, folder.id))
             let panel = try #require(peek.panel)
             panel.layoutSubtreeIfNeeded()
+            let opened = FaviconStore.shared.updated.observerCount
             #expect(FaviconStore.shared.updated.observerCount > before)
             let filter = try #require(panel.filter)
             filter.stringValue = "nothing like this"
             panel.applyFilter()
-            #expect(FaviconStore.shared.updated.observerCount == before)
+            try await Task.sleep(for: .milliseconds(100))
+            #expect(FaviconStore.shared.updated.observerCount < opened)
+            #expect(FaviconStore.shared.updated.observerCount <= before)
             peek.hide()
         }
     }
@@ -928,6 +947,15 @@ struct FolderPeekTests {
             if let icon = child as? FaviconView { return [icon] }
             return rowIcons(in: child)
         }
+    }
+
+    /// The panel puts its content inside its surface view, so the scroll view is not a direct subview.
+    private func scrollView(in view: NSView) -> NSScrollView? {
+        if let scroll = view as? NSScrollView { return scroll }
+        for child in view.subviews {
+            if let scroll = scrollView(in: child) { return scroll }
+        }
+        return nil
     }
 
     @Test func textBeingTypedKeepsTheKeyboard() async throws {

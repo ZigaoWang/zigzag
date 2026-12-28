@@ -11,6 +11,12 @@ final class FavoritesView: NSView {
     private var tiles: [FavoriteTile] = []
     /// Missing-icon requests wait until the grid is up and are spaced one visible tile apart.
     private let prefetch = DeferredPrefetch()
+    /// False while the sidebar form or reveal hides this grid, even though it remains in the view hierarchy.
+    var isVisibleForPrefetch = true {
+        didSet {
+            if !isVisibleForPrefetch && oldValue { prefetch.cancel() }
+        }
+    }
     /// A grid laid out inside this one, below its tiles (#539): drops and drags here keep to the tiles' own area.
     weak var below: NSView?
     /// The tiles' own area: the whole view unless another grid sits below them.
@@ -568,13 +574,13 @@ final class FavoritesView: NSView {
 
     /// Asks for missing icons only for tiles in view; a scrolled-away favorite keeps its placeholder.
     func prefetchVisibleIcons() {
-        guard window != nil, !isHiddenOrHasHiddenAncestor else {
+        guard isVisibleForPrefetch, window != nil, !isHiddenOrHasHiddenAncestor else {
             prefetch.cancel()
             return
         }
         prefetch.schedule(tiles(intersecting: visibleRect).map { tile in
             { [weak self, weak tile] in
-                guard let self, let tile, self.window != nil, !self.isHiddenOrHasHiddenAncestor,
+                guard let self, let tile, self.isVisibleForPrefetch, self.window != nil, !self.isHiddenOrHasHiddenAncestor,
                       self.tiles.contains(where: { $0 === tile }), tile.frame.intersects(self.visibleRect) else { return }
                 tile.prefetchMissingIcons()
             }
