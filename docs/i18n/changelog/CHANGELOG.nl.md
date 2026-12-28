@@ -13,6 +13,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Vraagt een site om een toegangssleutel als de inlogsuggesties al in beeld zijn? Klik dan nogmaals in het veld om je toegangssleutels te zien. ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
 - Als een herstelde webapp niet op de achtergrond start, komt het venster meteen naar voren zodra je de app weer opent.
 - Als een eerder gevonden fragment geluid afspeelt, zoekt Zigzag niet opnieuw op de hele pagina naar audiobronnen. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- Als je een bericht typt, doorzoekt Zigzag niet meer de hele pagina opnieuw op cookiebanners.
 
 ## [1.1.0] - 2026-12-18
 

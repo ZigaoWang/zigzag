@@ -13,6 +13,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Si un site demande une clé d’accès après l’affichage des suggestions de connexion, cliquez à nouveau dans le champ pour voir vos clés. ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
 - Si une app web restaurée ne démarre pas en arrière-plan, sa fenêtre passe au premier plan dès que vous la rouvrez.
 - Quand un clip déjà détecté émet du son, Zigzag ne parcourt plus toute la page à la recherche d’autres sources audio. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- Lorsque vous rédigez un message, Zigzag ne parcourt plus toute la page à la recherche de bandeaux de cookies.
 
 ## [1.1.0] - 2026-12-18
 

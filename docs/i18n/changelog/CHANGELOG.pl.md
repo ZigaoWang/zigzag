@@ -13,6 +13,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Jeśli witryna poprosi o klucz dostępu po wyświetleniu podpowiedzi logowania, kliknij ponownie pole, aby zobaczyć swoje klucze. ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
 - Jeśli przywrócona aplikacja internetowa nie uruchomi się w tle, jej okno pojawi się na pierwszym planie już przy pierwszej próbie ponownego otwarcia.
 - Gdy wykryty wcześniej klip odtwarza dźwięk, Zigzag nie przeszukuje ponownie całej strony w poszukiwaniu źródeł dźwięku. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- Podczas pisania wiadomości Zigzag nie przeszukuje już ponownie całej strony w poszukiwaniu banerów dotyczących plików cookie.
 
 ## [1.1.0] - 2026-12-18
 

@@ -13,6 +13,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Giriş önerileri göründükten sonra site geçiş anahtarı isterse anahtarlarınızı görmek için alana tekrar tıklayın. ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
 - Geri yüklenen bir web uygulaması arka planda başlatılamazsa uygulamayı yeniden açtığınızda penceresi ilk denemede öne gelir.
 - Daha önce algılanan bir klipten ses geliyorsa Zigzag ses kaynağını bulmak için tüm sayfayı yeniden taramaz. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- Mesaj yazarken Zigzag artık çerez bildirimleri için tüm sayfayı yeniden taramıyor.
 
 ## [1.1.0] - 2026-12-18
 

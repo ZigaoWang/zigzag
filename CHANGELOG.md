@@ -14,6 +14,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - If a site asks for a passkey after sign-in suggestions appear, click the field again to see your passkeys. ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
 - If a restored web app fails to start in the background, opening it again brings its window forward on the first try.
 - Zigzag skips a second scan of the page for audio when a clip it already found is playing sound. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- Typing in a message editor no longer makes Zigzag scan the whole page again for cookie banners.
 
 ## [1.1.0] - 2026-12-18
 

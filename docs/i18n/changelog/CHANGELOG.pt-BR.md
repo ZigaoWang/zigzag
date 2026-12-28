@@ -13,6 +13,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Se um site pedir uma chave de acesso depois que as sugestões de login aparecerem, clique de novo no campo para ver suas chaves. ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
 - Se um app da web restaurado não iniciar em segundo plano, a janela dele vem para a frente assim que você o abre de novo.
 - Quando um clipe já detectado reproduz som, o Zigzag não procura fontes de áudio na página inteira outra vez. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- Ao digitar uma mensagem, o Zigzag não volta a procurar avisos de cookies na página inteira.
 
 ## [1.1.0] - 2026-12-18
 

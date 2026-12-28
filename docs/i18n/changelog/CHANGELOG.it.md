@@ -13,6 +13,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Se un sito richiede una passkey dopo la comparsa dei suggerimenti di accesso, fai di nuovo clic nel campo per vedere le tue passkey. ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
 - Se un’app web ripristinata non si avvia in background, la sua finestra torna in primo piano al primo tentativo di riapertura.
 - Quando una clip già individuata riproduce audio, Zigzag evita di cercare di nuovo sorgenti audio in tutta la pagina. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- Quando scrivi un messaggio, Zigzag non cerca più i banner dei cookie su tutta la pagina a ogni modifica.
 
 ## [1.1.0] - 2026-12-18
 

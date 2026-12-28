@@ -13,6 +13,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Si un sitio pide una llave de acceso cuando ya se muestran las sugerencias de inicio de sesión, vuelve a hacer clic en el campo para ver tus llaves. ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
 - Si una app web restaurada no se inicia en segundo plano, su ventana pasa al frente la primera vez que vuelves a abrirla.
 - Si ya se oye un clip que Zigzag ha detectado, no se vuelve a buscar audio en toda la página. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- Al escribir un mensaje, Zigzag ya no vuelve a buscar avisos de cookies en toda la página.
 
 ## [1.1.0] - 2026-12-18
 
