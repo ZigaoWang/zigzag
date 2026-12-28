@@ -304,11 +304,11 @@ struct CookieBannersTests {
     </body></html>
     """
 
-    private func page(_ html: String, at origin: String) async -> WKWebView {
+    private func page(_ html: String, at origin: String, attachEngine: Bool = true) async -> WKWebView {
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = .nonPersistent()
         configuration.preferences.inactiveSchedulingPolicy = .none
-        CookieBanners.attach(to: configuration.userContentController)
+        if attachEngine { CookieBanners.attach(to: configuration.userContentController) }
         let webView = WKWebView(frame: NSRect(x: 0, y: 0, width: 800, height: 600), configuration: configuration)
         let loading = Loading()
         webView.navigationDelegate = loading
@@ -354,12 +354,14 @@ struct CookieBannersTests {
     }
 
     @Test func editingAndComposingWaitForAChangeOutsideTheEditor() async throws {
-        let view = await page("<!doctype html><body><div contenteditable=true><p></p></div></body>", at: "https://editor.test")
+        // Exercise just the observer. Starting the engine itself can also change the document.
+        let view = await page("<!doctype html><body><div contenteditable=true><p></p></div></body>", at: "https://editor.test", attachEngine: false)
         let changes = try await view.callAsyncJavaScript("""
             \(CookieBanners.bannerChange)
             const editor = document.querySelector('[contenteditable]');
             const line = editor.firstElementChild;
             editor.focus();
+            if (document.activeElement !== editor) throw new Error("Editor did not receive focus");
             let changed = false;
             waitForBannerChange().then(() => { changed = true; });
             const flush = () => new Promise(resolve => setTimeout(resolve, 0));
