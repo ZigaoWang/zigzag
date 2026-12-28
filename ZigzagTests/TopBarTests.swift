@@ -2016,6 +2016,43 @@ struct TopBarTests {
         #expect(BrowserWindowController.topPointerRevealsBar(fullScreen: false))
     }
 
+    /// Full screen: an Autohide bar that was away returns with AppKit's title bar and traffic lights, and goes away
+    /// with them again when they do (#1083).
+    @Test func fullScreenTitlebarBringsAutohideBarWithIt() {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let (controller, manager, _) = autohideWindow("fullscreen-titlebar")
+        defer { controller.window?.close(); manager.invalidate() }
+        let root = controller.root
+        let travel = root.autohideTravel(at: 0)
+        #expect(travel > 0)
+        root.setAutohideOffset(travel, at: 0)
+        #expect(root.barPutAway && !root.barOnScreen)
+        controller.fullScreenTitlebarVisibilityChanged(true)
+        #expect(root.autohideOffset(at: 0) == 0)
+        #expect(root.barOnScreen)
+        controller.fullScreenTitlebarVisibilityChanged(false)
+        #expect(root.autohideOffset(at: 0) == travel)
+        #expect(root.barPutAway && !root.barOnScreen)
+    }
+
+    /// A full-screen Autohide bar the person brought back stays after AppKit's title bar goes away (#1083).
+    @Test func userRevealedAutohideBarStaysAfterFullScreenTitlebarLeaves() {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let (controller, manager, _) = autohideWindow("fullscreen-titlebar-user")
+        defer { controller.window?.close(); manager.invalidate() }
+        let root = controller.root
+        let travel = root.autohideTravel(at: 0)
+        root.setAutohideOffset(travel, at: 0)
+        controller.fullScreenTitlebarVisibilityChanged(true)
+        #expect(root.autohideOffset(at: 0) == 0)
+        // The person asks for the bar (⌘L, a finger or the pointer): it's theirs to keep after the title bar goes.
+        controller.revealAutohide()
+        controller.fullScreenTitlebarVisibilityChanged(false)
+        #expect(root.autohideOffset(at: 0) == 0)
+    }
+
     /// A finger where the bar went brings it back and does nothing else; one in the page, or on the bar, is theirs.
     @Test func aFingerWhereTheBarWentBringsItBack() {
         let before = Library.shared.snapshot

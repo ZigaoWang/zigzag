@@ -9,6 +9,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - When tab titles are visible, moving the pointer over the sidebar keeps the width you chose. An icon-only sidebar still expands.
 
 ### Fixed
+- In full screen, the traffic lights float over Zigzag’s own bar or the page instead of drawing a grey strip, and an Autohide address bar returns and leaves with them. ([#1083](https://github.com/ZigaoWang/zigzag/issues/1083))
 - The address bar keeps its background when you pull past the top of a page. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
 - A screen-edge preview keeps the page in its window if another video enters full screen while Picture in Picture is closing. The screen-edge preview waits for Picture in Picture to close before moving the video. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
 

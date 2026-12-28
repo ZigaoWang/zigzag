@@ -726,7 +726,9 @@ final class BrowserWindow: NSWindow {
     }
 
     /// Where the window is on its way into or out of full screen, from the controller's notifications (#401).
-    var fullScreenPhase = FullScreenPhase.windowed
+    var fullScreenPhase = FullScreenPhase.windowed {
+        didSet { if fullScreenPhase != oldValue { updateFullScreenTitlebarBackdrop() } }
+    }
 
     /// Hidden while the sidebar is collapsed or sliding; shown in full screen only when AppKit wants them. Left as
     /// they are while AppKit moves them into or out of full screen.
@@ -769,6 +771,8 @@ final class BrowserWindow: NSWindow {
         buttonSpacing = placeTrafficLights(at: origin, spacing: buttonSpacing, column: trafficLightsColumn, restoresWidth: restores)
     }
 
+    /// Whether AppKit's full screen title bar is down with the menu bar: the traffic lights are on screen there.
+    var isFullScreenTitlebarShown: Bool { styleMask.contains(.fullScreen) && fullScreenPhase == .fullScreen && fullScreenTitlebarShown }
     /// Whether the buttons are on screen: always windowed, in full screen only with the menu bar down (#542).
     var trafficLightsOnScreen: Bool { !styleMask.contains(.fullScreen) || fullScreenTitlebarShown }
     /// Called as full screen's title bar comes down with the menu bar or goes back up.
@@ -776,6 +780,7 @@ final class BrowserWindow: NSWindow {
     private var fullScreenTitlebarShown = false
     private var titlebarWatch: [NSObjectProtocol] = []
     private weak var watchedTitlebar: NSView?
+    private let fullScreenBackdrop = FullScreenTitlebarBackdrop()
 
     /// Watches full screen's title bar, which AppKit slides down with the menu bar.
     private func watchFullScreenTitlebar() {
@@ -785,6 +790,7 @@ final class BrowserWindow: NSWindow {
             titlebarWatch.forEach(NotificationCenter.default.removeObserver)
             titlebarWatch = []
             watchedTitlebar = container
+            fullScreenBackdrop.restore()
             if let container, let titlebarWindow = container.window {
                 container.postsFrameChangedNotifications = true
                 let center = NotificationCenter.default
@@ -801,10 +807,23 @@ final class BrowserWindow: NSWindow {
     }
 
     private func refreshFullScreenTitlebar() {
-        let shown = watchedTitlebar != nil && Self.isShown(standardWindowButton(.closeButton))
+        updateFullScreenTitlebarBackdrop()
+        let fullScreenNow = styleMask.contains(.fullScreen) && fullScreenPhase == .fullScreen
+        let shown = fullScreenNow && watchedTitlebar != nil && Self.isShown(standardWindowButton(.closeButton))
         guard shown != fullScreenTitlebarShown else { return }
         fullScreenTitlebarShown = shown
         onTrafficLightsOnScreenChange?()
+    }
+
+    /// Hides the views AppKit draws behind the buttons in full screen's title bar (its backdrop and separator), so
+    /// only the real traffic lights show, over Zigzag's chrome or page (#1083).
+    private func updateFullScreenTitlebarBackdrop() {
+        guard styleMask.contains(.fullScreen), fullScreenPhase == .fullScreen,
+              let close = standardWindowButton(.closeButton), let bar = close.superview, let container = bar.superview else {
+            fullScreenBackdrop.restore()
+            return
+        }
+        fullScreenBackdrop.hide(in: container, keeping: bar)
     }
 
     /// Whether any of the button is inside its window and on its screen.
@@ -860,11 +879,29 @@ enum FullScreenPhase: Equatable {
 
     /// AppKit is moving the title bar and its buttons: Zigzag leaves them alone.
     var isMoving: Bool { self == .entering || self == .exiting }
-    /// The lights' backing goes as full screen starts to end, before AppKit moves the title bar.
-    var dropsTrafficLightBacking: Bool { self == .exiting }
     /// Transparent as everywhere in Zigzag, full screen included: the buttons come down with the menu bar and sit on
     /// the bar above the page, not on a bar of the system's own.
     var titlebarAppearsTransparent: Bool { true }
+}
+
+/// The views AppKit draws behind the buttons in full screen's title bar (its backdrop and separator): hidden while
+/// in full screen so the real traffic lights float over Zigzag's chrome or page (#1083).
+final class FullScreenTitlebarBackdrop {
+    private var hidden: [NSView] = []
+
+    /// Hides every view in `container` except `bar`, the bar view the buttons live in.
+    func hide(in container: NSView, keeping bar: NSView) {
+        for view in container.subviews where view !== bar {
+            if !hidden.contains(where: { $0 === view }) && !view.isHidden { hidden.append(view) }
+            view.isHidden = true
+        }
+    }
+
+    /// Shows the hidden views again when leaving full screen.
+    func restore() {
+        for view in hidden { view.isHidden = false }
+        hidden.removeAll()
+    }
 }
 
 /// Keeps traffic lights where Zigzag places them. AppKit resets them on every title bar layout (title, key window,

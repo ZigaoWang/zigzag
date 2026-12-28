@@ -210,9 +210,11 @@
   Test: TopBarTests.theVeryTopAlwaysBringsTheBarBack
 - Type in a field on the page → the bar stays where it is, there or away.
   Test: TopBarTests.typingInAFieldHoldsTheBarWhereItIs
-- Move the pointer to the window's top → the bar slides back. In full screen the screen's top is the menu bar's, so the bar stays away.
+- Move the pointer to the window's top → the bar slides back. In full screen the screen's top is the menu bar's; when AppKit's title bar comes down with the traffic lights, an Autohide bar that was away returns with them, and goes away with them again unless the person brought it back.
   Test: TopBarTests.thePointerAtTheTopBringsTheBarBack
   Test: TopBarTests.fullScreenGivesTheScreenTopToTheMenuBar
+  Test: TopBarTests.fullScreenTitlebarBringsAutohideBarWithIt
+  Test: TopBarTests.userRevealedAutohideBarStaysAfterFullScreenTitlebarLeaves
 - Leave the pointer at the top while the page is still scrolling → the bar stays visible, including on a framed page.
   Test: TopBarTests.theTopEdgeKeepsTheFramedBarThroughMomentum
 - ⌘L → the bar is back with the address to edit, and stays while you do.
@@ -254,8 +256,8 @@
   Test: TrafficLightTests.framedTheLightsKeepAsFarFromTheCardsEdgeAsFromItsTop
 - Any layout → a window's traffic lights are on screen, or come out with its hidden sidebar.
   Test: TrafficLightTests.theLightsCanAlwaysBeReached
-- Full screen with the sidebar hidden and the bar away → they come down with the menu bar on their own backing.
-  Test: TrafficLightTests.fullScreenBacksTheLightsWhenTheBarIsAway
+- Full screen → AppKit's title-bar backdrop is hidden, so the real traffic lights come down with the menu bar floating over Zigzag's chrome or the page without a grey strip.
+  Test: TrafficLightTests.fullScreenHidesAppKitsTitlebarBackdropAndKeepsTheLights
 - Full screen with the menu bar up → nothing keeps room for them: the bar's controls start at its edge, and glide over
   as they come down with the menu bar. The same in Zigzag Mini and web apps.
   Test: TrafficLightTests.noRoomForTheLightsInTheBarWhileTheyreOffScreen
