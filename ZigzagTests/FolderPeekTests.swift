@@ -464,6 +464,186 @@ struct FolderPeekTests {
         }
     }
 
+    /// A shut folder's preview loads only the page rows in view; scrolling and filtering load what they bring.
+    @Test func folderPreviewLoadsOnlyVisibleRows() async throws {
+        try await inWindow(pages: 0) { controller, folder, _ in
+            let pages = try (0..<120).map { i in
+                try #require(Library.shared.addBookmark(url: URL(string: "http://127.1.\(i / 250).\(i % 250 + 1):9/peek/\(i)")!,
+                                                        title: "Page \(i)", to: space))
+            }
+            for page in pages { Library.shared.setFolder(of: page.id, to: folder.id) }
+            let nested = try (0..<10).map { i in
+                try #require(Library.shared.addBookmark(url: URL(string: "http://127.3.0.\(i + 1):9/nested/\(i)")!, title: "Nested \(i)", to: space))
+            }
+            let inner = try #require(Library.shared.addFolder(named: "Nested", with: nested.map(\.id), in: space, parent: .some(folder.id)))
+            Library.shared.setFolderOpen(folder.id, false)
+            Library.shared.setFolderOpen(inner.id, false)
+            var hosts = Set<String>()
+            FaviconStore.debugPrefetch = { url in
+                if url.scheme == "http", url.port == 9, let host = url.host(), host.hasPrefix("127.") { hosts.insert(host) }
+            }
+            defer { FaviconStore.debugPrefetch = nil }
+            let peek = controller.folderPeek
+            peek.rested(on: folder.id, row: try row(controller, folder.id))
+            let panel = try #require(peek.panel)
+            panel.layoutSubtreeIfNeeded()
+            for _ in 0..<40 {
+                if !hosts.isEmpty { break }
+                try await Task.sleep(for: .milliseconds(50))
+            }
+            #expect(panel.pages.count == pages.count + nested.count)
+            #expect(hosts.count > 0)
+            #expect(hosts.count <= FolderPeekPanel.maxRows + 1)
+            #expect(hosts.allSatisfy { $0.hasPrefix("127.1.") })
+            let beforeSearch = hosts.count
+            let filter = try #require(panel.filter)
+            filter.stringValue = "Nested 2"
+            panel.applyFilter()
+            panel.layoutSubtreeIfNeeded()
+            for _ in 0..<40 {
+                if hosts.contains("127.3.0.3") { break }
+                try await Task.sleep(for: .milliseconds(50))
+            }
+            #expect(hosts.contains("127.3.0.3"))
+            #expect(hosts.count > beforeSearch)
+            filter.stringValue = ""
+            panel.applyFilter()
+            panel.layoutSubtreeIfNeeded()
+            let beforeScroll = hosts.count
+            let scroll = try #require(panel.subviews.compactMap { $0 as? NSScrollView }.first)
+            let clip = scroll.contentView
+            clip.scroll(to: NSPoint(x: 0, y: max(0, (scroll.documentView?.bounds.height ?? 0) - clip.bounds.height)))
+            scroll.reflectScrolledClipView(clip)
+            panel.layoutSubtreeIfNeeded()
+            for _ in 0..<40 {
+                if hosts.count > beforeScroll { break }
+                try await Task.sleep(for: .milliseconds(50))
+            }
+            #expect(hosts.count > beforeScroll)
+            #expect(hosts.count < pages.count + nested.count)
+            peek.hide()
+        }
+    }
+
+    /// Opening a folder asks only for icons of rows in view, never every page it holds.
+    @Test func openedFolderLoadsOnlyVisibleRows() async throws {
+        try await inWindow(pages: 0) { controller, folder, _ in
+            let pages = try (0..<120).map { i in
+                try #require(Library.shared.addBookmark(url: URL(string: "http://127.4.0.\(i + 1):9/open/\(i)")!, title: "Page \(i)", to: space))
+            }
+            for page in pages { Library.shared.setFolder(of: page.id, to: folder.id) }
+            var hosts = Set<String>()
+            FaviconStore.debugPrefetch = { url in
+                if url.scheme == "http", url.port == 9, let host = url.host(), host.hasPrefix("127.4.") { hosts.insert(host) }
+            }
+            defer { FaviconStore.debugPrefetch = nil }
+            controller.listSetFolderOpen(folder.id, true)
+            _ = try row(controller, folder.id)
+            controller.sidebar.layoutSubtreeIfNeeded()
+            for _ in 0..<40 {
+                if !hosts.isEmpty { break }
+                try await Task.sleep(for: .milliseconds(50))
+            }
+            #expect(hosts.count > 0)
+            #expect(hosts.count < pages.count)
+        }
+    }
+
+    /// A huge folder keeps row views for the visible lines only, not one for every page.
+    @Test func aHugeFolderBuildsOnlyVisibleLines() async throws {
+        try await inWindow(pages: 0) { controller, folder, _ in
+            let pages = try (0..<600).map { i in
+                try #require(Library.shared.addBookmark(url: URL(string: "http://127.6.\(i / 250).\(i % 250 + 1):9/huge/\(i)")!,
+                                                        title: "Page \(i)", to: space))
+            }
+            for page in pages { Library.shared.setFolder(of: page.id, to: folder.id) }
+            Library.shared.setFolderOpen(folder.id, false)
+            let peek = controller.folderPeek
+            peek.rested(on: folder.id, row: try row(controller, folder.id))
+            let panel = try #require(peek.panel)
+            panel.layoutSubtreeIfNeeded()
+            let scroll = try #require(panel.subviews.compactMap { $0 as? NSScrollView }.first)
+            let lines = scroll.documentView?.subviews.compactMap { $0 as? InteractiveView } ?? []
+            #expect(panel.pages.count == pages.count)
+            #expect(lines.count > 0)
+            #expect(lines.count <= FolderPeekPanel.maxRows + 1)
+            peek.hide()
+        }
+    }
+
+    /// Favourites, and the same grid for pinned tiles, ask for icons only while their tiles are in view.
+    @Test func onlyVisibleFavoriteTilesAskForIcons() async throws {
+        try await inWindow(pages: 0) { controller, _, _ in
+            let favorites: [(Bookmark, partners: [Bookmark])] = (0..<60).map { i in
+                (Bookmark(url: URL(string: "http://127.2.\(i / 250).\(i % 250 + 1):9/favorite/\(i)")!, title: "Favorite \(i)"),
+                 partners: [])
+            }
+            var hosts = Set<String>()
+            FaviconStore.debugPrefetch = { url in
+                if url.scheme == "http", url.port == 9, let host = url.host(), host.hasPrefix("127.2.") { hosts.insert(host) }
+            }
+            defer { FaviconStore.debugPrefetch = nil }
+            let sidebar = controller.sidebar
+            sidebar.favorites.reload(favorites: favorites, selectedID: nil)
+            sidebar.layoutSubtreeIfNeeded()
+            for _ in 0..<40 {
+                if !hosts.isEmpty { break }
+                try await Task.sleep(for: .milliseconds(50))
+            }
+            #expect(hosts.count > 0)
+            #expect(hosts.count < favorites.count)
+            let first = hosts.count
+            let scroll = sidebar.favoritesScroll
+            let clip = scroll.contentView
+            clip.scroll(to: NSPoint(x: 0, y: max(0, sidebar.favorites.bounds.height - clip.bounds.height)))
+            scroll.reflectScrolledClipView(clip)
+            NotificationCenter.default.post(name: NSView.boundsDidChangeNotification, object: clip)
+            for _ in 0..<40 {
+                if hosts.count > first { break }
+                try await Task.sleep(for: .milliseconds(50))
+            }
+            #expect(hosts.count > first)
+            #expect(hosts.count < favorites.count)
+        }
+    }
+
+    /// A new window asks for its visible favorite tiles' icons once the grid becomes visible, and the tiles follow
+    /// the icons as they arrive.
+    @Test func favoriteGridLoadsIconsOnFirstWindowLayout() async throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let space = Library.shared.spaces[0].id
+        let profile = Library.shared.profileID(ofSpace: space)
+        for favorite in Library.shared.favorites(in: profile) { Library.shared.removeBookmark(favorite.id) }
+        var hosts = Set<String>()
+        FaviconStore.debugPrefetch = { url in
+            if url.scheme == "http", url.port == 9, let host = url.host(), host.hasPrefix("127.5.") { hosts.insert(host) }
+        }
+        defer { FaviconStore.debugPrefetch = nil }
+        let favorites = (0..<60).map { i in
+            Library.shared.addFavorite(url: URL(string: "http://127.5.\(i / 250).\(i % 250 + 1):9/favorite/\(i)")!,
+                                       title: "Favorite \(i)", in: profile)
+        }
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1000, height: 640))
+        defer { controller.window?.close() }
+        controller.root.layoutSubtreeIfNeeded()
+        controller.sidebar.layoutSubtreeIfNeeded()
+        for _ in 0..<40 {
+            if !hosts.isEmpty { break }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        #expect(hosts.count > 0)
+        #expect(hosts.count < favorites.count)
+
+        let tile = try #require(controller.sidebar.tile(for: favorites[0].id) as? FavoriteTile)
+        let icon = try #require(tile.pageIcons.first)
+        let image = try #require(NSImage(systemSymbolName: "star.fill", accessibilityDescription: nil))
+        FaviconStore.shared.remember(image, for: favorites[0].url)
+        #expect(icon.image != nil)
+    }
+
     @Test func thePanelGoesWithItsWindow() async throws {
         try await inWindow { controller, folder, _ in
             let peek = controller.folderPeek
@@ -471,6 +651,41 @@ struct FolderPeekTests {
             #expect(peek.isOpen)
             controller.window?.close()
             #expect(!peek.isOpen)
+        }
+    }
+
+    /// A preview row shows its icon when the fetch arrives while the panel is open, and a later opening reads the cache.
+    @Test func previewRowShowsItsIconWhenFetchArrives() async throws {
+        try await inWindow(pages: 3) { controller, folder, pins in
+            let peek = controller.folderPeek
+            peek.rested(on: folder.id, row: try row(controller, folder.id))
+            let panel = try #require(peek.panel)
+            panel.layoutSubtreeIfNeeded()
+            await Task.yield()
+            let icons = rowIcons(in: panel)
+            #expect(icons.count == pins.count)
+            #expect(icons.allSatisfy { $0.image == nil })
+
+            let image = try #require(NSImage(systemSymbolName: "star.fill", accessibilityDescription: nil))
+            FaviconStore.shared.remember(image, for: pins[0].url)
+            #expect(icons[0].image != nil)
+            #expect(icons.dropFirst().allSatisfy { $0.image == nil })
+            peek.hide()
+
+            peek.rested(on: folder.id, row: try row(controller, folder.id))
+            let next = try #require(peek.panel)
+            next.layoutSubtreeIfNeeded()
+            let nextIcons = rowIcons(in: next)
+            #expect(nextIcons[0].image != nil)
+            peek.hide()
+        }
+    }
+
+    /// The page rows' favicon views, in the order the rows were added.
+    private func rowIcons(in view: NSView) -> [FaviconView] {
+        view.subviews.flatMap { child -> [FaviconView] in
+            if let icon = child as? FaviconView { return [icon] }
+            return rowIcons(in: child)
         }
     }
 

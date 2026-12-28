@@ -414,6 +414,9 @@ final class FaviconStore {
                   !FileManager.default.fileExists(atPath: standInFile(for: key).path) else { return }
         }
         inFlight.insert(key)
+        #if DEBUG
+        Self.debugPrefetch?(url)
+        #endif
         let done: (Bool) -> Void = { [weak self] found in
             guard let self else { return }
             self.inFlight.remove(key)
@@ -871,6 +874,10 @@ final class FaviconStore {
         let color = NSColor(srgbRed: sums[best].0 / w, green: sums[best].1 / w, blue: sums[best].2 / w, alpha: 1)
         return color.saturationComponent > 0.35 ? color : nil
     }
+
+    #if DEBUG
+    static var debugPrefetch: ((URL) -> Void)?
+    #endif
 }
 
 /// Last-known page images, used for previews, the switcher, desk view and suspended tabs.

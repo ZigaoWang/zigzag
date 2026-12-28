@@ -9,6 +9,8 @@ final class FavoritesView: NSView {
     /// The page of the tile under the pointer, the part of a split or group one; nil when the pointer leaves a tile.
     var onHoverPage: ((Bookmark?, NSView) -> Void)?
     private var tiles: [FavoriteTile] = []
+    /// Missing-icon requests wait until the grid is up and are spaced one visible tile apart.
+    private var prefetchItems: [DispatchWorkItem] = []
     /// A grid laid out inside this one, below its tiles (#539): drops and drags here keep to the tiles' own area.
     weak var below: NSView?
     /// The tiles' own area: the whole view unless another grid sits below them.
@@ -543,6 +545,24 @@ final class FavoritesView: NSView {
         // space color may have changed, so every tile redraws its ring and edge.
         setMarked(marked ?? markedIDs.filter { id in tiles.contains { $0.bookmark?.id == id } })
         for tile in tiles { tile.refreshLook() }
+        prefetchVisibleIcons()
+    }
+
+    /// Asks for missing icons only for tiles in view; a scrolled-away favorite keeps its placeholder.
+    func prefetchVisibleIcons() {
+        prefetchItems.forEach { $0.cancel() }
+        prefetchItems = []
+        guard window != nil, !isHiddenOrHasHiddenAncestor else { return }
+        let visible = visibleRect
+        for (index, tile) in tiles.filter({ $0.frame.intersects(visible) }).enumerated() {
+            let work = DispatchWorkItem { [weak self, weak tile] in
+                guard let self, let tile, self.window != nil, !self.isHiddenOrHasHiddenAncestor,
+                      self.tiles.contains(where: { $0 === tile }), tile.frame.intersects(self.visibleRect) else { return }
+                tile.prefetchMissingIcons()
+            }
+            prefetchItems.append(work)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05 + Double(index) * 0.012, execute: work)
+        }
     }
 
     /// The favorite you're on, as the window last said.
@@ -765,6 +785,16 @@ final class FavoritesView: NSView {
         glides = false
     }
 
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        prefetchVisibleIcons()
+    }
+
+    override func viewDidUnhide() {
+        super.viewDidUnhide()
+        prefetchVisibleIcons()
+    }
+
     override func layout() {
         super.layout()
         var all = tiles
@@ -795,6 +825,7 @@ final class FavoritesView: NSView {
                 tile.frame = frame
             }
         }
+        prefetchVisibleIcons()
     }
 }
 
@@ -1389,7 +1420,6 @@ final class FavoriteTile: InteractiveView {
             } else {
                 // Back to its site's icon, not fetched yet: the one you chose doesn't stay meanwhile.
                 if view.image.map(IconChoice.isPageIcon) == true { view.image = nil }
-                FaviconStore.shared.prefetch(for: partner.url)
             }
         }
         if isAway(part: 0) {
@@ -1399,9 +1429,23 @@ final class FavoriteTile: InteractiveView {
             needsLayout = true
         } else {
             if icon.image.map(IconChoice.isPageIcon) == true { icon.image = nil; needsLayout = true }
-            FaviconStore.shared.prefetch(for: bookmark.url)
         }
         refreshAwayIcons()
+    }
+
+    /// Fetches only when this tile is in view; `refreshIcon` itself reads cached artwork.
+    func prefetchMissingIcons() {
+        guard let bookmark else { return }
+        let live = livePages
+        for (i, page) in ([bookmark] + partners).enumerated() {
+            if isAway(part: i) {
+                if Self.awayIcon(away: true, current: live[i]?.favicon) == nil, page.displayIcon == nil {
+                    FaviconStore.shared.prefetch(for: page.url)
+                }
+            } else if page.displayIcon == nil {
+                FaviconStore.shared.prefetch(for: page.url)
+            }
+        }
     }
 
     private func isAway(part: Int) -> Bool { awayParts.indices.contains(part) && awayParts[part] }
@@ -1418,7 +1462,7 @@ final class FavoriteTile: InteractiveView {
             if let now {
                 if view.image !== now { view.image = now; needsLayout = true }
             } else if isAway(part: i) {
-                guard let own = page.displayIcon else { FaviconStore.shared.prefetch(for: page.url); continue }
+                guard let own = page.displayIcon else { continue }
                 if view.image !== own { view.image = own; needsLayout = true }
             }
         }

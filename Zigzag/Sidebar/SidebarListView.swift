@@ -419,6 +419,8 @@ final class SidebarListView: NSView {
 
     private var items: [SidebarItem] = []
     private var rows: [SidebarItem: NSView] = [:]
+    /// Missing-icon requests wait until the list is laid out and are spaced one visible row apart.
+    private var iconPrefetchItems: [DispatchWorkItem] = []
     private var drag: DragState?
     /// Rows picked with ⌘-click or ⇧-click, in list order, to drag or act on together.
     private(set) var marked: [SidebarItem] = [] {
@@ -1022,6 +1024,7 @@ final class SidebarListView: NSView {
         pinHeader()
         slideCard()
         fillSoon()
+        prefetchVisibleIcons()
     }
 
     /// A row that's going (a closed tab) folds away: it stops taking clicks at once, and its height closes to nothing
@@ -1209,6 +1212,7 @@ final class SidebarListView: NSView {
         zoomedTabID = zoom
         fillsAhead = false
         old.fillsAhead = true
+        prefetchVisibleIcons()
     }
 
     /// A row leaving the list at once: hidden and kept for the next of its kind, or let go.
@@ -1285,6 +1289,28 @@ final class SidebarListView: NSView {
             guard takesRow(item) else { fillSoon(); break }
             let view = makeRow(item)
             view.frame = NSRect(x: frame.minX, y: frame.minY, width: bounds.width - frame.minX, height: frame.height)
+        }
+        prefetchVisibleIcons()
+    }
+
+    /// Asks for missing icons only for rows actually in view, not the buffer made ready above and below for scrolling.
+    func prefetchVisibleIcons() {
+        iconPrefetchItems.forEach { $0.cancel() }
+        iconPrefetchItems = []
+        guard window != nil, !isHiddenOrHasHiddenAncestor else { return }
+        let visible = visibleRect
+        for (index, entry) in rows.filter({ $0.value.frame.intersects(visible) }).enumerated() {
+            guard case .bookmark(let id) = entry.key else { continue }
+            let work = DispatchWorkItem { [weak self] in
+                guard let self, self.window != nil, !self.isHiddenOrHasHiddenAncestor,
+                      let view = self.rows[entry.key], view.frame.intersects(self.visibleRect),
+                      let bookmark = Library.shared.bookmark(id) else { return }
+                if bookmark.displayIcon == nil { FaviconStore.shared.prefetch(for: bookmark.url) }
+                let riders = Library.shared.pinnedSplit(containing: id).flatMap { $0.left == id ? $0.riders.compactMap(Library.shared.bookmark) : nil } ?? []
+                for mark in riders where mark.displayIcon == nil { FaviconStore.shared.prefetch(for: mark.url) }
+            }
+            iconPrefetchItems.append(work)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05 + Double(index) * 0.012, execute: work)
         }
     }
 
@@ -1936,7 +1962,6 @@ final class SidebarListView: NSView {
             let tab = manager.bookmarkTab(for: id)
             row.pinnedBookmarkID = id
             row.bookmarkIcon = bookmark.displayIcon
-            if row.bookmarkIcon == nil { FaviconStore.shared.prefetch(for: bookmark.url) }
             // Moved on from its pinned page: the row shows where it is now, and its button goes back.
             let away = isAway(tab)
             row.isAway = away
@@ -1945,7 +1970,6 @@ final class SidebarListView: NSView {
             row.configure(tab: tab)
             // A pinned split or group shows all its pages, open or not, the way a split among tabs does.
             let riders = Library.shared.pinnedSplit(containing: id).flatMap { $0.left == id ? $0.riders.compactMap(Library.shared.bookmark) : nil } ?? []
-            for mark in riders where mark.displayIcon == nil { FaviconStore.shared.prefetch(for: mark.url) }
             // Split beside a tab, it carries that tab too: the page shows once, in its own place.
             let beside = riders.isEmpty ? tab.flatMap(manager.partner(of:)) : nil
             let parts = riders.map {
@@ -2385,6 +2409,7 @@ final class SidebarListView: NSView {
         _ = sizeObserver
         super.viewDidMoveToWindow()
         _ = iconToken
+        prefetchVisibleIcons()
     }
 
     var headerView: NSView? { rows[.header] }
