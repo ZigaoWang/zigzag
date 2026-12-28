@@ -1941,6 +1941,9 @@ import WebKit
 
     /// Esc, pressed in `window`.
     private func pressEsc(in window: NSWindow, on tab: Tab) async throws {
+        // The dialog's event monitor only accepts a key from its own window.
+        window.setFrameOrigin(NSPoint(x: -6000, y: 200))
+        window.orderBack(nil)
         // The sheet is in the view hierarchy before its next-turn keyboard handoff.
         // Escape in the sidebar or in another pane must leave this question open.
         let focused = await until {
@@ -1949,9 +1952,11 @@ import WebKit
         }
         try #require(focused, "The page never received keyboard focus before Escape")
 
-        NSApp.sendEvent(try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
-                                                      windowNumber: window.windowNumber, context: nil, characters: "\u{1b}",
-                                                      charactersIgnoringModifiers: "\u{1b}", isARepeat: false, keyCode: 53)))
+        let key = try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                               windowNumber: window.windowNumber, context: nil, characters: "\u{1b}",
+                                               charactersIgnoringModifiers: "\u{1b}", isARepeat: false, keyCode: 53))
+        try #require(key.window === window)
+        NSApp.sendEvent(key)
     }
 
     /// A PDF stays in Zigzag's viewer, the question over it, when Back from it is called off.
