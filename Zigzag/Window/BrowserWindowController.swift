@@ -2301,7 +2301,9 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         var locked = false
         var dragging = false
         var gestureActive = false
-        var lastWheelAt: TimeInterval = 0
+        // The first wheel event starts a burst even when its timestamp is zero.
+        var lastWheelAt: TimeInterval = -.infinity
+        var revealRemaining: CGFloat = 0
     }
     private var autohidePanes: [Int: AutohidePaneState] = [:]
     /// The pointer monitor that brings an Autohide bar back near the window's top.
@@ -2316,14 +2318,20 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     /// The pane a page is in: its place in the selected tab's group, one page with index 0.
     func paneIndex(of tab: Tab) -> Int? { shownPanes.firstIndex { $0 === tab } }
 
+    /// Allow a short scroll back to reread a line without bringing the hidden bar back (#1059).
+    static let autohideRevealDistance: CGFloat = 24
+
     /// A new gesture may move the bar again after one took it out.
     private func beginAutohideGesture(state: inout AutohidePaneState) {
         state.locked = false
+        state.revealRemaining = Self.autohideRevealDistance
     }
 
     /// AppKit's phases tell a new scroll gesture from the rest of one.
     func noteScrollGesture(_ event: NSEvent, inPane index: Int) {
-        var state = autohidePanes[index] ?? AutohidePaneState()
+        // AppKit can start a gesture before this page's first scroll report. Give both the same
+        // tab so the report keeps the fingers-down state until the gesture ends.
+        var state = autohidePanes[index] ?? AutohidePaneState(tab: shownPage(inPane: index).map(ObjectIdentifier.init))
         if event.phase == .began {
             beginAutohideGesture(state: &state)
             state.gestureActive = true
@@ -2342,7 +2350,12 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
                 for pane in preview.autohide.keys { newPane?.autohide[pane]?.gestureActive = false }
             }
             settleAutohideSoon()
-        } else if event.phase.isEmpty, event.momentumPhase.isEmpty {
+        } else if !event.momentumPhase.isEmpty {
+            // A busy page can go quiet while AppKit still sends momentum. Wait for a pause in
+            // both streams. The last momentum event may fall outside the pane.
+            let offset = root.autohideOffset(at: index)
+            if offset > 0 && offset < root.autohideTravel(at: index) { settleAutohideSoon() }
+        } else if event.phase.isEmpty {
             // A wheel or a mouse's scroll: a new burst after a pause, one gesture while it keeps coming.
             if event.timestamp - state.lastWheelAt > 0.25 { beginAutohideGesture(state: &state) }
             state.lastWheelAt = event.timestamp
@@ -2353,6 +2366,14 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
            root.autohideOffset(at: index) > 0, !autohideHeld {
             reveal(pane: index, keepingContent: false)
         }
+    }
+
+    /// End the hold without unlocking the bar. Only the next gesture can do that.
+    func scrollBarDragEnded(inPane index: Int, tab: Tab) {
+        guard var state = autohidePanes[index], state.tab == ObjectIdentifier(tab), state.dragging else { return }
+        state.dragging = false
+        autohidePanes[index] = state
+        settleAutohideSoon()
     }
 
     /// A page's scroll report; `delta` is its own movement since the last one, when the page sends it.
@@ -2370,17 +2391,19 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         state.reported = true
         // A scroll-bar drag is one gesture from press to release, as a trackpad swipe is.
         if dragging, !state.dragging {
-            beginAutohideGesture(state: &state)
+            state.locked = false
+            state.revealRemaining = 0
         }
         state.dragging = dragging
         autohidePanes[pane] = state
         guard root.autohidesBar, root.barHoldsAddress, root.showsTopBar, !editing, trusted, !autohideHeld,
               delta < 0 || !pointerOnBar(ofPane: pane) else { return }
         // A key scroll is its own gesture.
-        if key { state.locked = false }
+        if key { state.locked = false; state.revealRemaining = 0 }
         // Up to the very top: the bar's place, however it went.
         if y <= 0.5, delta < 0 {
             state.locked = false
+            state.revealRemaining = 0
             autohidePanes[pane] = state
             // Further out than the page just came, as after the same swipe took it away: it slides in, not all at once (#1059).
             if root.autohideOffset(at: pane) > -delta { reveal(pane: pane, keepingContent: false); return }
@@ -2389,14 +2412,25 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             return
         }
         let was = root.autohideOffset(at: pane)
-        let step = AddressBarAutohide.step(offset: was, pageDelta: delta, travel: root.autohideTravel(at: pane), locked: state.locked)
+        let travel = root.autohideTravel(at: pane)
+        var movement = delta
+        if was < travel { state.revealRemaining = 0 }
+        if movement < 0, state.revealRemaining > 0 {
+            // Only the excess moves the bar. Applying the whole report here would make it jump.
+            let pageOnly = min(-movement, state.revealRemaining)
+            state.revealRemaining -= pageOnly
+            movement += pageOnly
+            autohidePanes[pane] = state
+            if movement == 0 { return }
+        }
+        let step = AddressBarAutohide.step(offset: was, pageDelta: movement, travel: travel, locked: state.locked)
         state.locked = step.locked
         autohidePanes[pane] = state
         settleAutohideSoon()
         // The bar's travel takes that much of the scroll: the page scrolls back by it, so the content moves once.
         // Before it grows: WebKit pulls a grown page back from its end itself, and the two would add up (#1059).
-        let consumed = BrowserRootView.pageRise(barOffset: step.offset) - BrowserRootView.pageRise(barOffset: was)
-        if abs(consumed) > 0.5, let webView = tab?.webView {
+        let consumed = root.pageRise(from: was, to: step.offset)
+        if abs(consumed) > 0.01, let webView = tab?.webView {
             scrollBack(webView, by: -consumed)
             refreshPageHoverSoon()
         }
@@ -2419,11 +2453,11 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         let was = root.autohideOffset(at: index)
         let target = min(max(offset, 0), root.autohideTravel(at: index))
         guard abs(target - was) > 0.01 else { return }
-        let change = BrowserRootView.pageRise(barOffset: target) - BrowserRootView.pageRise(barOffset: was)
+        let change = root.pageRise(from: was, to: target)
         let webView = shownPage(inPane: index)?.webView
         // Up only as far as the page is from its top; down, the room the bar takes is the page's to scroll into.
         var kept = change > 0 ? min(change, max(0, autohidePanes[index]?.lastScrollY ?? 0)) : change
-        if webView == nil || abs(kept) <= 0.5 { kept = 0 }
+        if webView == nil || abs(kept) <= 0.01 { kept = 0 }
         // While the page is at its shorter, as in `pageScrolled`: coming in, only that has the room to scroll into at its end.
         if kept > 0, let webView { scrollBack(webView, by: -kept) { [weak self] in self?.refreshPageHover() } }
         if root.tiles == nil {
@@ -2440,7 +2474,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         #if DEBUG
         debugScrollsBack.append(distance)
         #endif
-        webView.evaluateJavaScript("window.__zigzagScrollBy?.(\(Double(distance)))", in: nil, in: .defaultClient) { _ in
+        let cssPixels = distance / (webView.pageZoom * webView.magnification)
+        webView.evaluateJavaScript("window.__zigzagScrollBy?.(\(Double(cssPixels)))", in: nil, in: .defaultClient) { _ in
             MainActor.assumeIsolated { done?() }
         }
     }
@@ -2458,6 +2493,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     #if DEBUG
     /// The pointer in window coordinates for tests, which have no real pointer over their window.
     var debugPointerInWindow: NSPoint?
+    var debugPointerPressed = false
     /// The moves the pages were given while a test held the pointer, and where.
     var debugPageMoves: [(page: WKWebView, at: NSPoint)] = []
     #endif
@@ -2478,13 +2514,18 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     /// WebKit hears of the pointer only when it moves: a page moved under a still pointer gets a move where it is,
     /// so its hover, the cursor and the link address follow at once (#645).
     func refreshPageHover() {
-        guard let window, NSEvent.pressedMouseButtons == 0 else { return }
+        guard let window else { return }
         var point = window.mouseLocationOutsideOfEventStream
         var front = window.isVisible && window.isKeyWindow && NSApp.isActive
+        var pressed = NSEvent.pressedMouseButtons != 0
         #if DEBUG
-        if let debugPointerInWindow { point = debugPointerInWindow; front = true }
+        if let debugPointerInWindow {
+            point = debugPointerInWindow
+            front = true
+            pressed = debugPointerPressed
+        }
         #endif
-        guard front, let frameView = window.contentView?.superview,
+        guard front, !pressed, let frameView = window.contentView?.superview,
               let hit = frameView.hitTest(frameView.convert(point, from: nil)) else { return }
         let pages = tabManager.selectedTab.map { tabManager.panes(of: $0) } ?? []
         guard let webView = pages.compactMap(\.webView).first(where: { hit === $0 || hit.isDescendant(of: $0) }),
@@ -2517,7 +2558,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         for index in 0..<root.autohidePaneCount {
             let state = autohidePanes[index]
             let offset = root.autohideOffset(at: index), travel = root.autohideTravel(at: index)
-            guard state?.gestureActive != true, state?.dragging != true, offset > 0.5, offset < travel - 0.5 else { continue }
+            guard state?.gestureActive != true, state?.dragging != true, offset > 0.01, offset < travel - 0.01 else { continue }
             let end = pointerOnBar(ofPane: index) ? 0 : Self.settledOffset(offset, travel: travel)
             moveBarOnItsOwn(to: end, inPane: index, animated: true)
         }

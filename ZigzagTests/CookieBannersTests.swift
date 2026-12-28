@@ -345,6 +345,43 @@ struct CookieBannersTests {
         }
     }
 
+    /// If an engine update changes the retry site, review the scheduling hook too.
+    @Test func onlyTheBannerDetectionRetryWaitsForQuiet() {
+        let engine = CookieBanners.resource("autoconsent.playwright", "js")
+        let source = CookieBanners.source(engine: engine)
+        #expect(source.components(separatedBy: "await waitForQuiet();").count == 2)
+    }
+
+    @Test func aLateBannerWaitsForTypingButNotForever() async throws {
+        try await withDefaults {
+            let site = "consent-\(UUID().uuidString.prefix(8).lowercased()).test"
+            let webView = await page("<!doctype html><body><div contenteditable=true></div></body>", at: "https://\(site)")
+            // Let the initial checks finish. The next change to the document wakes the retry.
+            try await Task.sleep(for: .seconds(5))
+            let edit = """
+            document.querySelector('[contenteditable]').focus();
+            document.execCommand('insertText', false, 'a');
+            """
+            let first = try await webView.callAsyncJavaScript("""
+                let typed = false;
+                document.addEventListener('input', event => { typed = event.isTrusted }, { once: true });
+                \(edit)
+                const box = new DOMParser().parseFromString(html, 'text/html').querySelector('.c-cookie-popup');
+                document.body.appendChild(document.importNode(box, true));
+                return typed;
+                """, arguments: ["html": Self.popup], in: nil, contentWorld: .page)
+            try #require(first as? Bool == true)
+            let start = ContinuousClock.now
+            while ContinuousClock.now - start < .seconds(8) {
+                try await Task.sleep(for: .milliseconds(60))
+                _ = try await webView.callAsyncJavaScript(edit, arguments: [:], in: nil, contentWorld: .page)
+                if try await answer(webView) != nil { break }
+            }
+            #expect(ContinuousClock.now - start >= .seconds(1))
+            #expect(try await answer(webView) == "refused")
+        }
+    }
+
     /// A pop-up that comes while the page scrolls is still refused: Autoconsent's next look waits for the page to be
     /// still, a few seconds at most.
     @Test func aPopUpThatComesWhileScrollingIsRefused() async throws {

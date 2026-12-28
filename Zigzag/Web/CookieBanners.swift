@@ -165,9 +165,7 @@ enum CookieBanners {
     /// The messages from Autoconsent that Zigzag answers or hears. Its `report`s, sent at every step, aren't sent on.
     static let heard: Set<String> = ["init", "eval", "popupFound", "optOutResult", "autoconsentDone"]
 
-    /// Autoconsent's wait between looks for a pop-up, in ms; a look due while the page scrolls waits until it has
-    /// been still for `stillMS`.
-    static let lookAgainMS = 500
+    /// Give scrolling and typing a short head start without indefinitely delaying a late banner.
     static let stillMS = 250
     static let longestWaitMS = 3000
 
@@ -176,6 +174,10 @@ enum CookieBanners {
     /// Autoconsent itself, as it comes. Only in web pages' frames.
     static func source(engine: String) -> String {
         let heard = json(heard.sorted())
+        // The retry waits for both a timer and a DOM mutation. A keystroke can cause the mutation
+        // long after the timer fired. Pause at the retry itself, leaving other engine timers alone.
+        let retry = "return this.findCmp(retries - 1);"
+        let scheduled = engine.replacingOccurrences(of: retry, with: "await waitForQuiet(); " + retry)
         return scriptMark + """
         (function () {
           'use strict';
@@ -183,19 +185,20 @@ enum CookieBanners {
           const handler = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.\(messageName);
           if (!handler) return;
           const heard = new Set(\(heard));
-          // Autoconsent looks again every half second while a page keeps changing, through all its rules: while you
-          // scroll, the next look waits until the page has been still a moment, for a few seconds at most.
-          let scrolledAt = -1e9;
-          addEventListener('scroll', () => { scrolledAt = performance.now(); }, { capture: true, passive: true });
-          const later = window.setTimeout.bind(window);
-          const setTimeout = (run, ms, ...rest) => {
-            if (ms !== \(lookAgainMS)) return later(run, ms, ...rest);
-            const until = performance.now() + \(longestWaitMS);
-            const due = () => {
-              const now = performance.now(), still = now - scrolledAt;
-              if (still < \(stillMS) && now < until) later(due, \(stillMS) - still); else run(...rest);
-            };
-            return later(due, ms);
+          let lastActivity = -Infinity;
+          const activity = event => {
+            if (event.isTrusted) lastActivity = performance.now();
+          };
+          for (const type of ['scroll', 'input']) {
+            addEventListener(type, activity, { capture: true, passive: true });
+          }
+          const waitForQuiet = async () => {
+            const deadline = performance.now() + \(longestWaitMS);
+            for (;;) {
+              const delay = Math.min(deadline, lastActivity + \(stillMS)) - performance.now();
+              if (delay <= 0) return;
+              await new Promise(resolve => setTimeout(resolve, delay));
+            }
           };
           window.autoconsentSendMessage = async (message) => {
             if (!message || !heard.has(message.type)) return;
@@ -205,7 +208,7 @@ enum CookieBanners {
               await window.autoconsentReceiveMessage(JSON.parse(reply));
             }
           };
-        \(engine)
+        \(scheduled)
         })();
         """
     }
