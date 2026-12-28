@@ -131,9 +131,11 @@ nonisolated final class DebugRecording: @unchecked Sendable {
     private struct State {
         var active: Active?
         var historyGeneration: UInt64 = 0
-        var removedGeneration: UInt64 = 0
+        var pendingClears: [DateInterval] = []
     }
 
+    // Separate from the recordings folder, which may itself be unreadable or locked.
+    private let clearKey: String
     private let base: URL
     private let duration: TimeInterval
     private let limits: DebugTrace.Limits
@@ -155,6 +157,7 @@ nonisolated final class DebugRecording: @unchecked Sendable {
          onStart: StartHandler? = nil,
          onStop: StopHandler? = nil) {
         self.base = base
+        clearKey = "DebugRecording.pendingClear." + base.standardizedFileURL.path
         self.duration = max(0, duration)
         self.limits = limits
         self.monotonic = monotonic
@@ -163,6 +166,13 @@ nonisolated final class DebugRecording: @unchecked Sendable {
         self.writeQueue = writeQueue
         self.onStart = onStart
         self.onStop = onStop
+        if let ranges = CFPreferencesCopyAppValue(clearKey as CFString, kCFPreferencesCurrentApplication) as? [[Date]] {
+            state.withLock { s in
+                for pair in ranges where pair.count == 2 && pair[0] <= pair[1] {
+                    s.pendingClears.append(DateInterval(start: pair[0], end: pair[1]))
+                }
+            }
+        }
     }
 
     /// The app's one recorder. Its deadline is the fixed 10 seconds; the HUD and toast present its state on the main
@@ -267,14 +277,18 @@ nonisolated final class DebugRecording: @unchecked Sendable {
     /// Recordings can name sites from any profile. A trace spanning the cutoff goes too.
     /// Invalidate pending saves before queuing removal behind any write already in progress.
     func forget(since date: Date?) {
-        if let date, date > wall() { return }
+        let now = wall()
+        if let date, date > now { return }
         let active = state.withLock { s -> Active? in
             s.historyGeneration &+= 1
-            let generation = s.historyGeneration
-            writeQueue.async { [base, state] in
-                Self.removeRecordings(in: Self.folder(in: base), since: date)
-                state.withLock { $0.removedGeneration = generation }
-            }
+            // Keep separate requests separate. A retry must not erase a recording between them.
+            // File names store timestamps rounded to milliseconds.
+            let end = Date(timeIntervalSince1970: ceil(now.timeIntervalSince1970 * 1000) / 1000)
+            s.pendingClears.append(DateInterval(start: date ?? .distantPast, end: end))
+            // UserDefaults change observers can wait for the main thread while it drains this queue at quit.
+            let bounds = s.pendingClears.map { [$0.start, $0.end] }
+            CFPreferencesSetAppValue(clearKey as CFString, bounds as CFArray, kCFPreferencesCurrentApplication)
+            writeQueue.async { [self] in _ = retryClear() }
             defer { s.active = nil }
             return s.active
         }
@@ -287,11 +301,46 @@ nonisolated final class DebugRecording: @unchecked Sendable {
     /// On quit, let any pending history removals finish.
     func finishWriting() { writeQueue.sync {} }
 
-    private static func removeRecordings(in folder: URL, since date: Date?) {
-        for file in entries(in: folder) {
-            guard let recording = parse(file) else { continue }
-            if let date, recording.date.addingTimeInterval(recording.duration) < date { continue }
-            unlink(file.path)
+    /// Only on the writer queue. A failed clear stays pending across launches, including when
+    /// the folder could not be listed. A second clear during removal has its own queued retry.
+    private func retryClear() -> Bool {
+        let (generation, ranges) = state.withLock { ($0.historyGeneration, $0.pendingClears) }
+        guard !ranges.isEmpty else { return true }
+        guard CFPreferencesAppSynchronize(kCFPreferencesCurrentApplication),
+              Self.removeRecordings(in: Self.folder(in: base), during: ranges) else {
+            Logger(subsystem: "wang.zigao.zigzag", category: "diagnostics").error("Debug recording removal is pending")
+            return false
+        }
+        return state.withLock { s in
+            guard s.historyGeneration == generation else { return false }
+            CFPreferencesSetAppValue(clearKey as CFString, nil, kCFPreferencesCurrentApplication)
+            s.pendingClears.removeAll()
+            return true
+        }
+    }
+
+    private static func removeRecordings(in folder: URL, during ranges: [DateInterval]) -> Bool {
+        // Inspect and unlink relative to the same directory, without following links.
+        let directory = open(folder.path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
+        guard directory >= 0 else { return errno == ENOENT }
+        guard let stream = fdopendir(directory) else { close(directory); return false }
+        defer { closedir(stream) }
+        var success = true
+        while true {
+            errno = 0
+            guard let entry = readdir(stream) else { return success && errno == 0 }
+            let count = Int(entry.pointee.d_namlen)
+            let name = withUnsafeBytes(of: &entry.pointee.d_name) { String(bytes: $0.prefix(count), encoding: .utf8) }
+            guard let name, let times = timestamps(name) else { continue }
+            let trace = DateInterval(start: times.start, duration: times.duration)
+            guard ranges.contains(where: { $0.intersects(trace) }) else { continue }
+            var info = stat()
+            guard fstatat(directory, name, &info, AT_SYMLINK_NOFOLLOW) == 0 else {
+                if errno != ENOENT { success = false }
+                continue
+            }
+            guard (info.st_mode & S_IFMT) == S_IFREG else { continue }
+            if unlinkat(directory, name, 0) != 0 && errno != ENOENT { success = false }
         }
     }
 
@@ -325,7 +374,7 @@ nonisolated final class DebugRecording: @unchecked Sendable {
         let generation = active.historyGeneration
         writeQueue.async { [state] in
             var metadata: Metadata?
-            if state.withLock({ $0.historyGeneration == generation }) {
+            if self.retryClear(), state.withLock({ $0.historyGeneration == generation }) {
                 let text = active.recorder.render(duration: duration, stopReason: reason, build: build)
                 let folder = Self.folder(in: base)
                 try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true,
@@ -416,7 +465,8 @@ nonisolated final class DebugRecording: @unchecked Sendable {
 
     /// Share the writer's queue so cleanup cannot remove a file being saved.
     func pruneAtLaunch() {
-        writeQueue.async { [base, wall] in
+        writeQueue.async { [self] in
+            guard retryClear() else { return }
             Self.prune(in: Self.folder(in: base), now: wall())
         }
     }
@@ -448,7 +498,7 @@ nonisolated final class DebugRecording: @unchecked Sendable {
     // Never wait for the writer on the main thread. Also reject reads that raced with a clear.
     private func readIfCurrent<T>(_ read: () -> T?) -> T? {
         let generation = state.withLock { s in
-            s.removedGeneration == s.historyGeneration ? s.historyGeneration : nil
+            s.pendingClears.isEmpty ? s.historyGeneration : nil
         }
         guard let generation, let result = read() else { return nil }
         return state.withLock { $0.historyGeneration == generation } ? result : nil
@@ -463,15 +513,17 @@ nonisolated final class DebugRecording: @unchecked Sendable {
     }
 
     private nonisolated static func parse(_ url: URL) -> Metadata? {
-        guard url.pathExtension == "txt", let size = regularFileSize(url) else { return nil }
-        let name = url.lastPathComponent
-        guard let regex = try? NSRegularExpression(pattern: #"^debug-recording-(\d+)-(\d+)(?:-\d+)?\.txt$"#) else { return nil }
+        guard let times = timestamps(url.lastPathComponent), let size = regularFileSize(url) else { return nil }
+        return Metadata(url: url, date: times.start, duration: times.duration, size: size)
+    }
+
+    private static func timestamps(_ name: String) -> (start: Date, duration: TimeInterval)? {
+        guard let regex = try? NSRegularExpression(pattern: #"^debug-recording-(\d+)-(\d+)(?:-\d+)?\.txt\z"#) else { return nil }
         let ns = name as NSString
         guard let match = regex.firstMatch(in: name, range: NSRange(location: 0, length: ns.length)),
               let millis = Int(ns.substring(with: match.range(at: 1))),
               let durationMillis = Int(ns.substring(with: match.range(at: 2))) else { return nil }
-        return Metadata(url: url, date: Date(timeIntervalSince1970: Double(millis) / 1000),
-                        duration: Double(durationMillis) / 1000, size: size)
+        return (Date(timeIntervalSince1970: Double(millis) / 1000), Double(durationMillis) / 1000)
     }
 }
 

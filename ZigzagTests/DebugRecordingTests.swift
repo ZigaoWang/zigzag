@@ -491,6 +491,65 @@ struct DebugRecordingTests {
         #expect(!recording.canShowInFinder(shown))
     }
 
+    @Test func failedHistoryClearSurvivesRelaunchAndKeepsItsOriginalCutoff() throws {
+        let base = makeDebugRecordingTestBase()
+        defer { removeDebugRecordingTestBase(base) }
+        let folder = Paths.privateDirectory("Debug Recordings", in: base)
+        let now = Date()
+        let manager = FileManager.default
+        let older = try DebugRecording.write(Data("older".utf8), folder: folder, startedWall: now.addingTimeInterval(-120),
+                                             duration: 10, now: now)
+        let locked = try DebugRecording.write(Data("locked".utf8), folder: folder, startedWall: now.addingTimeInterval(-65),
+                                              duration: 10, now: now)
+        let unrelated = folder.appendingPathComponent("notes.txt")
+        try Data().write(to: unrelated)
+        try manager.setAttributes([.immutable: true], ofItemAtPath: locked.url.path)
+        defer { try? manager.setAttributes([.immutable: false], ofItemAtPath: locked.url.path) }
+        let recording = DebugRecording(base: base)
+        recording.forget(since: now.addingTimeInterval(-60))
+        recording.finishWriting()
+        #expect(manager.fileExists(atPath: locked.url.path))
+        #expect(recording.latestForReport() == nil)
+        #expect(!recording.canShowInFinder(locked))
+
+        let later = try DebugRecording.write(Data("later".utf8), folder: folder, startedWall: now.addingTimeInterval(60),
+                                             duration: 10, now: now.addingTimeInterval(70))
+        let restarted = DebugRecording(base: base, wall: { now.addingTimeInterval(120) })
+        #expect(restarted.latestForReport() == nil)
+        restarted.forget(since: now.addingTimeInterval(90))
+        restarted.finishWriting()
+        #expect(!restarted.canShowInFinder(locked))
+        try manager.setAttributes([.immutable: false], ofItemAtPath: locked.url.path)
+        restarted.pruneAtLaunch()
+        restarted.finishWriting()
+        #expect(!manager.fileExists(atPath: locked.url.path))
+        #expect(manager.fileExists(atPath: unrelated.path))
+        #expect(manager.fileExists(atPath: later.url.path))
+        #expect(DebugRecording(base: base).canShowInFinder(older))
+    }
+
+    @Test func unreadableRecordingsFolderRetriesClearBeforeSavingAgain() async throws {
+        let base = makeDebugRecordingTestBase()
+        defer { removeDebugRecordingTestBase(base) }
+        let folder = Paths.privateDirectory("Debug Recordings", in: base)
+        let manager = FileManager.default
+        let now = Date()
+        let previous = try DebugRecording.write(Data("trace".utf8), folder: folder, startedWall: now, duration: 10, now: now)
+        try manager.setAttributes([.posixPermissions: 0o000], ofItemAtPath: folder.path)
+        defer { try? manager.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.path) }
+        let recording = DebugRecording(base: base)
+        recording.forget(since: nil)
+        recording.finishWriting()
+        try manager.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.path)
+        let restarted = DebugRecording(base: base)
+        #expect(manager.fileExists(atPath: previous.url.path))
+        #expect(!restarted.canShowInFinder(previous))
+        try #require(restarted.start())
+        let fresh = try #require(await restarted.stopAndWait())
+        #expect(!manager.fileExists(atPath: previous.url.path))
+        #expect(restarted.canShowInFinder(fresh))
+    }
+
     @Test func clearingHistoryInvalidatesQueuedSavesButAllowsFreshRecordings() async throws {
         let base = makeDebugRecordingTestBase()
         defer { removeDebugRecordingTestBase(base) }
