@@ -62,7 +62,7 @@ enum EdgeLensPolicy {
     /// the page, and moving the web view then breaks the layer for good (#985, #1017). The page's report of its
     /// presentation mode (`PageVideos`) is what says the layer is back, so that, not the completion, is waited for.
     @MainActor
-    static func endPresentation(of tab: Tab, then done: @escaping @MainActor (_ ended: Bool) -> Void) {
+    static func endPresentation(of tab: Tab, cancelOnFullScreen: Bool = false, then done: @escaping @MainActor (_ ended: Bool) -> Void) {
         var answered = false
         let answer: @MainActor (Bool) -> Void = { ended in
             guard !answered else { return }
@@ -71,22 +71,28 @@ enum EdgeLensPolicy {
         }
         let deadline = ProcessInfo.processInfo.systemUptime + endingLimit
         @MainActor func settle() {
-            if presentation(of: tab) == .none { answer(true); return }
-            guard ProcessInfo.processInfo.systemUptime < deadline else { answer(false); return }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { settle() }
+            guard !answered else { return }
+            let state = presentation(of: tab)
+            if state == .none { answer(true); return }
+            // A request to borrow a PiP page expires if the page enters full screen.
+            if cancelOnFullScreen && state == .fullScreen { answer(false); return }
+            if ProcessInfo.processInfo.systemUptime >= deadline { answer(false) }
+        }
+        @MainActor func poll() {
+            settle()
+            guard !answered else { return }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { poll() }
         }
         #if DEBUG
         if let debugEndPresentation {
             debugEndPresentation(tab) { settle() }
-            settle()
-            DispatchQueue.main.asyncAfter(deadline: .now() + endingLimit) { settle() }
+            poll()
             return
         }
         #endif
         guard let webView = tab.webView else { answer(true); return }
         webView.endMediaPresentations { settle() }
-        DispatchQueue.main.asyncAfter(deadline: .now() + endingLimit) { settle() }
-        settle()
+        poll()
     }
 
     #if DEBUG

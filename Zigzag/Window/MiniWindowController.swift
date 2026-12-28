@@ -828,7 +828,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate, AsksToLe
         case .fullScreen: return
         case .pictureInPicture:
             isEndingForCard = true
-            EdgeLensPolicy.endPresentation(of: tab) { [weak self] ended in
+            EdgeLensPolicy.endPresentation(of: tab, cancelOnFullScreen: true) { [weak self] ended in
                 guard let self else { return }
                 self.isEndingForCard = false
                 // Put away or closed meanwhile: the page stays in its tab.
