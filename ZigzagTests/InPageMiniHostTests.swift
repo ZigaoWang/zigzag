@@ -837,6 +837,36 @@ struct InPageMiniHostTests {
         }
     }
 
+    /// Closing a preview whose page is in Picture in Picture waits for the page's own report, not just WebKit's completion,
+    /// before the page goes back to its tab (#1017).
+    @Test func aCompletionBeforeThePageSaysItEndedKeepsTheClosingPreview() async throws {
+        try await inWindowAsync(pageAt: "https://example.test/pip-close-early") { browser, tab in
+            var presentation = EdgeLensPolicy.Presentation.none
+            var finish: (@MainActor () -> Void)?
+            EdgeLensPolicy.debugPresentation = { $0 === tab ? presentation : .none }
+            EdgeLensPolicy.debugEndPresentation = { _, done in finish = done }
+            defer {
+                EdgeLensPolicy.debugPresentation = nil
+                EdgeLensPolicy.debugEndPresentation = nil
+            }
+            let mini = try #require(MiniWindowController.openPreview(of: tab, from: browser, dockedIn: browser))
+            presentation = .pictureInPicture
+            #expect(mini.closeInPage(focusBack: false, animated: false))
+            #expect(tab.host === mini)
+            // WebKit's completion arrives while the page still reports Picture in Picture.
+            let done = try #require(finish)
+            done()
+            #expect(tab.host === mini)
+            #expect(tab.webView?.window === mini.window)
+            #expect(MiniWindowController.all.contains { $0 === mini })
+            // The page's report catches up: the page returns to its tab.
+            presentation = .none
+            #expect(await until(3) { tab.host === browser })
+            #expect(tab.webView?.window === browser.window)
+            #expect(!MiniWindowController.all.contains { $0 === mini })
+        }
+    }
+
     /// WebKit never says Picture in Picture has ended: the page goes back all the same, after a bounded wait (#1017).
     @Test func aPictureInPictureThatNeverEndsStillGivesThePageBack() async throws {
         try await inWindowAsync(pageAt: "https://example.test/pip-stuck") { browser, tab in

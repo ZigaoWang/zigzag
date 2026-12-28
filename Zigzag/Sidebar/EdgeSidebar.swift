@@ -52,7 +52,7 @@ enum EdgeLensPolicy {
     @MainActor
     static func lends(_ tab: Tab) -> Bool { presentation(of: tab) != .fullScreen }
 
-    /// Longest to wait for WebKit to say a presentation has ended.
+    /// Longest to wait for the page to report a presentation has ended.
     static let endingLimit: TimeInterval = 2
 
     /// Ends Picture in Picture or full screen before the page's web view moves. `done` runs once: when the page's
@@ -78,6 +78,7 @@ enum EdgeLensPolicy {
         #if DEBUG
         if let debugEndPresentation {
             debugEndPresentation(tab) { settle() }
+            settle()
             DispatchQueue.main.asyncAfter(deadline: .now() + endingLimit) { settle() }
             return
         }
