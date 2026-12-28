@@ -882,6 +882,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Normal pencerelerde, bir genişletmenin yan panelindeki sayfalar artık ilk mesajlarına yanıt alabiliyor. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 - Geçiş anahtarlarını destekleyen telefon numarası alanlarında artık iletişim bilgileriyle birlikte geçiş anahtarları da gösteriliyor. ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
 - Siz yazarken Zigzag çerez bildirimlerini yeniden kontrol etmeden önce kısa bir süre bekler.
+- Sekme sabitlerken akıştan otomatik olarak güncellenen canlı klasörler artık listede görünmüyor. ([#1081](https://github.com/ZigaoWang/zigzag/issues/1081))
 
 ## [1.0.1] - 2026-12-20
 

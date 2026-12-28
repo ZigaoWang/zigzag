@@ -882,6 +882,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - W zwykłych oknach strony w panelu bocznym rozszerzenia mogą teraz otrzymać odpowiedź już na pierwszą wiadomość. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 - Pola numeru telefonu obsługujące klucze dostępu wyświetlają je teraz obok danych kontaktowych. ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
 - Podczas pisania Zigzag chwilę czeka, zanim ponownie sprawdzi, czy pojawił się baner plików cookie.
+- Podczas przypinania karty na liście nie pojawiają się już foldery aktualizowane automatycznie z kanału. ([#1081](https://github.com/ZigaoWang/zigzag/issues/1081))
 
 ## [1.0.1] - 2026-12-20
 

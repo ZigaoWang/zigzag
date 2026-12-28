@@ -882,6 +882,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - In gewone vensters kunnen pagina’s in het zijpaneel van een extensie nu al op hun eerste bericht antwoord krijgen. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 - Telefoonvelden die toegangssleutels ondersteunen, tonen die nu naast de contactgegevens. ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
 - Terwijl je typt, wacht Zigzag even voordat het opnieuw naar cookiebanners zoekt.
+- Als je een tabblad vastzet, zie je geen live mappen meer die via een feed worden bijgewerkt. ([#1081](https://github.com/ZigaoWang/zigzag/issues/1081))
 
 ## [1.0.1] - 2026-12-20
 

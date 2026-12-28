@@ -882,6 +882,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - 일반 윈도우에서 확장 프로그램의 측면 패널 안에 있는 페이지가 첫 메시지부터 응답을 받을 수 있습니다. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 - 패스키를 지원하는 전화번호 입력란에 연락처 정보와 함께 패스키도 표시됩니다. ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
 - 입력 중에는 쿠키 배너를 다시 확인하기 전에 잠시 기다립니다.
+- 탭을 고정할 때 피드로 자동 업데이트되는 라이브 폴더는 목록에 표시되지 않습니다. ([#1081](https://github.com/ZigaoWang/zigzag/issues/1081))
 
 ## [1.0.1] - 2026-12-20
 

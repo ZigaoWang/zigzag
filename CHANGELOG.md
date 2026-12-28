@@ -883,6 +883,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - In regular windows, pages inside an extension’s side panel can now get a reply to their first message. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 - Phone number fields that support passkeys now show them alongside contact details. ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
 - Zigzag briefly puts off repeat checks for cookie banners while you type.
+- When you pin a tab, the folder list now leaves out live folders that update from a feed. ([#1081](https://github.com/ZigaoWang/zigzag/issues/1081))
 
 ## [1.0.1] - 2026-12-20
 

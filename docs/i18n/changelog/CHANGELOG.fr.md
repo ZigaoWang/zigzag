@@ -882,6 +882,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Dans les fenêtres normales, les pages du panneau latéral d’une extension peuvent désormais recevoir une réponse dès leur premier message. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 - Les champs de numéro de téléphone compatibles avec les clés d’accès les proposent désormais avec les coordonnées. ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
 - Pendant la saisie, Zigzag attend un instant avant de rechercher à nouveau les bandeaux de cookies.
+- Lorsque vous épinglez un onglet, les dossiers dynamiques alimentés par un flux ne figurent plus dans la liste. ([#1081](https://github.com/ZigaoWang/zigzag/issues/1081))
 
 ## [1.0.1] - 2026-12-20
 
