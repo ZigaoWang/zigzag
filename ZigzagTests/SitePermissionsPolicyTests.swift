@@ -1778,7 +1778,9 @@ func withIsolatedSitePermissions<T>(_ body: () async throws -> T) async rethrows
                 SitePermissions.revokeTemporaryGrant(for: .microphone, origin: host, profile: profile)
                 #expect(ended.map { $0.1 } == [host])
 
-                // Ask clears permanent + temp; both returned active temps now have no permanent answer remaining.
+                // Asking again revokes both camera grants. Rescheduling also ends the overdue
+                // location grant, even if no earlier test has started the expiry timer.
+                SitePermissions.startTemporaryGrantExpiry()
                 SitePermissions.forgetEverything(origin: host, profile: profile)
                 SitePermissions.remember("allow", subject: "camera", origin: host, profile: profile)
                 rawTemps([
@@ -1788,8 +1790,8 @@ func withIsolatedSitePermissions<T>(_ body: () async throws -> T) async rethrows
                 ])
                 ended.removeAll()
                 SitePermissions.setRowChoice(.ask, for: .camera, origin: host, profile: profile)
-                #expect(ended.map { $0.1 } == [host, embed])
-                #expect(ended.map { $0.0 } == [.camera, .camera])
+                #expect(ended.map { $0.1 } == [host, host, embed])
+                #expect(ended.map { $0.0 } == [.location, .camera, .camera])
 
                 // Forget clears only camera/microphone temps, leaving notifications alone.
                 SitePermissions.forgetEverything(origin: host, profile: profile)
