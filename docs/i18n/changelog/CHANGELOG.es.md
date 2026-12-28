@@ -15,6 +15,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Al volver a un documento, puedes restablecer el zoom aunque Vista Rápida aún lo esté cargando. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - En páginas con muchos vídeos, Zigzag hace menos trabajo al volver a reproducir o silenciar un vídeo. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - Los informes de problemas ahora indican cuándo una extensión pidió recargar una página visible. Incluyen el nombre de host del sitio y excluyen las pestañas privadas. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
+- En las ventanas normales, las páginas del panel lateral de una extensión ya pueden recibir respuesta a su primer mensaje. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 - Los campos de teléfono compatibles con llaves de acceso ahora las muestran junto a los datos de contacto. ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
 
 ## [1.1.0] - 2026-12-18

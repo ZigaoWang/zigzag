@@ -15,6 +15,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Po powrocie do dokumentu możesz od razu wyzerować powiększenie, nawet gdy Szybki przegląd nadal wczytuje dokument. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Na stronach z wieloma filmami Zigzag wykonuje mniej operacji przy ponownym odtwarzaniu lub wyciszaniu filmu. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - Raporty o problemach pokazują teraz, kiedy rozszerzenie zażądało ponownego wczytania widocznej strony. Zawierają nazwę hosta i pomijają karty prywatne. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
+- W zwykłych oknach strony w panelu bocznym rozszerzenia mogą teraz otrzymać odpowiedź już na pierwszą wiadomość. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 - Pola numeru telefonu obsługujące klucze dostępu wyświetlają je teraz obok danych kontaktowych. ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
 
 ## [1.1.0] - 2026-12-18

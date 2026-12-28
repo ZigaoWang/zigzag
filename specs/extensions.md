@@ -168,6 +168,10 @@
   Test: PageBrowserGlobalTests.onlyAListedSiteGetsChromesMessagingAndContentScriptsKeepTheirs
 - A site framed directly by a Chrome extension’s side panel → Chrome’s messaging names only on URLs the extension lists in `externally_connectable`. The panel keeps its full extension API (#668).
   Test: ExtensionOriginTests.onlyListedSidePanelFramesGetChromeMessaging
+- A listed frame sends a message as soon as the panel opens → its extension can reply to that first message. Only the owner sees the panel as a sender, until the panel closes. Private windows skip registration because WebKit would label the sender as nonprivate.
+  Test: ExtensionOriginTests.firstSidePanelFrameReceivesAnExternalReply
+  Test: ExtensionOriginTests.panelSenderIsOnlyVisibleToItsOwnerAndLeavesWithThePanel
+  Test: ExtensionOriginTests.privatePanelDoesNotRegisterANonprivateSender
 - An extension asking for a site its site access doesn't cover (`permissions.request`) right after you used it → the more-access sheet asks; Allow grants it, Don't Allow or no recent use answers false.
   Test: ExtensionPermissionRequestTests.sitesOutsideAccessAreAskedAbout
 - That sheet still up as its window closes → the extension is told no, and never left waiting.

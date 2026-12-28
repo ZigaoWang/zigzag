@@ -2712,14 +2712,15 @@ final class BridgeSidePanel: BridgeNamespace {
         guard let host, let controller, isEnabled(extensionID, tab: tab), let path = path(for: extensionID, tab: tab),
               let context = host.context(for: extensionID), PrivateAccess.sees(isPrivate: controller.tabManager.isPrivate, allowed: context.hasAccessToPrivateData),
               let configuration = context.webViewConfiguration,
-              let url = URL(string: path, relativeTo: context.baseURL)?.absoluteURL, url.host() == context.baseURL.host() else { return false }
+              let url = URL(string: path, relativeTo: context.baseURL)?.absoluteURL,
+              url.scheme == context.baseURL.scheme, url.host() == context.baseURL.host() else { return false }
         let root = controller.root
         // An explicitly enabled tab can use the default path and still stay open when the default is disabled.
         let panelTab: Int? = tab.flatMap { id in
             tabPaths[extensionID]?[id] != nil || tabEnabled[extensionID]?[id] == true ? id : nil
         }
         // Already showing that very page (its query too: Claude's names its tab), for the same tab.
-        if root.showsSidePanel, host.showsSidePanel(of: extensionID, in: controller), root.sidePanel.webView?.url == url,
+        if root.showsSidePanel, host.showsSidePanel(of: extensionID, in: controller), (root.sidePanel.webView?.url ?? root.sidePanel.pendingURL) == url,
            root.sidePanel.tabID == panelTab { return true }
         installFrameMessaging(for: context, in: configuration.userContentController)
         let webView = WKWebView(frame: .zero, configuration: configuration)
@@ -2728,11 +2729,19 @@ final class BridgeSidePanel: BridgeNamespace {
         ExtensionPageGuard(base: context.baseURL, name: name, onLink: { [weak controller] link in
             _ = controller?.tabManager.newTab(url: link)
         }).attach(to: webView)
-        webView.load(URLRequest(url: url))
         let image = context.webExtension.icon(for: NSSize(width: 32, height: 32))
         root.sidePanel.show(webView, extensionID: extensionID, name: name, image: image, tabID: panelTab)
         root.sidePanel.onClose = { [weak self, weak controller] in if let controller { self?.hide(in: controller) } }
         root.setSidePanelShown(true)
+        // WebKit reports a sender without a tab window as nonprivate.
+        if !controller.tabManager.isPrivate, host.installs.externallyConnectablePatterns()[extensionID] != nil {
+            root.sidePanel.registerFrameSender(in: context)
+            if let start = host.backgroundStart(for: context) {
+                root.sidePanel.load(url, after: start)
+                return true
+            }
+        }
+        webView.load(URLRequest(url: url))
         return true
     }
 

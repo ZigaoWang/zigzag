@@ -11,6 +11,10 @@ final class ExtensionSidePanelView: NSView, PageUndo, NSUserInterfaceValidations
     private let close = IconButton(symbol: "xmark", size: .compact, toolTip: String(localized: "Close Side Panel", comment: "Tooltip of the close button on an extension's side panel."))
     private let separator = CALayer()
     private(set) var webView: WKWebView?
+    private(set) var pendingURL: URL?
+    private var backgroundToken: SignalToken?
+    private var openEarly: TextButton?
+    private var loading: Label?
     /// The window reuses this view. Each page it shows is a new context for runtime.getContexts.
     private(set) var contextID: String?
     /// The extension the panel belongs to.
@@ -18,6 +22,67 @@ final class ExtensionSidePanelView: NSView, PageUndo, NSUserInterfaceValidations
     /// The tab (the extension's id for it) the panel was opened for, with options for that tab; nil for every tab.
     private(set) var tabID: Int?
     var onClose: (() -> Void)?
+
+    // WebKit needs a tab for the sending page before it delivers a frame's external message.
+    private final class FrameSender: NSObject, WKWebExtensionTab {
+        weak var owner: WKWebExtensionContext?
+        weak var page: WKWebView?
+
+        func webView(for context: WKWebExtensionContext) -> WKWebView? {
+            context === owner ? page : nil
+        }
+    }
+
+    private var sender: FrameSender?
+
+    // WebKit can open a frame before the extension has installed its message listeners.
+    func load(_ url: URL, after start: Signal<Void>) {
+        pendingURL = url
+        backgroundToken = start.observe { [weak self, weak page = webView] in
+            guard let self, let page, self.webView === page else { return }
+            self.openPendingPage()
+        }
+        // On a slow start, keep listening. Only the user can choose to open the page early.
+        Task { [weak self, weak page = webView] in
+            try await Task.sleep(for: .seconds(2))
+            guard let self, let page, self.webView === page, self.pendingURL == url else { return }
+            let button = TextButton.form(String(localized: "Open", comment: "Open an extension panel while its background is still starting."))
+            button.onClick = { [weak self, weak button] _ in
+                guard let self, let button, self.openEarly === button else { return }
+                self.openPendingPage()
+            }
+            let loading = Label(String(localized: "Loading…", comment: "An extension is still starting."), font: Tokens.Font.control(), color: Tokens.Color.textSecondary)
+            self.loading = loading
+            self.addSubview(loading)
+            self.openEarly = button
+            self.addSubview(button)
+            self.needsLayout = true
+        }
+    }
+
+    private func openPendingPage() {
+        guard let pendingURL else { return }
+        stopWaiting()
+        webView?.load(URLRequest(url: pendingURL))
+    }
+
+    private func stopWaiting() {
+        pendingURL = nil
+        backgroundToken = nil
+        loading?.removeFromSuperview()
+        loading = nil
+        openEarly?.removeFromSuperview()
+        openEarly = nil
+    }
+
+    func registerFrameSender(in context: WKWebExtensionContext) {
+        guard sender == nil, let webView else { return }
+        let sender = FrameSender()
+        sender.owner = context
+        sender.page = webView
+        self.sender = sender
+        context.didOpenTab(sender)
+    }
 
     let typingUndo = WindowUndoManager()
     override var undoManager: UndoManager? { typingUndo }
@@ -84,6 +149,11 @@ final class ExtensionSidePanelView: NSView, PageUndo, NSUserInterfaceValidations
     /// Its page goes: what it was asking answers "cancel".
     private func removePage() {
         guard let webView else { return }
+        stopWaiting()
+        if let sender {
+            self.sender = nil
+            sender.owner?.didCloseTab(sender, windowIsClosing: false)
+        }
         PageDialogSheet.cancel(for: webView)
         webView.removeFromSuperview()
         self.webView = nil
@@ -101,7 +171,15 @@ final class ExtensionSidePanelView: NSView, PageUndo, NSUserInterfaceValidations
         let titleHeight = ceil(title.intrinsicContentSize.height)
         title.frame = NSRect(x: icon.frame.maxX + Tokens.Space.x2, y: (height - titleHeight) / 2, width: close.frame.minX - icon.frame.maxX - Tokens.Space.x3, height: titleHeight)
         Tokens.Motion.withoutAnimation { separator.frame = NSRect(x: 0, y: height - 1, width: bounds.width, height: 1) }
-        webView?.frame = NSRect(x: 0, y: height, width: bounds.width, height: max(0, bounds.height - height))
+        let content = NSRect(x: 0, y: height, width: bounds.width, height: max(0, bounds.height - height))
+        webView?.frame = content
+        if let openEarly, let loading {
+            let size = openEarly.intrinsicContentSize
+            let y = round(content.midY - (size.height + Tokens.Space.x3 + loading.lineHeight) / 2)
+            loading.frame = NSRect(x: round(content.midX - loading.textWidth / 2), y: y, width: loading.textWidth, height: loading.lineHeight)
+            openEarly.frame = NSRect(x: round(content.midX - size.width / 2), y: loading.frame.maxY + Tokens.Space.x3,
+                                     width: size.width, height: size.height)
+        }
     }
 
     override func viewDidChangeEffectiveAppearance() {
