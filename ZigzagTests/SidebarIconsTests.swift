@@ -664,6 +664,28 @@ struct SidebarIconsTests {
         root.followPointer(at: later + 1)
     }
 
+    @Test(arguments: [false, true])
+    func hoveringKeepsTheChosenTitleWidth(_ onRight: Bool) throws {
+        try with(["addressBarPlace": "off"]) {
+            try window(onRight: onRight) { controller, tabs in
+                let root = controller.root, sidebar = controller.sidebar
+                defer { root.debugEdgePointer(nil) }
+                for width: CGFloat in [80, 160, 212] {
+                    drag(controller, to: [width])
+                    let row = try #require(sidebar.list.row(for: tabs[2]))
+                    try #require(sidebar.showsCompactTitles)
+                    rest(on: middle(row), in: controller)
+                    #expect(!root.isSidebarFloatingVisible)
+                    #expect(sidebar.showsCompactTitles)
+                    #expect(root.sidebarContainer.frame.width == width)
+                }
+                fold(controller)
+                rest(on: middle(try #require(sidebar.list.row(for: tabs[2]))), in: controller)
+                #expect(root.isSidebarFloatingVisible)
+            }
+        }
+    }
+
     @Test func thePointerOnTheColumnWidensItAtOnce() throws {
         try with(["addressBarPlace": "off"]) {
             try window { controller, tabs in
