@@ -848,8 +848,12 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         }
         if pinnedTilesTakeDrop {
             let target = TileTarget(slot: sidebar.pinnedTiles.dropIndex, split: sidebar.pinnedTiles.splitTarget)
-            let dragged = items.first ?? .bookmark(primary)
-            _ = dropOnPinnedTiles(items, dragged: dragged, tile: target)
+            let space = tabManager.currentSpaceID
+            let open = pickedOpenPages(items, from: self)
+            confirmProfileCrossing(open, to: space, restoreSpace: favoriteDragOrigin) { [weak self] in
+                guard let self, self.tabManager.currentSpaceID == space else { return }
+                _ = self.dropOnPinnedTiles(items, dragged: items[0], tile: target)
+            }
             return (true, sidebar.pinnedTiles.tile(for: primary))
         }
         if sidebar.favorites.isDropTarget {

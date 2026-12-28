@@ -392,6 +392,52 @@ struct CardSetDragTests {
         }
     }
 
+    @Test(arguments: [false, true])
+    func pickedFavoritesAskBeforePinningInAnotherProfileInTheSameWindow(confirm: Bool) throws {
+        try withLibrary {
+            let saved = SidebarView.pinnedTabsAsTiles
+            defer { SidebarView.pinnedTabsAsTiles = saved }
+            SidebarView.pinnedTabsAsTiles = true
+            let home = Library.shared.spaces[0].id
+            let profile = Library.shared.profileID(ofSpace: home)
+            let work = Library.shared.addProfile(name: "Work")
+            let target = Library.shared.addSpace(name: "Work tabs", profile: work.id).id
+            let favorites = [makeFavorite("First", in: profile), makeFavorite("Second", in: profile)]
+            let pin = try #require(Library.shared.addBookmark(url: URL(string: "https://example.com/base")!, title: "Base", to: target))
+            let manager = TabManager(spaceID: home)
+            defer { manager.invalidate() }
+            let controller = window(manager)
+            defer { controller.window?.close() }
+            load(favorites[0], in: manager)
+            let grid = controller.sidebar.favorites
+            try pick(grid, favorites.map(\.id))
+            grid.onDragBegin?(favorites[0], .zero)
+            controller.listSwitchSpaceDuringDrag(target)
+            controller.reloadPinnedTiles()
+            let tiles = controller.sidebar.pinnedTiles
+            tiles.isDropTarget = true
+            tiles.debugSetDrop(0)
+            let point = try #require(controller.window).convertPoint(toScreen: NSPoint(x: 100, y: 300))
+            let drop = grid.onDrop?(favorites[0], point)
+            #expect(drop?.handled == true)
+            grid.onDragEnd?(false)
+            let sheets = controller.root.overlay.subviews.compactMap { $0 as? ConfirmSheet }
+            try #require(sheets.count == 1)
+            #expect(favorites.allSatisfy { Library.shared.profileID(ofFavorite: $0.id) == profile })
+            #expect(Library.shared.bookmarks(in: target).map(\.id) == [pin.id])
+            if confirm {
+                sheets[0].debugConfirm()
+                #expect(Library.shared.bookmarks(in: target).map(\.id) == favorites.map(\.id) + [pin.id])
+                controller.sidebarUndo.undo()
+            } else {
+                sheets[0].debugCancel()
+                #expect(manager.currentSpaceID == home)
+            }
+            #expect(favorites.allSatisfy { Library.shared.profileID(ofFavorite: $0.id) == profile })
+            #expect(Library.shared.bookmarks(in: target).map(\.id) == [pin.id])
+        }
+    }
+
     @Test func aCarriedPinnedSetLandsOnAnotherSpaceTiles() throws {
         try withLibrary {
             let saved = SidebarView.pinnedTabsAsTiles
