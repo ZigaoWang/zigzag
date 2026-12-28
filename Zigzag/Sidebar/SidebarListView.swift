@@ -4141,6 +4141,7 @@ final class SidebarListView: NSView {
     /// The rows as the sidebar draws them, for ordering a picked set.
     func itemOrder() -> [SidebarItem] { items }
 
+    #if DEBUG
     /// What the held drag carries, in the order it will land.
     func debugDragTogether() -> [SidebarItem] { drag?.together ?? [] }
 
@@ -4149,7 +4150,7 @@ final class SidebarListView: NSView {
 
     /// The insertion line in the window's top-left points, to compare with a row's own frame.
     func debugInsertionLineInWindow() -> NSRect? {
-        guard let line = debugInsertionLine, let window else { return nil }
+        guard debugInsertionLine != nil, let window else { return nil }
         return insertionLine.convert(insertionLine.bounds, to: nil).flippedIn(window)
     }
 
@@ -4174,6 +4175,7 @@ final class SidebarListView: NSView {
         out.append("hidden=\(insertionLine.isHidden) frame=\(NSStringFromRect(insertionLine.frame))")
         return out.joined(separator: " ")
     }
+    #endif
 
     /// A picked set in the sidebar's visual order: favourite cards, pinned tiles, then the list top to bottom.
     func sidebarOrdered(_ picked: [SidebarItem]) -> [SidebarItem] {
