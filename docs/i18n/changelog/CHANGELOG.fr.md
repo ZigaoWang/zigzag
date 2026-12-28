@@ -7,6 +7,12 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 ### Nouveautés
 - Vous pouvez autoriser un site à utiliser la caméra, le micro ou votre position, à envoyer des notifications ou à partager votre écran pendant une journée. Vous pouvez retirer cette autorisation à tout moment dans Réglages du site ou dans Réglages › Confidentialité › Autorisations des sites. Merci à [Lakeland97](https://github.com/Lakeland97). ([#1018](https://github.com/ZigaoWang/zigzag/issues/1018))
 
+### Modifications
+- Si les titres des onglets sont visibles, la barre latérale garde la largeur choisie au survol. Elle s’élargit toujours si seules les icônes sont visibles.
+
+### Corrections
+- Si une autre vidéo passe en plein écran pendant la fermeture de l’incrustation vidéo, l’aperçu au bord de l’écran laisse la page dans sa fenêtre. ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
+
 ## [1.1.0] - 2026-12-18
 
 ### Nouveautés

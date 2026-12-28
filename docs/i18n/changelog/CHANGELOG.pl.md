@@ -7,6 +7,12 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 ### Nowe
 - Możesz na jeden dzień zezwolić witrynie na korzystanie z kamery, mikrofonu lub lokalizacji, wysyłanie powiadomień albo udostępnianie ekranu. Zgodę możesz cofnąć wcześniej w panelu Ustawienia witryny lub w sekcji Ustawienia › Prywatność › Uprawnienia witryn. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#1018](https://github.com/ZigaoWang/zigzag/issues/1018))
 
+### Zmieniono
+- Gdy widać tytuły kart, pasek boczny zachowuje wybraną szerokość po najechaniu wskaźnikiem. Nadal się rozszerza, gdy widać tylko ikony.
+
+### Naprawiono
+- Jeśli inny film przejdzie w tryb pełnoekranowy podczas zamykania obrazu w obrazie, podgląd przy krawędzi ekranu pozostawi stronę w jej oknie. ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
+
 ## [1.1.0] - 2026-12-18
 
 ### Nowe

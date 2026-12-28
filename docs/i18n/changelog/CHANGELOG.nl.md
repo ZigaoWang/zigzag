@@ -7,6 +7,12 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 ### Nieuw
 - Je kunt een site één dag toestemming geven om je camera, microfoon of locatie te gebruiken, meldingen te sturen of je scherm te delen. Je kunt de toestemming eerder intrekken in Website-instellingen of in Instellingen › Privacy › Websitetoestemmingen. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#1018](https://github.com/ZigaoWang/zigzag/issues/1018))
 
+### Gewijzigd
+- Als de tabtitels zichtbaar zijn, behoudt de navigatiekolom de gekozen breedte als je de aanwijzer erover beweegt. Bij alleen symbolen wordt de kolom nog steeds breder.
+
+### Opgelost
+- Als een andere video schermvullend wordt terwijl beeld in beeld sluit, blijft de pagina in het eigen venster bij een voorvertoning aan de schermrand. ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
+
 ## [1.1.0] - 2026-12-18
 
 ### Nieuw

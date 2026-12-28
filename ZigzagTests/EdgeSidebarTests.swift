@@ -1591,6 +1591,28 @@ struct EdgeSidebarTests {
         #expect(tabs[1].host === mini)
     }
 
+    @Test func aNewPresentationKeepsThePageInItsWindowWhenPictureInPictureEnds() throws {
+        let (controller, _, tabs, done) = panelWithTabs(["https://example.test/pip"])
+        defer { done() }
+        let video = FloatingVideo(tabs[0])
+        defer { video.stop() }
+        EdgeSidebar.shared.previewNow(tabs[0], in: controller)
+        let mini = try #require(EdgeSidebar.shared.pagePreview)
+        try clickCard(of: mini)
+        let complete = try #require(video.finish)
+
+        // The callback belongs to the old PiP session, not the new full-screen video.
+        video.presentation = .fullScreen
+        complete()
+        #expect(tabs[0].webView?.window === controller.window)
+        #expect(mini.asleepCardTitle != nil)
+
+        video.presentation = .none
+        try clickCard(of: mini)
+        #expect(tabs[0].webView?.window === mini.window)
+        #expect(video.ends == 1)
+    }
+
     /// WebKit never says it has ended, and the video still floats: the card stays, and the page isn't moved under it.
     @Test func aPictureInPictureThatNeverEndsLeavesTheCard() async throws {
         let (controller, _, tabs, done) = panelWithTabs(["https://example.test/pip"])

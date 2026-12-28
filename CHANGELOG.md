@@ -8,6 +8,12 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 ### New
 - You can give a site access to your camera, microphone, location, notifications or screen for one day. Revoke access early in Site Controls or Settings › Privacy › Site Permissions. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#1018](https://github.com/ZigaoWang/zigzag/issues/1018))
 
+### Changed
+- When tab titles are visible, moving the pointer over the sidebar keeps the width you chose. An icon-only sidebar still expands.
+
+### Fixed
+- A screen-edge preview keeps the page in its window if another video enters full screen while Picture in Picture is closing. ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
+
 ## [1.1.0] - 2026-12-18
 
 ### New
