@@ -4,6 +4,12 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ## [Unreleased]
 
+### Modifiche
+- Quando i titoli dei pannelli sono visibili, la barra laterale mantiene la larghezza scelta al passaggio del puntatore. Si allarga ancora se mostra solo le icone.
+
+### Correzioni
+- Se un altro video passa a tutto schermo mentre si chiude Picture in Picture, l’anteprima sul bordo dello schermo lascia la pagina nella sua finestra. ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
+
 ## [1.1.0] - 2026-12-18
 
 ### Novità

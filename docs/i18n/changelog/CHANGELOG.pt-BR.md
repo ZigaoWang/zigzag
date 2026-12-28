@@ -4,6 +4,12 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ## [Unreleased]
 
+### Alterado
+- Quando os títulos das abas estão visíveis, a barra lateral mantém a largura escolhida ao passar o cursor. Ela ainda se expande quando só os ícones aparecem.
+
+### Corrigido
+- Se outro vídeo entrar em tela cheia enquanto o modo Picture in Picture é fechado, a prévia na borda da tela mantém a página na janela original. ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
+
 ## [1.1.0] - 2026-12-18
 
 ### Novo

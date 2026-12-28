@@ -5,6 +5,12 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ## [Unreleased]
 
+### Changed
+- When tab titles are visible, moving the pointer over the sidebar keeps the width you chose. An icon-only sidebar still expands.
+
+### Fixed
+- A screen-edge preview keeps the page in its window if another video enters full screen while Picture in Picture is closing. ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
+
 ## [1.1.0] - 2026-12-18
 
 ### New
