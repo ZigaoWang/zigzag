@@ -808,8 +808,11 @@ final class BrowserWindow: NSWindow {
 
     private func refreshFullScreenTitlebar() {
         updateFullScreenTitlebarBackdrop()
-        let fullScreenNow = styleMask.contains(.fullScreen) && fullScreenPhase == .fullScreen
-        let shown = fullScreenNow && watchedTitlebar != nil && Self.isShown(standardWindowButton(.closeButton))
+        titlebarVisibilityChanged(watchedTitlebar != nil && Self.isShown(standardWindowButton(.closeButton)))
+    }
+
+    /// Mini and web apps watch AppKit's title bar too, without the browser controller's full-screen phases.
+    func titlebarVisibilityChanged(_ shown: Bool) {
         guard shown != fullScreenTitlebarShown else { return }
         fullScreenTitlebarShown = shown
         onTrafficLightsOnScreenChange?()

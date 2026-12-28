@@ -138,6 +138,20 @@ struct TrafficLightTests {
         #expect(BrowserWindowController.barTrafficLightRoom(barShown: false, docked: false, barKeepsLights: false, onScreen: true, width: width) == 0)
     }
 
+    @Test func titlebarChangesReachWindowsWithoutBrowserFullScreenPhases() {
+        let window = BrowserWindow(contentRect: NSRect(x: 0, y: 0, width: 800, height: 500))
+        defer { window.close() }
+        var changes = 0
+        window.onTrafficLightsOnScreenChange = { changes += 1 }
+        #expect(window.fullScreenPhase == .windowed)
+        window.titlebarVisibilityChanged(true)
+        window.titlebarVisibilityChanged(true)
+        #expect(changes == 1)
+        #expect(!window.isFullScreenTitlebarShown)
+        window.titlebarVisibilityChanged(false)
+        #expect(changes == 2)
+    }
+
     /// A window that isn't in full screen has its lights on screen wherever Zigzag puts them.
     @Test func aWindowedWindowsLightsAreOnScreen() {
         let window = BrowserWindow(contentRect: NSRect(x: 0, y: 0, width: 800, height: 500))
