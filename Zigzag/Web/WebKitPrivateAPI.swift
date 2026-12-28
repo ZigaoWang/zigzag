@@ -302,15 +302,36 @@ nonisolated enum WebKitPrivateAPI {
         await store.removeData(ofTypes: types, for: affected)
 
         // Removing records alone leaves the network process using its old cookie policy.
-        // WebKit skips this update if all blocking and interaction lists are empty.
+        // WebKit skips the network update if both lists are empty. Temporarily block a
+        // unique .invalid host so the last revocation reaches the network process too.
+        // No page loads and no user interaction is logged for this host.
         let name = "_scheduleCookieBlockingUpdate:"
         guard answers(store, name) else { return }
         let selector = NSSelectorFromString(name)
+        let temporary = await temporaryBlockingRecord(in: store)
         typealias Update = @convention(c) (AnyObject, Selector, @escaping @convention(block) () -> Void) -> Void
         let update = unsafeBitCast(store.method(for: selector), to: Update.self)
         await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
             update(store, selector) { done.resume() }
         }
+        if let temporary {
+            let matches = await store.dataRecords(ofTypes: types).filter { $0.displayName == temporary }
+            if !matches.isEmpty { await store.removeData(ofTypes: types, for: matches) }
+        }
+    }
+
+    @MainActor private static func temporaryBlockingRecord(in store: WKWebsiteDataStore) async -> String? {
+        let name = "_setPrevalentDomain:completionHandler:"
+        guard answers(store, name) else { return nil }
+        let host = UUID().uuidString.lowercased() + ".invalid"
+        guard let url = URL(string: "https://" + host) else { return nil }
+        let selector = NSSelectorFromString(name)
+        typealias Mark = @convention(c) (AnyObject, Selector, NSURL, @escaping @convention(block) () -> Void) -> Void
+        let mark = unsafeBitCast(store.method(for: selector), to: Mark.self)
+        await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+            mark(store, selector, url as NSURL) { done.resume() }
+        }
+        return host
     }
 }
 

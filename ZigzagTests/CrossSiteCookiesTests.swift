@@ -672,12 +672,18 @@ extension CrossSiteCookiesTests {
         #expect(Set(allowedAgain) == Set(localOnly + thirdPartyOnly), "\(allowedAgain)")
         await clearCookies()
 
-        // Forget the exception: interaction is cleared and default tracking prevention blocks again.
+        // Removing the exception must preserve the first-party session.
+        let login = try #require(HTTPCookie(properties: [.domain: "localhost", .name: "login", .path: "/", .value: "kept"]))
+        await store.httpCookieStore.setCookie(login)
+        let types: Set<String> = [WebKitPrivateAPI.trackingStatisticsType]
+        let before = Set(await store.dataRecords(ofTypes: types).map(\.displayName))
         SiteCookiePolicy.forgetAll(in: profile)
         await SiteCookiePolicy.waitUntilApplied(profile: profile)
         try? await Task.sleep(for: .milliseconds(300))
+        let after = Set(await store.dataRecords(ofTypes: types).map(\.displayName))
+        #expect(after == before.subtracting(["localhost"]))
         let defaultAgain = await loadCookieNames()
-        #expect(defaultAgain == localOnly, "\(defaultAgain)")
+        #expect(defaultAgain == (localOnly + ["login"]).sorted(), "\(defaultAgain)")
     }
 
     @Test func blockedFrameCookieGuardReadsAsNative() async throws {
