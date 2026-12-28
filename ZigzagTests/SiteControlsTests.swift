@@ -51,6 +51,14 @@ struct SiteControlsPermissionTests {
             #expect(SitePermissions.choice(.screen, origin: site, profile: Profile.defaultID) == .block)
             #expect(DisplayCaptureChoice(action: SitePermissions.action(PermissionSubject.screen, origin: site, profile: Profile.defaultID)) == .deny)
 
+            // A stale prompt cannot override the block. Only resetting the site lets it ask again.
+            let stale = SitePermissions.rememberAnswer(PermissionAnswer(action: DisplayCaptureChoice.window.action, remember: true),
+                                                       subject: PermissionSubject.screen, origin: site, tab: nil, isPrivate: false, profile: Profile.defaultID)
+            #expect(!stale)
+            #expect(SitePermissions.choice(.screen, origin: site, profile: Profile.defaultID) == .block)
+            SitePermissions.setChoice(.ask, for: .screen, origin: site, profile: Profile.defaultID)
+            #expect(SitePermissions.choice(.screen, origin: site, profile: Profile.defaultID) == .ask)
+
             // A kept yes is Share Window… (the default button); Share Screen… is kept separately.
             SitePermissions.rememberAnswer(PermissionAnswer(action: DisplayCaptureChoice.window.action, remember: true),
                                            subject: PermissionSubject.screen, origin: site, tab: nil, isPrivate: false, profile: Profile.defaultID)

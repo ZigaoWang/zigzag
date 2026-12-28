@@ -1030,9 +1030,14 @@ func withIsolatedSitePermissions<T>(_ body: () async throws -> T) async rethrows
 
                 // The prompt path refuses too and never turns the temporary answer into a kept Allow.
                 let tab = Tab(url: URL(string: origin), spaceID: UUID())
-                _ = SitePermissions.rememberAnswer(PermissionAnswer(action: "allow", remember: false, scope: .oneDay),
-                                                   subject: PermissionSubject.media(.camera), origin: origin,
-                                                   tab: tab, isPrivate: false, profile: Profile.defaultID)
+                for scope in [PermissionScope.page, .oneDay, .site] {
+                    let allowed = SitePermissions.rememberAnswer(
+                        PermissionAnswer(action: "allow", remember: scope == .site, scope: scope),
+                        subject: PermissionSubject.media(.camera), origin: origin,
+                        tab: tab, isPrivate: false, profile: Profile.defaultID)
+                    #expect(!allowed)
+                    #expect(tab.permissionAnswers.answer(key: origin, kind: "camera") == nil)
+                }
                 #expect(SitePermissions.temporaryGrant(for: .camera, origin: origin, profile: Profile.defaultID) == nil)
                 #expect(SitePermissions.action(PermissionSubject.media(.camera), origin: origin, profile: Profile.defaultID) == "deny")
 

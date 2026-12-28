@@ -85,6 +85,25 @@ struct ScreenSharingPromptTests {
         }
     }
 
+    @Test func blockingScreenSharingWhileTheQuestionIsOpenStopsTheRequest() async throws {
+        try await withPermissionsDefaults {
+            try await withWindow { controller, tab in
+                let origin = "https://share.example"
+                let task = Task { @MainActor in
+                    await SitePermissions.debugRequestDisplayCapture(frame: origin, page: origin, window: controller.window,
+                                                                    tab: tab, profile: Profile.defaultID, allowDelay: 0)
+                }
+                #expect(await promptWaitForShowing(in: controller))
+                #expect(PermissionPrompt.debugSelectScope(.oneDay, in: controller))
+                SitePermissions.setRowChoice(.block, for: .screen, origin: origin, profile: Profile.defaultID)
+                #expect(PermissionPrompt.debugPress("Share Screen…", in: controller)?.scope == .oneDay)
+                #expect(await task.value == .deny)
+                #expect(tab.permissionAnswers.action(key: origin, kind: PermissionSubject.screen) == nil)
+                #expect(SitePermissions.rowChoice(.screen, origin: origin, profile: Profile.defaultID) == .block)
+            }
+        }
+    }
+
     @Test func aOneDayScreenRequestPathKeepsScopeAndAction() async throws {
         try await withPermissionsDefaults {
             try await withWindow { controller, tab in

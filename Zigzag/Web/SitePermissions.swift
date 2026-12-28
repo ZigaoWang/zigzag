@@ -616,6 +616,14 @@ enum SitePermissions {
         // Don't trust callers to pass privacy; check the tab too.
         let keepsNothing = isPrivate || (tab?.isPrivate ?? false)
         let scope = keepsNothing ? .page : (answer.scope ?? (answer.remember ? .site : .page))
+        // Another window can save an answer while this question is visible. A stale Allow must
+        // neither start capture nor leave a page answer that comes back when the block is removed.
+        if let permission = SitePermission(rawValue: subject), permission.supportsOneDay,
+           !ignoresTemporary(profile), let saved = kept(action(subject, origin: origin, profile: profile), for: tab) {
+            guard answer.action != "deny" else { return false }
+            if permission == .screen { return DisplayCaptureChoice(action: saved) == DisplayCaptureChoice(answer) }
+            return saved == "allow"
+        }
         if scope == .site, !keepsNothing {
             remember(answer.action, subject: subject, origin: origin, profile: profile)
             // The site's other open pages hear it, as from Site Controls. An embedded frame's own answer ends nothing
@@ -1524,10 +1532,10 @@ enum SitePermissions {
         let choice = DisplayCaptureChoice(answer)
         if let key {
             let scope: PermissionScope = (isPrivate || !canRemember) ? .page : (answer.scope ?? (answer.remember ? .site : .page))
-            _ = SitePermissions.rememberAnswer(PermissionAnswer(action: choice.action, remember: answer.remember && !isPrivate && canRemember,
-                                                               scopeIndex: answer.scopeIndex, choice: answer.choice, scope: scope),
-                                              subject: PermissionSubject.screen, origin: key, tab: tab,
-                                              isPrivate: isPrivate, profile: profile)
+            let response = PermissionAnswer(action: choice.action, remember: scope == .site,
+                                            scopeIndex: answer.scopeIndex, choice: answer.choice, scope: scope)
+            guard rememberAnswer(response, subject: PermissionSubject.screen, origin: key, tab: tab,
+                                 isPrivate: isPrivate, profile: profile) else { return .deny }
         }
         return choice
     }
