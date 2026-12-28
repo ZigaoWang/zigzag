@@ -466,7 +466,7 @@ final class TopBarView: NSView {
 }
 
 /// The bar's ground: paint only, the bar under it takes the clicks.
-private final class BarGround: ColorView {
+final class BarGround: ColorView {
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
 }
 

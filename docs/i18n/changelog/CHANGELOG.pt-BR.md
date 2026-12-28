@@ -7,12 +7,6 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 ### Novo
 - Com Ajuda › Iniciar registro de diagnóstico (10 segundos), você pode salvar um breve registro do que o Zigzag fazia quando ocorreu um problema. O arquivo fica no Mac até você compartilhá-lo. Para anexá-lo ao relatório, arraste-o do Finder para o e-mail ou para a issue no GitHub. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
 
-### Alterado
-- Quando os títulos das abas estão visíveis, a barra lateral mantém a largura escolhida ao passar o cursor. Ela ainda se expande quando só os ícones aparecem.
-
-### Corrigido
-- Se outro vídeo entrar em tela cheia enquanto o modo Picture in Picture é fechado, a prévia na borda da tela mantém a página na janela original. ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
-
 ## [1.1.0] - 2026-12-18
 
 ### Novo
@@ -88,6 +82,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - No fim do menu de senhas, abaixo de um campo de login, o link para suas senhas salvas agora se chama Gerenciar senhas. Antes se chamava Senhas, quase igual a Senhas… logo acima, que abre a lista do próprio Mac. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - O bloqueio de anúncios usa a EasyList, a EasyPrivacy e a EasyList China de 24 de dezembro. As anteriores eram de 8 de novembro. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - A folha de uma regra de download que envia para um serviço agora diz como o token entra nos parâmetros: {secret} é o que está no campo “Token”. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Quando os títulos das abas estão visíveis, a barra lateral mantém a largura escolhida ao passar o cursor. Ela ainda se expande quando só os ícones aparecem.
 
 ### Corrigido
 - Na barra lateral pela borda da tela, deixar o ponteiro sobre o bloco de uma aba fixada ou de um favorito agora traz a página para o lado da barra lateral, como na linha de uma aba. No bloco de um Split View ou de um grupo de blocos, vem a página da parte sob o ponteiro. Agradecimentos a [Lakeland97](https://github.com/Lakeland97) por relatar. ([#982](https://github.com/ZigaoWang/zigzag/issues/982))
@@ -893,6 +888,12 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Enquanto você digita, o Zigzag espera um pouco antes de procurar novamente avisos de cookies.
 - Ao fixar uma aba, a lista não mostra mais as pastas dinâmicas atualizadas por um feed. ([#1081](https://github.com/ZigaoWang/zigzag/issues/1081))
 - A barra de endereços acompanha melhor a rolagem em páginas com zoom e continua oculta se você rolar um pouco para cima. Ao deslizar de uma página de desenvolvimento local para uma visualização dividida, a barra de ferramentas de desenvolvedor não deixa mais um espaço vazio. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
+- A barra de endereços mantém o fundo ao rolar além do topo da página. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
+- Se outro vídeo entrar em tela cheia enquanto o modo Picture in Picture é fechado, a prévia na borda da tela mantém a página na janela original. A prévia na borda da tela espera o Picture in Picture fechar antes de mover o vídeo. Agradecemos a [Lakeland97](https://github.com/Lakeland97). ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
+- Se um site pedir uma chave de acesso depois que as sugestões de login aparecerem, clique de novo no campo para ver suas chaves. ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
+- Se um app da web restaurado não iniciar em segundo plano, a janela dele vem para a frente assim que você o abre de novo.
+- Quando um clipe já detectado reproduz som, o Zigzag não procura fontes de áudio na página inteira outra vez. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- Ao digitar uma mensagem, o Zigzag não volta a procurar avisos de cookies na página inteira.
 
 ## [1.0.1] - 2026-12-20
 

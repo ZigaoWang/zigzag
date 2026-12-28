@@ -988,7 +988,7 @@ extension WKWebView {
 
     /// Ends any out-of-window media presentation, Picture in Picture or full screen. A page's web view must not move
     /// while it presents: WebKit's video layer breaks and both the page and the floating video stay broken (#985).
-    /// The completion runs once WebKit has closed it, so the page can be moved or borrowed (#1017).
+    /// The completion can precede the page’s exit report. Wait for that report before moving the page (#1017).
     func endMediaPresentations(completion: @escaping @MainActor () -> Void) {
         closeAllMediaPresentations(completionHandler: completion)
     }

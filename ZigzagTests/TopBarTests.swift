@@ -1051,6 +1051,33 @@ struct TopBarTests {
         #expect(root.autohideOffset(at: 0) == 0)
     }
 
+    @Test func theTopEdgeKeepsTheFramedBarThroughMomentum() throws {
+        try withBorderless(false) {
+            let before = Library.shared.snapshot
+            defer { Library.shared.restore(before) }
+            let (controller, manager, _) = autohideWindow("framed-edge")
+            defer { controller.window?.close(); manager.invalidate() }
+            let root = controller.root
+            let travel = root.autohideTravel(at: 0)
+            let edge = NSPoint(x: root.topBarFrame.midX, y: 2)
+            let page = NSPoint(x: edge.x, y: root.topBarFrame.maxY + 1)
+            try #require(root.topBarFrame.minY > edge.y)
+            controller.debugPointerInWindow = root.convert(page, to: nil)
+            controller.pageScrolled(to: 0, trusted: true, editing: false)
+            controller.pageScrolled(to: travel * 2, trusted: true, editing: false)
+            try #require(root.autohideOffset(at: 0) == travel)
+            controller.debugPointerInWindow = root.convert(edge, to: nil)
+            controller.pointerMoved(to: edge)
+            try #require(root.autohideOffset(at: 0) == 0)
+            controller.noteScrollGesture(try fingers(0, momentum: 2), inPane: 0)
+            controller.pageScrolled(to: travel * 3, trusted: true, editing: false)
+            #expect(root.autohideOffset(at: 0) == 0)
+            controller.debugPointerInWindow = root.convert(page, to: nil)
+            controller.pageScrolled(to: travel * 4, trusted: true, editing: false)
+            #expect(root.autohideOffset(at: 0) == travel)
+        }
+    }
+
     /// The root view's own mouse-move handling also brings the bar back, without the window's event monitor.
     @Test func theRootViewsPointerMoveBringsTheBarBack() throws {
         let before = Library.shared.snapshot
@@ -1543,6 +1570,11 @@ struct TopBarTests {
         let (controller, manager, tab) = autohideWindow("bounce")
         defer { controller.window?.close(); manager.invalidate() }
         let root = controller.root, webView = try #require(tab.webView)
+        webView.pageZoom = 0.9
+        root.paintTopBar(.black)
+        root.layoutSubtreeIfNeeded()
+        let fill = root.card.debugPulledBand
+        #expect(fill.isHidden)
         let page = webView.convert(webView.bounds, to: nil), place = root.topBarFrame.minY
         controller.pageBounced(by: 12)
         #expect(root.topBar.frame.minY == place + 12 && root.barTop == place + 12)
@@ -1551,7 +1583,16 @@ struct TopBarTests {
         root.needsLayout = true
         root.layoutSubtreeIfNeeded()
         #expect(root.topBar.frame.minY == place + 12, "a layout on the way leaves it there")
+        for pull in [12, TopBarView.height + 10, 3.5] {
+            controller.pageBounced(by: pull)
+            #expect(!fill.isHidden && fill.color == root.card.debugGroundColor)
+            #expect(fill.frame.height == pull && fill.frame.width == root.card.bounds.width)
+            #expect(fill.frame.maxY == root.card.bounds.height - root.card.band)
+            #expect(fill.hitTest(.zero) == nil)
+            #expect(webView.convert(webView.bounds, to: nil) == page)
+        }
         controller.pageBounced(by: 0)
+        #expect(fill.isHidden)
         #expect(root.topBar.frame.minY == place)
         root.setAutohideOffset(root.autohideTravel(at: 0), at: 0)
         controller.pageBounced(by: 12)

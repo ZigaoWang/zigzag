@@ -57,8 +57,10 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
       const voiced = (v) => {
         try { return (v.audioTracks && v.audioTracks.length > 0) || v.webkitAudioDecodedByteCount > 0 || !!v.mozHasAudio; } catch (e) { return false; }
       };
-      const describe = () => {
-        list = trees().flatMap((r) => Array.from(r.querySelectorAll('video')));
+      const describe = (media) => {
+        list = trees().flatMap((r) => r === document
+          ? media.filter((m) => m.localName === 'video')
+          : Array.from(r.querySelectorAll('video')));
         // A feed may keep hundreds: told of are the first 12, up to 12 that play, heard ones first, and the card's.
         const all = list.map((v, i) => ({ v, i, a: hearing(v) }));
         const playing = all.filter(({ v }) => !v.paused && !v.ended).sort((x, y) => !!y.a - !!x.a).slice(0, 12);
@@ -72,7 +74,6 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
       };
       // A video or audio on the page playing with its sound on.
       const loud = (m) => !m.paused && !m.ended && !m.muted && m.volume > 0;
-      const sounding = () => Array.from(document.querySelectorAll('video, audio')).some(loud);
       // The watch's ticks run only while a video plays on a page that's seen: paused or out of sight, events say it all.
       const tick = () => {
         const on = watching && document.visibilityState === 'visible' && list.some((v) => !v.paused && !v.ended);
@@ -81,12 +82,14 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
         ticking = on ? setInterval(() => report(true), 250) : 0;
       };
       const report = (always) => {
-        const videos = describe();
+        // Share one document scan between video geometry and sound, even on long feeds (#1019).
+        const media = Array.from(document.querySelectorAll('video, audio'));
+        const videos = describe(media);
         tick();
         const pip = !!document.pictureInPictureElement || list.some((v) => v.webkitPresentationMode === 'picture-in-picture');
         const fs = !!(document.fullscreenElement || document.webkitFullscreenElement);
         // The document's own: a shadow root's is left to WebKit's word, as one not found yet would be.
-        const sound = sounding();
+        const sound = media.some(loud);
         // Nothing to say on a page with no video or sound, however it resizes.
         const key = videos.length === 0 && !pip && !fs && !sound ? '[]'
           : JSON.stringify(videos.map((v) => [v.i, v.x | 0, v.y | 0, v.w | 0, v.h | 0, v.vw, v.vh, v.playing, v.ended, v.muted, v.user, v.au])) + pip + fs + sound + innerWidth + 'x' + innerHeight;
@@ -333,20 +336,6 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
     /// The page floats a video in Picture in Picture, or shows one in full screen, itself.
     func isPresentingItself(_ webView: WKWebView) -> Bool {
         isFloating(webView) || isFullScreen(webView)
-    }
-
-    /// WebKit finished ending the page's out-of-window presentation: its frames' earlier reports no longer count
-    /// as presenting until the page's next report catches up.
-    func presentationEnded(in webView: WKWebView) {
-        let key = ObjectIdentifier(webView)
-        guard var entry = entries[key], entry.webView === webView else { return }
-        entry.frames = entry.frames.mapValues { reported in
-            var frame = reported
-            frame.pictureInPicture = false
-            frame.fullScreen = false
-            return frame
-        }
-        entries[key] = entry
     }
 
     /// WebKit hears the page: with no video known in it that has sound playing, its frames look for one inside web
@@ -630,11 +619,14 @@ final class CaptureSound: NSObject, WKScriptMessageHandler {
         return false;
       };
       // Every video and audio of the frame: in its document, in a shadow root, or only played.
-      const media = (body) => {
-        Array.prototype.forEach.call(call(query, document, 'video, audio'), body);
-        each(roots, (r) => Array.prototype.forEach.call(call(queryIn, r, 'video, audio'), body));
+      const media = (body, enough) => {
         each(played, body);
+        if (enough && enough()) return;
+        const untracked = (m) => { if (!call(has, seen, m)) body(m); };
+        Array.prototype.forEach.call(call(query, document, 'video, audio'), untracked);
+        each(roots, (r) => Array.prototype.forEach.call(call(queryIn, r, 'video, audio'), untracked));
       };
+      let hasCaptured = false;
       const heardNow = () => {
         let capture = false, other = false;
         each(contexts, (c) => {
@@ -649,7 +641,9 @@ final class CaptureSound: NSObject, WKScriptMessageHandler {
           if (m.paused || m.ended || m.muted || !(m.volume > 0)) return;
           if (m.srcObject && isCapture(m.srcObject)) capture = true; else other = true;
         };
-        media(heard);
+        // An audible clip we saw play already settles this, even on a long feed (#1019).
+        // After capture, visit every element to keep its stream and tracks alive together.
+        media(heard, () => other && !hasCaptured);
         if (capture && !other && unseenFrame()) other = true;
         return other ? 'other' : capture ? 'capture' : '';
       };
@@ -736,6 +730,7 @@ final class CaptureSound: NSObject, WKScriptMessageHandler {
         });
       };
       const take = (stream) => {
+        hasCaptured = true;
         try {
           const tracks = stream.getTracks();
           for (const t of tracks) call(add, captured, t);

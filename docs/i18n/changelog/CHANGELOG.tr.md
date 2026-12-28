@@ -7,12 +7,6 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 ### Yeni Özellikler
 - Yardım › Tanılama Kaydını Başlat (10 Saniye) ile bir sorun oluştuğunda Zigzag’in ne yaptığını kısa süreliğine kaydedebilirsiniz. Dosya siz paylaşana kadar Mac’inizde kalır. Raporunuza eklemek için dosyayı Finder’dan e-postanıza veya GitHub’daki sorun bildirimine sürükleyin. [Lakeland97](https://github.com/Lakeland97)’ye teşekkürler. ([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
 
-### Değişiklikler
-- Sekme başlıkları görünüyorsa imleci üzerine getirdiğinizde kenar çubuğu seçtiğiniz genişlikte kalır. Yalnızca simgeler görünüyorsa genişlemeye devam eder.
-
-### Düzeltmeler
-- Resim İçinde Resim kapanırken başka bir video tam ekrana geçerse sayfa ekran kenarındaki önizlemeye taşınmadan kendi penceresinde kalır. ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
-
 ## [1.1.0] - 2026-12-18
 
 ### Yeni Özellikler
@@ -88,6 +82,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Giriş alanının altındaki parola menüsünün en altında, kayıtlı parolalarınızı açan bağlantının adı artık Parolaları Yönet. Önceden adı Parolalar'dı ve hemen üstünde Mac'in kendi listesini açan Parolalar… ile neredeyse aynıydı. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Reklam engelleme, 24 Aralık tarihli EasyList, EasyPrivacy ve EasyList China listelerini kullanıyor. Öncekiler 8 Kasım tarihliydi. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Bir hizmete gönderen indirme kuralının sayfası artık belirtecin parametrelere nasıl girdiğini söylüyor: {secret}, “Belirteç” alanındaki değerdir. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Sekme başlıkları görünüyorsa imleci üzerine getirdiğinizde kenar çubuğu seçtiğiniz genişlikte kalır. Yalnızca simgeler görünüyorsa genişlemeye devam eder.
 
 ### Düzeltmeler
 - Ekran kenarından açılan kenar çubuğunda işaretçiyi sabitlenmiş bir sekmenin ya da bir favorinin kutucuğunda bekletmek artık, bir sekme satırında olduğu gibi, sayfasını kenar çubuğunun yanına getiriyor. Bölünmüş Görünüm'ün ya da kutucuk grubunun kutucuğunda işaretçinin altındaki bölümün sayfası gelir. Bildirdiği için teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#982](https://github.com/ZigaoWang/zigzag/issues/982))
@@ -893,6 +888,12 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Siz yazarken Zigzag çerez bildirimlerini yeniden kontrol etmeden önce kısa bir süre bekler.
 - Sekme sabitlerken akıştan otomatik olarak güncellenen canlı klasörler artık listede görünmüyor. ([#1081](https://github.com/ZigaoWang/zigzag/issues/1081))
 - Yakınlaştırılmış sayfalarda adres çubuğu kaydırmayı daha iyi takip ediyor ve biraz yukarı kaydırdığınızda gizli kalıyor. Yerel geliştirme sayfasından bölünmüş görünüme kaydırarak geçerken geliştirici araç çubuğunun yerinde artık boşluk kalmıyor. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
+- Sayfanın üst kenarını geçerek kaydırdığınızda adres çubuğunun arka planı artık kesilmiyor. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
+- Resim İçinde Resim kapanırken başka bir video tam ekrana geçerse sayfa ekran kenarındaki önizlemeye taşınmadan kendi penceresinde kalır. Ekran kenarındaki önizleme videoyu taşımadan önce Resim İçinde Resim’in kapanmasını bekler. [Lakeland97](https://github.com/Lakeland97)’ye teşekkürler. ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
+- Giriş önerileri göründükten sonra site geçiş anahtarı isterse anahtarlarınızı görmek için alana tekrar tıklayın. ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
+- Geri yüklenen bir web uygulaması arka planda başlatılamazsa uygulamayı yeniden açtığınızda penceresi ilk denemede öne gelir.
+- Daha önce algılanan bir klipten ses geliyorsa Zigzag ses kaynağını bulmak için tüm sayfayı yeniden taramaz. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- Mesaj yazarken Zigzag artık çerez bildirimleri için tüm sayfayı yeniden taramıyor.
 
 ## [1.0.1] - 2026-12-20
 
