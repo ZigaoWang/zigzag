@@ -5,6 +5,37 @@ import Testing
 /// Traffic light placement, and that it survives AppKit's title bar relayouts.
 @MainActor
 struct TrafficLightTests {
+    @Test func titlebarFollowsItsWindowEvenWhenAppKitKeepsTheView() {
+        let first = NSWindow(contentRect: .zero, styleMask: .borderless, backing: .buffered, defer: true)
+        let second = NSWindow(contentRect: .zero, styleMask: .borderless, backing: .buffered, defer: true)
+        first.isReleasedWhenClosed = false
+        second.isReleasedWhenClosed = false
+        defer { first.close(); second.close() }
+        let bar = NSView()
+        let watch = FullScreenTitlebarWatch()
+        var changes = 0
+        func follow() { watch.follow(bar) { changes += 1 } }
+        func move(_ window: NSWindow) { NotificationCenter.default.post(name: NSWindow.didMoveNotification, object: window) }
+
+        follow()
+        first.contentView?.addSubview(bar)
+        follow()
+        changes = 0
+        move(first)
+        #expect(changes == 1)
+        second.contentView?.addSubview(bar)
+        follow()
+        follow()
+        changes = 0
+        move(first)
+        #expect(changes == 0)
+        move(second)
+        #expect(changes == 1)
+        watch.follow(nil) { changes += 1 }
+        move(second)
+        #expect(changes == 1)
+    }
+
     @Test func buttonsSitInARowFromTheOrigin() {
         let origins = NSWindow.trafficLightOrigins(at: NSPoint(x: 12, y: 15), step: 23, buttonHeight: 14, titlebarHeight: 33)
         #expect(origins == [NSPoint(x: 12, y: 4), NSPoint(x: 35, y: 4), NSPoint(x: 58, y: 4)])

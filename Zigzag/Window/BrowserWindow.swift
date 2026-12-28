@@ -754,8 +754,6 @@ final class BrowserWindow: NSWindow {
         // AppKit moves the title bar between the window and the full screen bar meanwhile; resizing it then could
         // leave full screen half made (#401). The controller lays them out once it's done.
         guard !fullScreenPhase.isMoving else { return }
-        // In full screen AppKit shows them in the title bar that slides down with the menu bar, flashing them in
-        // the wrong place; they stay hidden there, and the sidebar's buttons move into their space.
         // In full screen they belong to the title bar that slides down with the menu bar, where AppKit puts them,
         // so you can always leave full screen. The bar and sidebar keep their room, so they sit beside the app's
         // controls rather than over them.
@@ -778,37 +776,21 @@ final class BrowserWindow: NSWindow {
     /// Called as full screen's title bar comes down with the menu bar or goes back up.
     var onTrafficLightsOnScreenChange: (() -> Void)?
     private var fullScreenTitlebarShown = false
-    private var titlebarWatch: [NSObjectProtocol] = []
-    private weak var watchedTitlebar: NSView?
+    private let titlebarWatch = FullScreenTitlebarWatch()
     private let fullScreenBackdrop = FullScreenTitlebarBackdrop()
 
     /// Watches full screen's title bar, which AppKit slides down with the menu bar.
     private func watchFullScreenTitlebar() {
         let fullScreen = styleMask.contains(.fullScreen)
         let container = fullScreen ? standardWindowButton(.closeButton)?.superview?.superview : nil
-        if container !== watchedTitlebar {
-            titlebarWatch.forEach(NotificationCenter.default.removeObserver)
-            titlebarWatch = []
-            watchedTitlebar = container
-            fullScreenBackdrop.restore()
-            if let container, let titlebarWindow = container.window {
-                container.postsFrameChangedNotifications = true
-                let center = NotificationCenter.default
-                let changed: @Sendable (Notification) -> Void = { [weak self] _ in
-                    MainActor.assumeIsolated { self?.refreshFullScreenTitlebar() }
-                }
-                titlebarWatch = [center.addObserver(forName: NSView.frameDidChangeNotification, object: container, queue: .main, using: changed),
-                                 center.addObserver(forName: NSWindow.didMoveNotification, object: titlebarWindow, queue: .main, using: changed),
-                                 center.addObserver(forName: NSWindow.didResizeNotification, object: titlebarWindow, queue: .main, using: changed),
-                                 center.addObserver(forName: NSWindow.didChangeOcclusionStateNotification, object: titlebarWindow, queue: .main, using: changed)]
-            }
-        }
+        if container !== titlebarWatch.container { fullScreenBackdrop.restore() }
+        titlebarWatch.follow(container) { [weak self] in self?.refreshFullScreenTitlebar() }
         refreshFullScreenTitlebar()
     }
 
     private func refreshFullScreenTitlebar() {
         updateFullScreenTitlebarBackdrop()
-        titlebarVisibilityChanged(watchedTitlebar != nil && Self.isShown(standardWindowButton(.closeButton)))
+        titlebarVisibilityChanged(titlebarWatch.container != nil && Self.isShown(standardWindowButton(.closeButton)))
     }
 
     /// Mini and web apps watch AppKit's title bar too, without the browser controller's full-screen phases.
@@ -912,6 +894,32 @@ final class FullScreenTitlebarBackdrop {
     func restore() {
         for view in hidden { view.isHidden = false }
         hidden.removeAll()
+    }
+}
+
+/// AppKit can attach the same title bar to another window during a full-screen transition.
+@MainActor
+final class FullScreenTitlebarWatch {
+    private(set) weak var container: NSView?
+    private weak var window: NSWindow?
+    private var tokens: [NSObjectProtocol] = []
+
+    isolated deinit { tokens.forEach(NotificationCenter.default.removeObserver) }
+
+    func follow(_ view: NSView?, changed: @escaping @MainActor () -> Void) {
+        guard view !== container || view?.window !== window || (view == nil && !tokens.isEmpty) else { return }
+        let center = NotificationCenter.default
+        tokens.forEach(center.removeObserver)
+        tokens.removeAll()
+        container = view
+        window = view?.window
+        guard let view, let window else { return }
+        view.postsFrameChangedNotifications = true
+        let notify: @Sendable (Notification) -> Void = { _ in MainActor.assumeIsolated { changed() } }
+        tokens.append(center.addObserver(forName: NSView.frameDidChangeNotification, object: view, queue: .main, using: notify))
+        for name in [NSWindow.didMoveNotification, NSWindow.didResizeNotification, NSWindow.didChangeOcclusionStateNotification] {
+            tokens.append(center.addObserver(forName: name, object: window, queue: .main, using: notify))
+        }
     }
 }
 
