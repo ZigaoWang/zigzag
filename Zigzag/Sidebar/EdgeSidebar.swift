@@ -52,33 +52,47 @@ enum EdgeLensPolicy {
     @MainActor
     static func lends(_ tab: Tab) -> Bool { presentation(of: tab) != .fullScreen }
 
-    /// Longest to wait for WebKit to say a presentation has ended.
+    /// Longest to wait for the page to report a presentation has ended.
     static let endingLimit: TimeInterval = 2
 
-    /// Ends Picture in Picture or full screen before the page's web view moves. `done` runs once: when WebKit has
-    /// closed it, or after `endingLimit`, with whether it ended.
+    /// Ends Picture in Picture or full screen before the page's web view moves. `done` runs once: when the page's
+    /// own state says the presentation has ended, or after `endingLimit`, with whether it ended.
+    ///
+    /// WebKit's completion only says the presentation UI has closed; its video layer can still be on its way back to
+    /// the page, and moving the web view then breaks the layer for good (#985, #1017). The page's report of its
+    /// presentation mode (`PageVideos`) is what says the layer is back, so that, not the completion, is waited for.
     @MainActor
-    static func endPresentation(of tab: Tab, then done: @escaping @MainActor (_ ended: Bool) -> Void) {
+    static func endPresentation(of tab: Tab, cancelOnFullScreen: Bool = false, then done: @escaping @MainActor (_ ended: Bool) -> Void) {
         var answered = false
         let answer: @MainActor (Bool) -> Void = { ended in
             guard !answered else { return }
             answered = true
             done(ended)
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + endingLimit) { [weak tab] in
-            MainActor.assumeIsolated { answer(tab.map { presentation(of: $0) == .none } ?? true) }
+        let deadline = ProcessInfo.processInfo.systemUptime + endingLimit
+        @MainActor func settle() {
+            guard !answered else { return }
+            let state = presentation(of: tab)
+            if state == .none { answer(true); return }
+            // A request to borrow a PiP page expires if the page enters full screen.
+            if cancelOnFullScreen && state == .fullScreen { answer(false); return }
+            if ProcessInfo.processInfo.systemUptime >= deadline { answer(false) }
+        }
+        @MainActor func poll() {
+            settle()
+            guard !answered else { return }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { poll() }
         }
         #if DEBUG
         if let debugEndPresentation {
-            debugEndPresentation(tab) { answer(true) }
+            debugEndPresentation(tab) { settle() }
+            poll()
             return
         }
         #endif
         guard let webView = tab.webView else { answer(true); return }
-        webView.endMediaPresentations { [weak webView] in
-            if let webView { PageVideos.shared.presentationEnded(in: webView) }
-            answer(true)
-        }
+        webView.endMediaPresentations { settle() }
+        poll()
     }
 
     #if DEBUG

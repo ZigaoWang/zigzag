@@ -90,6 +90,7 @@ Settings › Sidebar › Sidebar from the screen edge (#363).
 - Rest on a favorite's tile or a pinned tab's tile → its page comes out just as a row's does; on a split's or tile group's tile, the part under the pointer, each part's page as the pointer reaches it.
   Test: EdgeSidebarTests.aPinnedTileBringsOutItsPage
   Test: EdgeSidebarTests.aFavoriteTileBringsOutItsPage
+  Test: EdgeSidebarTests.aFavoriteTileInPictureInPictureWaitsForThePageReport
   Test: EdgeSidebarTests.aMultiPageTileReportsThePartUnderThePointer
 - Cross from one row to the next, however slowly, or rest on the gap between them → the page stays out; the row the pointer rests on is the one whose page comes out.
   Test: EdgeSidebarTests.aCrossingBetweenRowsKeepsThePage
@@ -114,6 +115,7 @@ Settings › Sidebar › Sidebar from the screen edge (#363).
   Test: EdgeSidebarTests.backOverAnAsleepCardGoesBackThere
   Test: EdgeSidebarTests.siteControlsOverACardBringThePageOut
   Test: EdgeSidebarTests.theToolbarOverAPictureInPictureCardWaitsForItToEnd
+  Test: EdgeSidebarTests.theToolbarOverAPictureInPictureCardWaitsForThePageReport
 - A page out beside the sidebar, or in a Mini → it doesn't sleep, unseen for long, short of memory or busy; one that goes to sleep anyway shows that card, never an empty page.
   Test: EdgeSidebarTests.aPreviewedPageStaysAwakeAndShowsItsCardIfItSleeps
 - A page out there → its tab is never archived either, and once it's put away, its time to sleep counts from then. If you clicked into it, or it was out for five seconds, it was used: the Archive, Clear and its row's fading go from then too. A card isn't its page: resting on one changes none of this.
@@ -127,8 +129,11 @@ Settings › Sidebar › Sidebar from the screen edge (#363).
 - Resting the pointer on a row or tile never starts or stops a page's media.
 - A row whose video is in Picture in Picture → its card, as a sleeping tab's, and the floating video keeps playing. Moving off it, or putting the card away, leaves the video as it was.
   Test: EdgeSidebarTests.aPageInPictureInPictureShowsItsCardAndKeepsPlaying
-- Click that card → Picture in Picture ends first, while the page is still in the browser window, then the page comes out in the card's place. When it folds away the page returns to its tab, and Picture in Picture can be started again. If Picture in Picture doesn't end within two seconds, the card stays and the page isn't moved.
+- Click that card → Picture in Picture ends first, while the page is still in the browser window; WebKit's completion alone isn't enough, the page's own report that it has ended is what lets the page come out in the card's place. When it folds away the page returns to its tab, and Picture in Picture can be started again. If Picture in Picture doesn't end within two seconds, the card stays and the page isn't moved.
   Test: EdgeSidebarTests.clickingAPictureInPictureCardEndsItBeforeThePageMoves
+  Test: EdgeSidebarTests.aCompletionBeforeThePageSaysItEndedDoesNotMoveThePage
+  Test: EdgeSidebarTests.aPageReportBeforeWebKitsCompletionMovesThePage
+  Test: EdgeSidebarTests.aCompletionAloneNeverTakesThePage
   Test: InPageMiniHostTests.aPageInPictureInPictureIsBorrowedAfterItsPictureInPictureEnds
   Test: EdgeSidebarTests.theVideoStillDrawsAfterItsPictureInPictureEnds
   Test: EdgeSidebarTests.aPictureInPictureThatNeverEndsLeavesTheCard
@@ -138,6 +143,7 @@ Settings › Sidebar › Sidebar from the screen edge (#363).
   Test: EdgeSidebarTests.aPageSeenBeforePreviewsLiveAfterAReload
 - A preview whose page starts Picture in Picture while it is out → closing the preview ends it before the page goes back to its tab, waiting two seconds at most.
   Test: InPageMiniHostTests.aPictureInPictureStartedInThePreviewEndsBeforeThePageGoesBack
+  Test: InPageMiniHostTests.aCompletionBeforeThePageSaysItEndedKeepsTheClosingPreview
   Test: InPageMiniHostTests.aPictureInPictureThatNeverEndsStillGivesThePageBack
 - A row whose video is in full screen → nothing comes out beside the sidebar, and a page already out folds back; the page stays in the browser window and its video keeps playing.
   Test: EdgeSidebarTests.aPageInFullScreenStaysWhereItIs

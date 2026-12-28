@@ -1563,6 +1563,119 @@ struct EdgeSidebarTests {
         }
     }
 
+    /// WebKit's completion can arrive before its video layer is back in the page: the page's own report is what says
+    /// it has ended, and until then the card stays and the page isn't moved (#985, #1017).
+    @Test func aCompletionBeforeThePageSaysItEndedDoesNotMoveThePage() async throws {
+        let (controller, _, tabs, done) = panelWithTabs(["https://example.test/pip"])
+        defer { done() }
+        let video = FloatingVideo(tabs[0])
+        defer { video.stop() }
+        let webView = try #require(tabs[0].webView)
+        EdgeSidebar.shared.previewNow(tabs[0], in: controller)
+        let mini = try #require(EdgeSidebar.shared.pagePreview)
+        try clickCard(of: mini)
+        // WebKit says it has closed while the page still reports Picture in Picture.
+        video.finish?()
+        #expect(EdgeSidebar.shared.pagePreview === mini)
+        #expect(mini.asleepCardTitle != nil)
+        #expect(tabs[0].host === controller)
+        #expect(webView.window === controller.window)
+        // The page's report catches up: now the page can come out.
+        video.presentation = .none
+        #expect(await until(3) { mini.asleepCardTitle == nil })
+        #expect(tabs[0].host === mini)
+        #expect(webView.window === mini.window)
+    }
+
+    /// The page's own report is enough: the page comes out when the page says Picture in Picture ended, without waiting
+    /// for WebKit's completion or the two-second deadline (#1017).
+    @Test func aPageReportBeforeWebKitsCompletionMovesThePage() async throws {
+        let (controller, _, tabs, done) = panelWithTabs(["https://example.test/pip"])
+        defer { done() }
+        let video = FloatingVideo(tabs[0])
+        defer { video.stop() }
+        let webView = try #require(tabs[0].webView)
+        EdgeSidebar.shared.previewNow(tabs[0], in: controller)
+        let mini = try #require(EdgeSidebar.shared.pagePreview)
+        try clickCard(of: mini)
+        #expect(video.ends == 1)
+        // The page says it has ended; WebKit's completion has not run.
+        video.presentation = .none
+        #expect(await until(EdgeLensPolicy.endingLimit - 0.5) { mini.asleepCardTitle == nil })
+        #expect(tabs[0].host === mini)
+        #expect(webView.window === mini.window)
+    }
+
+    /// WebKit's completion alone never moves the page: if the page never reports Picture in Picture ended, the card
+    /// stays after the deadline (#1017).
+    @Test func aCompletionAloneNeverTakesThePage() async throws {
+        let (controller, _, tabs, done) = panelWithTabs(["https://example.test/pip"])
+        defer { done() }
+        let video = FloatingVideo(tabs[0])
+        defer { video.stop() }
+        EdgeSidebar.shared.previewNow(tabs[0], in: controller)
+        let mini = try #require(EdgeSidebar.shared.pagePreview)
+        try clickCard(of: mini)
+        video.finish?()
+        try await Task.sleep(for: .seconds(EdgeLensPolicy.endingLimit + 0.3))
+        #expect(EdgeSidebar.shared.pagePreview === mini)
+        #expect(mini.asleepCardTitle != nil)
+        #expect(tabs[0].host === controller)
+        #expect(tabs[0].webView?.window === controller.window)
+    }
+
+    /// Reload over a Picture in Picture card waits for the page's report too, not only WebKit's completion (#1017).
+    @Test func theToolbarOverAPictureInPictureCardWaitsForThePageReport() async throws {
+        let (controller, _, tabs, done) = panelWithTabs(["https://example.test/pip"])
+        defer { done() }
+        let video = FloatingVideo(tabs[0])
+        defer { video.stop() }
+        let webView = try #require(tabs[0].webView)
+        EdgeSidebar.shared.previewNow(tabs[0], in: controller)
+        let mini = try #require(EdgeSidebar.shared.pagePreview)
+        mini.reloadPage(nil)
+        #expect(video.ends == 1)
+        // WebKit's completion arrives while the page still reports Picture in Picture.
+        video.finish?()
+        #expect(mini.asleepCardTitle != nil)
+        #expect(tabs[0].host === controller)
+        #expect(webView.window === controller.window)
+        // The page's report catches up: the page comes out and the reload runs there.
+        video.presentation = .none
+        #expect(await until(3) { mini.asleepCardTitle == nil })
+        #expect(tabs[0].host === mini)
+        #expect(webView.window === mini.window)
+    }
+
+    /// A favorite tile's page in Picture in Picture shows its card and waits for the page's report after a click (#1017).
+    @Test func aFavoriteTileInPictureInPictureWaitsForThePageReport() async throws {
+        try await panelWithTiles { controller, manager, space in
+            let tab = manager.newTab(url: URL(string: "https://example.test/pip-tile")!, spaceID: space)
+            manager.favoriteTab(tab, at: 0)
+            let id = try #require(tab.bookmarkID)
+            let video = FloatingVideo(tab)
+            defer { video.stop() }
+            let webView = try #require(tab.webView)
+            EdgeSidebar.shared.show(on: display, for: controller)
+            let frame = try tileOnScreen(id, in: controller.edgeSidebar?.favorites)
+            EdgeSidebar.debugPointer = NSPoint(x: frame.midX, y: frame.midY)
+            EdgeSidebar.shared.hover(nil, in: controller)
+            #expect(await until(3) { EdgeSidebar.shared.pagePreview?.tab === tab })
+            let mini = try #require(EdgeSidebar.shared.pagePreview)
+            #expect(mini.asleepCardTitle == tab.displayTitle)
+            #expect(tab.host === controller)
+            try clickCard(of: mini)
+            #expect(video.ends == 1)
+            video.finish?()
+            #expect(mini.asleepCardTitle != nil)
+            #expect(tab.host === controller)
+            video.presentation = .none
+            #expect(await until(3) { mini.asleepCardTitle == nil })
+            #expect(tab.host === mini)
+            #expect(webView.window === mini.window)
+        }
+    }
+
     /// Reload on the toolbar over that card ends Picture in Picture first too. Back there is the page's own: never the
     /// browser window's, which closes a tab a link opened.
     @Test func theToolbarOverAPictureInPictureCardWaitsForItToEnd() async throws {
