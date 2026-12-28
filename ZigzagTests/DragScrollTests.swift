@@ -491,6 +491,7 @@ extension DragScrollTests {
         defer { Library.shared.restore(before) }
         let (controller, manager, _, _) = try tallList()
         defer { manager.invalidate(); controller.window?.close() }
+        let window = try #require(controller.window)
         let list = controller.sidebar.list
         let finger = TouchCarry()
         TouchCarry.starting = finger
@@ -498,13 +499,23 @@ extension DragScrollTests {
         #expect(list.debugBeginDrag("pin:P3"))
 
         finger.move(to: edgePoint(list, fromTop: list.visibleRect.height - 6))
+        try #require(list.debugEdgeScrolling, "the drag reached the bottom edge")
         list.debugDragScroll(by: -20)
         #expect(!list.debugEdgeScrolling)
         let wheeled = try #require(list.debugDragClipOffset())
         // Awaited, so the main queue runs the handover as it does in the app.
         try await Task.sleep(for: .milliseconds(150))
         #expect(try #require(list.debugDragClipOffset()) == wheeled, "the edge waits while the wheel is coming")
-        try await Task.sleep(for: .milliseconds(400))
-        #expect(try #require(list.debugDragClipOffset()) > wheeled + 20, "then it scrolls on")
+        // The handover restarts a view display link. Another test window can cover it between frames.
+        let deadline = Date().addingTimeInterval(2)
+        var offset = try #require(list.debugDragClipOffset())
+        while offset <= wheeled + 20 && Date() < deadline {
+            try await Task.sleep(for: .milliseconds(20))
+            offset = try #require(list.debugDragClipOffset())
+        }
+        #expect(offset > wheeled + 20, """
+            after the wheel: \(wheeled) -> \(offset), display link running: \(list.debugEdgeScrolling), \
+            dragging: \(list.isDragging), visible: \(window.occlusionState.contains(.visible))
+            """)
     }
 }
