@@ -7540,6 +7540,45 @@ extension BrowserWindowController {
         return tabs.indices.contains(landing.index) ? sidebar.list.row(for: tabs[landing.index]) : nil
     }
 
+    /// A card can have an open page in both windows. As with a row, the destination's copy stays.
+    /// Ask before discarding the source's copy, and move no part of a split if any page stays.
+    private func takeCardPages(_ ids: [UUID], from source: BrowserWindowController, into space: UUID,
+                               then land: @escaping () -> Void) {
+        let pages = ids.map { id in
+            (id: id, here: tabManager.bookmarkTab(for: id), there: source.tabManager.bookmarkTab(for: id))
+        }
+        let shared = source.tabManager.store === tabManager.store
+        let closing = openInBoth(ids, with: source)
+        let views = closing.map { $0.webView }
+        // Either window may have opened a different page while a sheet was up.
+        @MainActor func stillCurrent(_ target: BrowserWindowController, _ origin: BrowserWindowController) -> Bool {
+            guard !origin.windowClosed, !target.windowClosed, target.tabManager.currentSpaceID == space,
+                  shared == (origin.tabManager.store === target.tabManager.store),
+                  zip(closing, views).allSatisfy({ $0.webView === $1 }) else { return false }
+            return pages.allSatisfy { page in
+                Library.shared.bookmark(page.id) != nil &&
+                target.tabManager.bookmarkTab(for: page.id) === page.here &&
+                origin.tabManager.bookmarkTab(for: page.id) === page.there
+            }
+        }
+        confirmProfileCrossing(openPages(ids, from: source), to: space) { [weak self, weak source] in
+            guard let self, let source, stillCurrent(self, source) else { return }
+            self.askToLeave(closing) { [weak self, weak source] in
+                guard let self, let source, stillCurrent(self, source) else { return }
+                if !shared {
+                    for page in pages {
+                        if let live = page.there, page.here != nil {
+                            source.tabManager.close(live)
+                        } else if let live = source.tabManager.detachBookmarkTab(page.id) {
+                            self.tabManager.insertBookmarkTab(live, bookmarkID: page.id, space: space)
+                        }
+                    }
+                }
+                land()
+            }
+        }
+    }
+
     /// A pinned page carried over from another window: another window's grids take it at the slot or split they
     /// showed, otherwise it lands on this window's list as its row would.
     func takePinned(_ bookmarkID: UUID, from source: BrowserWindowController, to drop: SidebarDrop? = nil,
@@ -7558,24 +7597,12 @@ extension BrowserWindowController {
         let tileTarget = overPinnedTiles
             ? TileTarget(slot: sidebar.pinnedTiles.dropIndex, split: sidebar.pinnedTiles.splitTarget) : nil
         let ids = Library.shared.pinnedSplit(containing: bookmarkID).map(\.ids) ?? [bookmarkID]
-        sidebar.favorites.clearAim()
-        sidebar.pinnedTiles.clearAim()
         sidebar.list.externalHover(at: nil)
         let space = tabManager.currentSpaceID
         window?.makeKeyAndOrderFront(nil)
-        let open = openPages(ids, from: source)
-        confirmProfileCrossing(open, to: space) { [weak self, weak source] in
+        clearCardDropTargets()
+        takeCardPages(ids, from: source, into: space) { [weak self] in
             guard let self else { return }
-            if let source {
-                for id in ids where source.tabManager.store !== self.tabManager.store {
-                    if self.tabManager.bookmarkTab(for: id) != nil {
-                        if let live = source.tabManager.bookmarkTab(for: id) { source.tabManager.close(live) }
-                    } else if let live = source.tabManager.detachBookmarkTab(id) {
-                        self.tabManager.insertBookmarkTab(live, bookmarkID: id, space: space)
-                    }
-                }
-            }
-            self.clearCardDropTargets()
             if overFavorites {
                 self.pageChange(String(localized: "Add to Favorites", comment: "Undo action name, shown in the Edit menu as Undo Add to Favorites.")) { [tabManager = self.tabManager] in
                     tabManager.favoriteBookmark(bookmarkID, at: favoriteSlot)
@@ -7605,23 +7632,15 @@ extension BrowserWindowController {
         let resolved = sidebar.list.externalDropTarget
         let space = tabManager.currentSpaceID
         let profile = tabManager.profile.id
+        guard overFavorites || overPinnedTiles || resolved != nil else { return nil }
         window?.makeKeyAndOrderFront(nil)
-        let open = ids.flatMap { id in [tabManager.bookmarkTab(for: id), source.tabManager.bookmarkTab(for: id)].compactMap { $0 } }
-        confirmProfileCrossing(open, to: space) { [weak self] in
+        clearCardDropTargets()
+        takeCardPages(ids, from: source, into: space) { [weak self] in
             guard let self else { return }
-            // The sheet above already answered for every loaded page being carried.
             self.isCrossingAnswered = true
             defer { self.isCrossingAnswered = false }
-            for id in ids where source.tabManager.store !== self.tabManager.store {
-                if self.tabManager.bookmarkTab(for: id) != nil {
-                    if let live = source.tabManager.bookmarkTab(for: id) { source.tabManager.close(live) }
-                } else if let live = source.tabManager.detachBookmarkTab(id) {
-                    self.tabManager.insertBookmarkTab(live, bookmarkID: id, space: space)
-                }
-            }
             if overFavorites {
                 let index = favoriteSlot ?? Library.shared.favoriteTiles(in: profile).count
-                self.clearCardDropTargets()
                 self.pageChange(String(localized: "Move Favorite", comment: "Undo action name, shown in the Edit menu as Undo Move Favorite.")) {
                     Library.shared.moveFavorite(favorite.id, to: index, in: profile)
                 }

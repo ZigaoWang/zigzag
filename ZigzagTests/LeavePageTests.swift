@@ -1129,6 +1129,49 @@ import WebKit
         }
     }
 
+    /// A card can be open in two windows without sharing tabs. Even an unloaded destination copy would
+    /// replace the source page, so a draft in that page must get a chance to stay first.
+    @Test(arguments: [false, true]) func aCardDroppedOnAnotherGridAsksBeforeDiscardingADraft(favorite: Bool) async throws {
+        try await inWindow(["/plain", "/draft"]) { source, tabs in
+            let manager = source.tabManager, draft = tabs[1]
+            try await use([draft], in: manager)
+            if favorite { manager.favoriteTab(draft) } else { manager.bookmarkTab(draft, in: space) }
+            let id = try #require(draft.bookmarkID)
+            let mark = try #require(Library.shared.bookmark(id))
+            let other = TabManager(spaceID: space)
+            defer { other.invalidate() }
+            let target = BrowserWindowController(tabManager: other, frame: NSRect(x: 1020, y: 100, width: 900, height: 600))
+            defer { target.window?.close() }
+            let there = other.pageTab(for: mark)
+            #expect(there.webView == nil)
+            @MainActor func drop() {
+                if favorite {
+                    target.sidebar.pinnedTiles.isDropTarget = true
+                    _ = target.takeFavorite(mark, from: source, at: .zero)
+                } else {
+                    target.sidebar.favorites.isDropTarget = true
+                    _ = target.takePinned(id, from: source, at: .zero)
+                }
+            }
+            drop()
+            try #require(await until { asking(source) })
+            PageDialogSheet.debugCancel()
+            try #require(await until { !asking(source) })
+            #expect(manager.bookmarkTab(for: id) === draft)
+            #expect(!draft.isClosed)
+            #expect(other.bookmarkTab(for: id) === there)
+            #expect(Library.shared.isFavorite(id) == favorite)
+
+            manager.select(tabs[0])
+            drop()
+            try #require(await until { asking(source) })
+            PageDialogSheet.debugConfirm()
+            #expect(await until { draft.isClosed })
+            #expect(other.bookmarkTab(for: id) === there)
+            #expect(Library.shared.isFavorite(id) != favorite)
+        }
+    }
+
     /// ⌫ on a pinned page that asks and a tab: after Leave both go in one step, and one ⌘Z brings both back.
     @Test func deletingAPinThatAsksWithATabIsOneUndo() async throws {
         try await inWindow(["/plain", "/draft", "/plain"]) { controller, tabs in
