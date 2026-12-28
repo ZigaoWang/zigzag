@@ -611,7 +611,7 @@ final class DownloadManager: NSObject {
         if let window { windows[ObjectIdentifier(download)] = window }
         let referrer = download.originalRequest?.value(forHTTPHeaderField: "Referer").flatMap { URL(string: $0) }
         links[identifier] = PageLink(site: link?.site ?? SiteOrigin.of(referrer) ?? SiteOrigin.of(download.webView?.url),
-                                     wasClicked: link?.wasClicked ?? false)
+                                     wasClicked: link?.wasClicked ?? false, askedRule: link?.askedRule)
         let isPrivate = Self.isPrivate(download)
         let item = DownloadItem(filename: download.originalRequest?.url?.lastPathComponent ?? "Download",
                                 sourceURL: download.webView == nil ? nil : download.originalRequest?.url,
@@ -1325,11 +1325,14 @@ extension DownloadManager: WKDownloadDelegate {
             ruleDeclinedDownloads.remove(identifier)
         }
         let ruleMayAsk = !ruleOpenedDownloads.contains(identifier) && !ruleDeclinedDownloads.contains(identifier)
+        // A replaced navigation can fail before WebKit delivers the download, clearing the tab's
+        // decline flag. The link still knows which rule left it in the browser.
         let owner = (download.webView as? BrowserWebView)?.owner
         if fileHandoff == nil, ruleMayAsk, let owner, chosenDestinations[ObjectIdentifier(download)] == nil,
            let url = download.originalRequest?.url,
            let rule = DownloadHandoff.firstMatch(url, appliesToLinks: false, filename: name,
-                                                 isPrivate: !(download.webView?.configuration.websiteDataStore.isPersistent ?? false), in: owner.profile) {
+                                                 isPrivate: !(download.webView?.configuration.websiteDataStore.isPersistent ?? false), in: owner.profile),
+           rule.id != link?.askedRule {
             // WebKit's name comes from the response or the link's download name.
             let handoffName = DownloadHandoff.name(for: url, given: suggestedFilename)
             var handoff = DownloadHandoff.Request(url: url, referrer: download.originalRequest?.value(forHTTPHeaderField: "Referer").flatMap { URL(string: $0) },
