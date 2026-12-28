@@ -686,6 +686,29 @@ struct SidebarIconsTests {
         }
     }
 
+    @Test func aCompactRowLosesHoverWhenThePointerLeavesWhileTheWindowIsHidden() throws {
+        try with(["addressBarPlace": "off"]) {
+            try window(onRight: true) { controller, tabs in
+                let window = try #require(controller.window)
+                window.orderFrontRegardless()
+                drag(controller, to: [212])
+                let sidebar = controller.sidebar
+                let row = try #require(sidebar.list.row(for: tabs[2]) as? TabRowView)
+                try #require(sidebar.showsCompactTitles)
+                SidebarView.pointerInWindow = { self.middle(row) }
+                defer { SidebarView.pointerInWindow = nil }
+                sidebar.refreshHover()
+                try #require(row.isHovered)
+                window.orderOut(nil)
+                SidebarView.pointerInWindow = { NSPoint(x: 300, y: 200) }
+                NotificationCenter.default.post(name: NSWindow.didChangeOcclusionStateNotification, object: window)
+                #expect(!row.isHovered)
+                window.orderFrontRegardless()
+                #expect(!row.isHovered)
+            }
+        }
+    }
+
     @Test func thePointerOnTheColumnWidensItAtOnce() throws {
         try with(["addressBarPlace": "off"]) {
             try window { controller, tabs in

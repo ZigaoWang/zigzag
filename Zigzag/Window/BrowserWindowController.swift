@@ -393,6 +393,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         NotificationCenter.default.addObserver(self, selector: #selector(placeAddress), name: BrowserRootView.addressPlaceChanged, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(placeSidebarSide), name: BrowserRootView.sidebarSideChanged, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(followClosedForm), name: BrowserRootView.closedFormChosen, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(refreshCompactHover), name: NSWindow.didChangeOcclusionStateNotification, object: window)
         placeAddress()
         // Autohide's pointer reveal: the person's pointer near the top brings the bar back, trusted input only.
         autohidePointerMonitor = EventMonitors.add(matching: .mouseMoved) { [weak self] event in
@@ -1518,6 +1519,11 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         }
         root.barHoldsAddress = above
         showTopBar()
+    }
+
+    /// A compact sidebar stays docked, so no floating sidebar timer catches a missed mouse exit while the window is hidden.
+    @objc private func refreshCompactHover() {
+        if sidebar.showsCompactTitles { sidebar.refreshHover() }
     }
 
     /// Settings › Sidebar › Sidebar position, or View › Move Sidebar to Right: the sidebar slides over to the

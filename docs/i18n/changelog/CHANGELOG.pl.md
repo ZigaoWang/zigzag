@@ -7,12 +7,6 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 ### Nowe
 - Możesz na jeden dzień zezwolić witrynie na korzystanie z kamery, mikrofonu lub lokalizacji, wysyłanie powiadomień albo udostępnianie ekranu. Zgodę możesz cofnąć wcześniej w panelu Ustawienia witryny lub w sekcji Ustawienia › Prywatność › Uprawnienia witryn. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#1018](https://github.com/ZigaoWang/zigzag/issues/1018))
 
-### Zmieniono
-- Gdy widać tytuły kart, pasek boczny zachowuje wybraną szerokość po najechaniu wskaźnikiem. Nadal się rozszerza, gdy widać tylko ikony.
-
-### Naprawiono
-- Jeśli inny film przejdzie w tryb pełnoekranowy podczas zamykania obrazu w obrazie, podgląd przy krawędzi ekranu pozostawi stronę w jej oknie. ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
-
 ## [1.1.0] - 2026-12-18
 
 ### Nowe
@@ -88,6 +82,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Na dole menu haseł pod polem logowania link do zachowanych haseł nazywa się teraz „Zarządzaj hasłami”. Wcześniej nazywał się „Hasła”, prawie tak samo jak „Hasła…” nad nim, które otwiera listę samego Maca. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Blokowanie reklam używa list EasyList, EasyPrivacy i EasyList China z 24 grudnia. Poprzednie były z 8 listopada. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Arkusz reguły pobierania, która wysyła do usługi, mówi teraz, jak token trafia do parametrów: {secret} to zawartość pola „Token”. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Gdy widać tytuły kart, pasek boczny zachowuje wybraną szerokość po najechaniu wskaźnikiem. Nadal się rozszerza, gdy widać tylko ikony.
 
 ### Naprawiono
 - Na pasku bocznym z krawędzi ekranu wskaźnik zatrzymany na kafelku przypiętej karty lub ulubionej strony wysuwa teraz jej stronę obok paska, tak jak na wierszu karty. Na kafelku Split View lub grupy kafelków wysuwa się strona części pod wskaźnikiem. Podziękowania dla [Lakeland97](https://github.com/Lakeland97) za zgłoszenie. ([#982](https://github.com/ZigaoWang/zigzag/issues/982))
@@ -893,6 +888,12 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Podczas pisania Zigzag chwilę czeka, zanim ponownie sprawdzi, czy pojawił się baner plików cookie.
 - Podczas przypinania karty na liście nie pojawiają się już foldery na żywo aktualizowane automatycznie z kanału. ([#1081](https://github.com/ZigaoWang/zigzag/issues/1081))
 - Na powiększonych stronach pasek adresu lepiej podąża za przewijaniem i pozostaje ukryty po lekkim przewinięciu w górę. Po przesunięciu z lokalnej strony deweloperskiej do widoku podzielonego nie zostaje już luka po pasku narzędzi deweloperskich. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
+- Pasek adresu zachowuje tło po przewinięciu poza górną krawędź strony. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
+- Jeśli inny film przejdzie w tryb pełnoekranowy podczas zamykania obrazu w obrazie, podgląd przy krawędzi ekranu pozostawi stronę w jej oknie. Podgląd przy krawędzi ekranu przenosi film dopiero po zamknięciu okna obrazu w obrazie. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
+- Jeśli witryna poprosi o klucz dostępu po wyświetleniu podpowiedzi logowania, kliknij ponownie pole, aby zobaczyć swoje klucze. ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
+- Jeśli przywrócona aplikacja internetowa nie uruchomi się w tle, jej okno pojawi się na pierwszym planie już przy pierwszej próbie ponownego otwarcia.
+- Gdy wykryty wcześniej klip odtwarza dźwięk, Zigzag nie przeszukuje ponownie całej strony w poszukiwaniu źródeł dźwięku. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- Podczas pisania wiadomości Zigzag nie przeszukuje już ponownie całej strony w poszukiwaniu banerów dotyczących plików cookie.
 
 ## [1.0.1] - 2026-12-20
 

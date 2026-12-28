@@ -7,12 +7,6 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 ### Nouveautés
 - Vous pouvez autoriser un site à utiliser la caméra, le micro ou votre position, à envoyer des notifications ou à partager votre écran pendant une journée. Vous pouvez retirer cette autorisation à tout moment dans Réglages du site ou dans Réglages › Confidentialité › Autorisations des sites. Merci à [Lakeland97](https://github.com/Lakeland97). ([#1018](https://github.com/ZigaoWang/zigzag/issues/1018))
 
-### Modifications
-- Si les titres des onglets sont visibles, la barre latérale garde la largeur choisie au survol. Elle s’élargit toujours si seules les icônes sont visibles.
-
-### Corrections
-- Si une autre vidéo passe en plein écran pendant la fermeture de l’incrustation vidéo, l’aperçu au bord de l’écran laisse la page dans sa fenêtre. ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
-
 ## [1.1.0] - 2026-12-18
 
 ### Nouveautés
@@ -88,6 +82,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - En bas du menu des mots de passe, sous un champ de connexion, le lien vers vos mots de passe enregistrés s'appelle maintenant Gérer les mots de passe. Avant, il s'appelait Mots de passe, presque comme Mots de passe… juste au-dessus, qui ouvre la liste du Mac. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Le blocage des publicités utilise EasyList, EasyPrivacy et EasyList China du 24 décembre. Les précédentes dataient du 8 novembre. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - La feuille d’une règle de téléchargement qui envoie à un service indique maintenant comment le jeton arrive dans les paramètres : {secret} est le contenu du champ « Jeton ». ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Si les titres des onglets sont visibles, la barre latérale garde la largeur choisie au survol. Elle s’élargit toujours si seules les icônes sont visibles.
 
 ### Corrections
 - Dans la barre latérale depuis le bord de l’écran, laisser le pointeur sur la vignette d’un onglet épinglé ou d’un favori fait maintenant sortir sa page à côté de la barre latérale, comme sur la ligne d’un onglet. Sur la vignette d’un Split View ou d’un groupe de vignettes, c’est la page de la partie sous le pointeur qui sort. Merci à [Lakeland97](https://github.com/Lakeland97) de l’avoir signalé. ([#982](https://github.com/ZigaoWang/zigzag/issues/982))
@@ -893,6 +888,12 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Pendant la saisie, Zigzag attend un instant avant de rechercher à nouveau les bandeaux de cookies.
 - Lorsque vous épinglez un onglet, les dossiers dynamiques alimentés par un flux ne figurent plus dans la liste. ([#1081](https://github.com/ZigaoWang/zigzag/issues/1081))
 - La barre d’adresse suit mieux le défilement sur les pages avec zoom et reste masquée si vous remontez légèrement. Le passage par balayage d’une page de développement locale à une vue scindée ne laisse plus d’espace pour la barre de développement. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
+- La barre d’adresse garde son arrière-plan quand vous faites défiler la page au-delà de son bord supérieur. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
+- Si une autre vidéo passe en plein écran pendant la fermeture de l’incrustation vidéo, l’aperçu au bord de l’écran laisse la page dans sa fenêtre. L’aperçu au bord de l’écran attend la fermeture de l’incrustation vidéo avant de déplacer la vidéo. Merci à [Lakeland97](https://github.com/Lakeland97). ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
+- Si un site demande une clé d’accès après l’affichage des suggestions de connexion, cliquez à nouveau dans le champ pour voir vos clés. ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
+- Si une app web restaurée ne démarre pas en arrière-plan, sa fenêtre passe au premier plan dès que vous la rouvrez.
+- Quand un clip déjà détecté émet du son, Zigzag ne parcourt plus toute la page à la recherche d’autres sources audio. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- Lorsque vous rédigez un message, Zigzag ne parcourt plus toute la page à la recherche de bandeaux de cookies.
 
 ## [1.0.1] - 2026-12-20
 

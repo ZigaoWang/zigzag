@@ -213,6 +213,8 @@
 - Move the pointer to the window's top → the bar slides back. In full screen the screen's top is the menu bar's, so the bar stays away.
   Test: TopBarTests.thePointerAtTheTopBringsTheBarBack
   Test: TopBarTests.fullScreenGivesTheScreenTopToTheMenuBar
+- Leave the pointer at the top while the page is still scrolling → the bar stays visible, including on a framed page.
+  Test: TopBarTests.theTopEdgeKeepsTheFramedBarThroughMomentum
 - ⌘L → the bar is back with the address to edit, and stays while you do.
   Test: TopBarTests.openLocationBringsTheBarBack
   Test: TopBarTests.openLocationFromAnotherWindowBringsTheBarBack
