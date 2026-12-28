@@ -659,6 +659,41 @@ struct MiniPlayerPageTests {
         #expect(other?.isStartedByUser == false)
     }
 
+    @Test func aPlayingClipReportsSoundWithoutScanningTheFeed() throws {
+        let context = try #require(JSContext())
+        context.evaluateScript("""
+        var window = this, scans = 0, heard = [], timer, navigator = {};
+        var webkit = {messageHandlers: {\(CaptureSound.messageName): {postMessage(m) { heard.push(m.heard); }}}};
+        function setTimeout(f) { timer = f; return 1; }
+        function flush() { timer(); }
+        class EventTarget { addEventListener() {} dispatchEvent() {} }
+        class CustomEvent { get detail() { return null; } }
+        class Element {}
+        class AudioNode {}
+        class AudioContext {}
+        class HTMLMediaElement { play() {} }
+        class Document { querySelectorAll() { scans++; return [clip, other]; } }
+        class DocumentFragment {}
+        var document = new Document(), clip = new HTMLMediaElement(), other = {paused: true, volume: 1};
+        clip.volume = 1;
+        """)
+        context.evaluateScript(CaptureSound.script.source)
+        try #require(context.exception == nil)
+        context.evaluateScript("""
+        clip.play(); flush();
+        clip.play(); flush();
+        """)
+        try #require(context.exception == nil)
+        #expect(context.evaluateScript("scans").toInt32() == 0)
+        #expect(context.evaluateScript("heard.join()").toString() == "other")
+        // Muted, this clip no longer decides the answer. Another element can still be audible.
+        context.evaluateScript("clip.muted = true; other.paused = false; clip.play(); flush()")
+        #expect(context.evaluateScript("scans").toInt32() == 1)
+        #expect(context.evaluateScript("heard.join()").toString() == "other")
+        context.evaluateScript("other.paused = true; clip.play(); flush()")
+        #expect(context.evaluateScript("heard.join()").toString() == "other,")
+    }
+
     @Test func oneDocumentScanReportsSoundWithoutCountingAudioAsVideo() throws {
         let context = try #require(JSContext())
         context.evaluateScript("""
