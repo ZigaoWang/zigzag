@@ -1148,12 +1148,12 @@ final class IconButton: InteractiveView {
         if image != nil {
             let side = imageSide
             imageView.frame = NSRect(x: (bounds.width - side) / 2, y: (bounds.height - side) / 2, width: side, height: side)
-        } else if glyph == nil {
-            // The symbol's ink, not its image, in the middle.
-            let ink = Tokens.Symbol.inkOffset(symbol, size: symbolSize)
+        } else if glyph == nil || alignsGlyphToPixels {
+            let scale = window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2
+            // Paired symbols share a baseline through glyphInk.
+            let ink = glyph == nil ? Tokens.Symbol.inkOffset(symbol, size: symbolSize, backingScale: scale) : glyphInk
             // The image at its own size on the screen's pixels: centered by the image view, it snaps to whole points.
             let size = imageView.image?.size ?? bounds.size
-            let scale = window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2
             let x = bounds.midX - size.width / 2 - ink.width, y = bounds.midY - size.height / 2 + (isFlipped ? ink.height : -ink.height)
             imageView.frame = NSRect(x: round(x * scale) / scale, y: round(y * scale) / scale, width: size.width, height: size.height)
         } else {
@@ -1162,6 +1162,9 @@ final class IconButton: InteractiveView {
             imageView.frame = bounds.offsetBy(dx: -ink.width, dy: isFlipped ? ink.height : -ink.height)
         }
     }
+
+    /// Place a custom symbol on the same pixel grid as ordinary symbols beside it.
+    var alignsGlyphToPixels = false { didSet { if oldValue != alignsGlyphToPixels { needsLayout = true } } }
 
     /// Where the glyph's ink sits from its image's middle; set with the glyph.
     var glyphInk: CGSize = .zero { didSet { needsLayout = true } }

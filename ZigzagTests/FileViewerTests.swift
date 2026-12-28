@@ -973,7 +973,8 @@ struct FileViewerTests {
         // A tab that comes back at the viewer's address, restored or woken: the page.
         let kept = site.appendingPathComponent("kept")
         tab.load(FilePage.address(for: kept, kind: .text))
-        for _ in 0..<200 where page.isLoading || page.url != kept { try await Task.sleep(for: .milliseconds(50)) }
+        // WebKit can publish the restored title after the URL and loading state.
+        for _ in 0..<200 where page.isLoading || page.url != kept || page.title != "Teams" { try await Task.sleep(for: .milliseconds(50)) }
         #expect(page.url == kept)
         #expect(page.title == "Teams")
 
@@ -1337,7 +1338,8 @@ struct FileViewerTests {
         // The longest the main thread goes without a turn while each file is read and set: its own time, busy or
         // blocked, not time other processes on a busy Mac took its CPU.
         let watch = MainThreadWatch()
-        watch.start()
+        let limit = 0.5
+        watch.start(diagnoseAfter: limit)
         for (kind, name) in [(FilePage.Kind.text, "big.swift"), (.json, "big.json"), (.csv, "big.csv")] {
             let tab = Tab(url: nil, spaceID: UUID())
             defer { tab.close() }
@@ -1346,7 +1348,7 @@ struct FileViewerTests {
             if kind == .text { #expect(try await ask(page, "document.querySelectorAll('.lines .l').length") as? Int == n * 5) }
         }
         let longest = await watch.stop()
-        #expect(longest < 0.5, "the main thread was held \(Int(longest * 1000)) ms")
+        #expect(longest < limit, "the main thread was held \(Int(longest * 1000)) ms\n\(watch.longestWaitStack)")
     }
 
     // MARK: Helpers

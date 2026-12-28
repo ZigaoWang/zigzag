@@ -2281,6 +2281,58 @@ struct ExtensionSidePanelTests {
         return met()
     }
 
+    @Test func slowBackgroundStillGetsTheFirstPanelLoad() async throws {
+        let panel = ExtensionSidePanelView(frame: .zero)
+        defer { panel.clear() }
+        let start = Signal<Void>()
+        let page = WKWebView(frame: .zero)
+        let url = try #require(URL(string: "about:blank"))
+        panel.show(page, extensionID: "test", name: "Test", image: nil)
+        panel.load(url, after: start)
+        #expect(await until { panel.subviews.contains { $0 is TextButton } })
+        #expect(page.url == nil)
+        #expect(start.observerCount == 1)
+        start.send()
+        #expect(await until { page.url == url })
+        #expect(start.observerCount == 0)
+        #expect(!panel.subviews.contains { $0 is TextButton })
+    }
+
+    @Test func openingAPanelEarlyStopsWaitingForStartup() async throws {
+        let panel = ExtensionSidePanelView(frame: .zero)
+        defer { panel.clear() }
+        let start = Signal<Void>()
+        let page = WKWebView(frame: .zero)
+        let url = try #require(URL(string: "about:blank"))
+        panel.show(page, extensionID: "test", name: "Test", image: nil)
+        panel.load(url, after: start)
+        try #require(await until { panel.subviews.contains { $0 is TextButton } })
+        let button = try #require(panel.subviews.compactMap { $0 as? TextButton }.first)
+        button.onClick?(try #require(NSEvent.mouseEvent(with: .leftMouseUp, location: .zero, modifierFlags: [], timestamp: 0,
+                                                        windowNumber: 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 0)))
+        #expect(start.observerCount == 0)
+        #expect(panel.pendingURL == nil)
+        #expect(button.superview == nil)
+        #expect(await until { page.url == url && !page.isLoading })
+        start.send()
+        #expect(!page.isLoading)
+    }
+
+    @Test func replacingAPendingPanelDropsItsStartupListener() throws {
+        let panel = ExtensionSidePanelView(frame: .zero)
+        defer { panel.clear() }
+        let start = Signal<Void>()
+        let first = WKWebView(frame: .zero), second = WKWebView(frame: .zero)
+        panel.show(first, extensionID: "first", name: "First", image: nil)
+        panel.load(try #require(URL(string: "about:blank")), after: start)
+        panel.show(second, extensionID: "second", name: "Second", image: nil)
+        #expect(start.observerCount == 0)
+        start.send()
+        #expect(panel.pendingURL == nil)
+        #expect(first.url == nil)
+        #expect(second.url == nil)
+    }
+
     /// A browser window, on an empty tab or `page`, and an extension with a panel to open in it.
     private func inWindow(on page: URL? = nil, _ body: (BrowserWindowController, BridgeSidePanel, String) async throws -> Void) async throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("side-panel-\(UUID().uuidString)")
@@ -2319,6 +2371,102 @@ struct ExtensionSidePanelTests {
             let page = try #require(controller.root.sidePanel.webView)
             #expect(await until { page.title == "panel" && !page.isLoading })
             try await body(controller, page)
+        }
+    }
+
+    @Test func aWebAddressCannotStandInForThePanelPage() async throws {
+        try await inWindow { controller, bridge, id in
+            _ = try await bridge.call("setOptions", args: [["path": "https://\(id)/panel.html"]], extensionID: id)
+            #expect(!bridge.open(id, in: controller))
+            #expect(controller.root.sidePanel.webView == nil)
+        }
+    }
+
+    @Test func disablingTheDefaultOnlyClosesPanelsThatDependOnIt() async throws {
+        try await inWindow { _, bridge, id in
+            let first = WindowManager.shared.newWindow(showCommandBar: false, placement: .behind)
+            defer { first.window?.close() }
+            let second = WindowManager.shared.newWindow(showCommandBar: false, placement: .behind)
+            defer { second.window?.close() }
+            @MainActor func set(_ options: [String: Any]) async throws {
+                _ = try await bridge.call("setOptions", args: [options], extensionID: id)
+            }
+
+            try await set(["tabId": 1, "enabled": true, "path": "panel.html?tab=1"])
+            try #require(bridge.open(id, in: first, tab: 1))
+            try #require(bridge.open(id, in: second))
+            let page = try #require(first.root.sidePanel.webView)
+            try await set(["enabled": false])
+            #expect(first.root.sidePanel.webView === page)
+            #expect(!second.root.showsSidePanel)
+            try await set(["tabId": 1, "enabled": false])
+            #expect(!first.root.showsSidePanel)
+
+            // A path alone inherits the default enabled state. A tab override can use the default path.
+            try await set(["enabled": true])
+            try await set(["tabId": 2, "path": "panel.html?tab=2"])
+            try await set(["tabId": 3, "enabled": true])
+            try #require(bridge.open(id, in: first, tab: 2))
+            try #require(bridge.open(id, in: second, tab: 3))
+            try await set(["enabled": false])
+            #expect(!first.root.showsSidePanel)
+            #expect(second.root.showsSidePanel)
+            bridge.release(id)
+            #expect(!second.root.showsSidePanel)
+        }
+    }
+
+    @Test func closingOneTabPanelLeavesOtherWindowsAlone() async throws {
+        try await inWindow { _, bridge, id in
+            let first = WindowManager.shared.newWindow(showCommandBar: false, placement: .behind)
+            defer { first.window?.close() }
+            let second = WindowManager.shared.newWindow(showCommandBar: false, placement: .behind)
+            defer { second.window?.close() }
+            @MainActor func close(_ options: [String: Any]) async throws {
+                _ = try await bridge.call("close", args: [options], extensionID: id)
+            }
+            for tab in [1, 2] {
+                _ = try await bridge.call("setOptions", args: [["tabId": tab, "enabled": true]], extensionID: id)
+            }
+            try #require(bridge.open(id, in: first, tab: 1))
+            try #require(bridge.open(id, in: second, tab: 2))
+            let other = try #require(second.root.sidePanel.webView)
+            await #expect(throws: BridgeError.self) { try await close(["tabId": true]) }
+            #expect(first.root.showsSidePanel)
+            try await close(["tabId": 1])
+            #expect(!first.root.showsSidePanel)
+            try await close(["tabId": 1])
+            #expect(second.root.sidePanel.webView === other)
+
+            try #require(bridge.open(id, in: first, tab: 2))
+            await #expect(throws: BridgeError.self) { try await close(["tabId": 2]) }
+            #expect(first.root.showsSidePanel)
+            #expect(second.root.sidePanel.webView === other)
+
+            try #require(bridge.open(id, in: first))
+            await #expect(throws: BridgeError.self) { try await close(["tabId": 1]) }
+            await #expect(throws: BridgeError.self) { try await close(["windowId": 3]) }
+            #expect(first.root.showsSidePanel)
+            #expect(second.root.sidePanel.webView === other)
+            _ = try await bridge.call("close", args: [], extensionID: id)
+            #expect(!first.root.showsSidePanel && !second.root.showsSidePanel)
+        }
+    }
+
+    @Test func reopeningThePanelStartsANewContext() async throws {
+        try await inWindow { controller, bridge, id in
+            let panel = controller.root.sidePanel
+            try #require(bridge.open(id, in: controller))
+            try #require(await until { panel.webView?.title == "panel" })
+            let first = try #require(panel.contextID)
+            // Asking to show the same page again keeps it alive.
+            try #require(bridge.open(id, in: controller))
+            #expect(panel.contextID == first)
+            panel.onClose?()
+            #expect(panel.contextID == nil)
+            try #require(bridge.open(id, in: controller))
+            let second = try #require(panel.contextID)
+            #expect(second != first)
         }
     }
 

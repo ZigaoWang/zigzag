@@ -815,6 +815,7 @@ import WebKit
         manager.select(sleeper)
         let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 900, height: 600))
         defer { controller.window?.close() }
+        controller.window?.orderFrontRegardless()
         #expect(await until { sleeper.title == "played" })
         // A tab playing sound doesn't sleep, nor one whose sound followed you into the mini player.
         _ = await until { sleeper.isPlayingAudio }

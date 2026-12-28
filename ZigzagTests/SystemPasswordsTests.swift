@@ -890,6 +890,69 @@ struct SystemPasswordsTests {
         #expect(try await icon("c") == "credentials")
     }
 
+    @Test func theKeyChecksEachFormOncePerPass() async throws {
+        let (webView, _, _) = await page("""
+        <form><input name="user"><input name="login"><input type="password"></form>
+        <form><input name="email"><input name="account"></form>
+        """)
+        let result = try await webView.callAsyncJavaScript("""
+            \(Autofill.signInCheck)
+            const forms = [...document.forms];
+            let checks = 0;
+            for (const form of forms) {
+              const query = form.querySelector.bind(form);
+              form.querySelector = selector => { checks++; return query(selector); };
+            }
+            const count = () => {
+              const passwords = new Map();
+              return [...document.querySelectorAll('input')].filter(el => isSignInField(el, passwords)).length;
+            };
+            const first = count();
+            forms[1].append(forms[0].lastElementChild);
+            const second = count();
+            return [first, second, checks, ...forms.map(form => [...form.elements].filter(signIn).length)];
+            """, arguments: [:], in: nil, contentWorld: .defaultClient) as? [Int]
+        #expect(result == [3, 3, 4, 0, 3])
+    }
+
+    @Test func chatUpdatesLeaveSignInFieldsAloneUntilTheFormChanges() async throws {
+        guard #available(macOS 27, *) else { return }
+        let (webView, _, _) = await page("<main></main><form><input name='username'></form>") { configuration in
+            configuration.userContentController.addUserScript(AutofillKeyIcon.script)
+            configuration.userContentController.addScriptMessageHandler(AutofillKeyIcon.Asker { _ in true }, contentWorld: AutofillKeyIcon.world, name: AutofillKeyIcon.messageName)
+        }
+        let result = try await webView.callAsyncJavaScript("""
+            const wait = () => new Promise(resolve => setTimeout(resolve, 400));
+            await wait();
+            const original = document.querySelectorAll;
+            let scans = 0;
+            document.querySelectorAll = function(selector) {
+              if (selector === 'input') scans++;
+              return original.call(this, selector);
+            };
+            try {
+              const chat = document.querySelector('main');
+              for (let i = 0; i < 500; ++i) {
+                const reply = document.createElement('p');
+                reply.innerHTML = '<span>text</span>';
+                chat.append(reply);
+              }
+              await wait();
+              const duringReplies = scans;
+              const user = document.querySelector('input');
+              const group = document.createElement('div');
+              group.innerHTML = '<label>Password<input type="password"></label>';
+              user.after(group);
+              await wait();
+              const withPassword = user.autofillButtonType;
+              group.remove();
+              await wait();
+              return [String(duringReplies), withPassword, user.autofillButtonType];
+            } finally { delete document.querySelectorAll; }
+            """, arguments: [:], in: nil, contentWorld: AutofillKeyIcon.world) as? [String]
+        #expect(result == ["0", "credentials", "none"])
+    }
+
     @Test func theKeyIconIsOnlyZigzagsWhenItFills() {
         guard #available(macOS 27, *) else { return }
         #expect(AutofillKeyIcon.shows(fills: true, managerOn: false, panelAvailable: true))

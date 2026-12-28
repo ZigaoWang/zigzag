@@ -736,8 +736,8 @@ enum Tokens {
         /// How far a symbol's ink sits from the middle of its image, in points (x right, y up). A symbol's image
         /// keeps room for its neighbors in text, so a chevron leans toward the side it points to; a button
         /// moves it back so every icon in a row looks evenly spaced.
-        @MainActor static func inkOffset(_ name: String, size: CGFloat = pointSize) -> CGSize {
-            let box = inkBox(name, size: size)
+        @MainActor static func inkOffset(_ name: String, size: CGFloat = pointSize, backingScale: CGFloat = 2) -> CGSize {
+            let box = inkBox(name, size: size, backingScale: backingScale)
             guard weightCentered.contains(name) else { return CGSize(width: box.midX, height: box.midY) }
             return CGSize(width: box.midX, height: inkWeightY["\(name) \(size)"] ?? box.midY)
         }
@@ -749,15 +749,15 @@ enum Tokens {
         @MainActor static func inkSize(_ name: String, size: CGFloat = pointSize) -> CGSize { inkBox(name, size: size).size }
 
         /// A symbol's ink, in points from the middle of its image (x right, y up).
-        @MainActor private static func inkBox(_ name: String, size: CGFloat) -> CGRect {
+        @MainActor private static func inkBox(_ name: String, size: CGFloat, backingScale: CGFloat = 2) -> CGRect {
             let drawn = measuredAsDrawn.contains(name)
-            let key = "\(name) \(size)", scale: CGFloat = drawn ? 2 : 4
+            let key = "\(name) \(size)", scale: CGFloat = drawn ? backingScale : 4
             // Measured once: the symbol's image is only made for the first look.
             if let known = inkBoxes[boxKey(key, scale: scale, asDrawn: drawn)] { return known }
             return inkBox(of: Self.image(name, size: size), key: key, scale: scale, asDrawn: drawn)
         }
 
-        /// Measured as a 2x screen draws them, not scaled up: the screen draws xmark half a point lower than its image.
+        /// Measure at the display's scale. An 11pt xmark sits lower in its image at 2x than at 1x.
         static let measuredAsDrawn: Set<String> = ["xmark"]
 
         /// How far an image's ink sits from its middle (x right, y up), for a symbol drawn some other way (a heavier

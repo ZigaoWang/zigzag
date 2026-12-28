@@ -1351,12 +1351,22 @@ final class Library {
         commit()
     }
 
-    /// Moves a favorite (and its split's other page with it) to a tile's place.
-    func moveFavorite(_ id: UUID, to slot: Int) {
+    /// Moves a favorite (and its split's other page with it) to a tile's place. With `profile`, the favorite
+    /// becomes that profile's, as dropping it on another profile's Favorites does.
+    func moveFavorite(_ id: UUID, to slot: Int, in profile: UUID? = nil) {
         guard isFavorite(id) else { return }
         let ids = favoriteSplits.first { $0.contains(id) }.map(\.ids) ?? [id]
-        let profile = profileID(ofFavorite: id)
-        arrangeFavorites(Self.placing(ids, atSlot: slot, in: favorites(in: profile).map(\.id), splits: favoriteSplits), in: profile)
+        let owner = profile ?? profileID(ofFavorite: id)
+        arrangeFavorites(Self.placing(ids, atSlot: slot, in: favorites(in: owner).map(\.id), splits: favoriteSplits), in: owner)
+        commit()
+    }
+
+    /// Several picked favorite cards moved to one tile's place, in grid order, as one change.
+    func moveFavorites(_ ids: [UUID], to slot: Int, in profile: UUID? = nil) {
+        guard let first = ids.first, isFavorite(first) else { return }
+        let moving = ids.flatMap { id in favoriteSplits.first { $0.contains(id) }?.ids ?? [id] }
+        let owner = profile ?? profileID(ofFavorite: first)
+        arrangeFavorites(Self.placing(moving, atSlot: slot, in: favorites(in: owner).map(\.id), splits: favoriteSplits), in: owner)
         commit()
     }
 
@@ -1747,6 +1757,34 @@ final class Library {
         spaces[s].folders = moved.folders.isEmpty ? nil : moved.folders
         // A live folder keeps its own pages, and one put in it lands beside it.
         keepLive(s)
+        commit()
+        return true
+    }
+
+    /// Several picked pinned cards moved to one tile slot, in grid order, as one change. A split's other pages ride
+    /// with its card. Every folder keeps its pages and its place.
+    @discardableResult
+    func movePinnedTiles(_ ids: [UUID], toSlot slot: Int, in spaceID: UUID) -> Bool {
+        guard let s = index(of: spaceID), !ids.isEmpty else { return false }
+        let moving = ids.flatMap { pinnedSplit(containing: $0)?.ids ?? [$0] }.filter { id in
+            spaces[s].bookmarks.contains { $0.id == id }
+        }
+        guard !moving.isEmpty else { return false }
+        // The tile grid's own pages, whether the setting shows pins as tiles or as rows.
+        let tiles = pinnedTiles(in: spaceID, byDefault: true)
+        let movingTiles = Set(moving)
+        let remainingTiles = tiles.filter { !movingTiles.contains($0.0.id) }
+        let byID = Dictionary(spaces[s].bookmarks.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let order = spaces[s].bookmarks.map(\.id)
+        let rest = order.filter { !moving.contains($0) }
+        let anchor = slot >= 0 && slot < remainingTiles.count ? remainingTiles[slot].0.id : nil
+        let at = anchor.flatMap { a in
+            pinnedSplit(containing: a)?.ids.compactMap { id in rest.firstIndex(of: id) }.min()
+                ?? rest.firstIndex(of: a)
+        } ?? rest.count
+        let next = Array(rest[..<at]) + moving + Array(rest[at...])
+        guard next != order else { return false }
+        spaces[s].bookmarks = next.compactMap { byID[$0] }
         commit()
         return true
     }

@@ -14,10 +14,6 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 
 ### 新功能
 - 网站请求使用摄像头、麦克风或位置，发送通知或共享屏幕时，可以选择只允许一天。也可以在“网站设置”或“设置”›“隐私”›“网站权限”中提前撤销授权。感谢 [Lakeland97](https://github.com/Lakeland97)。([#1018](https://github.com/ZigaoWang/zigzag/issues/1018))
-- 现在可以用 AppleScript 创建标签页分组、给分组改名，也可以把标签页移入或移出分组。查看已保存的分组列表时不会打开里面的网页。 ([#1077](https://github.com/ZigaoWang/zigzag/issues/1077))
-
-### 修复
-- 修复了网页加载过程中关闭广告拦截后，该页的过滤规则有时又会生效的问题。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 
@@ -69,6 +65,8 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 选择“固定并关闭分组”可将分组固定为文件夹，并关闭组内的标签页。要恢复这些标签页，在文件夹菜单中选择“取消固定分组”即可。 ([#1074](https://github.com/ZigaoWang/zigzag/issues/1074))
 - 右键点击标签页，选择「让其他标签页休眠」，就能让当前空间里在后台运行的标签页休眠。将指针移到边栏中正在运行的标签页上，可以查看大致的内存占用。 ([#1075](https://github.com/ZigaoWang/zigzag/issues/1075))
 - 把侧栏拖窄后，仍能看到每个标签页标题的前几个字。再往里拖一点，就只显示图标。
+- 现在可以用 AppleScript 创建标签页分组、给分组改名，也可以把标签页移入或移出分组。查看已保存的分组列表时不会打开里面的网页。 ([#1077](https://github.com/ZigaoWang/zigzag/issues/1077))
+- 按住 ⌘ 或 ⇧ 点选，可以一起选中收藏卡片、固定磁贴和侧栏里的行。拖到其他区域、窗口、空间或个人资料后，按一次 ⌘Z 就能全部还原。感谢 [datarip](https://github.com/datarip)。 ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009), [#569](https://github.com/ZigaoWang/zigzag/issues/569))
 
 ### 更改
 - 在侧边栏拖动固定页面和文件夹时，会正好落在线条指示的位置。在打开的文件夹名称正下方松开，会放进它的最上面；在它最后一行下方，往右移一格就留在文件夹里。拖着停在关着的文件夹上它会打开，靠近列表上下边缘时列表会滚动，空文件夹保持原位，一次 ⌘Z 就能撤销移动。感谢 [datarip](https://github.com/datarip)。([#729](https://github.com/ZigaoWang/zigzag/pull/729))
@@ -886,6 +884,14 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 关闭标签页时，如果旁边的标签页正在休眠，Zigzag 会优先切回当前空间里最近用过且仍在运行的标签页。 ([#1076](https://github.com/ZigaoWang/zigzag/issues/1076))
 - 扩展程序侧边面板里嵌入的网页，现在可以在扩展程序允许的情况下向它发送消息。 ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 - 修复了打印或另存为 PDF 时，窗口重绘可能导致 Zigzag 闪退的问题。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 对收藏或固定页面点「卸载页面」，现在会同时卸载所有窗口里的副本。撤销时，只有操作所在的窗口会重新加载页面。感谢 [datarip](https://github.com/datarip)。 ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- 修复了网页加载过程中关闭广告拦截后，该页的过滤规则有时又会生效的问题。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在历史记录的搜索结果里撤销删除后，按方向键就能从选中的页面继续往下或往上选。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 返回文档时，即使「快速查看」还在加载，也能立即重置缩放比例。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在视频较多的网页上，重播视频或静音时，Zigzag 会少做一些重复计算。 ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- 问题报告里现在能看到扩展程序何时请求重新加载当前显示的网页。这条记录包含网站主机名，私密标签页除外。 ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
+- 在普通窗口中，扩展侧栏里的网页现在发出第一条消息就能收到回复。 ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
+- 支持通行密钥的手机号输入框现在会同时显示通行密钥和联系人信息。 ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
 
 ## [1.0.1] - 2026-12-20
 

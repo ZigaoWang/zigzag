@@ -425,6 +425,7 @@ enum LocalReceiverShim {
       // WebSocket to this Mac, over the same door. The page's own WebSocket stays for everything else.
       const NativeWebSocket = window.WebSocket;
       const sockets = Object.create(null);
+      const opened = new WeakSet();
       const line = Symbol('zigzagLine');
       const wsURL = (value) => {
         try {
@@ -472,6 +473,7 @@ enum LocalReceiverShim {
               if (this.readyState !== 0) return;
               this.protocol = answer.protocol || '';
               this.readyState = 1;
+              opened.add(this);
               tell.call(this, new Event('open'));
             })
             .catch(() => this.fail());
@@ -484,18 +486,19 @@ enum LocalReceiverShim {
             tell.call(this, new MessageEvent('message', { data, origin: new URL(this.url).origin }));
           } else if (event.type === 'close') {
             if (this.readyState === 3) return;
-            // A socket that never opened gets error before close, as WebKit's does.
-            if (this.readyState === 0) tell.call(this, new Event('error'));
+            // close() sets CLOSING even when the page never saw open. The native close and
+            // the reply to socket-open can arrive in either order.
+            const connecting = !opened.has(this);
             this.readyState = 3;
             delete sockets[this.id];
-            tell.call(this, new CloseEvent('close', { code: event.code || 1006, reason: event.reason || '',
-                                                      wasClean: event.clean === true }));
+            if (connecting || event.failed) tell.call(this, new Event('error'));
+            tell.call(this, new CloseEvent('close', connecting
+              ? { code: 1006, reason: '', wasClean: false }
+              : { code: event.code || 1006, reason: event.reason || '', wasClean: event.clean === true }));
           }
         }
         fail() {
-          if (this.readyState === 3) return;
-          if (this.readyState !== 0) tell.call(this, new Event('error'));
-          this.dispatch({ type: 'close', code: 1006, reason: '', clean: false });
+          this.dispatch({ type: 'close', code: 1006, failed: true });
         }
         send(data) {
           if (this.readyState === 0) throw new DOMException('Still connecting', 'InvalidStateError');

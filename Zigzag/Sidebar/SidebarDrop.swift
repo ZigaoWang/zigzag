@@ -625,7 +625,11 @@ nonisolated struct TabDropSnapshot {
     func drop(at pointer: NSPoint, allowsOnto: Bool = true, grabbedAt: CGFloat? = nil,
               grabDepth: Int = 0, nestX explicitNestX: CGFloat? = nil) -> SidebarDrop? {
         // A folder stays among the pinned rows: it never lands among the tabs.
-        guard kind != .folder, !rows.isEmpty else { return nil }
+        guard kind != .folder else { return nil }
+        // An empty Tabs section takes a tab as a tab, at its top.
+        guard !rows.isEmpty else {
+            return SidebarDrop(section: .tabs, index: 0, folder: nil, place: .gap(above: nil, below: nil, depth: 0))
+        }
 
         // 1. The gap: every row whose middle sits above the pointer is above it.
         var low = 0, high = rows.count

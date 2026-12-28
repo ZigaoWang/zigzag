@@ -697,6 +697,16 @@ final class TouchCarry {
         finish(event)
     }
 
+    /// A wheel or trackpad step while the finger holds something, as the pointer's wheel would give it.
+    func scroll(by delta: CGFloat) {
+        guard let cg = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1,
+                               wheel1: Int32(delta), wheel2: 0, wheel3: 0) else { return }
+        cg.setIntegerValueField(.scrollWheelEventIsContinuous, value: 1)
+        cg.setDoubleValueField(.scrollWheelEventPointDeltaAxis1, value: Double(delta))
+        guard let event = NSEvent(cgEvent: cg) else { return }
+        moved?(event)
+    }
+
     /// Called off: nothing changes.
     func cancel() { finish(nil) }
 

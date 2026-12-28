@@ -76,6 +76,13 @@ them those tests are skipped and everything else runs. Don't commit them.
 
 - **Match the surrounding code.** Read the file you're changing and follow its naming, structure and comments.
   A code comment is one short, factual line, and only where the code doesn't say it already.
+- **New Swift code.** Prefer Swift value types where they fit, such as `Codable` for a fixed file format.
+  Keep conversions close to the AppKit or WebKit call that needs them. Leave unrelated cleanup for a separate change.
+- **Concurrency.** Prefer structured concurrency for work that can run asynchronously. Keep blocking waits
+  off the main actor and never hold a lock across `await`. Preserve callback order when AppKit or WebKit needs
+  an immediate answer. Cover changes to cancellation or timing with Swift Testing.
+- **Deployment target.** Check the target in `project.yml` before adding an availability check.
+  Skip the check if every supported system has the API.
 - **Zigzag's own drawn controls.** New UI uses the controls in `Zigzag/Design` (`Controls.swift`,
   `ConfirmSheet.swift` and friends) and the values in `Tokens.swift` for spacing, type, color and motion, not
   stock AppKit buttons, alerts or sheets.

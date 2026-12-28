@@ -496,16 +496,14 @@ struct SpaceSwitchLookTests {
         let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1100, height: 700))
         defer { controller.window?.close() }
         let window = try #require(controller.window), sidebar = controller.sidebar
-        // A drop looks for a window in sight under it.
-        window.orderBack(nil)
-        window.contentView?.layoutSubtreeIfNeeded()
+        positionTabDropWindow(window)
         manager.switchToSpace(spaces[1].id)
         try #require(sidebar.debugIsHandingOff)
         sidebar.layoutSubtreeIfNeeded()
         let row = try #require(sidebar.debugShownPane?.row(for: picked) as? InteractiveView)
         let finger = TouchCarry()
         TouchCarry.starting = finger
-        defer { finger.cancel() }
+        defer { TouchCarry.starting = nil; finger.cancel() }
         let point = row.convert(NSPoint(x: row.bounds.midX, y: row.bounds.midY), to: nil)
         let down = try #require(NSEvent.mouseEvent(with: .leftMouseDown, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
                                                    windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
@@ -513,6 +511,7 @@ struct SpaceSwitchLookTests {
         #expect(!sidebar.debugIsHandingOff && sidebar.list.isDragging)
         let last = try #require(sidebar.list.row(for: manager.tabs(in: spaces[1].id)[2]))
         let end = last.convert(NSPoint(x: last.bounds.midX, y: last.isFlipped ? last.bounds.maxY - 1 : 1), to: nil)
+        try #require(SidebarListView.list(at: window.convertPoint(toScreen: end))?.1 === sidebar.list)
         finger.move(to: end)
         finger.release(at: end)
         #expect(manager.tabs(in: spaces[1].id).map(\.id) == [names[1], names[2], names[0]])

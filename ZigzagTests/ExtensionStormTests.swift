@@ -284,6 +284,15 @@ struct ExtensionStormTests {
         #expect(log.failed("b", name: "B", error: "no") != nil)
     }
 
+    @Test func aReplacementWorkerDoesNotInheritFailures() {
+        var log = BackgroundWake.Log()
+        _ = log.failed("a", name: "A", error: "no")
+        _ = log.failed("b", name: "B", error: "no")
+        log.forget("a")
+        #expect(log.failed("a", name: "A", error: "no") != nil)
+        #expect(log.failed("b", name: "B", error: "no") == nil)
+    }
+
     @Test func zigzagAsksAtMostOncePerGap() {
         let now = Date()
         #expect(BackgroundWake.due(last: nil, now: now))

@@ -83,6 +83,11 @@
 		18619ED4EDCBFA304A433DFD /* BridgeContentScripts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 722873BDAE625E57010A7031 /* BridgeContentScripts.swift */; };
 		193997C8F68AE20330DC9160 /* BookmarkTree.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E7FB4185D102A79BDAB5237 /* BookmarkTree.swift */; };
 		1A0D25EDFA6342CC85CB9E33 /* ShortsFeedTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C260B127B614A71788FD36B /* ShortsFeedTests.swift */; };
+		362D9ADD03227C820BF3EDA6 /* CardSelectionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D01E21AA182C91D957F72FE8 /* CardSelectionTests.swift */; };
+		2FBA732CC766CD8D161250DB /* CardSetDragTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C56D5C9F02BF195C7C34EB74 /* CardSetDragTests.swift */; };
+		AEAFA45514D7D8F8CFBC3318 /* NestedCardTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AA18127DDF46A2C2972FC20 /* NestedCardTests.swift */; };
+		33464FA05164A89D0ADA686B /* PickedRowsToCardGridsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA4672FB798580CD42E4F015 /* PickedRowsToCardGridsTests.swift */; };
+		2F3C8BF1261BB9BC22D63B5F /* SidebarCardDragTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8539C99DE7D76DD95D399152 /* SidebarCardDragTests.swift */; };
 		1A0F448C62F949F1E90BB332 /* MCPJSON.swift in Sources */ = {isa = PBXBuildFile; fileRef = E93C55CE791B917094F9314D /* MCPJSON.swift */; };
 		1A34FE6C171E58F0803282C0 /* CLICommand.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23377BD37085390B1C65AC91 /* CLICommand.swift */; };
 		1A3C4EEF9AB9B8D6903AE06A /* ExtensionStorms.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1401764DF9792E0E8F11146A /* ExtensionStorms.swift */; };
@@ -1275,6 +1280,11 @@
 		5BD11485F83B11770DF38CE2 /* TabStateCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TabStateCache.swift; sourceTree = "<group>"; };
 		5C0C737A6C9DF9E1BB1EDEF0 /* ProxyScript.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProxyScript.swift; sourceTree = "<group>"; };
 		5C260B127B614A71788FD36B /* ShortsFeedTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortsFeedTests.swift; sourceTree = "<group>"; };
+		D01E21AA182C91D957F72FE8 /* CardSelectionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardSelectionTests.swift; sourceTree = "<group>"; };
+		C56D5C9F02BF195C7C34EB74 /* CardSetDragTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardSetDragTests.swift; sourceTree = "<group>"; };
+		3AA18127DDF46A2C2972FC20 /* NestedCardTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NestedCardTests.swift; sourceTree = "<group>"; };
+		AA4672FB798580CD42E4F015 /* PickedRowsToCardGridsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PickedRowsToCardGridsTests.swift; sourceTree = "<group>"; };
+		8539C99DE7D76DD95D399152 /* SidebarCardDragTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidebarCardDragTests.swift; sourceTree = "<group>"; };
 		5CBAF8A95BA2B524BCF4458E /* orion-history.sql */ = {isa = PBXFileReference; path = "orion-history.sql"; sourceTree = "<group>"; };
 		5D3D982B142CB7CC9AA89B6A /* ContrastTokensTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContrastTokensTests.swift; sourceTree = "<group>"; };
 		5D79E2C71B3C5FCB1D845B31 /* QuitDownloadsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuitDownloadsTests.swift; sourceTree = "<group>"; };
@@ -2904,6 +2914,11 @@
 				4C08F727F0DAA607E14A4A22 /* SheetPolishShots.swift */,
 				014C509EA75D15344BB68028 /* ShipFixesTests.swift */,
 				5C260B127B614A71788FD36B /* ShortsFeedTests.swift */,
+				D01E21AA182C91D957F72FE8 /* CardSelectionTests.swift */,
+				C56D5C9F02BF195C7C34EB74 /* CardSetDragTests.swift */,
+				3AA18127DDF46A2C2972FC20 /* NestedCardTests.swift */,
+				AA4672FB798580CD42E4F015 /* PickedRowsToCardGridsTests.swift */,
+				8539C99DE7D76DD95D399152 /* SidebarCardDragTests.swift */,
 				1F37420ACBC3FE9A04BD9B9C /* SidebarDeleteKeyTests.swift */,
 				9A53B7FA15165C41D80113E1 /* SidebarEdgeTests.swift */,
 				00A3F268ECD9470A61397040 /* SidebarIconsShots.swift */,
@@ -4189,6 +4204,11 @@
 				7CBBDDB391B4AFF815ABB27E /* SheetPolishShots.swift in Sources */,
 				80ADEAD45C5C339358B88DFB /* ShipFixesTests.swift in Sources */,
 				1A0D25EDFA6342CC85CB9E33 /* ShortsFeedTests.swift in Sources */,
+				362D9ADD03227C820BF3EDA6 /* CardSelectionTests.swift in Sources */,
+				2FBA732CC766CD8D161250DB /* CardSetDragTests.swift in Sources */,
+				AEAFA45514D7D8F8CFBC3318 /* NestedCardTests.swift in Sources */,
+				33464FA05164A89D0ADA686B /* PickedRowsToCardGridsTests.swift in Sources */,
+				2F3C8BF1261BB9BC22D63B5F /* SidebarCardDragTests.swift in Sources */,
 				9EDFD8F77351AC4A337BA0D1 /* SideButtonTests.swift in Sources */,
 				82CB76670265C653EA2A059B /* SidebarDeleteKeyTests.swift in Sources */,
 				A25CD0F7F3F6516C2D48EA8D /* SidebarEdgeTests.swift in Sources */,
@@ -4443,7 +4463,7 @@
 				CODE_SIGN_INJECT_BASE_ENTITLEMENTS = NO;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 230;
+				CURRENT_PROJECT_VERSION = 231;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = 432GL3WKY2;
@@ -4581,7 +4601,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 230;
+				CURRENT_PROJECT_VERSION = 231;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_HARDENED_RUNTIME = NO;

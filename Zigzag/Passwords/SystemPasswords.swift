@@ -728,8 +728,10 @@ enum AutofillKeyIcon {
       \(Autofill.signInCheck)
       const marked = new WeakSet();
       const mark = () => {
+        // Check each form once per pass. A later pass must see passwords added or removed since.
+        const passwords = new Map();
         for (const el of document.querySelectorAll('input')) {
-          const wanted = signIn(el);
+          const wanted = isSignInField(el, passwords);
           if (wanted && el.autofillButtonType === 'none') { el.autofillButtonType = 'credentials'; marked.add(el); }
           else if (!wanted && marked.has(el)) { el.autofillButtonType = 'none'; marked.delete(el); }
         }
@@ -740,22 +742,30 @@ enum AutofillKeyIcon {
         queued = true;
         setTimeout(() => { queued = false; mark(); }, 250);
       };
-      // Only added elements and fields' own changes matter: text, and things taken away, don't.
-      const matters = (records) => {
-        for (const r of records) {
-          if (r.type === 'attributes') { if (r.target.tagName === 'INPUT') return true; continue; }
-          for (const n of r.addedNodes) if (n.nodeType === 1) return true;
+      // Streaming replies and rich-text editors add elements continuously. Only a change to a
+      // field or its form can change which inputs need the key, including a password going away.
+      const hasFields = (nodes) => {
+        for (const node of nodes) {
+          if (node.nodeType !== 1) continue;
+          if (node.tagName === 'INPUT' || node.tagName === 'FORM' || (node.firstElementChild && node.querySelector('input, form'))) return true;
         }
         return false;
       };
-      const observer = new MutationObserver((records) => { if (matters(records)) later(); });
+      const observer = new MutationObserver((records) => {
+        if (queued) return;
+        for (const r of records) {
+          if (r.type === 'attributes') {
+            if (r.target.tagName === 'INPUT' || r.target.tagName === 'FORM') return later();
+          } else if (hasFields(r.addedNodes) || hasFields(r.removedNodes)) return later();
+        }
+      });
       let watching = false, until = 0;
       const watch = () => {
         until = Date.now() + \(ms);
         if (watching) return;
         watching = true;
         observer.observe(document.documentElement, { childList: true, subtree: true, attributes: true,
-          attributeFilter: ['type', 'autocomplete', 'disabled', 'readonly', 'name', 'id'] });
+          attributeFilter: ['type', 'autocomplete', 'disabled', 'readonly', 'name', 'id', 'form', 'placeholder', 'aria-label'] });
         const check = () => {
           if (Date.now() < until) { setTimeout(check, until - Date.now()); return; }
           observer.disconnect();

@@ -40,6 +40,7 @@ struct WindowLeakTests {
     private func watch(_ controller: BrowserWindowController) -> [Watched] {
         var watched = [Watched("BrowserWindowController", controller), Watched("window", controller.window),
                        Watched("SidebarView", controller.sidebar), Watched("BrowserRootView", controller.root),
+                       Watched("favorites grid", controller.sidebar.favorites), Watched("pinned grid", controller.sidebar.pinnedTiles),
                        Watched("TabManager", controller.tabManager)]
         for (i, tab) in controller.tabManager.allTabs.enumerated() { watched.append(Watched("WKWebView \(i)", tab.webView)) }
         return watched

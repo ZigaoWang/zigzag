@@ -6,10 +6,6 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ### Nouveautés
 - Vous pouvez autoriser un site à utiliser la caméra, le micro ou votre position, à envoyer des notifications ou à partager votre écran pendant une journée. Vous pouvez retirer cette autorisation à tout moment dans Réglages du site ou dans Réglages › Confidentialité › Autorisations des sites. Merci à [Lakeland97](https://github.com/Lakeland97). ([#1018](https://github.com/ZigaoWang/zigzag/issues/1018))
-- Avec AppleScript, vous pouvez désormais créer et renommer des groupes d’onglets, y ajouter ou en retirer des onglets et afficher la liste des groupes enregistrés sans ouvrir leurs pages. ([#1077](https://github.com/ZigaoWang/zigzag/issues/1077))
-
-### Corrections
-- Si vous désactivez le blocage des publicités pendant le chargement d’une page, Zigzag ne réactive plus les filtres de cette page à la fin du chargement. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 
 ## [1.1.0] - 2026-12-18
 
@@ -61,6 +57,8 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - « Épingler et fermer le groupe » enregistre le groupe dans un dossier épinglé et ferme ses onglets. Pour les retrouver, choisissez « Désépingler le groupe » dans le menu du dossier. ([#1074](https://github.com/ZigaoWang/zigzag/issues/1074))
 - Faites un clic droit sur un onglet et choisissez « Mettre les autres onglets en veille » pour suspendre les onglets en arrière-plan de cet espace. Survolez un onglet en cours d’exécution dans la barre latérale pour voir une estimation de sa consommation de mémoire. ([#1075](https://github.com/ZigaoWang/zigzag/issues/1075))
 - Vous pouvez maintenant réduire la largeur de la barre latérale tout en gardant le début des titres des onglets. Réduisez-la encore un peu pour ne voir que les icônes.
+- Avec AppleScript, vous pouvez désormais créer et renommer des groupes d’onglets, y ajouter ou en retirer des onglets et afficher la liste des groupes enregistrés sans ouvrir leurs pages. ([#1077](https://github.com/ZigaoWang/zigzag/issues/1077))
+- Avec ⌘-clic ou ⇧-clic, sélectionnez ensemble des favoris, des vignettes épinglées et des lignes de la barre latérale. Faites-les glisser vers une autre section, fenêtre, un autre espace ou profil. Un seul ⌘Z annule le déplacement. Merci à [datarip](https://github.com/datarip). ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009), [#569](https://github.com/ZigaoWang/zigzag/issues/569))
 
 ### Modifications
 - Les pages épinglées et les dossiers glissés dans la barre latérale arrivent exactement où la ligne l’indique. Lâchée juste sous le nom d’un dossier ouvert, la ligne y entre tout en haut ; sous sa dernière ligne, un pas vers la droite la garde dedans. Un dossier fermé s’ouvre si vous maintenez le glisser dessus, la liste défile près de son bord haut ou bas, un dossier vide garde sa place, et un seul ⌘Z annule le déplacement. Merci à [datarip](https://github.com/datarip). ([#729](https://github.com/ZigaoWang/zigzag/pull/729))
@@ -878,6 +876,14 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Si la fermeture d’un onglet risque de réveiller un onglet voisin, Zigzag revient si possible à un onglet récent encore actif dans le même espace. ([#1076](https://github.com/ZigaoWang/zigzag/issues/1076))
 - Les sites intégrés au panneau latéral d’une extension peuvent désormais lui envoyer des messages si elle les y autorise. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 - Correction d’un plantage lors du rafraîchissement d’une fenêtre pendant l’impression ou l’enregistrement en PDF. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- « Décharger la page » décharge un favori ou une page épinglée dans toutes les fenêtres. Annuler ne recharge la page que dans la fenêtre de départ. Merci à [datarip](https://github.com/datarip). ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Si vous désactivez le blocage des publicités pendant le chargement d’une page, Zigzag ne réactive plus les filtres de cette page à la fin du chargement. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Après avoir annulé une suppression dans les résultats de recherche de l’historique, vous pouvez continuer à naviguer avec les flèches à partir de la page sélectionnée. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Quand vous revenez à un document, vous pouvez réinitialiser le zoom même si Coup d’œil charge encore le document. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Sur les pages contenant de nombreuses vidéos, Zigzag effectue moins de calculs quand vous relancez une vidéo ou coupez le son. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- Les rapports de problème indiquent désormais quand une extension a demandé le rechargement d’une page visible. Ils incluent le nom d’hôte du site et excluent les onglets privés. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
+- Dans les fenêtres normales, les pages du panneau latéral d’une extension peuvent désormais recevoir une réponse dès leur premier message. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
+- Les champs de numéro de téléphone compatibles avec les clés d’accès les proposent désormais avec les coordonnées. ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
 
 ## [1.0.1] - 2026-12-20
 

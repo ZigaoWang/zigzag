@@ -24,6 +24,7 @@ final class CarriedCopy {
     private let spaceTheme: Brand.Theme
     /// The count badge over the carried item, when the drag shows one.
     private var stackBadge: NSTextField?
+    private var stackBacks: [NSView] = []
     /// Where the panel was last put: the next follow to the same place does nothing.
     private var origin: NSPoint?
     /// The pointer's last place on screen, so a lead change moves the copy at once.
@@ -36,6 +37,9 @@ final class CarriedCopy {
     /// Enough to keep the card clear of the line's start and the left edge at every level.
     static let rightLeadDistance: CGFloat = 60
     #if DEBUG
+    /// What the deck's count says, read by a test against what moved.
+    private let stack: Stack?
+    var stackTotal: Int? { stack?.total }
     /// How far the card leads the pointer, read by a test against its own place.
     var debugLead: CGFloat { lead }
     var debugStackBadgeText: String? { stackBadge?.stringValue }
@@ -67,6 +71,9 @@ final class CarriedCopy {
          alternate: (view: NSView, size: NSSize, grab: NSPoint, radius: CGFloat)? = nil) {
         self.size = size
         self.grab = grab
+        #if DEBUG
+        self.stack = stack
+        #endif
         self.alternate = alternate?.view
         alternateSize = alternate?.size ?? size
         alternateGrab = alternate?.grab ?? grab
@@ -129,15 +136,14 @@ final class CarriedCopy {
             edge = spaceTheme.accent.withAlphaComponent(0.45).cgColor
         }
         for step in (1...min(2, stack.total - 1)).reversed() {
-            let back = NSView(frame: card.frame.insetBy(dx: CGFloat(step) * 3, dy: 0)
-                .offsetBy(dx: -CGFloat(step) * 4, dy: CGFloat(step) * 4))
+            let back = NSView()
             back.wantsLayer = true
-            back.layer?.cornerRadius = radius
             back.layer?.cornerCurve = .continuous
             back.layer?.backgroundColor = backFill
             back.layer?.borderWidth = 1
             back.layer?.borderColor = edge
             content.addSubview(back, positioned: .below, relativeTo: card)
+            stackBacks.append(back)
         }
         let colors = Self.badgeColors(for: spaceTheme, appearance: appearance)
         let badge = NSTextField(labelWithString: Self.stackText(for: stack))
@@ -148,10 +154,22 @@ final class CarriedCopy {
         badge.layer?.backgroundColor = colors.fill.cgColor
         badge.layer?.cornerRadius = 7
         badge.sizeToFit()
-        let width = max(40, badge.frame.width + 12)
-        badge.frame = NSRect(x: card.frame.maxX - width - 6, y: card.frame.midY - 8, width: width, height: 16)
         content.addSubview(badge, positioned: .above, relativeTo: card)
         stackBadge = badge
+        layoutStack(card.frame)
+    }
+
+    /// Puts the deck and the count around the top card's current shape, so they follow a row-shaped set too.
+    private func layoutStack(_ frame: NSRect) {
+        for (i, back) in stackBacks.enumerated() {
+            let step = stackBacks.count - i
+            back.frame = frame.insetBy(dx: CGFloat(step) * 3, dy: 0)
+                .offsetBy(dx: -CGFloat(step) * 4, dy: CGFloat(step) * 4)
+            back.layer?.cornerRadius = showsAlternate ? alternateRadius : radius
+        }
+        guard let badge = stackBadge else { return }
+        let width = max(40, badge.frame.width + 12)
+        badge.frame = NSRect(x: frame.maxX - width - 6, y: frame.midY - 8, width: width, height: 16)
     }
 
     /// The count pill: the space's accent under its own ink, as a primary button is.
@@ -306,6 +324,7 @@ final class CarriedCopy {
                 follow(pointer)
             }
             let target = frame(alternate: showsAlternate)
+            layoutStack(target)
             Tokens.Motion.animate(Tokens.Motion.change, moves: true) {
                 self.card.animator().frame = target
                 alternate.animator().alphaValue = self.showsAlternate ? 1 : 0

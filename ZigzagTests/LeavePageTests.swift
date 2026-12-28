@@ -1129,6 +1129,53 @@ import WebKit
         }
     }
 
+    /// A card can be open in two windows without sharing tabs. Even an unloaded destination copy would
+    /// replace the source page, so a draft in that page must get a chance to stay first.
+    @Test(arguments: [false, true]) func aCardDroppedOnAnotherGridAsksBeforeDiscardingADraft(favorite: Bool) async throws {
+        try await inWindow(["/plain", "/draft"]) { source, tabs in
+            let manager = source.tabManager, draft = tabs[1]
+            try await use([draft], in: manager)
+            if favorite { manager.favoriteTab(draft) } else { manager.bookmarkTab(draft, in: space) }
+            let id = try #require(draft.bookmarkID)
+            let mark = try #require(Library.shared.bookmark(id))
+            let other = TabManager(spaceID: space)
+            defer { other.invalidate() }
+            let target = BrowserWindowController(tabManager: other, frame: NSRect(x: 1020, y: 100, width: 900, height: 600))
+            defer { target.window?.close() }
+            let there = other.pageTab(for: mark)
+            #expect(there.webView == nil)
+            @MainActor func drop() {
+                if favorite {
+                    target.sidebar.pinnedTiles.isDropTarget = true
+                    _ = target.takeFavorite(mark, from: source, at: .zero)
+                } else {
+                    target.sidebar.favorites.isDropTarget = true
+                    _ = target.takePinned(id, from: source, at: .zero)
+                }
+            }
+            drop()
+            try #require(await until { asking(source) })
+            PageDialogSheet.debugCancel()
+            try #require(await until { !asking(source) })
+            // The sheet disappears before WebKit receives Stay. Wait for the draft to run again
+            // so the next drop asks a new question instead of joining the first one.
+            let page = try #require(draft.webView)
+            _ = try await page.evaluateJavaScript("document.readyState")
+            #expect(manager.bookmarkTab(for: id) === draft)
+            #expect(!draft.isClosed)
+            #expect(other.bookmarkTab(for: id) === there)
+            #expect(Library.shared.isFavorite(id) == favorite)
+
+            manager.select(tabs[0])
+            drop()
+            try #require(await until { asking(source) })
+            PageDialogSheet.debugConfirm()
+            #expect(await until { draft.isClosed })
+            #expect(other.bookmarkTab(for: id) === there)
+            #expect(Library.shared.isFavorite(id) != favorite)
+        }
+    }
+
     /// ⌫ on a pinned page that asks and a tab: after Leave both go in one step, and one ⌘Z brings both back.
     @Test func deletingAPinThatAsksWithATabIsOneUndo() async throws {
         try await inWindow(["/plain", "/draft", "/plain"]) { controller, tabs in
@@ -1941,6 +1988,9 @@ import WebKit
 
     /// Esc, pressed in `window`.
     private func pressEsc(in window: NSWindow, on tab: Tab) async throws {
+        // The dialog's event monitor only accepts a key from its own window.
+        window.setFrameOrigin(NSPoint(x: -6000, y: 200))
+        window.orderBack(nil)
         // The sheet is in the view hierarchy before its next-turn keyboard handoff.
         // Escape in the sidebar or in another pane must leave this question open.
         let focused = await until {
@@ -1949,9 +1999,11 @@ import WebKit
         }
         try #require(focused, "The page never received keyboard focus before Escape")
 
-        NSApp.sendEvent(try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
-                                                      windowNumber: window.windowNumber, context: nil, characters: "\u{1b}",
-                                                      charactersIgnoringModifiers: "\u{1b}", isARepeat: false, keyCode: 53)))
+        let key = try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                               windowNumber: window.windowNumber, context: nil, characters: "\u{1b}",
+                                               charactersIgnoringModifiers: "\u{1b}", isARepeat: false, keyCode: 53))
+        try #require(key.window === window)
+        NSApp.sendEvent(key)
     }
 
     /// A PDF stays in Zigzag's viewer, the question over it, when Back from it is called off.
