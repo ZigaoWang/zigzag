@@ -14,6 +14,11 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 
 ### 修复
 - 所有个人资料都重新开启了跨网站跟踪防护。你可以在“网站设置”里选择允许嵌入式登录，或阻止这个网站的所有第三方 Cookie。感谢 [Lakeland97](https://github.com/Lakeland97)。([#801](https://github.com/ZigaoWang/zigzag/issues/801))
+- 标签页即将休眠时，如果你切回该标签页或它播放了声音，Zigzag 会取消这次休眠。
+- 信息流里的视频都暂停时，Zigzag 不再每次滚动都逐个检查视频。 ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- 选择在 Zigzag 中下载文件后，同一条下载规则不会重复询问。
+- 如果扩展刚生成的文件还没准备好就开始下载，Zigzag 会自动重试一次。
+- Mac 的时钟往回调后，扩展也能立即恢复运行。
 
 ## [1.1.0] - 2026-12-18
 
