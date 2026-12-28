@@ -7,6 +7,13 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 ### Nuevo
 - Puedes permitir que un sitio use la cámara, el micrófono o tu ubicación, te envíe notificaciones o comparta la pantalla durante un día. Puedes revocar el permiso antes en Ajustes del sitio o en Ajustes › Privacidad › Permisos de sitios. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#1018](https://github.com/ZigaoWang/zigzag/issues/1018))
 
+### Correcciones
+- Si vuelves a una pestaña o esta reproduce sonido justo antes de suspenderse, Zigzag la mantiene activa.
+- Si todos los vídeos de un feed están en pausa, Zigzag ya no comprueba cada uno cada vez que te desplazas. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- Si eliges descargar un archivo en Zigzag, la misma regla de descarga no volverá a preguntarte por ese archivo.
+- Si una extensión inicia una descarga antes de que esté disponible el archivo que acaba de crear, Zigzag vuelve a intentarlo una vez.
+- Las extensiones pueden volver a activarse de inmediato si se atrasa el reloj del Mac.
+
 ## [1.1.0] - 2026-12-18
 
 ### Nuevo

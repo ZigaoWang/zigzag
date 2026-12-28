@@ -7,6 +7,13 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 ### Neu
 - Du kannst einer Website für einen Tag Zugriff auf Kamera, Mikrofon oder Standort erlauben, Mitteilungen zulassen oder deinen Bildschirm freigeben. Unter „Website-Einstellungen“ oder „Einstellungen“ › „Datenschutz“ › „Website-Berechtigungen“ kannst du die Erlaubnis vorzeitig widerrufen. Danke an [Lakeland97](https://github.com/Lakeland97). ([#1018](https://github.com/ZigaoWang/zigzag/issues/1018))
 
+### Behoben
+- Wenn du zu einem Tab zurückkehrst oder er Ton abspielt, bevor er in den Ruhezustand wechselt, bleibt er aktiv.
+- Sind alle Videos in einem Feed pausiert, prüft Zigzag beim Scrollen nicht mehr jedes einzelne. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- Wenn du eine Datei in Zigzag herunterladen möchtest, fragt dieselbe Downloadregel für diese Datei nicht noch einmal nach.
+- Startet eine Erweiterung einen Download, bevor die gerade erstellte Datei verfügbar ist, versucht es Zigzag ein zweites Mal.
+- Wenn die Uhr deines Mac zurückgestellt wird, können Erweiterungen sofort wieder aktiv werden.
+
 ## [1.1.0] - 2026-12-18
 
 ### Neu

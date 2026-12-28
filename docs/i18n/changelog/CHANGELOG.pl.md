@@ -7,6 +7,13 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 ### Nowe
 - Możesz na jeden dzień zezwolić witrynie na korzystanie z kamery, mikrofonu lub lokalizacji, wysyłanie powiadomień albo udostępnianie ekranu. Zgodę możesz cofnąć wcześniej w panelu Ustawienia witryny lub w sekcji Ustawienia › Prywatność › Uprawnienia witryn. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#1018](https://github.com/ZigaoWang/zigzag/issues/1018))
 
+### Naprawiono
+- Jeśli wrócisz do karty tuż przed jej uśpieniem lub karta odtworzy dźwięk, Zigzag pozostawi ją aktywną.
+- Gdy wszystkie filmy w kanale są wstrzymane, Zigzag nie sprawdza już każdego z osobna przy każdym przewinięciu. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- Jeśli wybierzesz pobranie pliku w Zigzag, ta sama reguła pobierania nie zapyta ponownie o ten plik.
+- Jeśli rozszerzenie rozpocznie pobieranie, zanim utworzony przez nie plik będzie dostępny, Zigzag ponowi próbę jeden raz.
+- Po cofnięciu zegara na Macu rozszerzenia mogą od razu wznowić działanie.
+
 ## [1.1.0] - 2026-12-18
 
 ### Nowe

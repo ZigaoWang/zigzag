@@ -7,6 +7,13 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 ### Yeni Özellikler
 - Bir siteye kamerayı, mikrofonu ya da konumunuzu kullanma, bildirim gönderme veya ekranınızı paylaşma iznini bir günlüğüne verebilirsiniz. İzni süre dolmadan Site Ayarları veya Ayarlar › Gizlilik › Site İzinleri bölümünden geri alabilirsiniz. [Lakeland97](https://github.com/Lakeland97)’e teşekkürler. ([#1018](https://github.com/ZigaoWang/zigzag/issues/1018))
 
+### Düzeltmeler
+- Bir sekme uykuya geçmek üzereyken sekmeye dönerseniz veya sekmede ses çalarsa Zigzag sekmeyi etkin tutar.
+- Akıştaki tüm videolar duraklatıldığında Zigzag artık her kaydırmada videoları tek tek kontrol etmiyor. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- Bir dosyayı Zigzag’da indirmeyi seçerseniz aynı indirme kuralı o dosya için tekrar sormaz.
+- Bir uzantı yeni oluşturduğu dosya henüz hazır olmadan indirme işlemini başlatırsa Zigzag bir kez daha dener.
+- Mac’inizin saati geri alındığında uzantılar hemen yeniden çalışabilir.
+
 ## [1.1.0] - 2026-12-18
 
 ### Yeni Özellikler
