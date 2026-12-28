@@ -293,11 +293,12 @@ extension DragScrollTests {
         #expect(grid.tile(for: theirs.id) != nil && grid.tile(for: yours.id) == nil)
         controller.listSwitchSpaceDuringDrag(home)
         #expect(grid.tile(for: yours.id) != nil && grid.tile(for: theirs.id) == nil)
-        // One of its own tiles carried stays up until it's let go.
+        // Carried to another profile's space, the grid shows that profile's favorites, so the tile can be dropped
+        // among them as on its own.
         grid.debugCarry(true)
         defer { grid.debugCarry(false) }
         controller.listSwitchSpaceDuringDrag(work)
-        #expect(grid.tile(for: yours.id) != nil)
+        #expect(grid.tile(for: theirs.id) != nil && grid.tile(for: yours.id) == nil)
     }
 
     /// A favorite carried over the tab list: the wheel moves the list under it, and held at an edge it scrolls.

@@ -138,7 +138,8 @@ struct TabSwitcherGridTests {
 
     /// Closed, the overview gives its pictures back when memory is short, and has them again on the next open; open, it
     /// keeps them.
-    @Test func theOverviewsPicturesGoWhenMemoryIsShortWhileItsClosed() async throws {
+    /// Reduce Motion skips the zoom that prepares these copies.
+    @Test(.animationsOn) func theOverviewsPicturesGoWhenMemoryIsShortWhileItsClosed() async throws {
         let space = Library.shared.addSpace(name: "Short", color: .sky)
         defer { Library.shared.removeSpace(space.id) }
         let manager = TabManager(spaceID: space.id)

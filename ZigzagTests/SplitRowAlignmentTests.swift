@@ -306,11 +306,16 @@ extension SplitRowAlignmentTests {
     }
 
     /// Back to one page, the row's own speaker is a row button again and its icon whole.
-    @Test func leavingTheSplitRestoresTheRowSpeaker() {
+    @Test func leavingTheSplitRestoresTheRowSpeaker() throws {
         let row = row(parts: 4, width: 228)
+        let picture = try #require(row.audioButton.subviews.compactMap { $0 as? NSImageView }.first)
+        #expect(SpeakerBadge.isBadge(row.audioButton))
+        #expect(picture.frame.size == row.audioButton.bounds.size)
         row.configure(parts: [])
         row.layoutSubtreeIfNeeded()
         #expect(!SpeakerBadge.isBadge(row.audioButton) && row.audioButton.frame.width == Tokens.Sidebar.rowButton)
+        let symbol = try #require(picture.image)
+        #expect(picture.frame.size == symbol.size)
         #expect(row.icon.speakerCut == nil)
     }
 }

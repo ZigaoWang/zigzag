@@ -566,8 +566,10 @@ struct TabGroupCrossWindowTests {
                     try commandClick(sourceList, .tab(source.j.id))
                     try commandClick(sourceList, .tab(source.k.id))
                 }
-                #expect(sourceList.debugPickOrder == (kFirst ? [.tab(source.k.id), .tab(source.j.id)]
-                                                               : [.tab(source.j.id), .tab(source.k.id)]))
+                let jRun = [source.j, source.t1, source.t2]
+                let kRun = [source.k, source.u1, source.u2]
+                let picked = kFirst ? kRun + jRun : jRun + kRun
+                #expect(sourceList.debugPickOrder == picked.map { .tab($0.id) })
                 let finger = TouchCarry()
                 TouchCarry.starting = finger
                 defer { finger.cancel() }
@@ -1750,7 +1752,8 @@ struct TabGroupCrossWindowTests {
             defer { source.window?.close(); target.window?.close() }
             let sourceList = source.sidebar.list, targetList = target.sidebar.list
             let before = sourceManager.tabs(in: space).map(\.id)
-            sourceList.mark(pages: [tabs[1]])
+            try commandClick(sourceList, .tab(tabs[1].id))
+            #expect(sourceList.debugPickOrder == [.tab(tabs[1].id), .tab(tabs[2].id)])
             let targetRow = try #require(rows(targetList).first { $0.key.hasPrefix("tab:") }?.key)
             #expect(drag(sourceList, "tab:Child", to: above(targetRow, in: targetList,
                                                             window: try #require(target.window))))

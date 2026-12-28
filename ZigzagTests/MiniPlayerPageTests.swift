@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import JavaScriptCore
 import Testing
 import WebKit
 @testable import Zigzag
@@ -656,6 +657,41 @@ struct MiniPlayerPageTests {
             try await Task.sleep(for: .milliseconds(50))
         }
         #expect(other?.isStartedByUser == false)
+    }
+
+    /// Only the first press that reaches a video needs its geometry. Missing a different clip
+    /// must leave it eligible for a later press (#1019).
+    @Test func playingAndMutingTheSameVideoOnlyHitTestItOnce() throws {
+        let context = try #require(JSContext())
+        context.evaluateScript("""
+        var window = this, top = this, handlers = {}, performance = {now: () => 1};
+        function addEventListener(type, f) { (handlers[type] ??= []).push(f); }
+        var document = {addEventListener};
+        function setTimeout() { return 1; }
+        function send(type, event) { handlers[type].forEach(f => f(event)); }
+        function clip(left) {
+            return {tagName: 'VIDEO', reads: 0, getBoundingClientRect() {
+                this.reads++;
+                return {left, right: left + 100, top: 0, bottom: 100};
+            }};
+        }
+        """)
+        context.evaluateScript(PageVideos.script.source)
+        try #require(context.exception == nil)
+        context.evaluateScript("""
+        var first = clip(0), second = clip(200);
+        send('pointerdown', {type: 'pointerdown', isTrusted: true, clientX: 50, clientY: 50});
+        send('play', {target: first});
+        send('volumechange', {target: first});
+        send('play', {target: second});
+        send('pointerdown', {type: 'pointerdown', isTrusted: true, clientX: 250, clientY: 50});
+        send('volumechange', {target: second});
+        send('play', {target: second});
+        send('play', {target: first});
+        """)
+        try #require(context.exception == nil)
+        #expect(context.evaluateScript("first.reads").toInt32() == 1)
+        #expect(context.evaluateScript("second.reads").toInt32() == 2)
     }
 
     /// A feed that keeps a hundred videos on its page, the last of them the one you hear: it follows as the first

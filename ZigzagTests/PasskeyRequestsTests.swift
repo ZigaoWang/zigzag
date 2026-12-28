@@ -444,11 +444,26 @@ struct PasskeySuggestionsTests {
             switch item {
             case .passkey(let passkey): "passkey " + passkey.name
             case .allowPasskeys: "allow"
+            case .contact: "contact"
             case .login(let login): login.username
             case .systemPasswords: "system"
             default: "other"
             }
         }
+    }
+
+    @Test func aPhoneFieldCanOfferPasskeysEvenWithContactFillingOff() async {
+        let saved = SavedPasskey(name: "Sam", relyingParty: "example.com", credentialID: Data([1]))
+        let rows = await PasskeySuggestions(system: FakePasskeys(access: .allowed, saved: [saved])).items(for: offer)
+        #expect(names(Autofill.formItems(passkeys: rows, offerContact: true)) == ["passkey Sam", "contact"])
+        #expect(names(Autofill.formItems(passkeys: rows, offerContact: false)) == ["passkey Sam"])
+        #expect(names(Autofill.formItems(passkeys: [.allowPasskeys], offerContact: true)) == ["allow", "contact"])
+        #expect(names(Autofill.formItems(passkeys: [], offerContact: true)) == ["contact"])
+        #expect(Autofill.formItems(passkeys: [], offerContact: false).isEmpty)
+        let many = Array(repeating: AutofillMenu.Item.passkey(saved), count: AutofillMenu.maxRows)
+        let menu = Autofill.formItems(passkeys: many, offerContact: true)
+        #expect(menu.count == AutofillMenu.maxRows)
+        #expect(names(menu).last == "contact")
     }
 
     /// Never asked by itself: until you pick the row, the menu offers to ask, and macOS hears nothing.

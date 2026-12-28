@@ -484,6 +484,17 @@ struct TabDropTests {
 
 }
 
+/// Drops go to the first window under the pointer. Keep this one behind other apps and clear of
+/// the other test windows, many of which share the same offscreen origin.
+@MainActor
+func positionTabDropWindow(_ window: NSWindow) {
+    window.orderBack(nil)
+    let left = NSScreen.screens.map(\.frame.minX).min() ?? 0
+    let edge = NSApp.orderedWindows.filter { $0 !== window && $0.isInView }.reduce(left) { min($0, $1.frame.minX) }
+    window.setFrameOrigin(NSPoint(x: edge - window.frame.width, y: window.frame.minY))
+    window.layoutIfNeeded()
+}
+
 /// The carried card's lead (#569): its top at the pointer, its left edge a fixed step right, set once at pickup.
 @MainActor @Suite(.serialized)
 struct CarriedCardLeadTests {
@@ -497,9 +508,7 @@ struct CarriedCardLeadTests {
         manager.select(tabs[0])
         _ = manager.nest(tabs[2], deeper: true)
         let window = try #require(controller.window)
-        window.setFrameOrigin(NSPoint(x: 100, y: 100))
-        window.orderBack(nil)
-        window.layoutIfNeeded()
+        positionTabDropWindow(window)
         let list = controller.sidebar.list
         list.reload(animated: false)
         list.layoutSubtreeIfNeeded()
@@ -510,8 +519,8 @@ struct CarriedCardLeadTests {
                                                    windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
         let finger = TouchCarry()
         TouchCarry.starting = finger
-        defer { TouchCarry.starting = nil }
-        #expect((row as? InteractiveView)?.onDragStart?(down) == true)
+        defer { TouchCarry.starting = nil; finger.cancel() }
+        try #require((row as? InteractiveView)?.onDragStart?(down) == true)
         // Between tabs 3 and 4, on the gap and a little below it; then below the nested tab 2, a step right.
         let three = try #require(list.row(for: tabs[3])).convert(try #require(list.row(for: tabs[3])).bounds, to: nil)
         let two = try #require(list.row(for: tabs[2])).convert(try #require(list.row(for: tabs[2])).bounds, to: nil)
@@ -522,8 +531,9 @@ struct CarriedCardLeadTests {
         ]
         var leads: [CGFloat] = []
         for point in stops {
-            finger.move(to: point)
             let screen = window.convertPoint(toScreen: point)
+            try #require(SidebarListView.list(at: screen)?.1 === list)
+            finger.move(to: point)
             let card = try #require(list.debugCarriedCardFrame)
             leads.append(card.minX - (screen.x - (start.x - rowRect.minX)))
             #expect(abs(card.maxY - screen.y) < 0.5)
@@ -531,7 +541,6 @@ struct CarriedCardLeadTests {
             #expect(line.minX + SidebarRowView.inset < window.convertFromScreen(card).minX)
         }
         #expect(leads.allSatisfy { abs($0 - CarriedCopy.rightLeadDistance) < 0.5 })
-        finger.cancel()
     }
 
     @Test func nearTheScreensRightEdgeTheCardLeadsOnlyAsFarAsThereIsRoom() async throws {

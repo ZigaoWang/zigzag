@@ -37,13 +37,15 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
       };
       addEventListener('pointerdown', press, true);
       addEventListener('keydown', press, true);
-      const pressedOn = (v) => {
-        if (!pressed || performance.now() - pressed.at >= 1000) return false;
+      const noteStart = (v) => {
+        // Skip the layout read on repeat plays and volume changes once the press counted (#1019).
+        if (!pressed || started.has(v) || performance.now() - pressed.at >= 1000) return;
         const r = v.getBoundingClientRect();
-        if (pressed.key) return r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth;
-        return pressed.x >= r.left - 24 && pressed.x <= r.right + 24 && pressed.y >= r.top - 24 && pressed.y <= r.bottom + 24;
+        const hit = pressed.key ? r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth
+          : pressed.x >= r.left - 24 && pressed.x <= r.right + 24 && pressed.y >= r.top - 24 && pressed.y <= r.bottom + 24;
+        if (hit) started.add(v);
       };
-      const engage = (e) => { if (e.target && e.target.tagName === 'VIDEO' && pressedOn(e.target)) started.add(e.target); };
+      const engage = (e) => { if (e.target && e.target.tagName === 'VIDEO') noteStart(e.target); };
       // When each video began playing with its sound on, in ms since 1970; gone once it pauses or goes quiet.
       const heard = new WeakMap();
       const hearing = (v) => {
@@ -124,7 +126,7 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
           roots.push(root);
           listen(root);
           root.addEventListener('pause', stopped, true);
-          root.querySelectorAll('video').forEach((v) => { if (!v.paused && pressedOn(v)) started.add(v); });
+          root.querySelectorAll('video').forEach((v) => { if (!v.paused) noteStart(v); });
         }
         report(false);
         return true;

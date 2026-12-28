@@ -486,7 +486,7 @@ nonisolated struct ContextFilter {
 nonisolated final class ContextNames {
     private var names: [String: [String: String]] = [:]
 
-    /// The ID of this extension's context (background, offscreen, side panel, popup).
+    /// The ID of this extension's context (background, offscreen, popup).
     func name(of object: AnyObject, extensionID: String) -> String {
         name("object:\(ObjectIdentifier(object))", extensionID: extensionID)
     }
@@ -540,7 +540,8 @@ final class BridgeContexts: BridgeNamespace {
         where PrivateAccess.sees(isPrivate: controller.tabManager.isPrivate, allowed: context.hasAccessToPrivateData)
             && controller.root.showsSidePanel && host.showsSidePanel(of: extensionID, in: controller) {
             let panel = controller.root.sidePanel
-            contexts.append(Context(type: .sidePanel, contextID: names.name(of: panel, extensionID: extensionID), documentURL: panel.webView?.url,
+            guard let contextID = panel.contextID else { continue }
+            contexts.append(Context(type: .sidePanel, contextID: contextID, documentURL: panel.webView?.url,
                                     tabID: panel.tabID ?? -1))
         }
         names.keeping(Set(contexts.map(\.contextID)), extensionID: extensionID)
@@ -2618,7 +2619,12 @@ final class BridgeSidePanel: BridgeNamespace {
             }
             if let path = options.string("path") { paths[extensionID] = path }
             if let enabled = options["enabled"] as? Bool {
-                if enabled { disabled.remove(extensionID) } else { disabled.insert(extensionID); close(extensionID) }
+                if enabled {
+                    disabled.remove(extensionID)
+                } else {
+                    disabled.insert(extensionID)
+                    close(extensionID, onlyDisabled: true)
+                }
             }
             return nil
         case "getOptions":
@@ -2650,7 +2656,24 @@ final class BridgeSidePanel: BridgeNamespace {
             guard open(extensionID, in: WindowManager.shared.keyController, tab: tab) else { throw BridgeError("No active side panel for the extension") }
             return nil
         case "close":
-            close(extensionID)
+            // Older extensions call close() without a target. Never fall back to that for a targeted request.
+            if args.isEmpty { close(extensionID); return nil }
+            let options = args.object(0)
+            let panels = WindowManager.shared.controllers.filter { host.showsSidePanel(of: extensionID, in: $0) }
+            // WebKit's window IDs aren't exposed to the host. The frontmost window may be unrelated.
+            if options["windowId"] != nil {
+                if panels.isEmpty { return nil }
+                throw BridgeError("Cannot identify the side panel by window ID.")
+            }
+            guard let number = options["tabId"] as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID(),
+                  let tab = number as? Int, tab >= 0 else { throw BridgeError("Expected a tab ID.") }
+            let matches = panels.filter { $0.root.sidePanel.tabID == tab }
+            guard matches.count <= 1 else { throw BridgeError("More than one window shows this tab’s side panel.") }
+            if let target = matches.first {
+                hide(in: target)
+            } else if panels.contains(where: { $0.root.sidePanel.tabID == nil }) {
+                throw BridgeError("A tab ID cannot close a global side panel.")
+            }
             return nil
         default:
             throw BridgeError.unsupported(Self.name, fn)
@@ -2689,12 +2712,15 @@ final class BridgeSidePanel: BridgeNamespace {
         guard let host, let controller, isEnabled(extensionID, tab: tab), let path = path(for: extensionID, tab: tab),
               let context = host.context(for: extensionID), PrivateAccess.sees(isPrivate: controller.tabManager.isPrivate, allowed: context.hasAccessToPrivateData),
               let configuration = context.webViewConfiguration,
-              let url = URL(string: path, relativeTo: context.baseURL)?.absoluteURL, url.host() == context.baseURL.host() else { return false }
+              let url = URL(string: path, relativeTo: context.baseURL)?.absoluteURL,
+              url.scheme == context.baseURL.scheme, url.host() == context.baseURL.host() else { return false }
         let root = controller.root
-        // A tab's own page is reported as that tab's; the page for every tab, as no tab's.
-        let panelTab = tab.flatMap { tabPaths[extensionID]?[$0] } != nil ? tab : nil
+        // An explicitly enabled tab can use the default path and still stay open when the default is disabled.
+        let panelTab: Int? = tab.flatMap { id in
+            tabPaths[extensionID]?[id] != nil || tabEnabled[extensionID]?[id] == true ? id : nil
+        }
         // Already showing that very page (its query too: Claude's names its tab), for the same tab.
-        if root.showsSidePanel, host.showsSidePanel(of: extensionID, in: controller), root.sidePanel.webView?.url == url,
+        if root.showsSidePanel, host.showsSidePanel(of: extensionID, in: controller), (root.sidePanel.webView?.url ?? root.sidePanel.pendingURL) == url,
            root.sidePanel.tabID == panelTab { return true }
         installFrameMessaging(for: context, in: configuration.userContentController)
         let webView = WKWebView(frame: .zero, configuration: configuration)
@@ -2703,11 +2729,19 @@ final class BridgeSidePanel: BridgeNamespace {
         ExtensionPageGuard(base: context.baseURL, name: name, onLink: { [weak controller] link in
             _ = controller?.tabManager.newTab(url: link)
         }).attach(to: webView)
-        webView.load(URLRequest(url: url))
         let image = context.webExtension.icon(for: NSSize(width: 32, height: 32))
         root.sidePanel.show(webView, extensionID: extensionID, name: name, image: image, tabID: panelTab)
         root.sidePanel.onClose = { [weak self, weak controller] in if let controller { self?.hide(in: controller) } }
         root.setSidePanelShown(true)
+        // WebKit reports a sender without a tab window as nonprivate.
+        if !controller.tabManager.isPrivate, host.installs.externallyConnectablePatterns()[extensionID] != nil {
+            root.sidePanel.registerFrameSender(in: context)
+            if let start = host.backgroundStart(for: context) {
+                root.sidePanel.load(url, after: start)
+                return true
+            }
+        }
+        webView.load(URLRequest(url: url))
         return true
     }
 
@@ -2733,9 +2767,12 @@ final class BridgeSidePanel: BridgeNamespace {
         controller.root.setSidePanelShown(false)
     }
 
-    private func close(_ extensionID: String) {
+    private func close(_ extensionID: String, onlyDisabled: Bool = false) {
         guard let host else { return }
-        for controller in WindowManager.shared.controllers where host.showsSidePanel(of: extensionID, in: controller) { hide(in: controller) }
+        for controller in WindowManager.shared.controllers where host.showsSidePanel(of: extensionID, in: controller) {
+            if onlyDisabled && isEnabled(extensionID, tab: controller.root.sidePanel.tabID) { continue }
+            hide(in: controller)
+        }
     }
 
     func release(_ extensionID: String) {

@@ -4,11 +4,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ## [Unreleased]
 
-### Novità
-- Ora con AppleScript puoi creare e rinominare gruppi di schede, aggiungere o rimuovere schede e vedere i gruppi salvati senza aprirne le pagine. ([#1077](https://github.com/ZigaoWang/zigzag/issues/1077))
-
 ### Correzioni
-- Se disattivi il blocco degli annunci mentre una pagina si sta caricando, Zigzag non riapplica più i filtri della pagina al termine del caricamento. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - La prevenzione del tracciamento tra siti è di nuovo attiva per tutti i profili. In Controlli del sito puoi consentire l’accesso incorporato o bloccare tutti i cookie di terze parti per quel sito. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#801](https://github.com/ZigaoWang/zigzag/issues/801))
 
 ## [1.1.0] - 2026-12-18
@@ -61,6 +57,8 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - «Fissa e chiudi gruppo» salva il gruppo come cartella fissata e chiude i pannelli. Per riaprirli, scegli «Non fissare gruppo» dal menu della cartella. ([#1074](https://github.com/ZigaoWang/zigzag/issues/1074))
 - Fai clic con il tasto destro su un pannello e scegli “Sospendi gli altri pannelli” per sospendere i pannelli in background in questo spazio. Passa il puntatore su un pannello in esecuzione nella barra laterale per vedere una stima della memoria utilizzata. ([#1075](https://github.com/ZigaoWang/zigzag/issues/1075))
 - Ora puoi restringere la barra laterale mantenendo visibile l’inizio del titolo di ogni pannello. Restringila ancora un po’ per vedere solo le icone.
+- Ora con AppleScript puoi creare e rinominare gruppi di schede, aggiungere o rimuovere schede e vedere i gruppi salvati senza aprirne le pagine. ([#1077](https://github.com/ZigaoWang/zigzag/issues/1077))
+- Con ⌘-clic o ⇧-clic puoi selezionare insieme preferiti, riquadri fissati e righe della barra laterale. Trascinali in un’altra sezione o finestra, in un altro spazio o profilo. Premi ⌘Z una volta per annullare lo spostamento. Grazie a [datarip](https://github.com/datarip). ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009), [#569](https://github.com/ZigaoWang/zigzag/issues/569))
 
 ### Modifiche
 - Le pagine fissate e le cartelle trascinate nella barra laterale finiscono esattamente dove mostra la linea. Rilasciata appena sotto il nome di una cartella aperta, la riga entra in cima; sotto la sua ultima riga, un passo a destra la tiene dentro. Una cartella chiusa si apre se ci tieni sopra il trascinamento, l'elenco scorre vicino al bordo superiore o inferiore, una cartella vuota mantiene il suo posto e un solo ⌘Z annulla lo spostamento. Grazie a [datarip](https://github.com/datarip). ([#729](https://github.com/ZigaoWang/zigzag/pull/729))
@@ -878,6 +876,14 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Se chiudendo un pannello si riattiverebbe un pannello vicino sospeso, Zigzag torna, quando possibile, a un pannello recente ancora in esecuzione nello stesso spazio. ([#1076](https://github.com/ZigaoWang/zigzag/issues/1076))
 - I siti web incorporati nel pannello laterale di un’estensione ora possono inviarle messaggi se l’estensione lo consente. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 - Risolto un arresto anomalo durante il ridisegno di una finestra mentre si stampava o si salvava un PDF. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- «Libera pagina» libera un preferito o una pagina fissata in tutte le finestre. Se annulli, la pagina si ricarica solo nella finestra di partenza. Grazie a [datarip](https://github.com/datarip). ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Se disattivi il blocco degli annunci mentre una pagina si sta caricando, Zigzag non riapplica più i filtri della pagina al termine del caricamento. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Quando annulli un’eliminazione nei risultati di ricerca della cronologia, i tasti freccia riprendono dalla pagina selezionata. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Quando torni a un documento, puoi reimpostare lo zoom anche se Visualizzazione rapida lo sta ancora caricando. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Nelle pagine con molti video, Zigzag esegue meno operazioni quando riproduci di nuovo un video o ne disattivi l’audio. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- Le segnalazioni ora indicano quando un’estensione ha chiesto di ricaricare una pagina visibile. Includono il nome host del sito ed escludono i pannelli privati. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
+- Nelle finestre normali, le pagine nel pannello laterale di un’estensione possono ora ricevere una risposta al primo messaggio. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
+- I campi del numero di telefono che supportano le passkey ora le mostrano insieme ai dati di contatto. ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
 
 ## [1.0.1] - 2026-12-20
 

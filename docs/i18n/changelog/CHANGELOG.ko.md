@@ -4,11 +4,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 
 ## [Unreleased]
 
-### 새로운 기능
-- 이제 AppleScript로 탭 그룹을 만들거나 이름을 바꾸고 그룹에 탭을 추가하거나 그룹에서 뺄 수 있습니다. 페이지를 열지 않고도 저장된 그룹 목록을 확인할 수 있습니다. ([#1077](https://github.com/ZigaoWang/zigzag/issues/1077))
-
 ### 수정 사항
-- 페이지를 불러오는 중에 광고 차단을 꺼도 로딩이 끝나면 해당 페이지의 필터가 다시 적용되던 문제를 해결했습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 모든 프로필에서 사이트 간 추적 방지 기능을 다시 켰습니다. 사이트 제어에서 사이트별로 삽입된 로그인 양식을 허용하거나 타사 쿠키를 모두 차단할 수 있습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#801](https://github.com/ZigaoWang/zigzag/issues/801))
 
 ## [1.1.0] - 2026-12-18
@@ -61,6 +57,8 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - ‘그룹 고정 후 닫기’를 선택하면 탭 그룹이 폴더로 고정되고 그룹의 탭이 닫힙니다. 폴더 메뉴에서 ‘그룹 고정 해제’를 선택하면 탭이 다시 열립니다. ([#1074](https://github.com/ZigaoWang/zigzag/issues/1074))
 - 탭을 오른쪽 클릭하고 ‘다른 탭 잠재우기’를 선택하면 이 스페이스의 백그라운드 탭을 잠재울 수 있습니다. 사이드바에서 실행 중인 탭 위에 포인터를 올리면 예상 메모리 사용량이 표시됩니다. ([#1075](https://github.com/ZigaoWang/zigzag/issues/1075))
 - 사이드바를 좁혀도 각 탭 제목의 앞부분이 보입니다. 조금 더 좁히면 아이콘만 남습니다.
+- 이제 AppleScript로 탭 그룹을 만들거나 이름을 바꾸고 그룹에 탭을 추가하거나 그룹에서 뺄 수 있습니다. 페이지를 열지 않고도 저장된 그룹 목록을 확인할 수 있습니다. ([#1077](https://github.com/ZigaoWang/zigzag/issues/1077))
+- ⌘ 또는 ⇧를 누른 채 클릭해 즐겨찾기, 고정 타일, 사이드바의 행을 함께 선택하세요. 다른 섹션이나 윈도우, 스페이스, 프로필로 드래그한 뒤 ⌘Z 한 번으로 되돌릴 수 있습니다. [datarip](https://github.com/datarip) 님께 감사드립니다. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009), [#569](https://github.com/ZigaoWang/zigzag/issues/569))
 
 ### 변경 사항
 - 사이드바에서 고정 페이지와 폴더를 드래그하면 선이 보여 주는 곳에 정확히 놓입니다. 열린 폴더 이름 바로 아래에 놓으면 맨 위로 들어가고, 마지막 행 아래에서는 오른쪽으로 한 칸 옮기면 폴더 안에 남습니다. 닫힌 폴더 위에서 드래그를 잠시 멈추면 폴더가 열리고, 목록 위나 아래 가장자리에 가까워지면 목록이 스크롤되며, 빈 폴더는 자리를 지키고, ⌘Z 한 번으로 이동을 되돌릴 수 있습니다. [datarip](https://github.com/datarip) 님께 감사드립니다. ([#729](https://github.com/ZigaoWang/zigzag/pull/729))
@@ -878,6 +876,14 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - 탭을 닫을 때 옆 탭이 잠자기 상태라면 같은 스페이스에서 최근 사용한 탭 중 아직 실행 중인 탭이 있을 경우 해당 탭으로 돌아갑니다. ([#1076](https://github.com/ZigaoWang/zigzag/issues/1076))
 - 확장 프로그램의 측면 패널에 삽입된 웹사이트가 해당 확장 프로그램의 허용을 받으면 메시지를 보낼 수 있습니다. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 - 인쇄하거나 PDF로 저장하는 중에 창을 다시 그리면 앱이 종료될 수 있는 문제를 수정했습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 이제 ‘페이지 언로드’를 선택하면 모든 윈도우에서 해당 즐겨찾기나 고정 페이지가 메모리에서 해제됩니다. 실행을 취소하면 원래 윈도우에서만 페이지를 다시 불러옵니다. [datarip](https://github.com/datarip) 님께 감사드립니다. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- 페이지를 불러오는 중에 광고 차단을 꺼도 로딩이 끝나면 해당 페이지의 필터가 다시 적용되던 문제를 해결했습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 방문 기록 검색 결과에서 삭제를 실행 취소한 후에도 선택한 페이지부터 화살표 키로 계속 이동할 수 있습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 문서로 돌아가면 훑어보기에서 문서를 불러오는 중에도 바로 확대/축소를 재설정할 수 있습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 동영상이 많은 페이지에서 영상을 다시 재생하거나 음소거할 때 처리하는 작업을 줄였습니다. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- 이제 문제 보고서에 확장 프로그램이 화면에 보이는 페이지의 새로고침을 요청한 시각과 사이트 호스트 이름이 표시됩니다. 비공개 탭은 제외됩니다. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
+- 일반 윈도우에서 확장 프로그램의 측면 패널 안에 있는 페이지가 첫 메시지부터 응답을 받을 수 있습니다. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
+- 패스키를 지원하는 전화번호 입력란에 연락처 정보와 함께 패스키도 표시됩니다. ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
 
 ## [1.0.1] - 2026-12-20
 

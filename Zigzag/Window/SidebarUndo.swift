@@ -102,6 +102,7 @@ extension BrowserWindowController {
             controller.tabManager.restore(before.tabs, undoing: after.tabs)
             // As ⌘Z left things: a page it opened again is a new tab.
             let restored = (library: Library.shared.snapshot, tabs: controller.tabManager.arrangement)
+            controller.clearCardPick()
             controller.sidebarUndo.registerUndo(withTarget: controller) { controller in
                 guard controller.libraryUnchanged(since: restored.library), controller.tabsUnchanged(since: restored.tabs) else { return }
                 // `change` holds the tabs it was made with: with one closed and back as another, what it did is put back.
@@ -476,7 +477,10 @@ extension BrowserWindowController {
                 return
             }
             guard let index = at.index else { return }
-            pageChange(String(localized: "Move Favorite", comment: "Undo action name, shown in the Edit menu as Undo Move Favorite.")) { Library.shared.moveFavorite(id, to: index) }
+            let profile = at.space.map { Library.shared.profileID(ofSpace: $0) }
+            pageChange(String(localized: "Move Favorite", comment: "Undo action name, shown in the Edit menu as Undo Move Favorite.")) {
+                Library.shared.moveFavorite(id, to: index, in: profile)
+            }
         case (.pinned(let id), .pinned), (.pinned(let id), .folder):
             let into = place == .folder ? folder : nil
             if from == .favorites { pinFavorite(id, in: into, at) } else { movePinned(id, in: into, at) }
@@ -490,14 +494,15 @@ extension BrowserWindowController {
     private func pin(_ tab: Tab, in folder: UUID?, _ at: TabManager.ItemLanding) {
         let space = at.space ?? tab.spaceID
         Tutorial.complete("pin")
-        let name = !at.alone && tabManager.pinsGroup(tab) ? Self.pinGroupUndoName : SavePath.saveName
+        let pinsGroup = !at.alone && tabManager.pinsGroup(tab)
+        let name = pinsGroup ? Self.pinGroupUndoName : SavePath.saveName
         pageChange(name) { [self] in
             if tab.spaceID != space { moveNow(tab, to: 0, in: space, nesting: .fit, grouping: .fit) }
             let index = at.asTile ? pinnedIndex(forTile: at.index, moving: []) : at.index
             tabManager.bookmarkTab(tab, at: index, in: space, keepingGroup: !at.alone)
             guard let mark = tab.bookmarkID else { return }
-            if let gap = at.gap, gap.folder != nil {
-                // The one place transaction puts it in the folder and the folders beside it in their order.
+            if let gap = at.gap, gap.section == .bookmarks, gap.folder != nil || !pinsGroup {
+                // The one place transaction puts it at the gap and keeps every folder beside it in order.
                 _ = Library.shared.movePinned(.bookmark(mark), to: gap, in: space)
             } else if let folder {
                 if let index { Library.shared.moveBookmark(mark, to: index, in: space, folder: .some(folder)) } else { Library.shared.setFolder(of: mark, to: folder) }
@@ -534,7 +539,11 @@ extension BrowserWindowController {
         pageChange(SavePath.saveName) { [self] in
             let index = at.asTile ? pinnedIndex(forTile: at.index, moving: []) : at.index ?? Library.shared.bookmarks(in: space).count
             Library.shared.pinFavorite(id, in: space, at: index)
-            if let folder { Library.shared.moveBookmark(id, to: index, in: space, folder: .some(folder)) }
+            if let gap = at.gap, gap.section == .bookmarks, !at.asTile {
+                _ = Library.shared.movePinned(.bookmark(id), to: gap, in: space)
+            } else if let folder {
+                Library.shared.moveBookmark(id, to: index, in: space, folder: .some(folder))
+            }
             if at.asTile { Library.shared.showAsTile(true, [id]) } else if at.index != nil || Library.shared.bookmark(id)?.tile == true { Library.shared.landedAmongRows([id]) }
         }
     }
@@ -761,17 +770,26 @@ extension BrowserWindowController {
     /// `leavingSpaceEmpty`: if no tabs are left, the space shows empty instead of a pinned page from earlier.
     /// `done` runs once they've closed.
     func closeManyWithUndo(_ tabs: [Tab], leavingSpaceEmpty: Bool = false, asking: Bool = true, then done: (() -> Void)? = nil) {
-        if asking {
-            askToLeave(tabs) { [weak self] in
-                self?.closeManyWithUndo(tabs, leavingSpaceEmpty: leavingSpaceEmpty, asking: false, then: done)
-            }
+        guard asking else {
+            closeApprovedPages(tabs, copies: [], leavingSpaceEmpty: leavingSpaceEmpty, then: done)
             return
         }
+        let copies = keptCopies(of: tabs).map(\.tab)
+        askToLeave(tabs + copies) { [weak self] in
+            self?.closeApprovedPages(tabs, copies: copies, leavingSpaceEmpty: leavingSpaceEmpty, then: done)
+        }
+    }
+
+    private func closeApprovedPages(_ tabs: [Tab], copies approved: [Tab], leavingSpaceEmpty: Bool, then done: (() -> Void)?) {
         // One may have closed or moved to another window while another asked.
         let closing = tabs.filter { tabManager.tab(with: $0.id) === $0 }
+        let idsApproved = Set(approved.map(ObjectIdentifier.init))
+        let copies = approved.isEmpty ? [] : keptCopies(of: closing).filter { idsApproved.contains(ObjectIdentifier($0.tab)) }
         let selectedID = tabManager.selectedTab?.id
         let ids = leavingSpaceEmpty ? tabManager.closeLeavingSpaceEmpty(closing) : tabManager.close(closing)
         guard !ids.isEmpty else { return }
+        let closedCopies = copies.map { KeptCopy(controller: $0.controller, id: $0.tab.id) }
+        for (controller, copy) in copies where !copy.isClosed { controller.tabManager.close(copy) }
         sidebarUndo.registerUndo(withTarget: self) { controller in
             // By id, so a tab reopened meanwhile with ⇧⌘T doesn't make this bring back an unrelated one.
             var reopened: [Tab] = []
@@ -782,6 +800,10 @@ extension BrowserWindowController {
                     reopened.append(tab)
                     if id == selectedID { selected = tab }
                 }
+                for copy in closedCopies {
+                    guard let other = copy.controller, other.window != nil else { continue }
+                    _ = other.tabManager.reopenClosedTab(copy.id, select: false)
+                }
             }
             if let selected { controller.tabManager.select(selected) }
             controller.sidebarUndo.registerUndo(withTarget: controller) { controller in
@@ -791,6 +813,18 @@ extension BrowserWindowController {
         }
         sidebarUndo.setActionName(String(localized: "Close Tabs", comment: "Undo action name, shown in the Edit menu as Undo Close Tabs."))
         done?()
+    }
+
+    /// The same kept pages' other live copies, in the other windows.
+    private func keptCopies(of tabs: [Tab]) -> [(controller: BrowserWindowController, tab: Tab)] {
+        var seen = Set<ObjectIdentifier>()
+        var copies: [(controller: BrowserWindowController, tab: Tab)] = []
+        for tab in tabs {
+            for copy in keptCopies(of: tab) where seen.insert(ObjectIdentifier(copy.tab)).inserted {
+                copies.append(copy)
+            }
+        }
+        return copies
     }
 
     // MARK: Spaces

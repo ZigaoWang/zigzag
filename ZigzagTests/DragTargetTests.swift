@@ -210,15 +210,20 @@ struct DragTargetTests {
         let tabs = ["A", "B", "C"].map { manager.newTab(url: URL(string: "http://127.0.0.1:9/drag/\($0)"), spaceID: space, title: $0) }
         manager.select(tabs[0])
         let folds = [.folded, .foldedTopBar, .widened].contains(form)
-        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 1000, height: 900), sidebarVisible: true, sidebarFolded: folds)
-        defer { controller.window?.close() }
-        if let dark { controller.window?.appearance = NSAppearance(named: dark ? .darkAqua : .aqua) }
+        let frame = NSRect(x: 0, y: 0, width: 1000, height: 900)
+        let controller = BrowserWindowController(tabManager: manager, frame: frame, sidebarVisible: true, sidebarFolded: folds)
+        let window = try #require(controller.window as? BrowserWindow)
+        defer { window.close() }
+        if let dark { window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua) }
         let root = controller.root
-        root.frame = NSRect(x: 0, y: 0, width: 1000, height: 900)
         root.setSidebarOnRight(onRight, animated: false)
         controller.placeAddress()
         root.showsTopBar = topBar
-        controller.window?.orderFrontRegardless()
+        // A short screen can crop the list and start edge scrolling under a stationary pointer.
+        positionTabDropWindow(window)
+        window.isParked = true
+        window.setFrame(NSRect(origin: window.frame.origin, size: frame.size), display: false)
+        window.isParked = false
         if form == .out { root.setSidebarForm(.hidden, animated: false) }
         controller.reloadPinnedTiles()
         controller.sidebar.list.reload(animated: false)
@@ -256,6 +261,8 @@ struct DragTargetTests {
         // Across the grid's columns where it has them and where it's folded; the other forms lay out the same way.
         let shares: [CGFloat] = [.open, .foldedTopBar].contains(at.form) ? [0.2, 0.5, 0.8] : [0.5]
         try staged(at.pins, at.form, favorites: at.favorites) { stage in
+            let clip = try #require(stage.list.enclosingScrollView?.contentView)
+            try #require(stage.list.contentHeight <= clip.bounds.height)
             for carried in carried(in: at.pins) {
                 for share in shares {
                     for down in [true, false] {

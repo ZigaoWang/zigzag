@@ -9,11 +9,7 @@
 
 ## [Unreleased]
 
-### 新功能
-- 現在可以用 AppleScript 建立分頁群組、重新命名群組，也可以將分頁移入或移出群組。查看已儲存的群組列表時不會開啟裡面的網頁。 ([#1077](https://github.com/ZigaoWang/zigzag/issues/1077))
-
 ### 修正
-- 修正了在網頁載入期間關閉廣告阻擋後，該頁的過濾規則有時又會生效的問題。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 所有個人資料都已重新開啟跨網站追蹤防護。你可以在「網站設定」中選擇允許內嵌式登入，或阻擋這個網站的所有第三方 Cookie。感謝 [Lakeland97](https://github.com/Lakeland97)。([#801](https://github.com/ZigaoWang/zigzag/issues/801))
 
 ## [1.1.0] - 2026-12-18
@@ -66,6 +62,8 @@
 - 選擇「固定並關閉群組」可將分頁群組固定為資料夾，並關閉群組中的分頁。若要還原這些分頁，請在資料夾選單中選擇「取消固定群組」。 ([#1074](https://github.com/ZigaoWang/zigzag/issues/1074))
 - 在分頁上按右鍵，選擇「讓其他分頁休眠」，就能讓目前空間中在背景執行的分頁休眠。將指標移到側邊欄中正在執行的分頁上，即可查看大約的記憶體用量。 ([#1075](https://github.com/ZigaoWang/zigzag/issues/1075))
 - 把側邊欄拉窄後，仍能看到每個分頁標題的前幾個字。再往內拉一點，就只顯示圖示。
+- 現在可以用 AppleScript 建立分頁群組、重新命名群組，也可以將分頁移入或移出群組。查看已儲存的群組列表時不會開啟裡面的網頁。 ([#1077](https://github.com/ZigaoWang/zigzag/issues/1077))
+- 按住 ⌘ 或 ⇧ 點選，就能一起選取收藏卡片、固定磚和側邊欄中的項目。拖到其他區域、視窗、空間或個人資料後，按一次 ⌘Z 就能全部還原。感謝 [datarip](https://github.com/datarip)。 ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009), [#569](https://github.com/ZigaoWang/zigzag/issues/569))
 
 ### 變更
 - 在側邊欄拖動固定頁面和檔案夾時，會正好落在線條指示的位置。在開啟的檔案夾名稱正下方放開，會放進它的最上面；在它最後一行下方，往右移一格就留在檔案夾裡。拖著停在關著的檔案夾上它會打開，靠近列表上下邊緣時列表會捲動，空檔案夾保持原位，一次 ⌘Z 就能復原移動。感謝 [datarip](https://github.com/datarip)。([#729](https://github.com/ZigaoWang/zigzag/pull/729))
@@ -883,6 +881,14 @@
 - 關閉分頁時，如果旁邊的分頁正在休眠，Zigzag 會優先切回目前空間中最近用過且仍在執行的分頁。 ([#1076](https://github.com/ZigaoWang/zigzag/issues/1076))
 - 嵌入擴充功能側邊面板的網頁，現在可以在擴充功能允許的情況下傳送訊息給它。 ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 - 修正列印或儲存為 PDF 時，重新繪製視窗可能導致 Zigzag 閃退的問題。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 對收藏或固定網頁選擇「卸載網頁」，現在會一併卸載所有視窗中的副本。還原時，只有原本操作的視窗會重新載入網頁。感謝 [datarip](https://github.com/datarip)。 ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- 修正了在網頁載入期間關閉廣告阻擋後，該頁的過濾規則有時又會生效的問題。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在瀏覽記錄的搜尋結果中還原刪除後，按方向鍵就能從選取的網頁繼續往上或往下選。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 返回文件時，即使「快速查看」還在載入，也能立即重置縮放比例。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- 在影片較多的網頁上，重播影片或靜音時，Zigzag 會減少重複運算。 ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- 問題報告現在會顯示擴充功能何時要求重新載入畫面上的網頁。這筆紀錄包含網站主機名稱，私人標籤頁除外。 ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
+- 在一般視窗中，延伸功能側邊面板裡的網頁現在送出第一則訊息就能收到回覆。 ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
+- 支援通行密鑰的電話號碼欄位現在會同時顯示通行密鑰和聯絡人資訊。 ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
 
 ## [1.0.1] - 2026-12-20
 
