@@ -457,7 +457,7 @@ final class FavoritesView: NSView {
     /// One tile per favorite; a split favorite's two pages, or a tile group's three or four (#203), share one, each
     /// part opening its own page (and the rest with it).
     /// `tabs`: the favorites' tabs, by favorite; a tile is open only while one of its pages is loaded (#205).
-    func reload(favorites: [(Bookmark, partners: [Bookmark])], selectedID: UUID?, tabs: [UUID: Tab] = [:]) {
+    func reload(favorites: [(Bookmark, partners: [Bookmark])], selectedID: UUID?, tabs: [UUID: Tab] = [:], marked: [UUID]? = nil) {
         self.selectedID = selectedID
         previewedID = nil
         if tiles.map({ [$0.bookmark?.id] + $0.partners.map(\.id) }) != favorites.map({ [$0.0.id] + $0.partners.map(\.id) }) {
@@ -541,7 +541,7 @@ final class FavoritesView: NSView {
         }
         // A reload keeps the pick: a card still in the grid keeps its mark, one that left lets go. The grid's own
         // space color may have changed, so every tile redraws its ring and edge.
-        setMarked(markedIDs.filter { ids in tiles.contains { $0.bookmark?.id == ids } })
+        setMarked(marked ?? markedIDs.filter { id in tiles.contains { $0.bookmark?.id == id } })
         for tile in tiles { tile.refreshLook() }
     }
 

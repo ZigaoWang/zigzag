@@ -692,6 +692,15 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         var pinnedAnchor: UUID?
         var ids: [UUID] { favorites + pinned }
         static let none = CardPick()
+
+        /// Another window can remove, move or reorder cards. Keep the range anchor after Esc only while its card exists.
+        static func visible(_ picked: [UUID], anchor: UUID?, in tiles: [(Bookmark, partners: [Bookmark])]) -> ([UUID], UUID?) {
+            guard !picked.isEmpty || anchor != nil else { return ([], nil) }
+            var remaining = Set(picked)
+            let ids = tiles.compactMap { remaining.remove($0.0.id) }
+            if let anchor, tiles.contains(where: { $0.0.id == anchor }) { return (ids, anchor) }
+            return (ids, ids.last)
+        }
     }
     private(set) var cardPick = CardPick.none
     var hasCardPicks: Bool { !cardPick.ids.isEmpty }
@@ -1370,8 +1379,11 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         let favorites = SidebarView.showsSavedPages(isPrivate: tabManager.isPrivate) ? Library.shared.favorites(in: tabManager.profile.id) : []
         // A library file with a favorite twice (a merged or restored copy) must not trap here: the first one counts.
         let tabs = Dictionary(favorites.compactMap { favorite in tabManager.bookmarkTab(for: favorite.id).map { (favorite.id, $0) } }, uniquingKeysWith: { first, _ in first })
+        let tiles = shownFavoriteTiles
+        (cardPick.favorites, cardPick.favoriteAnchor) = CardPick.visible(cardPick.favorites, anchor: cardPick.favoriteAnchor, in: tiles)
+        let selected = tabManager.selectedTab?.isFavorite == true ? tabManager.selectedTab?.bookmarkID : nil
         bothSidebars {
-            $0.favorites.reload(favorites: shownFavoriteTiles, selectedID: tabManager.selectedTab?.isFavorite == true ? tabManager.selectedTab?.bookmarkID : nil, tabs: tabs)
+            $0.favorites.reload(favorites: tiles, selectedID: selected, tabs: tabs, marked: cardPick.favorites)
             $0.needsLayout = true
         }
         reloadPinnedTiles()
@@ -7521,8 +7533,9 @@ extension BrowserWindowController {
         let ids = tiles.flatMap { [$0.0.id] + $0.partners.map(\.id) }
         let tabs = Dictionary(ids.compactMap { id in tabManager.bookmarkTab(for: id).map { (id, $0) } }, uniquingKeysWith: { a, _ in a })
         let selected = tabManager.selectedTab?.bookmarkID.flatMap { ids.contains($0) ? $0 : nil }
+        (cardPick.pinned, cardPick.pinnedAnchor) = CardPick.visible(cardPick.pinned, anchor: cardPick.pinnedAnchor, in: tiles)
         bothSidebars {
-            $0.pinnedTiles.reload(favorites: tiles, selectedID: selected, tabs: tabs)
+            $0.pinnedTiles.reload(favorites: tiles, selectedID: selected, tabs: tabs, marked: cardPick.pinned)
             $0.tilesReloaded(for: tabManager.currentSpaceID)
         }
     }

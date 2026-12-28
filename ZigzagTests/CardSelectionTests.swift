@@ -152,6 +152,47 @@ struct CardSelectionTests {
         }
     }
 
+    @Test func removingAPickedFavoriteMovesTheAnchorToASurvivingCard() throws {
+        try withLibrary {
+            let f = try fixture(favorites: 4)
+            defer { f.controller.window?.close(); f.manager.invalidate() }
+            let grid = f.controller.sidebar.favorites
+            let ids = f.favorites.map(\.id)
+            try tile(grid, ids[0]).onClick?(click(.command))
+            try tile(grid, ids[1]).onClick?(click(.command))
+            Library.shared.removeBookmark(ids[1])
+            #expect(f.controller.cardPick.favoriteAnchor == ids[0])
+            #expect(f.controller.cardPick.favorites == [ids[0]])
+            #expect(grid.markedIDs == [ids[0]])
+            try tile(grid, ids[3]).onClick?(click(.shift))
+            #expect(f.controller.cardPick.favorites == [ids[0], ids[2], ids[3]])
+        }
+    }
+
+    @Test func movingAPickedTileOutOfTheSpaceUpdatesOnlyTheLivePick() throws {
+        try withLibrary {
+            let saved = SidebarView.pinnedTabsAsTiles
+            defer { SidebarView.pinnedTabsAsTiles = saved }
+            SidebarView.pinnedTabsAsTiles = true
+            let f = try fixture(favorites: 1)
+            defer { f.controller.window?.close(); f.manager.invalidate() }
+            let other = Library.shared.addSpace(name: "Other", color: .sky)
+            let pin = try #require(Library.shared.addBookmark(url: URL(string: "https://example.com/pin")!, title: "Pin", to: f.space))
+            let sidebar = f.controller.sidebar
+            let favorite = f.favorites[0]
+            try tile(sidebar.favorites, favorite.id).onClick?(click(.command))
+            try tile(sidebar.pinnedTiles, pin.id).onClick?(click(.command))
+            sidebar.favorites.onDragBegin?(favorite, .zero)
+            defer { sidebar.favorites.onDragEnd?(true) }
+            Library.shared.moveBookmark(pin.id, to: 0, in: other.id)
+            #expect(f.controller.cardPick.ids == [favorite.id])
+            #expect(f.controller.cardPick.pinnedAnchor == nil)
+            #expect(sidebar.pinnedTiles.markedIDs.isEmpty)
+            #expect(sidebar.list.pickedCards?() == [favorite.id])
+            #expect(f.controller.debugCardDragItems() == [.bookmark(favorite.id), .bookmark(pin.id)])
+        }
+    }
+
     @Test func aPlainClickClearsCardPicksAndOpens() throws {
         try withLibrary {
             let f = try fixture(favorites: 3)
