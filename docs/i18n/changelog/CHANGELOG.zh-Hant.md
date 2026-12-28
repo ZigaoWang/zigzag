@@ -13,6 +13,7 @@
 - 側邊欄還看得到分頁標題時，移入游標會保留你設定的寬度。只有縮到剩下圖示時才會自動展開。
 
 ### 修正
+- 全螢幕時，視窗按鈕直接浮在工具列或網頁上，背後不再有灰色橫條。網址列設為自動隱藏時，會跟著視窗按鈕一起出現和收起。 ([#1083](https://github.com/ZigaoWang/zigzag/issues/1083))
 - 在頁首繼續往下拉時，網址列的背景不再斷成兩截。 ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
 - 關閉子母畫面時，如果另一部影片進入全螢幕，網頁會留在原本的視窗，不會移到螢幕邊緣的預覽中。 螢幕邊緣的預覽會等子母畫面關閉後再移入影片。 感謝 [Lakeland97](https://github.com/Lakeland97)。 ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
 

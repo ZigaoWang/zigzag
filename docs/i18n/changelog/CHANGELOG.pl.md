@@ -8,6 +8,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Gdy widać tytuły kart, pasek boczny zachowuje wybraną szerokość po najechaniu wskaźnikiem. Nadal się rozszerza, gdy widać tylko ikony.
 
 ### Naprawiono
+- Na pełnym ekranie przyciski okna pojawiają się nad paskiem lub stroną bez szarego tła. Automatycznie ukrywany pasek adresu pojawia się i znika razem z nimi. ([#1083](https://github.com/ZigaoWang/zigzag/issues/1083))
 - Pasek adresu zachowuje tło po przewinięciu poza górną krawędź strony. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
 - Jeśli inny film przejdzie w tryb pełnoekranowy podczas zamykania obrazu w obrazie, podgląd przy krawędzi ekranu pozostawi stronę w jej oknie. Podgląd przy krawędzi ekranu przenosi film dopiero po zamknięciu okna obrazu w obrazie. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
 
