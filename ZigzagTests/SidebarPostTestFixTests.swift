@@ -859,3 +859,535 @@ extension SidebarPostTestFixTests {
         #expect(Library.shared.isFavorite(a.id) && Library.shared.isFavorite(b.id))
     }
 }
+
+extension SidebarPostTestFixTests {
+    /// Opens and loads a kept page, so a cross-profile move asks the profile question.
+    private func loadPage(_ bookmark: Bookmark, in manager: TabManager) {
+        manager.openBookmark(bookmark)
+        _ = manager.bookmarkTab(for: bookmark.id)?.ensureWebView()
+    }
+
+    /// Starts a card drag through its tile's own drag start, with a touch carry that lets the test move and release it.
+    private func beginCardDrag(_ tile: FavoriteTile, in window: NSWindow) throws -> (TouchCarry, NSPoint) {
+        let start = tile.convert(NSPoint(x: tile.bounds.midX, y: tile.bounds.midY), to: nil)
+        let down = try #require(NSEvent.mouseEvent(with: .leftMouseDown, location: start, modifierFlags: [],
+                                                   timestamp: ProcessInfo.processInfo.systemUptime,
+                                                   windowNumber: window.windowNumber, context: nil, eventNumber: 0,
+                                                   clickCount: 1, pressure: 1))
+        let finger = TouchCarry()
+        TouchCarry.starting = finger
+        #expect(tile.onDragStart?(down) == true, "the card is picked up")
+        return (finger, start)
+    }
+
+
+    /// The vertical seam between two cards in a grid, in window points.
+    private func cardSeam(between first: UUID, and second: UUID, in grid: FavoritesView) throws -> NSPoint {
+        let left = try #require(grid.tile(for: first))
+        let right = try #require(grid.tile(for: second))
+        let leftFrame = left.convert(left.bounds, to: grid)
+        let rightFrame = right.convert(right.bounds, to: grid)
+        return grid.convert(NSPoint(x: (leftFrame.maxX + rightFrame.minX) / 2, y: leftFrame.midY), to: nil)
+    }
+
+
+    /// Lets a space switch's animated list hand-off finish, so the list shows the new space's rows.
+    private func settleHandOff(_ controller: BrowserWindowController) async throws {
+        for _ in 0..<200 where controller.sidebar.debugIsHandingOff {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        controller.sidebar.layoutSubtreeIfNeeded()
+    }
+
+
+
+    /// A favorite from one profile lands on another profile's Favorites grid: one question, then it is that
+    /// profile's favorite at the slot it was dropped on.
+    @Test func aFavoriteMovesIntoAnotherProfilesFavoritesAtTheSlot() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let personal = Library.shared.spaces[0].id
+        let personalProfile = Library.shared.profileID(ofSpace: personal)
+        let favorite = Library.shared.addFavorite(url: URL(string: "https://example.com/cross-fav")!, title: "Cross Fav", in: personalProfile)
+        let otherProfile = Library.shared.addProfile(name: "Cross favorite profile")
+        let other = Library.shared.addSpace(name: "Cross favorite space", profile: otherProfile.id).id
+        let sourceManager = TabManager(spaceID: personal)
+        let targetManager = TabManager(spaceID: other)
+        defer { sourceManager.invalidate(); targetManager.invalidate() }
+        let source = BrowserWindowController(tabManager: sourceManager, frame: NSRect(x: 0, y: 0, width: 900, height: 700))
+        let target = BrowserWindowController(tabManager: targetManager, frame: NSRect(x: 900, y: 0, width: 900, height: 700))
+        defer { source.window?.close(); target.window?.close() }
+        source.window?.orderFront(nil)
+        target.window?.orderFront(nil)
+        target.sidebar.favorites.isDropTarget = true
+        target.sidebar.favorites.reload(favorites: [], selectedID: nil, tabs: [:])
+        loadPage(favorite, in: sourceManager)
+        _ = target.takeFavorite(favorite, from: source, at: .zero)
+        let sheet = try #require(target.root.overlay.subviews.compactMap { $0 as? ConfirmSheet }.last,
+                                 "the cross-profile favorite asks once")
+        sheet.debugConfirm()
+        #expect(Library.shared.isFavorite(favorite.id))
+        #expect(Library.shared.profileID(ofFavorite: favorite.id) == otherProfile.id,
+                "the favorite belongs to the target profile")
+        #expect(Library.shared.favorites(in: otherProfile.id).contains { $0.id == favorite.id })
+    }
+
+
+    /// A pinned tile from another profile dropped on the target window's tiled pinned section asks once, then
+    /// lands in the target space without a second sheet.
+    @Test func aPinnedTileFromAnotherProfileAsksOnceAndLands() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let saved = SidebarView.pinnedTabsAsTiles
+        defer { SidebarView.pinnedTabsAsTiles = saved }
+        SidebarView.pinnedTabsAsTiles = true
+        let personal = Library.shared.spaces[0].id
+        let page = try #require(Library.shared.addBookmark(url: URL(string: "https://example.com/cross-tile")!, title: "Cross Tile", to: personal))
+        let otherProfile = Library.shared.addProfile(name: "Cross tile profile")
+        let other = Library.shared.addSpace(name: "Cross tile space", profile: otherProfile.id).id
+        let sourceManager = TabManager(spaceID: personal)
+        let targetManager = TabManager(spaceID: other)
+        defer { sourceManager.invalidate(); targetManager.invalidate() }
+        let source = BrowserWindowController(tabManager: sourceManager, frame: NSRect(x: 0, y: 0, width: 900, height: 700))
+        let target = BrowserWindowController(tabManager: targetManager, frame: NSRect(x: 900, y: 0, width: 900, height: 700))
+        defer { source.window?.close(); target.window?.close() }
+        source.window?.orderFront(nil)
+        target.window?.orderFront(nil)
+        target.sidebar.pinnedTiles.isDropTarget = true
+        loadPage(page, in: sourceManager)
+        _ = target.takePinned(page.id, from: source, at: .zero)
+        let sheet = try #require(target.root.overlay.subviews.compactMap { $0 as? ConfirmSheet }.last,
+                                 "the first profile question is asked")
+        sheet.debugConfirm()
+        #expect(target.root.overlay.subviews.compactMap { $0 as? ConfirmSheet }.allSatisfy { $0 === sheet },
+                "no second profile question appears after confirming")
+        #expect(Library.shared.spaceID(ofBookmark: page.id) == other, "the tile lands in the target space")
+    }
+
+
+    /// A favorite let go on another profile's pinned tiles after the dot switch asks once and lands as a tile.
+    @Test func aFavoriteDroppedOnAnotherProfilesPinnedTilesAsksOnce() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let saved = SidebarView.pinnedTabsAsTiles
+        defer { SidebarView.pinnedTabsAsTiles = saved }
+        SidebarView.pinnedTabsAsTiles = true
+        let personal = Library.shared.spaces[0].id
+        let personalProfile = Library.shared.profileID(ofSpace: personal)
+        let favorite = Library.shared.addFavorite(url: URL(string: "https://example.com/fav-to-tile")!, title: "Fav To Tile", in: personalProfile)
+        let otherProfile = Library.shared.addProfile(name: "Fav tile profile")
+        let other = Library.shared.addSpace(name: "Fav tile space", profile: otherProfile.id).id
+        let manager = TabManager(spaceID: personal)
+        defer { manager.invalidate() }
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 900, height: 700))
+        defer { controller.window?.close() }
+        controller.window?.orderFront(nil)
+        controller.sidebar.reloadSpaces(current: personal)
+        controller.sidebar.layoutSubtreeIfNeeded()
+        let grid = controller.sidebar.favorites
+        loadPage(favorite, in: manager)
+        _ = grid.onDragMove?(favorite, .zero)
+        controller.listSwitchSpaceDuringDrag(other)
+        controller.sidebar.reloadSpaces(current: other)
+        controller.sidebar.layoutSubtreeIfNeeded()
+        controller.sidebar.pinnedTiles.isDropTarget = true
+        _ = grid.onDrop?(favorite, .zero)
+        let sheet = try #require(controller.root.overlay.subviews.compactMap { $0 as? ConfirmSheet }.last,
+                                 "the cross-profile drop asks once")
+        #expect(Library.shared.isFavorite(favorite.id), "nothing moves before the answer")
+        sheet.debugConfirm()
+        #expect(Library.shared.spaceID(ofBookmark: favorite.id) == other)
+        #expect(Library.shared.isPinnedTile(favorite.id))
+    }
+
+
+    /// A favorite let go on another profile's Tabs after the dot switch asks once and becomes a tab there.
+    @Test func aFavoriteDroppedOnAnotherProfilesTabsAsksOnce() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let personal = Library.shared.spaces[0].id
+        let personalProfile = Library.shared.profileID(ofSpace: personal)
+        let favorite = Library.shared.addFavorite(url: URL(string: "https://example.com/fav-to-tab")!, title: "Fav To Tab", in: personalProfile)
+        let otherProfile = Library.shared.addProfile(name: "Fav tab profile")
+        let other = Library.shared.addSpace(name: "Fav tab space", profile: otherProfile.id).id
+        let manager = TabManager(spaceID: personal)
+        defer { manager.invalidate() }
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 900, height: 700))
+        defer { controller.window?.close() }
+        controller.window?.orderFront(nil)
+        controller.sidebar.reloadSpaces(current: personal)
+        controller.sidebar.layoutSubtreeIfNeeded()
+        let grid = controller.sidebar.favorites
+        loadPage(favorite, in: manager)
+        _ = grid.onDragMove?(favorite, .zero)
+        controller.listSwitchSpaceDuringDrag(other)
+        let drop = SidebarDrop(section: .tabs, index: 0, folder: nil, place: .gap(above: nil, below: nil, depth: 0))
+        _ = controller.dropFavorite(favorite, at: .zero, to: drop)
+        let sheet = try #require(controller.root.overlay.subviews.compactMap { $0 as? ConfirmSheet }.last,
+                                 "the cross-profile tab drop asks once")
+        #expect(Library.shared.isFavorite(favorite.id), "nothing moves before the answer")
+        sheet.debugConfirm()
+        #expect(!Library.shared.isFavorite(favorite.id))
+        #expect(manager.tabs(in: other).contains { $0.displayTitle == "Fav To Tab" })
+    }
+
+
+
+    /// A favorite carried to another profile's space dot, switched there, and let go on a seam of that profile's
+    /// Favorites grid lands at the seam, asks once and takes one undo back.
+    @Test func aFavoriteDroppedOnAnotherProfilesFavoritesSeamAfterTheDotSwitchMovesThere() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let personal = Library.shared.spaces[0].id
+        clearPinned(in: personal)
+        let personalProfile = Library.shared.profileID(ofSpace: personal)
+        let fa = Library.shared.addFavorite(url: URL(string: "https://example.com/dot-seam-fa")!, title: "FA", in: personalProfile)
+        let fb = Library.shared.addFavorite(url: URL(string: "https://example.com/dot-seam-fb")!, title: "FB", in: personalProfile)
+        let fc = Library.shared.addFavorite(url: URL(string: "https://example.com/dot-seam-fc")!, title: "FC", in: personalProfile)
+        let otherProfile = Library.shared.addProfile(name: "Dot seam favorite profile")
+        let other = Library.shared.addSpace(name: "Dot seam favorite space", profile: otherProfile.id).id
+        let ofa = Library.shared.addFavorite(url: URL(string: "https://example.com/dot-seam-ofa")!, title: "OFA", in: otherProfile.id)
+        let ofb = Library.shared.addFavorite(url: URL(string: "https://example.com/dot-seam-ofb")!, title: "OFB", in: otherProfile.id)
+        let manager = TabManager(spaceID: personal)
+        defer { manager.invalidate() }
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 900, height: 700))
+        defer { controller.window?.close() }
+        let starting = Library.shared.snapshot
+        let window = try #require(controller.window)
+        window.orderFrontRegardless()
+        controller.sidebar.reloadSpaces(current: personal)
+        controller.sidebar.layoutSubtreeIfNeeded()
+        let grid = controller.sidebar.favorites
+        #expect(grid.tileIDs == [fa.id, fb.id, fc.id])
+        loadPage(fa, in: manager)
+        let faTile = try #require(grid.tile(for: fa.id) as? FavoriteTile)
+        let (finger, start) = try beginCardDrag(faTile, in: window)
+        defer { TouchCarry.starting = nil }
+        finger.move(to: start)
+        let dot = try #require(controller.sidebar.dot(for: other))
+        let dotPoint = dot.convert(NSPoint(x: dot.bounds.midX, y: dot.bounds.midY), to: nil)
+        finger.move(to: dotPoint)
+        controller.listSwitchSpaceDuringDrag(other)
+        controller.sidebar.reloadSpaces(current: other)
+        controller.sidebar.layoutSubtreeIfNeeded()
+        #expect(manager.currentSpaceID == other)
+        #expect(grid.tileIDs == [ofa.id, ofb.id], "the grid shows the target profile's favorites")
+        let seam = try cardSeam(between: ofa.id, and: ofb.id, in: grid)
+        finger.move(to: seam)
+        #expect(grid.dropIndex == 1)
+        #expect(grid.debugDropState().contains("barHidden=false"), "the seam line shows")
+        finger.release(at: seam)
+        let sheet = try #require(controller.root.overlay.subviews.compactMap { $0 as? ConfirmSheet }.last,
+                                 "moving a favorite across profiles asks once")
+        #expect(controller.root.overlay.subviews.filter { $0 is ConfirmSheet }.count == 1)
+        #expect(Library.shared.profileID(ofFavorite: fa.id) == personalProfile, "nothing moves before the answer")
+        sheet.debugConfirm()
+        #expect(Library.shared.profileID(ofFavorite: fa.id) == otherProfile.id)
+        #expect(Library.shared.favorites(in: otherProfile.id).map(\.id) == [ofa.id, fa.id, ofb.id])
+        #expect(Library.shared.favorites(in: personalProfile).map(\.id) == [fb.id, fc.id])
+        #expect(controller.root.overlay.subviews.compactMap { $0 as? ConfirmSheet }.allSatisfy { $0 === sheet },
+                "no second profile question")
+        controller.sidebarUndo.undo()
+        #expect(Library.shared.snapshot == starting, "one undo puts the favorite back")
+    }
+
+
+    /// A pinned tile carried to another profile's space dot, switched there, and let go on a seam of that space's
+    /// pinned-tile grid lands at the seam as a tile, asks once and takes one undo back.
+    @Test func aPinnedTileDroppedOnAnotherProfilesPinnedTilesSeamAfterTheDotSwitchMovesThere() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let saved = SidebarView.pinnedTabsAsTiles
+        defer { SidebarView.pinnedTabsAsTiles = saved }
+        SidebarView.pinnedTabsAsTiles = true
+        let personal = Library.shared.spaces[0].id
+        clearPinned(in: personal)
+        let f = try #require(Library.shared.addBookmark(url: URL(string: "https://example.com/dot-seam-tile-f")!, title: "F", to: personal))
+        let g = try #require(Library.shared.addBookmark(url: URL(string: "https://example.com/dot-seam-tile-g")!, title: "G", to: personal))
+        let otherProfile = Library.shared.addProfile(name: "Dot seam tile profile")
+        let other = Library.shared.addSpace(name: "Dot seam tile space", profile: otherProfile.id).id
+        let o1 = try #require(Library.shared.addBookmark(url: URL(string: "https://example.com/dot-seam-tile-o1")!, title: "O1", to: other))
+        let o2 = try #require(Library.shared.addBookmark(url: URL(string: "https://example.com/dot-seam-tile-o2")!, title: "O2", to: other))
+        let manager = TabManager(spaceID: personal)
+        defer { manager.invalidate() }
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 900, height: 700))
+        defer { controller.window?.close() }
+        let starting = Library.shared.snapshot
+        let window = try #require(controller.window)
+        window.orderFrontRegardless()
+        controller.reloadPinnedTiles()
+        controller.sidebar.reloadSpaces(current: personal)
+        controller.sidebar.layoutSubtreeIfNeeded()
+        let grid = controller.sidebar.pinnedTiles
+        #expect(grid.tileIDs == [f.id, g.id])
+        loadPage(f, in: manager)
+        let fTile = try #require(grid.tile(for: f.id) as? FavoriteTile)
+        let (finger, start) = try beginCardDrag(fTile, in: window)
+        defer { TouchCarry.starting = nil }
+        finger.move(to: start)
+        let dot = try #require(controller.sidebar.dot(for: other))
+        let dotPoint = dot.convert(NSPoint(x: dot.bounds.midX, y: dot.bounds.midY), to: nil)
+        finger.move(to: dotPoint)
+        controller.listSwitchSpaceDuringDrag(other)
+        controller.sidebar.reloadSpaces(current: other)
+        controller.sidebar.layoutSubtreeIfNeeded()
+        #expect(manager.currentSpaceID == other)
+        #expect(grid.tileIDs == [o1.id, o2.id], "the grid shows the target space's pinned tiles")
+        let seam = try cardSeam(between: o1.id, and: o2.id, in: grid)
+        finger.move(to: seam)
+        #expect(grid.dropIndex == 1)
+        #expect(grid.debugDropState().contains("barHidden=false"), "the seam line shows")
+        finger.release(at: seam)
+        let sheet = try #require(controller.root.overlay.subviews.compactMap { $0 as? ConfirmSheet }.last,
+                                 "moving a tile across profiles asks once")
+        #expect(controller.root.overlay.subviews.filter { $0 is ConfirmSheet }.count == 1)
+        #expect(Library.shared.spaceID(ofBookmark: f.id) == personal, "nothing moves before the answer")
+        sheet.debugConfirm()
+        #expect(Library.shared.spaceID(ofBookmark: f.id) == other)
+        #expect(Library.shared.bookmarks(in: other).map(\.id) == [o1.id, f.id, o2.id])
+        #expect(Library.shared.isPinnedTile(f.id), "the pinned page stays a tile")
+        #expect(Library.shared.bookmarks(in: personal).map(\.id) == [g.id])
+        #expect(grid.tileIDs == [o1.id, f.id, o2.id])
+        #expect(controller.root.overlay.subviews.compactMap { $0 as? ConfirmSheet }.allSatisfy { $0 === sheet },
+                "no second profile question")
+        controller.sidebarUndo.undo()
+        #expect(Library.shared.snapshot == starting, "one undo puts the tile back")
+    }
+
+
+    /// A favorite and a pinned tile dropped on another window's card-grid seam land as the same dot-switch drops do,
+    /// with one profile question, the same slot and one undo.
+    @Test func crossWindowCardGridSeamDropsMatchDotSwitchDrops() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let saved = SidebarView.pinnedTabsAsTiles
+        defer { SidebarView.pinnedTabsAsTiles = saved }
+        SidebarView.pinnedTabsAsTiles = true
+        let personal = Library.shared.spaces[0].id
+        clearPinned(in: personal)
+        let personalProfile = Library.shared.profileID(ofSpace: personal)
+        let fa = Library.shared.addFavorite(url: URL(string: "https://example.com/cross-seam-fa")!, title: "FA", in: personalProfile)
+        let fb = Library.shared.addFavorite(url: URL(string: "https://example.com/cross-seam-fb")!, title: "FB", in: personalProfile)
+        let f = try #require(Library.shared.addBookmark(url: URL(string: "https://example.com/cross-seam-f")!, title: "F", to: personal))
+        let g = try #require(Library.shared.addBookmark(url: URL(string: "https://example.com/cross-seam-g")!, title: "G", to: personal))
+        let otherProfile = Library.shared.addProfile(name: "Cross seam profile")
+        let other = Library.shared.addSpace(name: "Cross seam space", profile: otherProfile.id).id
+        let ofa = Library.shared.addFavorite(url: URL(string: "https://example.com/cross-seam-ofa")!, title: "OFA", in: otherProfile.id)
+        let ofb = Library.shared.addFavorite(url: URL(string: "https://example.com/cross-seam-ofb")!, title: "OFB", in: otherProfile.id)
+        let o1 = try #require(Library.shared.addBookmark(url: URL(string: "https://example.com/cross-seam-o1")!, title: "O1", to: other))
+        let o2 = try #require(Library.shared.addBookmark(url: URL(string: "https://example.com/cross-seam-o2")!, title: "O2", to: other))
+        let sourceManager = TabManager(spaceID: personal)
+        let targetManager = TabManager(spaceID: other)
+        defer { sourceManager.invalidate(); targetManager.invalidate() }
+        let source = BrowserWindowController(tabManager: sourceManager, frame: NSRect(x: 0, y: 0, width: 900, height: 700))
+        let target = BrowserWindowController(tabManager: targetManager, frame: NSRect(x: 900, y: 0, width: 900, height: 700))
+        defer { source.window?.close(); target.window?.close() }
+        let starting = Library.shared.snapshot
+        let targetWindow = try #require(target.window)
+        targetWindow.orderFrontRegardless()
+        target.reloadPinnedTiles()
+        target.sidebar.reloadSpaces(current: other)
+        target.sidebar.layoutSubtreeIfNeeded()
+        let favorites = target.sidebar.favorites
+        #expect(favorites.tileIDs == [ofa.id, ofb.id])
+        let favSeam = try cardSeam(between: ofa.id, and: ofb.id, in: favorites)
+        let favScreen = targetWindow.convertPoint(toScreen: favSeam)
+        let side = TabManager.RowPage.pinned(fa.id)
+        #expect(target.hoverCardTargets(at: favScreen, carrying: side))
+        #expect(favorites.dropIndex == 1)
+        loadPage(fa, in: sourceManager)
+        _ = target.takeFavorite(fa, from: source, at: favScreen)
+        let favSheet = try #require(target.root.overlay.subviews.compactMap { $0 as? ConfirmSheet }.last)
+        #expect(target.root.overlay.subviews.filter { $0 is ConfirmSheet }.count == 1)
+        favSheet.debugConfirm()
+        #expect(Library.shared.favorites(in: otherProfile.id).map(\.id) == [ofa.id, fa.id, ofb.id])
+        #expect(Library.shared.profileID(ofFavorite: fa.id) == otherProfile.id)
+        target.sidebarUndo.undo()
+        #expect(Library.shared.snapshot == starting)
+        // Now the pinned tile across the target's pinned-tile seam.
+        let tiles = target.sidebar.pinnedTiles
+        #expect(tiles.tileIDs == [o1.id, o2.id])
+        let tileSeam = try cardSeam(between: o1.id, and: o2.id, in: tiles)
+        let tileScreen = targetWindow.convertPoint(toScreen: tileSeam)
+        let pinnedSide = TabManager.RowPage.pinned(f.id)
+        #expect(target.hoverCardTargets(at: tileScreen, carrying: pinnedSide))
+        #expect(tiles.dropIndex == 1)
+        loadPage(f, in: sourceManager)
+        _ = target.takePinned(f.id, from: source, at: tileScreen)
+        let tileSheet = try #require(target.root.overlay.subviews.compactMap { $0 as? ConfirmSheet }.last)
+        #expect(tileSheet !== favSheet)
+        #expect(target.root.overlay.subviews.compactMap { $0 as? ConfirmSheet }.allSatisfy { $0 === favSheet || $0 === tileSheet })
+        tileSheet.debugConfirm()
+        #expect(Library.shared.bookmarks(in: other).map(\.id) == [o1.id, f.id, o2.id])
+        #expect(Library.shared.isPinnedTile(f.id))
+        target.sidebarUndo.undo()
+        #expect(Library.shared.snapshot == starting)
+    }
+
+
+    /// A favorite dropped on another profile's pinned-tile seam after the dot switch keeps the target slot, asks once
+    /// and takes one undo back.
+    @Test func aFavoriteDroppedOnAnotherProfilesPinnedTilesSeamAfterTheDotSwitchLandsAtTheSeam() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let saved = SidebarView.pinnedTabsAsTiles
+        defer { SidebarView.pinnedTabsAsTiles = saved }
+        SidebarView.pinnedTabsAsTiles = true
+        let personal = Library.shared.spaces[0].id
+        clearPinned(in: personal)
+        let personalProfile = Library.shared.profileID(ofSpace: personal)
+        let fa = Library.shared.addFavorite(url: URL(string: "https://example.com/fav-pin-seam")!, title: "FA", in: personalProfile)
+        let fb = Library.shared.addFavorite(url: URL(string: "https://example.com/fav-pin-seam-fb")!, title: "FB", in: personalProfile)
+        let otherProfile = Library.shared.addProfile(name: "Fav pin seam profile")
+        let other = Library.shared.addSpace(name: "Fav pin seam space", profile: otherProfile.id).id
+        let o1 = try #require(Library.shared.addBookmark(url: URL(string: "https://example.com/fav-pin-seam-o1")!, title: "O1", to: other))
+        let o2 = try #require(Library.shared.addBookmark(url: URL(string: "https://example.com/fav-pin-seam-o2")!, title: "O2", to: other))
+        let manager = TabManager(spaceID: personal)
+        defer { manager.invalidate() }
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 900, height: 700))
+        defer { controller.window?.close() }
+        let starting = Library.shared.snapshot
+        let window = try #require(controller.window)
+        window.orderFrontRegardless()
+        controller.reloadPinnedTiles()
+        controller.sidebar.reloadSpaces(current: personal)
+        controller.sidebar.layoutSubtreeIfNeeded()
+        let favorites = controller.sidebar.favorites
+        loadPage(fa, in: manager)
+        let faTile = try #require(favorites.tile(for: fa.id) as? FavoriteTile)
+        let (finger, start) = try beginCardDrag(faTile, in: window)
+        defer { TouchCarry.starting = nil }
+        finger.move(to: start)
+        let dot = try #require(controller.sidebar.dot(for: other))
+        finger.move(to: dot.convert(NSPoint(x: dot.bounds.midX, y: dot.bounds.midY), to: nil))
+        controller.listSwitchSpaceDuringDrag(other)
+        controller.sidebar.reloadSpaces(current: other)
+        controller.sidebar.layoutSubtreeIfNeeded()
+        let tiles = controller.sidebar.pinnedTiles
+        #expect(tiles.tileIDs == [o1.id, o2.id])
+        let seam = try cardSeam(between: o1.id, and: o2.id, in: tiles)
+        finger.move(to: seam)
+        #expect(tiles.isDropTarget)
+        #expect(tiles.dropIndex == 1)
+        finger.release(at: seam)
+        let sheet = try #require(controller.root.overlay.subviews.compactMap { $0 as? ConfirmSheet }.last,
+                                 "moving a favorite onto another profile's pinned tiles asks once")
+        #expect(controller.root.overlay.subviews.filter { $0 is ConfirmSheet }.count == 1)
+        sheet.debugConfirm()
+        #expect(Library.shared.bookmarks(in: other).map(\.id) == [o1.id, fa.id, o2.id])
+        #expect(!Library.shared.isFavorite(fa.id))
+        #expect(Library.shared.isPinnedTile(fa.id))
+        #expect(Library.shared.favorites(in: personalProfile).map(\.id) == [fb.id])
+        controller.sidebarUndo.undo()
+        #expect(Library.shared.snapshot == starting)
+    }
+
+
+    /// A pinned tile dropped on another profile's pinned rows after the dot switch lands as a row at the line, asks
+    /// once, takes one undo back and cancels to the source space.
+    @Test func aPinnedTileDroppedOnAnotherProfilesPinnedRowsAfterTheDotSwitchLandsAtTheLine() async throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let saved = SidebarView.pinnedTabsAsTiles
+        defer { SidebarView.pinnedTabsAsTiles = saved }
+        SidebarView.pinnedTabsAsTiles = true
+        let personal = Library.shared.spaces[0].id
+        clearPinned(in: personal)
+        let f = try #require(Library.shared.addBookmark(url: URL(string: "https://example.com/tile-row-f")!, title: "F", to: personal))
+        let otherProfile = Library.shared.addProfile(name: "Tile row profile")
+        let other = Library.shared.addSpace(name: "Tile row space", profile: otherProfile.id).id
+        let o1 = try #require(Library.shared.addBookmark(url: URL(string: "https://example.com/tile-row-o1")!, title: "O1", to: other))
+        let o2 = try #require(Library.shared.addBookmark(url: URL(string: "https://example.com/tile-row-o2")!, title: "O2", to: other))
+        Library.shared.showAsTile(false, [o1.id, o2.id])
+        let manager = TabManager(spaceID: personal)
+        defer { manager.invalidate() }
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 900, height: 700))
+        defer { controller.window?.close() }
+        let starting = Library.shared.snapshot
+        let window = try #require(controller.window)
+        window.orderFrontRegardless()
+        controller.reloadPinnedTiles()
+        controller.sidebar.reloadSpaces(current: personal)
+        controller.sidebar.layoutSubtreeIfNeeded()
+        let tiles = controller.sidebar.pinnedTiles
+        loadPage(f, in: manager)
+        let fTile = try #require(tiles.tile(for: f.id) as? FavoriteTile)
+        let (finger, start) = try beginCardDrag(fTile, in: window)
+        defer { TouchCarry.starting = nil }
+        finger.move(to: start)
+        let dot = try #require(controller.sidebar.dot(for: other))
+        finger.move(to: dot.convert(NSPoint(x: dot.bounds.midX, y: dot.bounds.midY), to: nil))
+        controller.listSwitchSpaceDuringDrag(other)
+        controller.sidebar.reloadSpaces(current: other)
+        try await settleHandOff(controller)
+        let list = controller.sidebar.list
+        list.layoutSubtreeIfNeeded()
+        let seam = try rowGapPoint(in: list, above: "pin:O1", below: "pin:O2", x: 30)
+        finger.move(to: seam)
+        #expect(list.debugExternalState().contains("section=bookmarks index=1"), "the line resolves between O1 and O2")
+        finger.release(at: seam)
+        let sheet = try #require(controller.root.overlay.subviews.compactMap { $0 as? ConfirmSheet }.last)
+        #expect(controller.root.overlay.subviews.filter { $0 is ConfirmSheet }.count == 1)
+        sheet.debugConfirm()
+        #expect(Library.shared.bookmarks(in: other).map(\.id) == [o1.id, f.id, o2.id])
+        #expect(Library.shared.spaceID(ofBookmark: f.id) == other)
+        #expect(!Library.shared.isPinnedTile(f.id), "a tile among the rows lands as a row")
+        controller.sidebarUndo.undo()
+        #expect(Library.shared.snapshot == starting)
+    }
+
+
+    /// A pinned tile dropped on another profile's Tabs after the dot switch becomes a tab at the line, asks once and
+    /// takes one undo back.
+    @Test func aPinnedTileDroppedOnAnotherProfilesTabsAfterTheDotSwitchBecomesATab() async throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let saved = SidebarView.pinnedTabsAsTiles
+        defer { SidebarView.pinnedTabsAsTiles = saved }
+        SidebarView.pinnedTabsAsTiles = true
+        let personal = Library.shared.spaces[0].id
+        clearPinned(in: personal)
+        let f = try #require(Library.shared.addBookmark(url: URL(string: "https://example.com/tile-tab-f")!, title: "F", to: personal))
+        let otherProfile = Library.shared.addProfile(name: "Tile tab profile")
+        let other = Library.shared.addSpace(name: "Tile tab space", profile: otherProfile.id).id
+        let o1 = try #require(Library.shared.addBookmark(url: URL(string: "https://example.com/tile-tab-o1")!, title: "O1", to: other))
+        Library.shared.showAsTile(false, [o1.id])
+        let manager = TabManager(spaceID: personal)
+        defer { manager.invalidate() }
+        _ = manager.newTab(url: URL(string: "https://example.com/tile-tab-existing")!, spaceID: other, select: false, title: "OTab")
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 900, height: 700))
+        defer { controller.window?.close() }
+        let starting = Library.shared.snapshot
+        let window = try #require(controller.window)
+        window.orderFrontRegardless()
+        controller.reloadPinnedTiles()
+        controller.sidebar.reloadSpaces(current: personal)
+        controller.sidebar.layoutSubtreeIfNeeded()
+        let tiles = controller.sidebar.pinnedTiles
+        loadPage(f, in: manager)
+        let fTile = try #require(tiles.tile(for: f.id) as? FavoriteTile)
+        let (finger, start) = try beginCardDrag(fTile, in: window)
+        defer { TouchCarry.starting = nil }
+        finger.move(to: start)
+        let dot = try #require(controller.sidebar.dot(for: other))
+        finger.move(to: dot.convert(NSPoint(x: dot.bounds.midX, y: dot.bounds.midY), to: nil))
+        controller.listSwitchSpaceDuringDrag(other)
+        controller.sidebar.reloadSpaces(current: other)
+        try await settleHandOff(controller)
+        let list = controller.sidebar.list
+        list.layoutSubtreeIfNeeded()
+        let tabRow = try #require(list.debugRows().map(\.0).first { $0.hasPrefix("tab:") }, "an existing tab row")
+        let seam = try rowGapPoint(in: list, above: tabRow, below: "newtab", x: 100)
+        finger.move(to: seam)
+        #expect(list.debugExternalState().contains("section=tabs"), "the tile over the Tabs section resolves as tabs")
+        finger.release(at: seam)
+        let sheet = try #require(controller.root.overlay.subviews.compactMap { $0 as? ConfirmSheet }.last)
+        #expect(controller.root.overlay.subviews.filter { $0 is ConfirmSheet }.count == 1)
+        sheet.debugConfirm()
+        #expect(Library.shared.spaceID(ofBookmark: f.id) == nil)
+        #expect(manager.tabs(in: other).contains { $0.url == f.pageURL })
+        controller.sidebarUndo.undo()
+        #expect(Library.shared.snapshot == starting)
+    }
+
+}

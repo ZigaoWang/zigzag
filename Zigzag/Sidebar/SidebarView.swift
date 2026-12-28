@@ -1750,10 +1750,11 @@ final class SidebarView: NSView {
         convert(event.locationInWindow, from: nil).y >= (!holdsAddress ? contentTop : isFolded ? foldedHead().bottom : address.frame.maxY)
     }
 
-    /// A plain press on empty sidebar space lets go of picked rows, as in a Finder list; ⌘ and ⇧ keep them.
+    /// A plain press on empty sidebar space lets go of picked rows and picked cards, as in a Finder list; ⌘ and ⇧ keep them.
     func letGoOfPickedRows(for event: NSEvent) {
         guard event.modifierFlags.intersection([.command, .shift]).isEmpty, isBelowTheTop(event) else { return }
         list.clearMarks()
+        list.clearPickedCards?()
     }
 
     /// The empty space's menu for a press on it, which goes on through the menu.
