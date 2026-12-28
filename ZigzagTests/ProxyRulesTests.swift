@@ -1560,9 +1560,14 @@ struct ProxyFailureTests {
         let url = URL(string: "http://site.zigzag-test.invalid/")!
         let settings: [String: Any] = ["HTTPEnable": 1, "HTTPProxy": "127.0.0.1", "HTTPPort": http.port, "HTTPSEnable": 1, "HTTPSProxy": "127.0.0.1",
                                        "HTTPSPort": http.port, "ExceptionsList": ["*.bypass.invalid"]]
-        let (page, _) = try await load(url, in: try store(settings))
-        let title = try await page.evaluateJavaScript("document.title") as? String
-        #expect(title == "through")
+        func checkRoute(_ address: URL, using settings: [String: Any]) async throws {
+            let (page, result) = try await load(address, in: try store(settings))
+            try #require(result.finished, "Proxy load failed for \(address): \(String(describing: result.error))")
+            #expect(http.requests.contains { $0.contains(address.absoluteString) })
+            let title = try await page.evaluateJavaScript("document.title") as? String
+            #expect(title == "through")
+        }
+        try await checkRoute(url, using: settings)
         #expect(ProxyCheck.localProxy(in: settings, for: url) == "127.0.0.1:\(http.port)")
         // Around the proxy: it never hears of the address, and the error page doesn't blame it.
         let around = URL(string: "http://www.bypass.invalid/")!
@@ -1573,8 +1578,7 @@ struct ProxyFailureTests {
         // A PAC file: its answer for each address.
         let pac = "function FindProxyForURL(url, host) { return dnsDomainIs(host, '.bypass.invalid') ? 'DIRECT' : 'PROXY 127.0.0.1:\(http.port)'; }"
         let auto: [String: Any] = ["ProxyAutoConfigEnable": 1, "ProxyAutoConfigJavaScript": pac]
-        let (paced, _) = try await load(URL(string: "http://paced.zigzag-test.invalid/")!, in: try store(auto))
-        #expect(paced.title == "through")
+        try await checkRoute(URL(string: "http://paced.zigzag-test.invalid/")!, using: auto)
         let counted = http.requests.count
         _ = try await load(around, in: try store(auto))
         #expect(http.requests.count == counted)
