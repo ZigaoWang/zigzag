@@ -973,7 +973,8 @@ struct FileViewerTests {
         // A tab that comes back at the viewer's address, restored or woken: the page.
         let kept = site.appendingPathComponent("kept")
         tab.load(FilePage.address(for: kept, kind: .text))
-        for _ in 0..<200 where page.isLoading || page.url != kept { try await Task.sleep(for: .milliseconds(50)) }
+        // WebKit can publish the restored title after the URL and loading state.
+        for _ in 0..<200 where page.isLoading || page.url != kept || page.title != "Teams" { try await Task.sleep(for: .milliseconds(50)) }
         #expect(page.url == kept)
         #expect(page.title == "Teams")
 
