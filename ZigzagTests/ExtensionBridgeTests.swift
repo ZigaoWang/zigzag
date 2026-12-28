@@ -2298,6 +2298,26 @@ struct ExtensionSidePanelTests {
         #expect(!panel.subviews.contains { $0 is TextButton })
     }
 
+    @Test func openingAPanelEarlyStopsWaitingForStartup() async throws {
+        let panel = ExtensionSidePanelView(frame: .zero)
+        defer { panel.clear() }
+        let start = Signal<Void>()
+        let page = WKWebView(frame: .zero)
+        let url = try #require(URL(string: "about:blank"))
+        panel.show(page, extensionID: "test", name: "Test", image: nil)
+        panel.load(url, after: start)
+        try #require(await until { panel.subviews.contains { $0 is TextButton } })
+        let button = try #require(panel.subviews.compactMap { $0 as? TextButton }.first)
+        button.onClick?(try #require(NSEvent.mouseEvent(with: .leftMouseUp, location: .zero, modifierFlags: [], timestamp: 0,
+                                                        windowNumber: 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 0)))
+        #expect(start.observerCount == 0)
+        #expect(panel.pendingURL == nil)
+        #expect(button.superview == nil)
+        #expect(await until { page.url == url && !page.isLoading })
+        start.send()
+        #expect(!page.isLoading)
+    }
+
     @Test func replacingAPendingPanelDropsItsStartupListener() throws {
         let panel = ExtensionSidePanelView(frame: .zero)
         defer { panel.clear() }
