@@ -416,6 +416,8 @@ struct PasskeyRequestsTests {
         #expect(listed == saved)
         let refreshed = AutofillMenu(items: items, origin: origin)
         #expect(await refreshed.addingLatePasskeys(in: webView, origin: origin, suggestions: suggestions) == nil)
+        menu.move(-1)
+        #expect(await menu.addingLatePasskeys(in: webView, origin: origin, suggestions: suggestions) == nil)
         #expect(system.askedFor == [origin.host])
     }
 

@@ -1374,6 +1374,8 @@ final class AutofillMenu: FloatingPanelView {
 
     /// Reuse the rows already loaded, leaving the menu alone unless a passkey row can be added.
     func addingLatePasskeys(in webView: WKWebView, origin: Origin, suggestions: PasskeySuggestions) async -> [Item]? {
+        // Keep the highlighted row in place if the user starts navigating during the lookup.
+        guard selection < 0 else { return nil }
         let items = rows.map(\.item)
         for item in items {
             switch item {
@@ -1383,7 +1385,7 @@ final class AutofillMenu: FloatingPanelView {
             }
         }
         let passkeys = await suggestions.items(in: webView, origin: origin)
-        guard !passkeys.isEmpty else { return nil }
+        guard selection < 0, !passkeys.isEmpty else { return nil }
         if case .contact = items.first { return Autofill.formItems(passkeys: passkeys, offerContact: true) }
         let logins = items.flatMap { item -> [Credential] in
             switch item {
