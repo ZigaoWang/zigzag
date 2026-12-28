@@ -618,6 +618,7 @@ final class ExtensionHost: NSObject {
         bridge.release(id, startingAgain: startingAgain)
         if oldTwitterSolver.extensionID == id { oldTwitterSolver.release() }
         use.forget(id)
+        storms.forgetBackground(id)
         Passkeys.refresh()
         changed.send()
     }

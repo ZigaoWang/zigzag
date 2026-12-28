@@ -241,6 +241,8 @@ nonisolated enum BackgroundWake {
     struct Log {
         private var failures: [String: Int] = [:]
 
+        mutating func forget(_ id: String) { failures[id] = nil }
+
         mutating func started(_ id: String, name: String, first: Bool) -> String? {
             if let failed = failures.removeValue(forKey: id) {
                 return "\(name): its background started after \(failed) \(failed == 1 ? "ask" : "asks") that didn't start it"
@@ -303,22 +305,32 @@ final class ExtensionStorms {
     /// When each extension's background was last asked to start (BackgroundWake).
     private var wokenAt: [String: Date] = [:]
 
-    /// A content script's message went unanswered: asks WebKit to start the background, which does nothing to one
-    /// that's running.
-    func wakeBackground(_ id: String) {
+    /// A replacement under the same ID needs its first wake even if the old worker just had one.
+    func forgetBackground(_ id: String) {
+        wokenAt[id] = nil
+        wakeLog.forget(id)
+    }
+
+    /// Whether an unanswered message prompted a request to start the background.
+    @discardableResult
+    func wakeBackground(_ id: String, now: Date = Date()) -> Bool {
         guard let context = host?.context(for: id), context.webExtension.hasBackgroundContent,
-              BackgroundWake.due(last: wokenAt[id], now: Date()) else { return }
+              BackgroundWake.due(last: wokenAt[id], now: now) else { return false }
         let first = wokenAt[id] == nil
-        wokenAt[id] = Date()
+        wokenAt[id] = now
         let name = context.webExtension.displayName ?? id
-        Task {
+        Task { [weak self, weak context] in
+            guard let context, self?.host?.context(for: id) === context else { return }
             do {
                 try await context.loadBackgroundContent()
+                guard let self, self.host?.context(for: id) === context else { return }
                 if let line = self.wakeLog.started(id, name: name, first: first) { ExtensionLog.write(line) }
             } catch {
+                guard let self, self.host?.context(for: id) === context else { return }
                 if let line = self.wakeLog.failed(id, name: name, error: error.localizedDescription) { ExtensionLog.write(line) }
             }
         }
+        return true
     }
 
     /// What the extensions log says of the wakes (BackgroundWake).
