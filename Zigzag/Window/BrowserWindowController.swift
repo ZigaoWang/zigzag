@@ -4548,7 +4548,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     private func sidebarSliding(_ duration: TimeInterval) {
         if !browserWindow.trafficLightsHidden, let image = browserWindow.trafficLightsImage() { trafficLightsPicture = image }
         sidebarMovingUntil = duration > 0 ? Date().addingTimeInterval(duration) : .distantPast
-        if !root.isSidebarFloatingVisible { resumeTitlebarRestore(after: duration) }
+        if !root.isSidebarFloatingVisible { resumeTitlebarRestore() }
         // Docked and in the bar above the page, the lights are in the same spot: they stay put while the sidebar
         // slides out from under them or back, and go straight back to it as the floating sidebar leaves.
         // Beside a sidebar on the right they're in the bar holding the address the whole time, slid out or not; with
@@ -4843,15 +4843,19 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
                 if titlebarRevealedBars[index] == nil { titlebarRevealedBars[index] = offset }
                 reveal(pane: index, keepingContent: true, forTitlebar: true)
             }
+        } else if isSidebarSliding() {
+            // The title bar can leave partway through a slide that began before the menu opened.
+            resumeTitlebarRestore()
         } else {
             restoreTitlebarRevealedBars()
         }
     }
 
     /// A sheet or sidebar can outlast the title bar. Wait for its layout to finish before moving the page.
-    private func resumeTitlebarRestore(after duration: TimeInterval = 0) {
+    private func resumeTitlebarRestore() {
         guard !titlebarRevealedBars.isEmpty, !fullScreenTitlebarWasShown else { return }
-        DispatchQueue.main.asyncAfter(deadline: .now() + duration) { [weak self] in self?.restoreTitlebarRevealedBars() }
+        let remaining = max(0, sidebarMovingUntil.timeIntervalSinceNow)
+        DispatchQueue.main.asyncAfter(deadline: .now() + remaining) { [weak self] in self?.restoreTitlebarRevealedBars() }
     }
 
     func windowDidEndSheet(_ notification: Notification) { resumeTitlebarRestore() }
