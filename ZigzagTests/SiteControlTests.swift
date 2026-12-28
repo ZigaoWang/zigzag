@@ -395,6 +395,8 @@ struct SiteControlTests {
 
         SiteControl.crossSiteCookies.write(.crossSiteCookies(.allowSignIn), in: settingsContext(), tab: nil)
         #expect(await until { pendingLogs.count == 1 })
+        // A second change affecting only the subdomain should not reload its page twice.
+        SiteControl.crossSiteCookies.write(.crossSiteCookies(.blockThirdParty), in: settingsContext("sub.example.com"))
         closed.close()
         navigated.debugShow(URL(string: "https://www.example.com/next")!)
         replaced.webView(replaced.ensureWebView(), didCommit: nil)

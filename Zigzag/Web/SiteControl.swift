@@ -313,21 +313,26 @@ enum SiteControl: String, CaseIterable {
         reloadAfterCookieChange(targets, in: profile)
     }
 
-    /// Applying the rules can outlast the document that requested the reload.
+    /// Changes for a site and a subdomain can overlap while WebKit applies the profile's rules.
+    /// Keep just the latest document check for each tab and reload it once.
+    private static var pendingCookieReloads: [UUID: [ObjectIdentifier: @MainActor () -> Void]] = [:]
+
     private static func reloadAfterCookieChange(_ targets: [Tab], in profile: UUID) {
-        guard !targets.isEmpty else { return }
-        let reloads = targets.compactMap { tab -> (@MainActor () -> Void)? in
-            guard let view = tab.webView else { return nil }
+        let waiting = pendingCookieReloads[profile] != nil
+        for tab in targets {
+            guard let view = tab.webView else { continue }
             let commit = tab.documentCommits, address = tab.url, page = view.url
-            return { [weak tab, weak view] in
+            pendingCookieReloads[profile, default: [:]][ObjectIdentifier(tab)] = { [weak tab, weak view] in
                 guard let tab, let view, !tab.isClosed, !tab.isPrivate, tab.profile.id == profile,
                       tab.webView === view, !tab.isLeavingPage, tab.documentCommits == commit,
                       tab.url == address, view.url == page else { return }
                 SiteControl.reload(tab)
             }
         }
+        guard !waiting, pendingCookieReloads[profile] != nil else { return }
         SiteCookiePolicy.whenApplied(profile: profile) {
-            for reload in reloads { reload() }
+            guard let reloads = pendingCookieReloads.removeValue(forKey: profile) else { return }
+            for reload in reloads.values { reload() }
         }
     }
 
