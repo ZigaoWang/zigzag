@@ -477,6 +477,8 @@ final class SidebarListView: NSView {
         let copy: CarriedCopy
         /// What lands together, in list order: the picked rows, or just this one.
         let together: [SidebarItem]
+        // A folder or a group can't become a grid card. Never offer just part of a selection.
+        let canLandOnGrid: Bool
         /// Rows that leave with it and so don't count where it lands: a folder's pages go with the folder.
         let carried: Set<SidebarItem>
         /// True when a picked tab has a picked tab under it: the pick is a subset the user built, so only the picked
@@ -3168,7 +3170,8 @@ final class SidebarListView: NSView {
         // Built once for the whole drag. The carried rows are still in it, faint in their places.
         let snapshot = dragSnapshot(carrying: item, carried: carried)
         let tabs = tabSnapshot(carrying: item, carried: carried, alone: together.count == 1)
-        drag = DragState(item: item, view: view, copy: copy, together: together, carried: carried,
+        drag = DragState(item: item, view: view, copy: copy, together: together,
+                         canLandOnGrid: together.allSatisfy(\.canBeFavorite), carried: carried,
                          explicitSubset: pickedDescendants, explicitPick: explicitPick, faint: faint,
                          targetSection: nil, targetIndex: 0, snapshot: snapshot, tabSnapshot: tabs,
                          originSpace: shownSpaceID ?? manager.currentSpaceID)
@@ -3649,7 +3652,7 @@ final class SidebarListView: NSView {
         if let (controller, list) = hit, list !== self, takesPinned,
            manager?.isPrivate == false, !controller.tabManager.isPrivate {
             let targetPoint = controller.window?.convertPoint(fromScreen: mouse) ?? .zero
-            let overTargetFavorites = drag.item.canBeFavorite && controller.listDragOverFavorites(at: targetPoint, carrying: favoriteSplit)
+            let overTargetFavorites = drag.canLandOnGrid && controller.listDragOverFavorites(at: targetPoint, carrying: favoriteSplit)
             if overTargetFavorites {
                 externalTarget?.externalHover(at: nil)
                 externalTarget = nil
@@ -3665,7 +3668,8 @@ final class SidebarListView: NSView {
                 self.drag?.externalFavorite = nil
                 if externalTarget !== list { externalTarget?.externalHover(at: nil) }
                 externalTarget = list
-                let target = list.externalHover(at: mouse, allowsPinned: takesPinned,
+                let overGrid = !drag.canLandOnGrid && list.favoritesGrid(at: targetPoint) != nil
+                let target = list.externalHover(at: overGrid ? nil : mouse, allowsPinned: takesPinned,
                                                 allowsTabs: drag.together.count > 1 || !folderCarried, carrying: drag.item)
                 drag.externalDrop = target
                 self.drag?.externalDrop = target
@@ -3686,7 +3690,7 @@ final class SidebarListView: NSView {
         // section's own strip, from the space's name down, is not the grid: a page dropped in the gap under the name
         // goes at the top of Pinned, where the line says, even when the grid is empty and its band reaches down here.
         let windowPoint = window.convertPoint(fromScreen: mouse)
-        let overFavorites = delegate?.listDragOverFavorites(at: drag.item.canBeFavorite && inWindow ? windowPoint : nil, carrying: favoriteSplit) ?? false
+        let overFavorites = delegate?.listDragOverFavorites(at: drag.canLandOnGrid && inWindow ? windowPoint : nil, carrying: favoriteSplit) ?? false
         if overFavorites, !wasOverFavorites { tapForTarget() }
         wasOverFavorites = overFavorites
 
@@ -3699,12 +3703,13 @@ final class SidebarListView: NSView {
         var index = drag.targetIndex
         var candidate: SplitDrop?
         let oldCandidate = splitCandidate
-        if hit?.1 !== self || overFavorites { drag.leftList = true }
+        let overGrid = overFavorites || (!drag.canLandOnGrid && favoritesGrid(at: windowPoint) != nil)
+        if hit?.1 !== self || overGrid { drag.leftList = true }
         var drop: SidebarDrop?
         if !edgeTicking {
-            if hit?.1 === self, !overFavorites, !wheelRecent { edgeScroller?.follow(windowPoint) } else { edgeScroller?.stop() }
+            if hit?.1 === self, !overGrid, !wheelRecent { edgeScroller?.follow(windowPoint) } else { edgeScroller?.stop() }
         }
-        if let (_, list) = hit, list === self, !overFavorites {
+        if let (_, list) = hit, list === self, !overGrid {
             if !wheelRecent, !edgeTicking { autoscroll(with: event) }
             var point = convert(windowPoint, from: nil)
             if drag.leftList { drag.grabX = point.x; drag.leftList = false }
@@ -3881,7 +3886,7 @@ final class SidebarListView: NSView {
         // The cards are their own scroll view and their own drop target: over them the wheel scrolls that grid, and
         // the list underneath does not move.
         let favoriteSplit = drag.together.count == 1 ? Self.rowPage(drag.item) : nil
-        let overCards = delegate?.listDragOverFavorites(at: windowPoint, carrying: favoriteSplit) ?? false
+        let overCards = drag.canLandOnGrid && delegate?.listDragOverFavorites(at: windowPoint, carrying: favoriteSplit) == true
         if overCards || favoritesGrid(at: windowPoint) != nil {
             if let grid = favoritesGrid(at: windowPoint) { scrollGrid(grid, by: delta) }
             if overCards { _ = delegate?.listDragOverFavorites(at: windowPoint, carrying: favoriteSplit) }
@@ -3902,7 +3907,7 @@ final class SidebarListView: NSView {
 
     /// The cards' grid under a window point, this window's favorites or the pinned tiles below them: the two are one
     /// scroll view, and either takes the wheel away from the list.
-    private func favoritesGrid(at windowPoint: NSPoint) -> FavoritesView? {
+    func favoritesGrid(at windowPoint: NSPoint) -> FavoritesView? {
         guard let window, let controller = window.windowController as? BrowserWindowController else { return nil }
         for sidebar in [controller.sidebar, controller.edgeSidebar].compactMap({ $0 }) {
             for grid in [sidebar.favorites, sidebar.pinnedTiles] {
@@ -4210,6 +4215,8 @@ final class SidebarListView: NSView {
         guard let manager else { return nil }
         // Whatever it's over has had its say once the drop is done: nothing stays lit for it.
         defer { delegate?.listDragEnded() }
+        if !drag.canLandOnGrid, let (_, list) = Self.list(at: mouse), let window = list.window,
+           list.favoritesGrid(at: window.convertPoint(fromScreen: mouse)) != nil { return nil }
         // The pinned place the pointer resolved to, made once for this drop: its index and folder are used exactly.
         let pinned = drag.drop
         // Whole tab group (#209) carried: its tabs move with it.
@@ -4245,9 +4252,9 @@ final class SidebarListView: NSView {
 
         // Onto another window's card grids: a tab moves to that window first, then becomes the card or the pinned
         // page its grid showed. A pinned page or a favorite is every window's already and takes the grid directly.
-        if let target = drag.externalFavorite, drag.item.canBeFavorite,
+        if let target = drag.externalFavorite, drag.canLandOnGrid,
            let source = window?.windowController as? BrowserWindowController, target.tabManager !== manager {
-            let cards = cardLandingRows(drag.together).filter(\.canBeFavorite)
+            let cards = cardLandingRows(drag.together)
             if cards.count > 1 {
                 if target.sidebar.favorites.isDropTarget,
                    target.listFavoritePickedInWindow(cards, from: source) {
@@ -4285,8 +4292,8 @@ final class SidebarListView: NSView {
 
         // Onto the favorites grid, picked rows and all. Above the space's name is the grid; the name and below are Pinned.
         let windowPoint = window?.convertPoint(fromScreen: mouse) ?? mouse
-        if drag.item.canBeFavorite, !isInPinnedSection(windowPoint),
-           delegate?.listDropOnFavorites(drag.together.filter(\.canBeFavorite), dragged: drag.item) == true {
+        if drag.canLandOnGrid, !isInPinnedSection(windowPoint),
+           delegate?.listDropOnFavorites(drag.together, dragged: drag.item) == true {
             if let tab { return landingView(for: tab) }
             if case .bookmark(let id) = drag.item { return delegate?.listFavoriteTile(for: id) }
             return nil

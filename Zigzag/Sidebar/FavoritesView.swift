@@ -49,7 +49,7 @@ final class FavoritesView: NSView {
     /// The cards a drag is carrying, in grid order: the picked set, or the one card.
     var draggingIDs: [UUID] = []
     /// Cards picked in the other grid and rows picked in the list, so a drag from this grid knows its whole set.
-    var additionalPickedCount: (() -> Int)?
+    var additionalPick: (() -> (count: Int, canLandOnGrid: Bool))?
 
     /// What a carried card set shows: the stack, and how many cards it holds.
     nonisolated static func carriedStack(count: Int) -> CarriedCopy.Stack? {
@@ -606,7 +606,8 @@ final class FavoritesView: NSView {
         let picked = markedIDs.contains(favorite.id)
         if !picked { onClearPicks?() }
         let moving = picked ? markedIDs.filter { id in tiles.contains { $0.bookmark?.id == id } } : [favorite.id]
-        let total = moving.count + (additionalPickedCount?() ?? 0)
+        let extra = additionalPick?() ?? (count: 0, canLandOnGrid: true)
+        let total = moving.count + extra.count
         let multiple = total > 1
         let mixed = total > moving.count
         draggingIDs = moving
@@ -628,7 +629,7 @@ final class FavoritesView: NSView {
         let sourceController = window.windowController as? BrowserWindowController
         let privateSource = sourceController?.tabManager.isPrivate == true
         var last = start
-        var inside = true
+        var inside = extra.canLandOnGrid
         isDragging = true
         if multiple { copy.showsAlternate = true }
         CarriedCopy.carry(in: window, scrolls: true, moved: { event in
@@ -660,7 +661,7 @@ final class FavoritesView: NSView {
             copy.showsAlternate = multiple || overList
             // Showing another space's tiles by now, or another profile's favorites, this grid has no place of the
             // tile's: it takes it as it takes a row (`isDropTarget`), and the bar is that drop's.
-            inside = self.tile(for: favorite.id) != nil && self.takes(point)
+            inside = extra.canLandOnGrid && self.tile(for: favorite.id) != nil && self.takes(point)
             if !self.isDropTarget {
                 if inside { self.aim(at: self.convert(point, from: nil), carried: carried, moving: tile, multiple: multiple) } else { self.clearAim() }
                 self.scrollNearEdge(at: inside ? point : nil) { [weak self] in
@@ -677,11 +678,11 @@ final class FavoritesView: NSView {
             // set before any aim is made. Off every sidebar the source grids let their targets go.
             if !privateSource, let (controller, list) = SidebarListView.list(at: last), let targetWindow = list.window {
                 let localPoint = targetWindow.convertPoint(fromScreen: last)
-                let overCards = controller.listDragOverFavorites(
+                let overCards = extra.canLandOnGrid && controller.listDragOverFavorites(
                     at: localPoint,
                     carrying: .pinned(favorite.id),
                     multiple: multiple)
-                if controller.tabManager.isPrivate {
+                if controller.tabManager.isPrivate || (!extra.canLandOnGrid && list.favoritesGrid(at: localPoint) != nil) {
                     list.externalHover(at: nil)
                     controller.clearCardDropTargets()
                 } else if overCards {

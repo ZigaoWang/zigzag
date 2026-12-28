@@ -823,6 +823,11 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             clearCardDropTargets()
             sidebar.list.externalHover(at: nil)
         }
+        if !items.allSatisfy(\.canBeFavorite) {
+            if pinnedTilesTakeDrop || sidebar.favorites.isDropTarget { return (false, nil) }
+            if let (_, list) = SidebarListView.list(at: point), let window = list.window,
+               list.favoritesGrid(at: window.convertPoint(fromScreen: point)) != nil { return (false, nil) }
+        }
         // A space's dot takes the set to that space, in this window or the one under the pointer.
         if let dot = sidebar.spaceDot(at: window?.convertPoint(fromScreen: point) ?? point) {
             moveCardSet(items, toSpace: dot, originSpace: favoriteDragOrigin)
@@ -1011,6 +1016,11 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         }
         let overFavorites = sidebar.favorites.isDropTarget
         let overTiles = pinnedTilesTakeDrop
+        if (overFavorites || overTiles) && !items.allSatisfy(\.canBeFavorite) {
+            clearCardDropTargets()
+            sidebar.list.externalHover(at: nil)
+            return nil
+        }
         let favoriteSlot = sidebar.favorites.dropIndex
         let tileTarget = overTiles
             ? TileTarget(slot: sidebar.pinnedTiles.dropIndex, split: sidebar.pinnedTiles.splitTarget) : nil
@@ -1071,6 +1081,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     /// A picked set of rows from another window over this window's Favorites: every item becomes a card at the slot,
     /// in order, with one profile question and one undo in both windows.
     func listFavoritePickedInWindow(_ incoming: [SidebarItem], from source: BrowserWindowController) -> Bool {
+        guard incoming.allSatisfy(\.canBeFavorite) else { return false }
         let items = expandedCardItems(incoming, in: source.tabManager)
         guard !tabManager.isPrivate, !source.tabManager.isPrivate, sidebar.favorites.isDropTarget else { return false }
         let index = sidebar.favorites.dropIndex
@@ -1115,6 +1126,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     /// A picked set of rows from another window over this window's pinned tiles: every item becomes a tile at the
     /// slot, in order, with one profile question and one undo in both windows.
     func listPinPickedInWindowToTiles(_ incoming: [SidebarItem], from source: BrowserWindowController) -> Bool {
+        guard incoming.allSatisfy(\.canBeFavorite) else { return false }
         let items = expandedCardItems(incoming, in: source.tabManager)
         guard !tabManager.isPrivate, !source.tabManager.isPrivate, pinnedTilesTakeDrop, !items.isEmpty else { return false }
         let target = TileTarget(slot: sidebar.pinnedTiles.dropIndex, split: sidebar.pinnedTiles.splitTarget)
@@ -6779,6 +6791,7 @@ extension BrowserWindowController: SidebarDelegate {
 
     /// `source`: the other window the rows are carried from.
     func listDropOnFavorites(_ incoming: [SidebarItem], dragged: SidebarItem, from source: BrowserWindowController?) -> Bool {
+        guard incoming.allSatisfy(\.canBeFavorite) else { return false }
         let items = expandedCardItems(incoming, in: source?.tabManager ?? tabManager)
         guard let target = takeGridTarget(single: items.count == 1), let page = SidebarListView.rowPage(dragged) else { return false }
         drop(items.compactMap(SidebarListView.rowPage), dragged: page, on: target, from: source)
@@ -8076,9 +8089,15 @@ extension BrowserWindowController {
             guard let self else { return }
             if isFavoriteGrid { self.moveFavoriteSet(ids, toSlot: slot) } else { self.movePinnedTileSet(ids, toSlot: slot) }
         }
-        grid.additionalPickedCount = { [weak self] in
-            guard let self else { return 0 }
-            return (isFavoriteGrid ? self.cardPick.pinned.count : self.cardPick.favorites.count) + self.sidebar.list.marked.count
+        grid.additionalPick = { [weak self] in
+            guard let self else { return (0, true) }
+            let rows = self.expandedCardItems(self.sidebar.list.marked, in: self.tabManager)
+            let other = isFavoriteGrid ? self.cardPick.pinned.count : self.cardPick.favorites.count
+            let count = rows.reduce(other) { count, item in
+                if case .tabGroup(let id) = item { return count + self.tabManager.tabs(inGroup: id).count }
+                return count + 1
+            }
+            return (count, rows.allSatisfy(\.canBeFavorite))
         }
         grid.onDragBegin = { [weak self, weak grid] page, start in
             guard let self, let grid else { return }
@@ -8110,30 +8129,32 @@ extension BrowserWindowController {
         }
         let page = TabManager.RowPage.pinned(primary)
         let multiple = items.count > 1
+        let canLandOnGrid = items.allSatisfy(\.canBeFavorite)
         let other = otherWindowForFavorite(at: point)
         if favoriteDropWindow !== other { favoriteDropWindow?.sidebar.list.externalHover(at: nil) }
         favoriteDropWindow = other
         if let other, let window = other.window {
             let local = window.convertPoint(fromScreen: point)
-            let overCards = other.hoverCardTargets(at: point, carrying: page, multiple: multiple)
-            if overCards {
+            let overCards = canLandOnGrid && other.hoverCardTargets(at: point, carrying: page, multiple: multiple)
+            if overCards || (!canLandOnGrid && other.sidebar.list.favoritesGrid(at: local) != nil) {
                 other.sidebar.list.externalHover(at: nil)
             } else {
                 other.sidebar.list.externalHover(at: point, allowsPinned: true, carrying: .bookmark(primary))
             }
-            _ = local
             favoriteSpring(at: nil)
             sidebar.list.carryToEdge(at: nil)
             return false
         }
         let local = window?.convertPoint(fromScreen: point)
         var overCards = false
-        if grid === sidebar.favorites {
+        if !canLandOnGrid {
+            clearCardDropTargets()
+        } else if grid === sidebar.favorites {
             overCards = dragOverPinnedTiles(at: local, carrying: page, multiple: multiple)
         } else {
             overCards = dragOverFavoritesGrid(at: local, carrying: page, multiple: multiple)
         }
-        let overList = !overCards && !tabManager.isPrivate && isOverList(point)
+        let overList = !overCards && (canLandOnGrid || local.flatMap { sidebar.list.favoritesGrid(at: $0) } == nil) && !tabManager.isPrivate && isOverList(point)
         sidebar.list.externalHover(at: overList ? point : nil, allowsPinned: true, carrying: .bookmark(primary),
                                    nestX: cardNestX(for: point))
         favoriteSpring(at: local)

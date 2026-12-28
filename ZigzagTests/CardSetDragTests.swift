@@ -125,6 +125,58 @@ struct CardSetDragTests {
         }
     }
 
+    @Test func aFavoriteAndAGroupCountEveryTabAndStayTogetherOverTiles() throws {
+        try withLibrary {
+            let space = Library.shared.spaces[0].id
+            let manager = TabManager(spaceID: space)
+            defer { manager.invalidate() }
+            let favorite = makeFavorite("First", in: manager.profile.id)
+            let tabs = (0..<2).map { tab("Tab \($0)", "group/\($0)", in: space, of: manager) }
+            let group = try #require(manager.makeGroup(with: tabs, name: "Together"))
+            let controller = window(manager)
+            defer { controller.window?.close() }
+            let grid = controller.sidebar.favorites
+            controller.sidebar.list.mark(groups: [group])
+            try pick(grid, [favorite.id])
+            let extra = try #require(grid.additionalPick?())
+            #expect(extra.count + grid.markedIDs.count == 3)
+            #expect(!extra.canLandOnGrid)
+            controller.sidebar.pinnedTiles.isDropTarget = true
+            let drop = try #require(grid.onDrop?(favorite, .zero))
+            #expect(!drop.handled)
+            #expect(!controller.sidebar.pinnedTiles.isDropTarget)
+            #expect(Library.shared.isFavorite(favorite.id))
+            #expect(manager.tabs(inGroup: group).map(\.id) == tabs.map(\.id))
+        }
+    }
+
+    @Test func aFolderAndATabCannotPartlyLandInEitherWindowsGrids() throws {
+        try withLibrary {
+            let space = Library.shared.spaces[0].id
+            let manager = TabManager(spaceID: space)
+            let other = TabManager(spaceID: space)
+            defer { manager.invalidate(); other.invalidate() }
+            let page = tab("Page", "folder-pick", in: space, of: manager)
+            let pin = try #require(Library.shared.addBookmark(url: URL(string: "https://example.com/pin")!, title: "Pin", to: space))
+            let folder = try #require(Library.shared.addFolder(named: "Work", with: [pin.id], in: space))
+            let source = window(manager), target = window(other, at: 700)
+            defer { source.window?.close(); target.window?.close() }
+            let items: [SidebarItem] = [.folder(folder.id), .tab(page.id)]
+            source.sidebar.favorites.isDropTarget = true
+            #expect(!source.listDropOnFavorites(items, dragged: .tab(page.id)))
+            target.sidebar.favorites.isDropTarget = true
+            #expect(!target.listFavoritePickedInWindow(items, from: source))
+            target.sidebar.favorites.isDropTarget = false
+            target.sidebar.pinnedTiles.isDropTarget = true
+            #expect(!target.listPinPickedInWindowToTiles(items, from: source))
+            _ = target.takeCardSet(items, from: source, at: .zero)
+            #expect(!target.sidebar.pinnedTiles.isDropTarget)
+            #expect(page.bookmarkID == nil)
+            #expect(manager.tab(with: page.id) === page)
+            #expect(Library.shared.folderID(containing: pin.id) == folder.id)
+        }
+    }
+
     @Test func pickedFavoriteCardsReorderAsOneSet() throws {
         try withLibrary {
             let space = Library.shared.spaces[0].id

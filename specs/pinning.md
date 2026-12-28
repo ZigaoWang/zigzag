@@ -483,6 +483,9 @@
   Test: PickedRowsToCardGridsTests.aPickedTabAndFavoriteAskOneProfileQuestion
   Test: PickedRowsToCardGridsTests.aPickedTabAndFavoriteTakeOneUndo
   Test: PickedRowsToCardGridsTests.aPrivateWindowRefusesTheMixedTabAndFavoriteSet
+- Favorites and pinned tiles accept pages. If a pick includes a folder or tab group, neither grid takes part of the pick, even in another window. A drag from a card counts the group's tabs just as a drag from a row does.
+  Test: CardSetDragTests.aFavoriteAndAGroupCountEveryTabAndStayTogetherOverTiles
+  Test: CardSetDragTests.aFolderAndATabCannotPartlyLandInEitherWindowsGrids
 - The drag badge counts every picked item once: a favorite card, a pinned tile, a pinned row and a tab each add one; a picked group counts its tabs.
   Test: CardSelectionTests.aMarkedRowDragBadgeCountsCardsTilesAndRows
   Test: CardSetDragTests.aPickedGroupDragBadgeCountsItsTabs
