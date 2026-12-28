@@ -892,12 +892,20 @@ enum FullScreenPhase: Equatable {
 final class FullScreenTitlebarBackdrop {
     private var hidden: [NSView] = []
 
-    /// Hides every view in `container` except `bar`, the bar view the buttons live in.
+    /// Leave controls and accessories alone if AppKit adds siblings beside the buttons.
+    /// Both the background and the hairline span the title bar.
     func hide(in container: NSView, keeping bar: NSView) {
-        for view in container.subviews where view !== bar {
-            if !hidden.contains(where: { $0 === view }) && !view.isHidden { hidden.append(view) }
+        guard bar.superview === container, container.bounds.width > 0 else { return }
+        for view in container.subviews where view !== bar && !view.isHidden {
+            guard view.frame.minX <= container.bounds.minX, view.frame.maxX >= container.bounds.maxX,
+                  !containsControls(view) else { continue }
+            if !hidden.contains(where: { $0 === view }) { hidden.append(view) }
             view.isHidden = true
         }
+    }
+
+    private func containsControls(_ view: NSView) -> Bool {
+        view is NSControl || view.subviews.contains { containsControls($0) }
     }
 
     /// Shows the hidden views again when leaving full screen.

@@ -89,8 +89,8 @@ struct TrafficLightTests {
     /// so only the real traffic lights show, floating over Zigzag's own chrome or the page (#1083).
     @Test func fullScreenHidesAppKitsTitlebarBackdropAndKeepsTheLights() {
         let container = NSView(frame: NSRect(x: 0, y: 0, width: 300, height: 30))
-        let backdrop = NSView()
-        let separator = NSView()
+        let backdrop = NSView(frame: container.bounds)
+        let separator = NSView(frame: NSRect(x: 0, y: 0, width: 300, height: 1))
         let bar = NSView()
         container.addSubview(backdrop)
         container.addSubview(separator)
@@ -103,11 +103,17 @@ struct TrafficLightTests {
         backdrop.isHidden = false
         titlebar.hide(in: container, keeping: bar)
         #expect(backdrop.isHidden)
-        // A view AppKit adds later is hidden too.
-        let added = NSView()
+        // Only the new backdrop is hidden. Keep accessories and controls in place.
+        let accessory = NSView(frame: NSRect(x: 100, y: 0, width: 50, height: 30))
+        let controls = NSView(frame: container.bounds)
+        controls.addSubview(NSButton())
+        container.addSubview(accessory)
+        container.addSubview(controls)
+        let added = NSView(frame: container.bounds)
         container.addSubview(added)
         titlebar.hide(in: container, keeping: bar)
         #expect(added.isHidden)
+        #expect(!accessory.isHidden && !controls.isHidden)
         // Leaving full screen gives the title bar its views back; the buttons never hid.
         titlebar.restore()
         #expect(!backdrop.isHidden && !separator.isHidden && !added.isHidden && !bar.isHidden)
