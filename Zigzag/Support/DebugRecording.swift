@@ -282,8 +282,9 @@ nonisolated final class DebugRecording: @unchecked Sendable {
         let active = state.withLock { s -> Active? in
             s.historyGeneration &+= 1
             // Keep separate requests separate. A retry must not erase a recording between them.
-            // File names store timestamps rounded to milliseconds.
-            let end = Date(timeIntervalSince1970: ceil(now.timeIntervalSince1970 * 1000) / 1000)
+            // Clear All includes files dated ahead of a corrected clock. No new recording can be
+            // written until retryClear succeeds. Timed clears keep their original millisecond cutoff.
+            let end = date == nil ? Date.distantFuture : Date(timeIntervalSince1970: ceil(now.timeIntervalSince1970 * 1000) / 1000)
             s.pendingClears.append(DateInterval(start: date ?? .distantPast, end: end))
             // UserDefaults change observers can wait for the main thread while it drains this queue at quit.
             let bounds = s.pendingClears.map { [$0.start, $0.end] }

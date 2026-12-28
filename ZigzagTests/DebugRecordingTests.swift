@@ -463,6 +463,23 @@ struct DebugRecordingTests {
         #expect(FileManager.default.fileExists(atPath: unrelated.path))
     }
 
+    @Test func clearAllRemovesRecordingsFromBeforeTheClockMovedBack() async throws {
+        let base = makeDebugRecordingTestBase()
+        defer { removeDebugRecordingTestBase(base) }
+        let folder = Paths.privateDirectory("Debug Recordings", in: base)
+        let now = Date()
+        let previous = try DebugRecording.write(Data("trace".utf8), folder: folder, startedWall: now,
+                                                duration: 10, now: now.addingTimeInterval(10))
+        let recording = DebugRecording(base: base, wall: { now.addingTimeInterval(-60) })
+        recording.forget(since: nil)
+        recording.finishWriting()
+        #expect(!FileManager.default.fileExists(atPath: previous.url.path))
+        #expect(recording.latestForReport() == nil)
+        try #require(recording.start())
+        let fresh = try #require(await recording.stopAndWait())
+        #expect(recording.latestForReport()?.url.resolvingSymlinksInPath() == fresh.url.resolvingSymlinksInPath())
+    }
+
     @Test func pendingHistoryClearHidesRecordingsFromReportsAndFinder() throws {
         let base = makeDebugRecordingTestBase()
         defer { removeDebugRecordingTestBase(base) }
