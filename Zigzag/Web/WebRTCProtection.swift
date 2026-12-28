@@ -287,7 +287,7 @@ final class WebRTCProtection: NSObject, WKScriptMessageHandler {
     /// For a pop-up, asked in its opener tab's window; Allow reloads the pop-up.
     @discardableResult
     static func offer(in popup: PopupWindowController, frame: String? = nil) async -> Bool {
-        guard let tab = popup.opener, let (origin, remember) = await ask(for: popup.webView.url, frame: frame, in: tab, bringingForward: true) else { return false }
+        guard let tab = popup.permissionOpener, let (origin, remember) = await ask(for: popup.webView.url, frame: frame, in: tab, bringingForward: true) else { return false }
         keep(true, origin: origin, in: tab, remember: remember, profile: tab.profile.id)
         let webView = popup.webView
         guard SiteOrigin.of(webView.url) == origin else { return true }
@@ -314,11 +314,13 @@ final class WebRTCProtection: NSObject, WKScriptMessageHandler {
         guard let controller = WindowManager.shared.promptHost(for: tab.host?.hostWindow) else { return nil }
         // Bring the asking window forward so the question isn't behind the pop-up.
         if bringingForward { controller.window?.makeKeyAndOrderFront(nil) }
+        let profile = tab.profile.id
         let answer = await PermissionPrompt.ask(host: SitePermissions.askerName(frame: frame ?? origin, page: origin), origin: origin, answerKey: key, what: "WebRTC", symbol: "phone.fill", in: controller, tab: tab,
                                                 title: String(localized: "Use WebRTC for calls", comment: "A site's permission question, without its question mark: WebRTC is off for the site (Settings › Privacy › Protect IP address from WebRTC), and it tried to start a call. WebRTC is a name: keep it as it is."),
                                                 actions: [.deny, .allow],
                                                 canRemember: !isEmbedded,
                                                 rememberTitle: String(localized: "Remember for this site", comment: "Checkbox on the question to use WebRTC for calls on a site: keeps the answer for the site, so it isn't asked again."))
+        guard !tab.isClosed, tab.profile.id == profile else { return nil }
         switch answer?.action {
         case "allow":
             // Remembered for the site; otherwise for this tab, since the page needs a reload to get it.

@@ -30,6 +30,8 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
     var isPrivate: Bool { !webView.configuration.websiteDataStore.isPersistent }
 
     let webView: WKWebView
+    /// The pop-up keeps its original data store even if its opener moves to another profile.
+    let answerProfile: UUID
     private var observations: [NSKeyValueObservation] = []
     private let header = PopupHeaderView()
     /// Window › Keep on Top for this window, at the strip's right end: a pin, filled while it's on.
@@ -83,17 +85,22 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
     private(set) weak var opener: Tab?
     /// The window that opened it, or its tab's once that one, another pop-up, has closed.
     var openerWindow: NSWindow? { parentWindow ?? opener?.host?.hostWindow }
+    /// A page-only choice belongs to the profile that made the pop-up.
+    var permissionOpener: Tab? {
+        guard let opener, !opener.isClosed, opener.profile.id == answerProfile else { return nil }
+        return opener
+    }
     /// Copy of the opener's choices, kept after it closes.
     private var openerWebRTCChoices: [String: Bool] = [:]
     /// The opener's choices while it's open, the copy after.
     var webRTCChoices: [String: Bool] {
-        if let opener { openerWebRTCChoices = opener.webRTCHere }
+        if let permissionOpener { openerWebRTCChoices = permissionOpener.webRTCHere }
         return openerWebRTCChoices
     }
     /// Same for JavaScript (`SiteJavaScript`).
     private var openerJavaScriptChoices: [String: Bool] = [:]
     var javaScriptChoices: [String: Bool] {
-        if let opener { openerJavaScriptChoices = opener.javaScriptHere }
+        if let permissionOpener { openerJavaScriptChoices = permissionOpener.javaScriptHere }
         return openerJavaScriptChoices
     }
     /// Same for the opener's page being without ad blocking (`ContentBlocker`).
@@ -266,13 +273,16 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
     private init(configuration: WKWebViewConfiguration, ownsScripts: Bool = false, pageSize: NSSize, origin: NSPoint?, parent: NSWindow?, opener: Tab? = nil) {
         // Own preferences, since WebRTC is set per page.
         WebKitSetup.separatePreferences(of: configuration)
-        webView = WKWebView(frame: .zero, configuration: configuration)
+        let page = WKWebView(frame: .zero, configuration: configuration)
+        webView = page
+        let parentPopup = parent?.windowController as? PopupWindowController
+        answerProfile = parentPopup?.answerProfile ?? opener?.profile.id ?? Profiles.shared.profile(ofPage: page).id
         // The scripts it shares with its opener stay until it closes too.
         PageHandlers.use(webView, owned: ownsScripts)
         webView.bouncesSidewaysOnlyWhenWide()
         self.opener = opener
-        openerWebRTCChoices = opener?.webRTCHere ?? [:]
-        openerJavaScriptChoices = opener?.javaScriptHere ?? [:]
+        openerWebRTCChoices = parentPopup?.webRTCChoices ?? opener?.webRTCHere ?? [:]
+        openerJavaScriptChoices = parentPopup?.javaScriptChoices ?? opener?.javaScriptHere ?? [:]
         openerIsUnblocked = opener.map { ContentBlocker.isOff(for: $0.url) } ?? false
         let placed = Self.frame(for: NSSize(width: max(320, pageSize.width), height: max(240, pageSize.height) + Self.headerHeight), origin: origin, parent: parent)
         let size = placed.size
@@ -638,11 +648,6 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
 
     /// The pop-up's own page's site: its questions and Site Controls answers are that site's, not the opener's.
     private var pageSite: String? { SiteOrigin.of(webView.url) }
-
-    /// The profile whose answers the pop-up's pages read and keep (#802): the opener's, or the one whose store the
-    /// page was made in. A private pop-up with no opener reads the first profile's, as a private window reads kept
-    /// answers and keeps nothing.
-    private var answerProfile: UUID { opener?.profile.id ?? Profiles.shared.profile(ofPage: webView).id }
 
     func webView(_ webView: WKWebView, requestMediaCapturePermissionFor origin: WKSecurityOrigin, initiatedByFrame frame: WKFrameInfo,
                  type: WKMediaCaptureType, decisionHandler: @escaping @MainActor (WKPermissionDecision) -> Void) {

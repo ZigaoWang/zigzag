@@ -756,6 +756,44 @@ struct LiveBlockTests {
         }
     }
 
+    @Test func aPopUpKeepsItsCameraGrantAndExpiryWhenItsOpenerChangesProfiles() async throws {
+        try await scratch {
+            let library = Library.shared, before = library.snapshot
+            defer { library.restore(before) }
+            let other = library.addProfile(name: "Other").id
+            let space = library.addSpace(profile: other).id
+            let opener = Tab(url: nil, spaceID: UUID())
+            let original = opener.profile.id
+            let start = Date()
+            SitePermissions.now = { start }
+            try #require(SitePermissions.rememberTemporary("allow", subject: "camera", origin: site, profile: original))
+            SitePermissions.setChoice(.block, for: .camera, origin: site, profile: other)
+            let popup = PopupWindowController.asking(configuration: WKWebViewConfiguration(), features: WKWindowFeatures(),
+                                                     parent: nil, opener: opener)
+            defer { popup.close() }
+            try #require(popup.revealHeldPage())
+            let page = popup.webView
+            mockCapture(page)
+            page.loadHTMLString("<p id='ready'></p>", baseURL: URL(string: site + "/"))
+            try #require(try await poll("!!document.getElementById('ready')", in: page, until: "1") == "1")
+            opener.setSpace(space)
+            try #require(opener.profile.id == other)
+            opener.webRTCHere[site] = true
+            opener.javaScriptHere[site] = false
+            #expect(popup.permissionOpener == nil)
+            #expect(popup.webRTCChoices[site] == nil && popup.javaScriptChoices[site] == nil)
+            opener.permissionAnswers.note(true, key: site, kind: "camera")
+            try #require(try await startCamera(in: page))
+            let live = try #require(LivePermissions.openPages.first { $0.webView === page })
+            #expect(live.profileID == original)
+            SitePermissions.now = { start.addingTimeInterval(SitePermissions.temporaryLifetime) }
+            SitePermissions.expireTemporaryGrants()
+            LivePermissions.temporaryEnded(.camera, origin: site, profile: original, pages: [live])
+            #expect(try await poll("window.stream.getVideoTracks()[0].readyState", in: page, until: "ended") == "ended")
+            #expect(opener.permissionAnswers.answer(key: site, kind: "camera") == true)
+        }
+    }
+
     /// An empty pop-up in front of the browser window that opened it.
     private func popUpInFront(_ body: (PopupWindowController, BrowserWindowController) async throws -> Void) async throws {
         try await scratch {
