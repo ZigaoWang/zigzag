@@ -85,7 +85,14 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
         clearInterval(ticking);
         ticking = on ? setInterval(() => report(true), 250) : 0;
       };
+      // A feed can pause several players and then insert the next. Look once before the
+      // next report, even if a mini player tick comes before the pause timer (#1019).
+      let checkPlayers = false;
       const report = (always) => {
+        if (checkPlayers) {
+          checkPlayers = false;
+          findPlayers();
+        }
         // Share one document scan between video geometry and sound, even on long feeds (#1019).
         const media = Array.from(document.querySelectorAll('video, audio'));
         const videos = describe(media);
@@ -117,7 +124,7 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
       listen(document);
       // A video's events never leave its shadow root. The page is searched for such roots when it's heard and nothing
       // known in it is, and as a video in one stops: the next may be in a new one.
-      const look = () => {
+      const findPlayers = () => {
         // A clip with no sound track, left unmuted, isn't what's heard.
         const audible = (m) => loud(m) && (m.localName === 'audio' || voiced(m));
         if (trees().some((r) => Array.from(r.querySelectorAll('video, audio')).some(audible))) return false;
@@ -135,10 +142,9 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
           root.addEventListener('pause', stopped, true);
           root.querySelectorAll('video').forEach((v) => { if (!v.paused) noteStart(v); });
         }
-        report(false);
         return true;
       };
-      const stopped = (e) => { if (heard.has(e.target)) look(); };
+      const stopped = (e) => { if (heard.has(e.target)) checkPlayers = true; };
       addEventListener('scroll', () => { if (hasPlayingVideo) soon(); }, { capture: true, passive: true });
       addEventListener('resize', soon);
       document.addEventListener('visibilitychange', () => { if (watching) report(true); });
@@ -202,7 +208,12 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
       };
       window.__zigzagVideos = {
         report: () => { report(true); return true; },
-        look,
+        look: () => {
+          if (!findPlayers()) return false;
+          checkPlayers = false;
+          report(false);
+          return true;
+        },
         watch: (on) => { watching = on; if (on) report(true); else tick(); return true; },
         toggle: (i) => {
           const v = list[i];

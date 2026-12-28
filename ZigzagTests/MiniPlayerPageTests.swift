@@ -747,6 +747,43 @@ struct MiniPlayerPageTests {
         #expect(context.evaluateScript("!pending").toBool())
     }
 
+    /// A feed can pause several players before adding the next one in the same update (#1019).
+    @Test(arguments: [false, true])
+    func pausingWebComponentsFindsTheirReplacementInOneSearch(immediateReport: Bool) async throws {
+        let page = await load("<body></body>")
+        let result = try await script("""
+            const addPlayer = () => {
+                const host = document.body.appendChild(document.createElement('div'));
+                const video = host.attachShadow({mode: 'open'}).appendChild(document.createElement('video'));
+                Object.defineProperties(video, {
+                    paused: {value: false, writable: true},
+                    readyState: {value: 4},
+                    audioTracks: {value: [{}]}
+                });
+                return video;
+            };
+            const clips = [addPlayer(), addPlayer(), addPlayer()];
+            const videos = window.__zigzagVideos;
+            if (!videos.look()) throw Error('Initial players missing');
+            let searches = 0;
+            const query = document.querySelectorAll.bind(document);
+            document.querySelectorAll = selector => {
+                if (selector === '*') searches++;
+                return query(selector);
+            };
+            for (const clip of clips) clip.paused = true;
+            for (const clip of clips) clip.dispatchEvent(new Event('pause'));
+            const next = addPlayer();
+            const scheduled = new Promise(resolve => setTimeout(resolve, 250));
+            if (\(immediateReport)) videos.report();
+            else await scheduled;
+            const found = videos.isolate(clips.length) && next.hasAttribute('data-zigzag-mini');
+            await scheduled;
+            return [searches, Number(found)];
+            """, in: page) as? [Int]
+        #expect(result == [1, 1])
+    }
+
     @Test func oneDocumentScanReportsSoundWithoutCountingAudioAsVideo() throws {
         let context = try #require(JSContext())
         context.evaluateScript("""
