@@ -935,6 +935,17 @@ struct SpaceSwitchLookTests {
         #expect(zip(coast, coast.dropFirst()).allSatisfy { $1.dx <= $0.dx })
     }
 
+    /// A navigation finishing mid-swipe discards the picture under test. Load loopback pages
+    /// before setting up the pictures, independent of DNS and the Mac's proxy.
+    private func waitForSplitPages(_ tabs: [Tab]) async throws {
+        let start = Date()
+        while !tabs.allSatisfy({ $0.hasLoadedOnce && $0.pageShows && $0.webView?.isLoading == false }) {
+            try #require(Date().timeIntervalSince(start) < 10, "Split pages did not finish loading")
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        for tab in tabs { try #require(!tab.showsErrorPage, "Page failed: \(tab.title)") }
+    }
+
     /// Swiping into a space whose tab is in a split, the page coming in is that split: each pane's own picture where the
     /// pane sits once landed, side by side, on every frame of the swipe and its landing, never one pane stretched over
     /// both.
@@ -949,7 +960,11 @@ struct SpaceSwitchLookTests {
         manager.adopt([alone], in: home.id)
         manager.select(alone)
         // With addresses, as any page with a picture has: a picture is drawn only for the address it's of.
-        let left = Tab(url: URL(string: "https://gui.invalid/"), title: "gui", spaceID: work.id), right = Tab(url: URL(string: "https://ug.invalid/"), title: "ug", spaceID: work.id)
+        let server = try LocalPageServer { _, _ in .html("<title>Split</title><p>Page</p>") }
+        defer { server.stop() }
+        let site = try await server.start()
+        let left = Tab(url: site.appendingPathComponent("gui"), title: "gui", spaceID: work.id)
+        let right = Tab(url: site.appendingPathComponent("ug"), title: "ug", spaceID: work.id)
         manager.adopt([left, right], in: work.id)
         manager.select(left)
         manager.makeSplit(left, with: right)
@@ -960,11 +975,7 @@ struct SpaceSwitchLookTests {
         controller.window?.contentView?.layoutSubtreeIfNeeded()
         let root = controller.root, sidebar = controller.sidebar
         let size = root.card.frame.size
-        // Pictures only once the pages have failed: a page that changes out of sight drops its picture (#1025).
-        let settling = Date()
-        while [left, right].contains(where: { $0.webView?.isLoading == true || !($0.showsErrorPage || $0.hasLoadedOnce) }), Date().timeIntervalSince(settling) < 30 {
-            try await Task.sleep(for: .milliseconds(50))
-        }
+        try await waitForSplitPages([left, right])
         for tab in [alone, left, right] { tab.debugUseSnapshot(pagePicture(size)) }
         try await Task.sleep(for: .milliseconds(600))
 
@@ -1235,14 +1246,14 @@ struct SpaceSwitchLookTests {
     /// A window on Home, one page, beside Work, whose tab is a split laid out as `layout` ("side", "stacked", "three",
     /// "four"), its second page the one in focus. `dark`: Work is the dark space, else Home is.
     /// `pages`: where the split's pages are, for real ones; else addresses that never answer.
-    private func besideASplit(_ layout: String, dark: Bool = true, pages: [URL]? = nil,
+    private func besideASplit(_ layout: String, dark: Bool = true, pages: [URL]? = nil, homePage: URL? = nil,
                               _ body: @MainActor (BrowserWindowController, _ home: SpaceInfo, _ work: SpaceInfo, _ alone: Tab, _ panes: [Tab]) async throws -> Void) async throws {
         let home = Library.shared.addSpace(name: "Home", color: dark ? .sky : .ink)
         let work = Library.shared.addSpace(name: "Work", color: dark ? .ink : .sky)
         defer { Library.shared.removeSpace(home.id); Library.shared.removeSpace(work.id); HoverHold.release() }
         let manager = TabManager(spaceID: home.id)
         defer { manager.invalidate() }
-        let alone = Tab(url: URL(string: "https://alone.invalid/"), title: "Alone", spaceID: home.id)
+        let alone = Tab(url: homePage ?? URL(string: "https://alone.invalid/"), title: "Alone", spaceID: home.id)
         manager.adopt([alone], in: home.id)
         manager.select(alone)
         let count = layout == "three" ? 3 : layout == "four" ? 4 : 2
@@ -1280,19 +1291,31 @@ struct SpaceSwitchLookTests {
     /// ends. Side by side, stacked and three pages, the bars on and off.
     @Test func aSwipeDrawsASplitsStripsAsTheyRest() async throws {
         guard !Tokens.Motion.reduceMotion else { return }
+        // Loopback normally adds developer tools above the page. This test measures
+        // ordinary pages with the address in the sidebar and the strips on the cards.
+        let place = BrowserRootView.addressBarPlace
+        let defaults = DeveloperTools.defaults
+        let name = "SplitSwipe.\(UUID().uuidString)"
+        DeveloperTools.defaults = try #require(UserDefaults(suiteName: name))
+        defer {
+            DeveloperTools.defaults.removeScratchSuite(name)
+            DeveloperTools.defaults = defaults
+            BrowserRootView.addressBarPlace = place
+        }
+        BrowserRootView.addressBarPlace = .off
+        DeveloperTools.showsInBar = false
+        let server = try LocalPageServer { _, _ in .html("<title>Split</title><p>Page</p>") }
+        defer { server.stop() }
+        let site = try await server.start()
+        let pages = (0..<3).map { site.appendingPathComponent("pane-\($0)") }
         for strips in [true, false] {
             for (layout, dark) in ["side", "stacked", "three"].flatMap({ layout in [true, false].map { (layout, $0) } }) {
                 try await withStrips(strips) {
-                    try await besideASplit(layout, dark: dark) { controller, _, work, alone, panes in
+                    try await besideASplit(layout, dark: dark, pages: pages, homePage: site.appendingPathComponent("alone")) { controller, _, work, alone, panes in
                         let label = "\(layout), \(dark ? "dark" : "light"), bars \(strips ? "on" : "off")"
                         let root = controller.root, sidebar = controller.sidebar, manager = controller.tabManager
                         let size = root.card.frame.size
-                        // Pictures only once the pages have failed: a page that changes out of sight drops its picture.
-                        let settling = Date()
-                        while ([alone] + panes).contains(where: { $0.webView?.isLoading != false || !($0.showsErrorPage || $0.hasLoadedOnce) }),
-                              Date().timeIntervalSince(settling) < 30 {
-                            try await Task.sleep(for: .milliseconds(50))
-                        }
+                        try await waitForSplitPages([alone] + panes)
                         for tab in [alone] + panes {
                             tab.debugUseSnapshot(markedPicture(size))
                             tab.prepareReadySnapshot()
