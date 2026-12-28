@@ -342,6 +342,38 @@ struct CardSetDragTests {
         }
     }
 
+    @Test func aDropOnAnotherWindowsSpaceDotNeverLoadsInTheVisibleProfile() throws {
+        try withLibrary {
+            let home = Library.shared.spaces[0].id
+            let personal = Library.shared.profileID(ofSpace: home)
+            let destination = Library.shared.addSpace(name: "Later", profile: personal).id
+            let work = Library.shared.addProfile(name: "Work")
+            let visible = Library.shared.addSpace(name: "Work tabs", profile: work.id).id
+            let favorite = makeFavorite("Favorite", in: personal)
+            let sourceManager = TabManager(spaceID: home)
+            let targetManager = TabManager(spaceID: visible)
+            defer { sourceManager.invalidate(); targetManager.invalidate() }
+            let source = window(sourceManager)
+            let target = window(targetManager, at: 700)
+            defer { source.window?.close(); target.window?.close() }
+            _ = tab("Stays", "stays", in: home, of: sourceManager)
+            let moving = tab("Moves", "moves", in: home, of: sourceManager)
+            let page = moving.ensureWebView()
+            target.moveCardSet([.bookmark(favorite.id), .tab(moving.id)], toSpace: destination, from: source)
+            #expect(!target.root.overlay.subviews.contains { $0 is ConfirmSheet })
+            #expect(targetManager.currentSpaceID == visible)
+            #expect(targetManager.tabs(in: destination).contains { $0 === moving })
+            #expect(moving.webView === page)
+            #expect(Library.shared.profileID(ofFavorite: favorite.id) == personal)
+
+            // Undo belongs to the original space even if the source window has switched profiles.
+            sourceManager.switchToSpace(visible)
+            target.sidebarUndo.undo()
+            #expect(sourceManager.tabs(in: home).contains { $0 === moving })
+            #expect(moving.webView === page)
+        }
+    }
+
     @Test func aCarriedFavoriteSetLandsOnAnotherProfilesFavorites() throws {
         try withLibrary {
             let personal = Library.shared.spaces[0].id

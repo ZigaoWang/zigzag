@@ -925,6 +925,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     func moveCardSet(_ items: [SidebarItem], toSpace space: UUID, from source: BrowserWindowController? = nil,
                      originSpace: UUID? = nil) {
         let origin = source ?? self
+        guard !tabManager.isPrivate, !origin.tabManager.isPrivate, tabManager.keepsTo(space) else { return }
         // `items` is already in the source sidebar's order. It was read before a space dot could switch the source
         // window; sorting again would use the target's grids and list and pull unmatched rows to the end.
         let name = String(localized: "Move Picked Rows", comment: "Undo action name, shown in the Edit menu as Undo Move Picked Rows.")
@@ -944,7 +945,14 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
                 Library.shared.profileID(ofFavorite: $0) != targetProfile
             }
             let change = { [self] in
-                if origin !== self, !tabs.isEmpty { origin.move(tabs, to: self, at: 0) }
+                if origin !== self, !tabs.isEmpty {
+                    // The window may be showing a different profile from the dot. Never load the pages there.
+                    if space == tabManager.currentSpaceID {
+                        origin.move(tabs, to: self, at: 0)
+                    } else if origin.tabManager.store !== tabManager.store {
+                        receiveRows(tabs, from: origin, at: tabManager.tabs(in: space).count, in: space)
+                    }
+                }
                 if !movingFavorites.isEmpty {
                     let slot = Library.shared.favoriteTiles(in: targetProfile).count
                     Library.shared.moveFavorites(movingFavorites, to: slot, in: targetProfile)
@@ -1178,7 +1186,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
                 for moved in movedTabs
                 where self.tabManager.tab(with: moved.tab.id) === moved.tab
                     && source.tabManager.tab(with: moved.tab.id) !== moved.tab {
-                    _ = source.tabManager.take(moved.tab, from: self.tabManager, at: moved.index)
+                    source.receiveRows([moved.tab], from: self, at: moved.index, in: moved.space)
                 }
                 self.tabManager.restore(before.target, undoing: after.target)
                 source.tabManager.restore(before.source, undoing: after.source)
