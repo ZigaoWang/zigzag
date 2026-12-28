@@ -8,6 +8,13 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 ### New
 - Help › Start Debug Recording (10 Seconds) saves a short record of what Zigzag was doing when something went wrong. It stays on your Mac until you share it. To include it in a report, drag it from Finder into your email or GitHub issue. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
 
+### Fixed
+- A tab that’s about to go to sleep stays awake if you visit it or it plays sound.
+- When all videos in a feed are paused, Zigzag no longer checks each one every time you scroll. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- Once you choose to download a file in Zigzag, the same rule won’t ask again.
+- Zigzag retries once if an extension starts a download before the file it just created is available.
+- Extensions can wake up immediately after you set your Mac’s clock back.
+
 ## [1.1.0] - 2026-12-18
 
 ### New

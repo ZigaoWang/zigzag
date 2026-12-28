@@ -7,6 +7,13 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 ### Nieuw
 - Met Help › Start diagnostische opname (10 seconden) leg je kort vast wat Zigzag deed toen er iets misging. Het bestand blijft op je Mac totdat je het deelt. Sleep het vanuit de Finder naar je e-mail of GitHub-issue om het aan je melding toe te voegen. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
 
+### Opgelost
+- Als je teruggaat naar een tabblad of het geluid afspeelt vlak voordat het in de slaapstand gaat, houdt Zigzag het actief.
+- Als alle video’s in een feed op pauze staan, controleert Zigzag ze niet meer één voor één bij elke scrollbeweging. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- Als je ervoor kiest een bestand in Zigzag te downloaden, vraagt dezelfde downloadregel dat niet opnieuw voor dat bestand.
+- Als een extensie een download start voordat het zojuist aangemaakte bestand beschikbaar is, probeert Zigzag het nog één keer.
+- Extensies kunnen meteen weer actief worden als de klok van je Mac wordt teruggezet.
+
 ## [1.1.0] - 2026-12-18
 
 ### Nieuw

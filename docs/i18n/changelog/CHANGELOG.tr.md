@@ -7,6 +7,13 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 ### Yeni Özellikler
 - Yardım › Tanılama Kaydını Başlat (10 Saniye) ile bir sorun oluştuğunda Zigzag’in ne yaptığını kısa süreliğine kaydedebilirsiniz. Dosya siz paylaşana kadar Mac’inizde kalır. Raporunuza eklemek için dosyayı Finder’dan e-postanıza veya GitHub’daki sorun bildirimine sürükleyin. [Lakeland97](https://github.com/Lakeland97)’ye teşekkürler. ([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
 
+### Düzeltmeler
+- Bir sekme uykuya geçmek üzereyken sekmeye dönerseniz veya sekmede ses çalarsa Zigzag sekmeyi etkin tutar.
+- Akıştaki tüm videolar duraklatıldığında Zigzag artık her kaydırmada videoları tek tek kontrol etmiyor. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- Bir dosyayı Zigzag’da indirmeyi seçerseniz aynı indirme kuralı o dosya için tekrar sormaz.
+- Bir uzantı yeni oluşturduğu dosya henüz hazır olmadan indirme işlemini başlatırsa Zigzag bir kez daha dener.
+- Mac’inizin saati geri alındığında uzantılar hemen yeniden çalışabilir.
+
 ## [1.1.0] - 2026-12-18
 
 ### Yeni Özellikler
