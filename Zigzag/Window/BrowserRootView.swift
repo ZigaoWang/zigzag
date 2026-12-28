@@ -1646,6 +1646,7 @@ final class BrowserRootView: SpaceFrameView {
     var barPutAway: Bool {
         guard showsTopBar else { return false }
         if tiles != nil {
+            if bookmarksBarShown && !cardsForBar.isEmpty { return false }
             return (0..<autohidePaneCount).allSatisfy { autohideOffset(at: $0) >= autohideTravel(at: $0) - 0.5 }
         }
         return maxBarOffset > 0 && barOffset >= maxBarOffset - 0.5
@@ -3076,6 +3077,10 @@ final class BrowserRootView: SpaceFrameView {
     private func layoutCards() {
         ensurePaneBarOffsets()
         let frames = tileFrames
+        // A strip returning to the shared row must not hide again when bookmarks are turned off.
+        if tiles != nil, bookmarksBarShown, paneBarOffsets.contains(where: { $0 > 0 }) {
+            for index in barPanes(frames, zoomed: zoomedPane) { paneBarOffsets[index] = 0 }
+        }
         emptyHint.frame = Self.markFrame(in: frames[0])
         emptyHint.isHidden = EmptyPageOptions.showsSearch && !EmptyPagePlan.showsMark(in: frames[0])
         placeEmptySearch(over: frames[0])
@@ -3568,18 +3573,22 @@ final class BrowserRootView: SpaceFrameView {
         if target > 0, !(autohidesBar && barHoldsAddress) { target = 0 }
         guard abs(target - barOffset) > 0.01 else { return }
         let was = barOffset
+        func placeBar() {
+            barOffset = target
+            needsLayout = true
+            layoutSubtreeIfNeeded()
+            refreshGlassFrame()
+            refreshGlassOcclusion()
+        }
+        // While scrolling, the gesture drives each frame. Only a settling animation needs snapshots.
+        guard animated, window != nil, !Tokens.Motion.reduceMotion else { placeBar(); return }
         // The Bookmarks Bar's row is under the bar and travels with it.
         let strips: [NSView] = bookmarksBarShown ? [topBar, bookmarksBar] : [topBar]
         let oldFrames = strips.map(\.frame)
         let cards = paneCards.filter { !$0.isHidden }
-        let oldBands = cards.map(\.band)
-        barOffset = target
-        needsLayout = true
-        layoutSubtreeIfNeeded()
+        let oldTops = cards.map(\.pageTopForBar)
+        placeBar()
         let newFrames = strips.map(\.frame)
-        refreshGlassFrame()
-        refreshGlassOcclusion()
-        guard animated, window != nil, !Tokens.Motion.reduceMotion else { return }
         // The bar and the page travel together, so nothing is left behind as a hole.
         let curve = Tokens.Motion.Role.drawer.curve(entering: target < was)
         Tokens.Motion.withoutAnimation { for (strip, frame) in zip(strips, oldFrames) { strip.frame = frame } }
@@ -3587,7 +3596,7 @@ final class BrowserRootView: SpaceFrameView {
         Tokens.Motion.animate(curve, evenFromKeyboard: true, moves: true, {
             // As the page does, from where it's drawn: a scroll on the way moves the two by as much (#1059).
             for (strip, frame) in zip(strips, newFrames) { Tokens.Motion.glide(strip, to: frame, duration: curve.duration, timing: curve.timing) }
-            for (card, band) in zip(cards, oldBands) { card.slidePage(fromBand: band, with: curve, kept: kept) }
+            for (card, top) in zip(cards, oldTops) { card.slidePage(fromTop: top, with: curve, kept: kept) }
         }, completion: { [weak self] in
             self?.needsLayout = true
             completion?()
@@ -3603,6 +3612,8 @@ final class BrowserRootView: SpaceFrameView {
     func autohideOffset(at index: Int) -> CGFloat {
         guard tiles != nil else { return barOffset }
         guard paneBarOffsets.indices.contains(index) else { return 0 }
+        // A scroll report can arrive between showing bookmarks and laying out the new row.
+        if paneBarOffsets[index] > 0, bookmarksBarShown, barPanes(tileFrames, zoomed: zoomedPane).contains(index) { return 0 }
         return paneBarOffsets[index]
     }
 
@@ -3612,12 +3623,18 @@ final class BrowserRootView: SpaceFrameView {
         guard paneCards.indices.contains(index) else { return 0 }
         // A strip Settings keeps away (#659) has no room on its card to give.
         if paneCards[index].stripFloats, !paneCards[index].liftsHeader { return 0 }
-        return cardsForBar.contains { $0 === paneCards[index] } ? topBarFrame.maxY : PaneHeaderView.height
+        guard cardsForBar.contains(where: { $0 === paneCards[index] }) else { return PaneHeaderView.height }
+        // A shared bookmarks row cannot follow one strip without moving the neighboring pane.
+        // Keep the strips above it in place, so neither page can slide underneath the bookmarks.
+        return bookmarksBarShown ? 0 : topBarFrame.maxY
     }
 
-    /// How far a page has gone up into the room of a bar that's `offset` out. Framed, the bar goes on past the card's
-    /// top and out of the window; the page stays there (`pageArea`, `paneCardLayout`).
-    static func pageRise(barOffset offset: CGFloat) -> CGFloat { min(max(offset, 0), TopBarView.height) }
+    /// A framed bar keeps moving past the card's top. Only the part within the card changes
+    /// the page's room (`pageArea`, `paneCardLayout`).
+    func pageRise(from old: CGFloat, to new: CGFloat) -> CGFloat {
+        let change = min(new, TopBarView.height) - min(old, TopBarView.height)
+        return tiles == nil ? card.pageRise(forRoomChange: change) : change
+    }
 
     /// Moves one pane's bar in a split, its page following by the same amount. The other panes keep their bars.
     func setAutohideOffset(_ offset: CGFloat, at index: Int) {

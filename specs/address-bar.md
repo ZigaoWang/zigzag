@@ -170,15 +170,28 @@
 ## Autohide
 - Scroll down → the bar moves up with the page from its first point and the page takes its room; once it's out, the page scrolls as usual.
   Test: TopBarTests.autohideIsBoundToThePagesPosition
+- In a split with the Bookmarks Bar visible, the strips above the shared row stay in place. A lower pane's strip still hides as it scrolls. Hide bookmarks and each pane's strip can hide independently again.
+  Test: TopBarTests.splitPagesStayBelowSharedBookmarks
+  Test: TopBarTests.sharedBookmarksLeaveTheLowerPaneFreeToScroll
 - While the bar moves, the content moves with your fingers once, not twice.
   Test: TopBarTests.thePagesOwnMovementMovesTheBar
   Test: TopBarTests.thePageScrollsBackByItsOwnMove
+  Test: TopBarTests.openLocationKeepsACenteredPageStill
+- At double zoom, an eight-pixel page scroll moves the bar sixteen points. The page gives back the same eight pixels.
+  Test: TopBarTests.aZoomedPageAndItsBarShareOneScroll
 - Stop scrolling with the bar part way out → it slides the rest of the way to whichever end is nearer; while your fingers are still on the trackpad it stays.
   Test: TopBarTests.aBarLeftPartWayOutSettles
   Test: TopBarTests.fingersThatOnlyRestHoldTheBar
+  Test: TopBarTests.theFirstScrollReportKeepsTheTrackpadGesture
+- While a page glides after you lift your fingers, the bar waits for momentum to stop before settling, even if the page is slow to report its scroll.
+  Test: TopBarTests.momentumKeepsTheBarFromSettlingBetweenPageReports
 - Scroll back up in the same swipe, wheel burst or scroll bar drag that took the bar fully out → it stays out; the next one brings it back as you scroll up.
   Test: TopBarTests.aGestureThatClosedTheBarDoesNotReopenIt
   Test: TopBarTests.aScrollBarDragThatClosedTheBarDoesNotReopenIt
+- With the bar fully hidden, the first 24 points up in a fresh swipe or wheel burst scroll only the page. Further movement brings the bar back point for point. Reaching the top always reveals it.
+  Test: TopBarTests.aShortReversalLeavesTheBarHidden
+- Release the scroll bar with the address bar partly visible → it settles even if the page sends no further scroll.
+  Test: TopBarTests.aScrollBarReleaseSettlesWithoutAnotherScroll
 - Scroll with the arrow keys, Space, Page Up or Down after a swipe took it out → a new gesture: scrolling up brings the bar back.
   Test: TopBarTests.aKeyScrollAfterATrackpadCloseBringsTheBarBack
 - Scroll up to the page's very top, or scroll up with the page already there → the bar is back.
