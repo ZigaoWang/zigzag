@@ -4844,7 +4844,11 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             titlebarRevealedBars.removeAll()
             guard !autohideHeld else { return }
             for (index, offset) in bars where root.autohideOffset(at: index) <= 0.01 {
-                moveBarOnItsOwn(to: offset, inPane: index, animated: true)
+                // A pending settle may have fired while the menu held the bar fully open.
+                let state = autohidePanes[index]
+                let held = state?.gestureActive == true || state?.dragging == true
+                let target = held ? offset : Self.settledOffset(offset, travel: root.autohideTravel(at: index))
+                moveBarOnItsOwn(to: target, inPane: index, animated: true)
             }
         }
     }

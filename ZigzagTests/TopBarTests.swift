@@ -2036,6 +2036,22 @@ struct TopBarTests {
         #expect(root.barPutAway && !root.barOnScreen)
     }
 
+    @Test func partiallyHiddenBarsSettleWhenTheFullScreenTitlebarLeaves() {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let (controller, manager, _) = autohideWindow("fullscreen-titlebar-partial")
+        defer { controller.window?.close(); manager.invalidate() }
+        let root = controller.root
+        let travel = root.autohideTravel(at: 0)
+        for (offset, target) in [(travel / 4, CGFloat.zero), (travel * 3 / 4, travel)] {
+            root.setAutohideOffset(offset, at: 0)
+            controller.fullScreenTitlebarVisibilityChanged(true)
+            controller.settleAutohide()
+            controller.fullScreenTitlebarVisibilityChanged(false)
+            #expect(root.autohideOffset(at: 0) == target)
+        }
+    }
+
     /// A full-screen Autohide bar the person brought back stays after AppKit's title bar goes away (#1083).
     @Test func userRevealedAutohideBarStaysAfterFullScreenTitlebarLeaves() {
         let before = Library.shared.snapshot
