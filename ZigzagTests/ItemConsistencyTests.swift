@@ -668,6 +668,29 @@ import Testing
         }
     }
 
+    @Test(arguments: [false, true])
+    func approvingOnlyTheSourcePageLeavesOtherWindowsAlone(many: Bool) throws {
+        try base.inWindow { controller, space in
+            let mark = try #require(Library.shared.addBookmark(url: URL(string: "http://127.0.0.1:9/only-here")!,
+                                                               title: "Pin", to: space))
+            let other = Library.shared.addSpace(name: "Other", profile: Library.shared.addProfile(name: "Other").id).id
+            let there = WindowManager.shared.newWindow(spaceID: other, showCommandBar: false, placement: .behind)
+            defer {
+                there.window?.close()
+                WindowManager.shared.forgetClosedForTesting()
+            }
+            let copy = there.tabManager.pageTab(for: mark)
+            let page = copy.ensureWebView()
+            controller.tabManager.openBookmark(mark)
+            let here = try #require(controller.tabManager.bookmarkTab(for: mark.id))
+            if many { controller.closeManyWithUndo([here], asking: false) }
+            else { controller.closeWithUndo(here, alone: true, asking: false) }
+            #expect(here.isClosed)
+            #expect(!copy.isClosed && there.tabManager.bookmarkTab(for: mark.id) === copy)
+            #expect(copy.webView === page)
+        }
+    }
+
     /// Unloading several picked pages does the same for their copies in other windows.
     @Test func unloadingPickedPinnedPagesUnloadsTheirCopiesInOtherWindows() throws {
         try base.inWindow { controller, space in

@@ -770,15 +770,21 @@ extension BrowserWindowController {
     /// `leavingSpaceEmpty`: if no tabs are left, the space shows empty instead of a pinned page from earlier.
     /// `done` runs once they've closed.
     func closeManyWithUndo(_ tabs: [Tab], leavingSpaceEmpty: Bool = false, asking: Bool = true, then done: (() -> Void)? = nil) {
-        let copies = keptCopies(of: tabs)
-        if asking {
-            askToLeave(tabs + copies.map(\.tab)) { [weak self] in
-                self?.closeManyWithUndo(tabs, leavingSpaceEmpty: leavingSpaceEmpty, asking: false, then: done)
-            }
+        guard asking else {
+            closeApprovedPages(tabs, copies: [], leavingSpaceEmpty: leavingSpaceEmpty, then: done)
             return
         }
+        let copies = keptCopies(of: tabs).map(\.tab)
+        askToLeave(tabs + copies) { [weak self] in
+            self?.closeApprovedPages(tabs, copies: copies, leavingSpaceEmpty: leavingSpaceEmpty, then: done)
+        }
+    }
+
+    private func closeApprovedPages(_ tabs: [Tab], copies approved: [Tab], leavingSpaceEmpty: Bool, then done: (() -> Void)?) {
         // One may have closed or moved to another window while another asked.
         let closing = tabs.filter { tabManager.tab(with: $0.id) === $0 }
+        let idsApproved = Set(approved.map(ObjectIdentifier.init))
+        let copies = approved.isEmpty ? [] : keptCopies(of: closing).filter { idsApproved.contains(ObjectIdentifier($0.tab)) }
         let selectedID = tabManager.selectedTab?.id
         let ids = leavingSpaceEmpty ? tabManager.closeLeavingSpaceEmpty(closing) : tabManager.close(closing)
         guard !ids.isEmpty else { return }

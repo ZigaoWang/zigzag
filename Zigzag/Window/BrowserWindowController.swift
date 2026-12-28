@@ -5438,14 +5438,18 @@ extension BrowserWindowController: SidebarDelegate {
             let closing = tabManager.closing(tab)
             if closing.count > 1 { closeManyWithUndoToast(closing, asking: asking); return }
         }
-        let copies = keptCopies(of: tab)
-        if asking {
-            Tab.askToLeave([tab] + copies.map(\.tab)) { [weak self, weak tab] leaves in
-                guard leaves, let tab, !tab.isClosed else { return }
-                self?.closeWithUndo(tab, alone: true, asking: false)
-            }
-            return
+        // Back to Opener and closing a popup's source have asked only this page.
+        guard asking else { closeApprovedPage(tab, copies: []); return }
+        let copies = keptCopies(of: tab).map(\.tab)
+        Tab.askToLeave([tab] + copies) { [weak self, weak tab] leaves in
+            guard leaves, let self, let tab, !tab.isClosed, tabManager.tab(with: tab.id) === tab else { return }
+            closeApprovedPage(tab, copies: copies)
         }
+    }
+
+    private func closeApprovedPage(_ tab: Tab, copies approved: [Tab]) {
+        // Another window can open a new copy while the leave question is up.
+        let copies = approved.isEmpty ? [] : keptCopies(of: tab).filter { copy in approved.contains { $0 === copy.tab } }
         let id = tab.id
         let closedCopies = copies.map { KeptCopy(controller: $0.controller, id: $0.tab.id) }
         func closeCopies() {
