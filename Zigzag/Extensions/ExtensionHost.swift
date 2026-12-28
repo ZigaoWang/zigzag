@@ -190,6 +190,11 @@ final class ExtensionHost: NSObject {
     private var isGone: Bool { stopped || profile == nil }
     let controller: WKWebExtensionController
     private(set) var contexts: [WKWebExtensionContext] = []
+    private var startingBackgrounds: [ObjectIdentifier: Signal<Void>] = [:]
+
+    func backgroundStart(for context: WKWebExtensionContext) -> Signal<Void>? {
+        startingBackgrounds[ObjectIdentifier(context)]
+    }
     /// Fires when extensions load or their toolbar actions change.
     let changed = Signal<Void>()
     /// Answers the Chrome APIs WebKit doesn't have, for this profile's extensions. Its pieces hold the host weakly;
@@ -611,6 +616,7 @@ final class ExtensionHost: NSObject {
             if !startingAgain { bridge.proxy.release(id) }
             return
         }
+        startingBackgrounds[ObjectIdentifier(context)] = nil
         try? controller.unload(context)
         contexts.removeAll { $0 === context }
         // Its companion-app helpers end with it, whether or not WebKit closed their ports.
@@ -726,16 +732,19 @@ final class ExtensionHost: NSObject {
             bridge.userScripts.refresh()
             announceExistingWindows(to: context)
             Passkeys.refresh()
-            changed.send()
             // A background that won't start leaves its popup waiting with nothing in the log; it says why here. One
             // with no background isn't asked: WebKit answers that twice, which brought Zigzag down.
             if ext.hasBackgroundContent {
+                let key = ObjectIdentifier(context)
+                startingBackgrounds[key] = Signal()
                 Task { [weak self] in
+                    defer { self?.startingBackgrounds.removeValue(forKey: key)?.send() }
                     do { try await context.loadBackgroundContent() } catch {
                         ExtensionLog.write("background for \(self?.displayName(for: id) ?? id) didn't start: \(error.localizedDescription)")
                     }
                 }
             }
+            changed.send()
             return context
         } catch {
             debugLog("Extension \(id) failed to load: \(error.localizedDescription)")

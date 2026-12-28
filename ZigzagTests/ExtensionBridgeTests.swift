@@ -2281,6 +2281,38 @@ struct ExtensionSidePanelTests {
         return met()
     }
 
+    @Test func slowBackgroundStillGetsTheFirstPanelLoad() async throws {
+        let panel = ExtensionSidePanelView(frame: .zero)
+        defer { panel.clear() }
+        let start = Signal<Void>()
+        let page = WKWebView(frame: .zero)
+        let url = try #require(URL(string: "about:blank"))
+        panel.show(page, extensionID: "test", name: "Test", image: nil)
+        panel.load(url, after: start)
+        #expect(await until { panel.subviews.contains { $0 is TextButton } })
+        #expect(page.url == nil)
+        #expect(start.observerCount == 1)
+        start.send()
+        #expect(await until { page.url == url })
+        #expect(start.observerCount == 0)
+        #expect(!panel.subviews.contains { $0 is TextButton })
+    }
+
+    @Test func replacingAPendingPanelDropsItsStartupListener() throws {
+        let panel = ExtensionSidePanelView(frame: .zero)
+        defer { panel.clear() }
+        let start = Signal<Void>()
+        let first = WKWebView(frame: .zero), second = WKWebView(frame: .zero)
+        panel.show(first, extensionID: "first", name: "First", image: nil)
+        panel.load(try #require(URL(string: "about:blank")), after: start)
+        panel.show(second, extensionID: "second", name: "Second", image: nil)
+        #expect(start.observerCount == 0)
+        start.send()
+        #expect(panel.pendingURL == nil)
+        #expect(first.url == nil)
+        #expect(second.url == nil)
+    }
+
     /// A browser window, on an empty tab or `page`, and an extension with a panel to open in it.
     private func inWindow(on page: URL? = nil, _ body: (BrowserWindowController, BridgeSidePanel, String) async throws -> Void) async throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("side-panel-\(UUID().uuidString)")
@@ -2319,6 +2351,14 @@ struct ExtensionSidePanelTests {
             let page = try #require(controller.root.sidePanel.webView)
             #expect(await until { page.title == "panel" && !page.isLoading })
             try await body(controller, page)
+        }
+    }
+
+    @Test func aWebAddressCannotStandInForThePanelPage() async throws {
+        try await inWindow { controller, bridge, id in
+            _ = try await bridge.call("setOptions", args: [["path": "https://\(id)/panel.html"]], extensionID: id)
+            #expect(!bridge.open(id, in: controller))
+            #expect(controller.root.sidePanel.webView == nil)
         }
     }
 

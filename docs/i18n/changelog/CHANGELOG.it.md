@@ -13,6 +13,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Quando torni a un documento, puoi reimpostare lo zoom anche se Visualizzazione rapida lo sta ancora caricando. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Nelle pagine con molti video, Zigzag esegue meno operazioni quando riproduci di nuovo un video o ne disattivi l’audio. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - Le segnalazioni ora indicano quando un’estensione ha chiesto di ricaricare una pagina visibile. Includono il nome host del sito ed escludono i pannelli privati. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
+- Nelle finestre normali, le pagine nel pannello laterale di un’estensione possono ora ricevere una risposta al primo messaggio. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 - I campi del numero di telefono che supportano le passkey ora le mostrano insieme ai dati di contatto. ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
 
 ## [1.1.0] - 2026-12-18

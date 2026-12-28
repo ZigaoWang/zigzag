@@ -14,6 +14,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - You can reset the zoom as soon as you go back to a document, even while Quick Look is still loading it. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - On pages with lots of videos, Zigzag does less work when you replay or mute a clip. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - Problem reports now show when an extension asked to reload a visible page. They include the site’s hostname and omit private tabs. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
+- In regular windows, pages inside an extension’s side panel can now get a reply to their first message. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 - Phone number fields that support passkeys now show them alongside contact details. ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
 
 ## [1.1.0] - 2026-12-18

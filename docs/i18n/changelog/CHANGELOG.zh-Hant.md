@@ -18,6 +18,7 @@
 - 返回文件時，即使「快速查看」還在載入，也能立即重置縮放比例。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 在影片較多的網頁上，重播影片或靜音時，Zigzag 會減少重複運算。 ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - 問題報告現在會顯示擴充功能何時要求重新載入畫面上的網頁。這筆紀錄包含網站主機名稱，私人標籤頁除外。 ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
+- 在一般視窗中，延伸功能側邊面板裡的網頁現在送出第一則訊息就能收到回覆。 ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 - 支援通行密鑰的電話號碼欄位現在會同時顯示通行密鑰和聯絡人資訊。 ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
 
 ## [1.1.0] - 2026-12-18

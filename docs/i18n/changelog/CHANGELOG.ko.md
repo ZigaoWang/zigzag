@@ -13,6 +13,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - 문서로 돌아가면 훑어보기에서 문서를 불러오는 중에도 바로 확대/축소를 재설정할 수 있습니다. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 동영상이 많은 페이지에서 영상을 다시 재생하거나 음소거할 때 처리하는 작업을 줄였습니다. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - 이제 문제 보고서에 확장 프로그램이 화면에 보이는 페이지의 새로고침을 요청한 시각과 사이트 호스트 이름이 표시됩니다. 비공개 탭은 제외됩니다. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
+- 일반 윈도우에서 확장 프로그램의 측면 패널 안에 있는 페이지가 첫 메시지부터 응답을 받을 수 있습니다. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 - 패스키를 지원하는 전화번호 입력란에 연락처 정보와 함께 패스키도 표시됩니다. ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
 
 ## [1.1.0] - 2026-12-18

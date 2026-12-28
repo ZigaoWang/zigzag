@@ -13,6 +13,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Quand vous revenez à un document, vous pouvez réinitialiser le zoom même si Coup d’œil charge encore le document. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Sur les pages contenant de nombreuses vidéos, Zigzag effectue moins de calculs quand vous relancez une vidéo ou coupez le son. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - Les rapports de problème indiquent désormais quand une extension a demandé le rechargement d’une page visible. Ils incluent le nom d’hôte du site et excluent les onglets privés. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
+- Dans les fenêtres normales, les pages du panneau latéral d’une extension peuvent désormais recevoir une réponse dès leur premier message. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 - Les champs de numéro de téléphone compatibles avec les clés d’accès les proposent désormais avec les coordonnées. ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
 
 ## [1.1.0] - 2026-12-18

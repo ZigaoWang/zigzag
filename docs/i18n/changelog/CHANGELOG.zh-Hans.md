@@ -21,6 +21,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 返回文档时，即使「快速查看」还在加载，也能立即重置缩放比例。 ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - 在视频较多的网页上，重播视频或静音时，Zigzag 会少做一些重复计算。 ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - 问题报告里现在能看到扩展程序何时请求重新加载当前显示的网页。这条记录包含网站主机名，私密标签页除外。 ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
+- 在普通窗口中，扩展侧栏里的网页现在发出第一条消息就能收到回复。 ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 - 支持通行密钥的手机号输入框现在会同时显示通行密钥和联系人信息。 ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
 
 ## [1.1.0] - 2026-12-18
