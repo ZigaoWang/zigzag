@@ -589,6 +589,12 @@ struct WokenPageTests {
             // Once the page has drawn and its script hears the wheel.
             try await Task.sleep(for: .milliseconds(250))
             let wheel = try #require(CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: 60, wheel2: 0, wheel3: 0))
+            // Aim at the document even when the pointer is outside the test window.
+            let window = try #require(page.window)
+            let middle = page.convert(NSPoint(x: page.bounds.midX, y: page.bounds.midY), to: nil)
+            let screen = window.convertPoint(toScreen: middle)
+            let top = try #require(NSScreen.screens.first).frame.maxY
+            wheel.location = CGPoint(x: screen.x, y: top - screen.y)
             page.scrollWheel(with: try #require(NSEvent(cgEvent: wheel)))
             scrolledAt = Date().timeIntervalSince1970 * 1000
         }) { tab, start, looks in
