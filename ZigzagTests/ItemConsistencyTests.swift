@@ -605,6 +605,10 @@ import Testing
             let firstTab = SidebarDrop(section: .tabs, index: 0, folder: nil, place: .gap(above: nil, below: nil, depth: 0))
             let ways: [(name: String, move: () -> Void)] = [
                 ("one", { controller.move(.pinned(marks[0].id), to: .pinned, at: TabManager.ItemLanding(space: other)) }),
+                ("one, on another window's pinned tiles", {
+                    target.sidebar.pinnedTiles.isDropTarget = true
+                    _ = target.takePinned(marks[0].id, from: controller, at: .zero)
+                }),
                 ("picked, on a dot", { controller.listMovePickedToSpace(rows, spaceID: other) }),
                 ("picked, among the pinned", { controller.listMovePicked(rows, around: rows[0], to: top, in: other) }),
                 ("picked, among the tabs", { controller.listMovePickedToTabs(rows, at: 0, in: other, from: space) }),

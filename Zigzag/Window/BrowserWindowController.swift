@@ -7569,7 +7569,7 @@ extension BrowserWindowController {
     /// A card can have an open page in both windows. As with a row, the destination's copy stays.
     /// Ask before discarding the source's copy, and move no part of a split if any page stays.
     private func takeCardPages(_ ids: [UUID], from source: BrowserWindowController, into space: UUID,
-                               then land: @escaping () -> Void) {
+                               asTab: Bool = false, then land: @escaping () -> Void) {
         let pages = ids.map { id in
             (id: id, here: tabManager.bookmarkTab(for: id), there: source.tabManager.bookmarkTab(for: id))
         }
@@ -7587,7 +7587,11 @@ extension BrowserWindowController {
                 origin.tabManager.bookmarkTab(for: page.id) === page.there
             }
         }
-        confirmProfileCrossing(openPages(ids, from: source), to: space) { [weak self, weak source] in
+        // A kept page can reload in a third window even when neither drag window has opened it.
+        let open = openPages(ids, from: source)
+        let seen = Set(open.map(\.id))
+        let elsewhere = tabManager.loadedKept(ids, asTab: asTab).filter { !seen.contains($0.id) }
+        confirmProfileCrossing(open + elsewhere, to: space) { [weak self, weak source] in
             guard let self, let source, stillCurrent(self, source) else { return }
             self.askToLeave(closing) { [weak self, weak source] in
                 guard let self, let source, stillCurrent(self, source) else { return }
@@ -7661,7 +7665,8 @@ extension BrowserWindowController {
         guard overFavorites || overPinnedTiles || resolved != nil else { return nil }
         window?.makeKeyAndOrderFront(nil)
         clearCardDropTargets()
-        takeCardPages(ids, from: source, into: space) { [weak self] in
+        let asTab = !overFavorites && !overPinnedTiles && resolved?.section == .tabs
+        takeCardPages(ids, from: source, into: space, asTab: asTab) { [weak self] in
             guard let self else { return }
             self.isCrossingAnswered = true
             defer { self.isCrossingAnswered = false }
