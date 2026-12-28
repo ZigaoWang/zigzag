@@ -882,7 +882,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Nelle finestre normali, le pagine nel pannello laterale di un’estensione possono ora ricevere una risposta al primo messaggio. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 - I campi del numero di telefono che supportano le passkey ora le mostrano insieme ai dati di contatto. ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
 - Mentre scrivi, Zigzag attende un attimo prima di cercare di nuovo i banner dei cookie.
-- Quando fissi una scheda, le cartelle dinamiche aggiornate tramite feed non compaiono più nell’elenco. ([#1081](https://github.com/ZigaoWang/zigzag/issues/1081))
+- Quando fissi un pannello, le cartelle live aggiornate tramite feed non compaiono più nell’elenco. ([#1081](https://github.com/ZigaoWang/zigzag/issues/1081))
 
 ## [1.0.1] - 2026-12-20
 

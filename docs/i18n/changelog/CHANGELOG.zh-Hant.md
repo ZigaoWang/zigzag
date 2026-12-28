@@ -887,7 +887,7 @@
 - 在一般視窗中，延伸功能側邊面板裡的網頁現在送出第一則訊息就能收到回覆。 ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 - 支援通行密鑰的電話號碼欄位現在會同時顯示通行密鑰和聯絡人資訊。 ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
 - 打字時，Zigzag 會稍等一下再檢查有沒有新的 Cookie 提示。
-- 釘選分頁時，清單中不再顯示透過訂閱來源自動更新的動態檔案夾。 ([#1081](https://github.com/ZigaoWang/zigzag/issues/1081))
+- 固定分頁時，清單中不再顯示透過訂閱來源自動更新的即時資料夾。 ([#1081](https://github.com/ZigaoWang/zigzag/issues/1081))
 
 ## [1.0.1] - 2026-12-20
 

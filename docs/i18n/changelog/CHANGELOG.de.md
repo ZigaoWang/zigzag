@@ -882,7 +882,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - In normalen Fenstern erhalten Webseiten in der Seitenleiste einer Erweiterung jetzt schon auf ihre erste Nachricht eine Antwort. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 - Telefonnummernfelder mit Passkey-Unterstützung zeigen jetzt neben den Kontaktdaten auch Passkeys an. ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
 - Während du tippst, wartet Zigzag kurz, bevor es erneut nach Cookie-Bannern sucht.
-- Wenn du einen Tab anheftest, werden Live-Ordner, die sich über einen Feed aktualisieren, nicht mehr zur Auswahl angeboten. ([#1081](https://github.com/ZigaoWang/zigzag/issues/1081))
+- Wenn du einen Tab fixierst, werden Live-Ordner, die sich über einen Feed aktualisieren, nicht mehr zur Auswahl angeboten. ([#1081](https://github.com/ZigaoWang/zigzag/issues/1081))
 
 ## [1.0.1] - 2026-12-20
 
