@@ -9,7 +9,14 @@ import os
 /// ask once, with Zigzag's own prompt, and only right after a click or a key; private windows never get them.
 @MainActor
 final class WebNotifications: NSObject, WKScriptMessageHandlerWithReply, UNUserNotificationCenterDelegate {
-    static let shared = WebNotifications()
+    static let shared = WebNotifications(systemKeys: {
+        guard !AppDelegate.isHostingTests else { return [] }
+        let center = UNUserNotificationCenter.current()
+        // A request can move from pending to delivered while we look it up.
+        let pending = await center.pendingNotificationRequests().map(\.identifier)
+        let delivered = await center.deliveredNotifications().map(\.request.identifier)
+        return Set(pending).union(delivered)
+    })
     nonisolated static let messageName = PageBridgeName.random()
     private static let category = "zigzag.web"
 
@@ -203,6 +210,7 @@ final class WebNotifications: NSObject, WKScriptMessageHandlerWithReply, UNUserN
         preparing[key] = nil
         body.userInfo["zigzagAttempt"] = entry.attempt.uuidString
         entries[key] = entry
+        if sweep != nil { postedDuringSweep[Site(profile: profile, origin: origin), default: []].insert(key) }
         trim()
         do {
             try await submit(UNNotificationRequest(identifier: key, content: body, trigger: nil))
@@ -331,21 +339,68 @@ final class WebNotifications: NSObject, WKScriptMessageHandlerWithReply, UNUserN
         withdraw(keys)
     }
 
-    private let withdraw: ([String]) -> Void
+    private struct Site: Hashable {
+        let profile: UUID
+        let origin: String
 
-    init(withdraw: @escaping ([String]) -> Void = { keys in
+        static func owner(of key: String) -> Site? {
+            // The tag itself may contain pipes. Other notifications (extensions, AI apps) have no tab UUID.
+            let parts = key.split(separator: "|", maxSplits: 3, omittingEmptySubsequences: false)
+            guard parts.count == 4, UUID(uuidString: String(parts[0])) != nil,
+                  let profile = UUID(uuidString: String(parts[1])),
+                  parts[3].hasPrefix("id:") || parts[3].hasPrefix("tag:") else { return nil }
+            return Site(profile: profile, origin: String(parts[2]))
+        }
+    }
+
+    private let withdraw: ([String]) -> Void
+    private let systemKeys: (@MainActor () async -> Set<String>)?
+    private var revoked: Set<Site> = []
+    private var sweep: Task<Void, Never>?
+    private var postedDuringSweep: [Site: Set<String>] = [:]
+
+    init(systemKeys: (@MainActor () async -> Set<String>)? = nil, withdraw: @escaping ([String]) -> Void = { keys in
         let center = UNUserNotificationCenter.current()
         center.removeDeliveredNotifications(withIdentifiers: keys)
         center.removePendingNotificationRequests(withIdentifiers: keys)
     }) {
+        self.systemKeys = systemKeys
         self.withdraw = withdraw
         super.init()
     }
 
     /// Notifications from a site you've just turned off go too, in the profile whose answer changed (#802).
-    func removeAll(origin: String, profile: UUID) {
+    @discardableResult
+    func removeAll(origin: String, profile: UUID) -> Task<Void, Never>? {
         preparing = preparing.filter { $0.value.origin != origin || $0.value.profile != profile }
         remove(entries.filter { $0.value.origin == origin && $0.value.profile == profile }.map(\.key))
+
+        // Notification Center can still show entries trimmed from memory or posted before a restart.
+        // Batch a reset across sites and tabs, and repeat for any revocations during the lookup.
+        guard let systemKeys else { return nil }
+        let site = Site(profile: profile, origin: origin)
+        revoked.insert(site)
+        postedDuringSweep[site] = nil
+        if let sweep { return sweep }
+        let task = Task {
+            defer {
+                postedDuringSweep.removeAll()
+                sweep = nil
+            }
+            while !revoked.isEmpty {
+                let sites = revoked
+                revoked.removeAll()
+                let keys = await systemKeys()
+                // A fresh grant can reuse a tag while macOS is answering. Keep the replacement.
+                let stale = keys.filter { key in
+                    guard let owner = Site.owner(of: key), sites.contains(owner) else { return false }
+                    return postedDuringSweep[owner]?.contains(key) != true
+                }
+                if !stale.isEmpty { withdraw(Array(stale)) }
+            }
+        }
+        sweep = task
+        return task
     }
 
     private func trim() {

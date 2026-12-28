@@ -219,6 +219,57 @@ struct WebNotificationsTests {
         }
     }
 
+    @Test func revocationFindsNotificationsFromBeforeRestartOnlyForTheExactSiteAndProfile() async {
+        let profile = UUID(), tab = UUID(), site = "https://messages.example"
+        let target = "\(tab)|\(profile)|\(site)|tag:mail|today"
+        let keys: Set<String> = [target, "\(tab)|\(UUID())|\(site)|id:1", "\(tab)|\(profile)|\(site):8443|id:2",
+                                 "extension|\(profile)|\(site)|tag:mail", "\(tab)|tag:mail|\(profile)|\(site)|id:3"]
+        var withdrawn: [String] = []
+        let notifications = WebNotifications(systemKeys: { keys }, withdraw: { withdrawn += $0 })
+        await notifications.removeAll(origin: site, profile: profile)?.value
+        #expect(withdrawn == [target])
+    }
+
+    @Test func revocationAlsoWithdrawsNotificationsTrimmedFromTheClickHistory() async throws {
+        try await withGrant { tab, page, site, _ in
+            var visible: Set<String> = []
+            let notifications = WebNotifications(systemKeys: { visible }, withdraw: { visible.subtract($0) })
+            for index in 0...200 {
+                let shown = await notifications.deliver(id: String(index), tag: "", origin: site, tab: tab, webView: page,
+                                                        frame: nil, authorize: { true }, content: { UNMutableNotificationContent() }) {
+                    visible.insert($0.identifier)
+                }
+                try #require(shown)
+            }
+            try #require(visible.count == 201)
+            await notifications.removeAll(origin: site, profile: tab.profile.id)?.value
+            #expect(visible.isEmpty)
+        }
+    }
+
+    @Test func aReusedTagSurvivesAnOutstandingNotificationCenterLookup() async throws {
+        try await withGrant { tab, page, site, _ in
+            let profile = tab.profile.id
+            var removed: [String] = [], replacement: String?
+            weak var sender: WebNotifications?
+            let notifications = WebNotifications(systemKeys: {
+                guard let sender else { return [] }
+                #expect(SitePermissions.rememberTemporary("allow", subject: "notifications", origin: site, profile: profile))
+                let shown = await sender.deliver(id: "2", tag: "mail", origin: site, tab: tab, webView: page, frame: nil,
+                                                        authorize: { true }, content: { UNMutableNotificationContent() }) {
+                    replacement = $0.identifier
+                }
+                #expect(shown)
+                return ["\(tab.id)|\(profile)|\(site)|tag:mail"]
+            }, withdraw: { removed += $0 })
+            sender = notifications
+            SitePermissions.revokeTemporaryGrant(for: .notifications, origin: site, profile: profile)
+            await notifications.removeAll(origin: site, profile: profile)?.value
+            #expect(replacement == "\(tab.id)|\(profile)|\(site)|tag:mail")
+            #expect(removed.isEmpty)
+        }
+    }
+
     @Test func aNewGrantDoesNotReviveARevokedNotification() async throws {
         try await withGrant { tab, page, site, _ in
             let notifications = WebNotifications(withdraw: { _ in Issue.record("Nothing has been submitted yet") })
