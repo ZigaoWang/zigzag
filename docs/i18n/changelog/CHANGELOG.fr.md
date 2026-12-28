@@ -4,6 +4,13 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ## [Unreleased]
 
+### Corrections
+- Si vous revenez sur un onglet ou qu’il émet un son juste avant sa mise en veille, Zigzag le garde actif.
+- Si toutes les vidéos d’un fil sont en pause, Zigzag ne les vérifie plus une par une à chaque défilement. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- Si vous choisissez de télécharger un fichier dans Zigzag, la même règle de téléchargement ne vous le demandera plus pour ce fichier.
+- Si une extension lance un téléchargement avant que le fichier qu’elle vient de créer soit disponible, Zigzag fait une seconde tentative.
+- Les extensions peuvent se réactiver immédiatement si l’horloge de votre Mac est retardée.
+
 ## [1.1.0] - 2026-12-18
 
 ### Nouveautés

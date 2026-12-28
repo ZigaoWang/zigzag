@@ -4,6 +4,13 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ## [Unreleased]
 
+### Opgelost
+- Als je teruggaat naar een tabblad of het geluid afspeelt vlak voordat het in de slaapstand gaat, houdt Zigzag het actief.
+- Als alle video’s in een feed op pauze staan, controleert Zigzag ze niet meer één voor één bij elke scrollbeweging. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- Als je ervoor kiest een bestand in Zigzag te downloaden, vraagt dezelfde downloadregel dat niet opnieuw voor dat bestand.
+- Als een extensie een download start voordat het zojuist aangemaakte bestand beschikbaar is, probeert Zigzag het nog één keer.
+- Extensies kunnen meteen weer actief worden als de klok van je Mac wordt teruggezet.
+
 ## [1.1.0] - 2026-12-18
 
 ### Nieuw
