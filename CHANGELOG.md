@@ -8,6 +8,12 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 ### New
 - Help › Start Debug Recording (10 Seconds) saves a short record of what Zigzag was doing when something went wrong. It stays on your Mac until you share it. To include it in a report, drag it from Finder into your email or GitHub issue. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
 
+### Changed
+- When tab titles are visible, moving the pointer over the sidebar keeps the width you chose. An icon-only sidebar still expands.
+
+### Fixed
+- A screen-edge preview keeps the page in its window if another video enters full screen while Picture in Picture is closing. ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
+
 ## [1.1.0] - 2026-12-18
 
 ### New

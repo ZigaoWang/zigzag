@@ -7,6 +7,12 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 ### Nuevo
 - Con Ayuda › Iniciar el registro de diagnóstico (10 segundos) puedes guardar un breve registro de lo que hacía Zigzag cuando surgió un problema. El archivo se queda en tu Mac hasta que lo compartas. Para adjuntarlo al informe, arrástralo desde el Finder al correo o a la incidencia de GitHub. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
 
+### Cambios
+- Si se ven los títulos de las pestañas, la barra lateral conserva el ancho elegido al pasar el cursor. Si solo se ven los iconos, se sigue ampliando.
+
+### Correcciones
+- Si otro vídeo pasa a pantalla completa mientras se cierra Imagen dentro de imagen, la vista previa del borde de la pantalla deja la página en su ventana. ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
+
 ## [1.1.0] - 2026-12-18
 
 ### Nuevo

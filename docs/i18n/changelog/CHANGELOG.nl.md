@@ -7,6 +7,12 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 ### Nieuw
 - Met Help › Start diagnostische opname (10 seconden) leg je kort vast wat Zigzag deed toen er iets misging. Het bestand blijft op je Mac totdat je het deelt. Sleep het vanuit de Finder naar je e-mail of GitHub-issue om het aan je melding toe te voegen. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
 
+### Gewijzigd
+- Als de tabtitels zichtbaar zijn, behoudt de navigatiekolom de gekozen breedte als je de aanwijzer erover beweegt. Bij alleen symbolen wordt de kolom nog steeds breder.
+
+### Opgelost
+- Als een andere video schermvullend wordt terwijl beeld in beeld sluit, blijft de pagina in het eigen venster bij een voorvertoning aan de schermrand. ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
+
 ## [1.1.0] - 2026-12-18
 
 ### Nieuw

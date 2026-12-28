@@ -7,6 +7,12 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 ### Nouveautés
 - Avec Aide › Démarrer l’enregistrement de diagnostic (10 secondes), vous pouvez enregistrer brièvement l’activité de Zigzag au moment où un problème survient. Le fichier reste sur votre Mac tant que vous ne le partagez pas. Pour le joindre à votre rapport, faites-le glisser du Finder vers votre e-mail ou votre ticket GitHub. Merci à [Lakeland97](https://github.com/Lakeland97). ([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
 
+### Modifications
+- Si les titres des onglets sont visibles, la barre latérale garde la largeur choisie au survol. Elle s’élargit toujours si seules les icônes sont visibles.
+
+### Corrections
+- Si une autre vidéo passe en plein écran pendant la fermeture de l’incrustation vidéo, l’aperçu au bord de l’écran laisse la page dans sa fenêtre. ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
+
 ## [1.1.0] - 2026-12-18
 
 ### Nouveautés

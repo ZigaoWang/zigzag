@@ -7,6 +7,12 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 ### Nowe
 - Opcja „Pomoc › Rozpocznij zapis diagnostyczny (10 sekund)” pozwala przez kilka sekund rejestrować, co robił Zigzag w chwili wystąpienia problemu. Plik zostaje na Macu, dopóki go nie udostępnisz. Aby dołączyć go do raportu, przeciągnij go z Findera do wiadomości e-mail lub zgłoszenia na GitHubie. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
 
+### Zmieniono
+- Gdy widać tytuły kart, pasek boczny zachowuje wybraną szerokość po najechaniu wskaźnikiem. Nadal się rozszerza, gdy widać tylko ikony.
+
+### Naprawiono
+- Jeśli inny film przejdzie w tryb pełnoekranowy podczas zamykania obrazu w obrazie, podgląd przy krawędzi ekranu pozostawi stronę w jej oknie. ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
+
 ## [1.1.0] - 2026-12-18
 
 ### Nowe
