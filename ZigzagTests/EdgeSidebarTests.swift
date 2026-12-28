@@ -1563,6 +1563,30 @@ struct EdgeSidebarTests {
         }
     }
 
+    /// WebKit's completion can arrive before its video layer is back in the page: the page's own report is what says
+    /// it has ended, and until then the card stays and the page isn't moved (#985, #1017).
+    @Test func aCompletionBeforeThePageSaysItEndedDoesNotMoveThePage() async throws {
+        let (controller, _, tabs, done) = panelWithTabs(["https://example.test/pip"])
+        defer { done() }
+        let video = FloatingVideo(tabs[0])
+        defer { video.stop() }
+        let webView = try #require(tabs[0].webView)
+        EdgeSidebar.shared.previewNow(tabs[0], in: controller)
+        let mini = try #require(EdgeSidebar.shared.pagePreview)
+        try clickCard(of: mini)
+        // WebKit says it has closed while the page still reports Picture in Picture.
+        video.finish?()
+        #expect(EdgeSidebar.shared.pagePreview === mini)
+        #expect(mini.asleepCardTitle != nil)
+        #expect(tabs[0].host === controller)
+        #expect(webView.window === controller.window)
+        // The page's report catches up: now the page can come out.
+        video.presentation = .none
+        #expect(await until(3) { mini.asleepCardTitle == nil })
+        #expect(tabs[0].host === mini)
+        #expect(webView.window === mini.window)
+    }
+
     /// Reload on the toolbar over that card ends Picture in Picture first too. Back there is the page's own: never the
     /// browser window's, which closes a tab a link opened.
     @Test func theToolbarOverAPictureInPictureCardWaitsForItToEnd() async throws {

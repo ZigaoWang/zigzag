@@ -55,8 +55,12 @@ enum EdgeLensPolicy {
     /// Longest to wait for WebKit to say a presentation has ended.
     static let endingLimit: TimeInterval = 2
 
-    /// Ends Picture in Picture or full screen before the page's web view moves. `done` runs once: when WebKit has
-    /// closed it, or after `endingLimit`, with whether it ended.
+    /// Ends Picture in Picture or full screen before the page's web view moves. `done` runs once: when the page's
+    /// own state says the presentation has ended, or after `endingLimit`, with whether it ended.
+    ///
+    /// WebKit's completion only says the presentation UI has closed; its video layer can still be on its way back to
+    /// the page, and moving the web view then breaks the layer for good (#985, #1017). The page's report of its
+    /// presentation mode (`PageVideos`) is what says the layer is back, so that, not the completion, is waited for.
     @MainActor
     static func endPresentation(of tab: Tab, then done: @escaping @MainActor (_ ended: Bool) -> Void) {
         var answered = false
@@ -65,20 +69,23 @@ enum EdgeLensPolicy {
             answered = true
             done(ended)
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + endingLimit) { [weak tab] in
-            MainActor.assumeIsolated { answer(tab.map { presentation(of: $0) == .none } ?? true) }
+        let deadline = ProcessInfo.processInfo.systemUptime + endingLimit
+        @MainActor func settle() {
+            if presentation(of: tab) == .none { answer(true); return }
+            guard ProcessInfo.processInfo.systemUptime < deadline else { answer(false); return }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { settle() }
         }
         #if DEBUG
         if let debugEndPresentation {
-            debugEndPresentation(tab) { answer(true) }
+            debugEndPresentation(tab) { settle() }
+            DispatchQueue.main.asyncAfter(deadline: .now() + endingLimit) { settle() }
             return
         }
         #endif
         guard let webView = tab.webView else { answer(true); return }
-        webView.endMediaPresentations { [weak webView] in
-            if let webView { PageVideos.shared.presentationEnded(in: webView) }
-            answer(true)
-        }
+        webView.endMediaPresentations { settle() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + endingLimit) { settle() }
+        settle()
     }
 
     #if DEBUG

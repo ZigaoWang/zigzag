@@ -127,8 +127,9 @@ Settings › Sidebar › Sidebar from the screen edge (#363).
 - Resting the pointer on a row or tile never starts or stops a page's media.
 - A row whose video is in Picture in Picture → its card, as a sleeping tab's, and the floating video keeps playing. Moving off it, or putting the card away, leaves the video as it was.
   Test: EdgeSidebarTests.aPageInPictureInPictureShowsItsCardAndKeepsPlaying
-- Click that card → Picture in Picture ends first, while the page is still in the browser window, then the page comes out in the card's place. When it folds away the page returns to its tab, and Picture in Picture can be started again. If Picture in Picture doesn't end within two seconds, the card stays and the page isn't moved.
+- Click that card → Picture in Picture ends first, while the page is still in the browser window; WebKit's completion alone isn't enough, the page's own report that it has ended is what lets the page come out in the card's place. When it folds away the page returns to its tab, and Picture in Picture can be started again. If Picture in Picture doesn't end within two seconds, the card stays and the page isn't moved.
   Test: EdgeSidebarTests.clickingAPictureInPictureCardEndsItBeforeThePageMoves
+  Test: EdgeSidebarTests.aCompletionBeforeThePageSaysItEndedDoesNotMoveThePage
   Test: InPageMiniHostTests.aPageInPictureInPictureIsBorrowedAfterItsPictureInPictureEnds
   Test: EdgeSidebarTests.theVideoStillDrawsAfterItsPictureInPictureEnds
   Test: EdgeSidebarTests.aPictureInPictureThatNeverEndsLeavesTheCard

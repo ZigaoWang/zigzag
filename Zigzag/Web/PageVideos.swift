@@ -333,20 +333,6 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
         isFloating(webView) || isFullScreen(webView)
     }
 
-    /// WebKit finished ending the page's out-of-window presentation: its frames' earlier reports no longer count
-    /// as presenting until the page's next report catches up.
-    func presentationEnded(in webView: WKWebView) {
-        let key = ObjectIdentifier(webView)
-        guard var entry = entries[key], entry.webView === webView else { return }
-        entry.frames = entry.frames.mapValues { reported in
-            var frame = reported
-            frame.pictureInPicture = false
-            frame.fullScreen = false
-            return frame
-        }
-        entries[key] = entry
-    }
-
     /// WebKit hears the page: with no video known in it that has sound playing, its frames look for one inside web
     /// components, whose events never reach their document.
     func look(in webView: WKWebView) {
