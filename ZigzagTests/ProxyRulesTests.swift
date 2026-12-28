@@ -445,17 +445,6 @@ struct ProfileProxyTests {
         }
     }
 
-    /// A store with the Mac's kind of proxy settings, as System Settings gives them, through `port`.
-    private func macStore(httpProxyPort port: Int) throws -> WKWebsiteDataStore {
-        let type = try #require(NSClassFromString("_WKWebsiteDataStoreConfiguration") as? NSObject.Type)
-        let made = try #require(type.perform(NSSelectorFromString("alloc"))?.takeUnretainedValue() as? NSObject)
-        let configuration = try #require(made.perform(NSSelectorFromString("initNonPersistentConfiguration"))?.takeUnretainedValue() as? NSObject)
-        configuration.setValue(["HTTPEnable": 1, "HTTPProxy": "127.0.0.1", "HTTPPort": port, "HTTPSEnable": 1, "HTTPSProxy": "127.0.0.1", "HTTPSPort": port] as [String: Any],
-                               forKey: "proxyConfiguration")
-        let blank = try #require(WKWebsiteDataStore.perform(NSSelectorFromString("alloc"))?.takeUnretainedValue() as? NSObject)
-        return try #require(blank.perform(NSSelectorFromString("_initWithConfiguration:"), with: configuration)?.takeUnretainedValue() as? WKWebsiteDataStore)
-    }
-
     /// Settings in a scratch suite, never the shared dev defaults; a profile's sign-in only in the memory test vault.
     /// The Mac's proxy settings are none here, whatever this Mac's are.
     private final class Scratch {
@@ -572,26 +561,31 @@ struct ProfileProxyTests {
         }
     }
 
-    @Test func directSetsNoProxyAndIgnoresTheMacs() async throws {
-        let mac = try await LocalProxy()
-        defer { mac.stop() }
+    /// The private data-store proxy dictionary is a second per-store route, not a system setting.
+    /// Exercise a real change of route on the same store and require both failed loads to finish.
+    @Test func switchingToDirectDoesNotRetryThroughThePreviousProxy() async throws {
+        let proxy = try await LocalProxy()
+        defer { proxy.stop() }
         let scratch = Scratch()
         let profile = UUID()
         defer { scratch.done(profile) }
-        // As the Mac's own settings would: the page goes through the Mac's proxy.
-        let control = try macStore(httpProxyPort: mac.port)
-        #expect(try await title(loading: URL(string: "http://control.zigzag-test.invalid/")!, in: control) == "through")
-        let before = mac.requests.count
-
-        let store = try macStore(httpProxyPort: mac.port)
-        ProxySettings.set(ProxySetting(mode: .direct), for: profile)
+        let store = WKWebsiteDataStore.nonPersistent()
         ProfileProxy.follow(store, profile: profile)
+        ProxySettings.set(manual(.http, port: proxy.port), for: profile)
+        let control = URL(string: "http://control.zigzag-test.invalid/")!
+        try #require(try await title(loading: control, in: store) == "through")
+        try #require(proxy.requests.contains { $0.contains("control.zigzag-test.invalid") })
+        let before = proxy.requests.count
+
+        ProxySettings.set(ProxySetting(mode: .direct), for: profile)
         #expect(store.proxyConfigurations.count == 1)
-        let url = URL(string: "http://direct.zigzag-test.invalid/")!
-        // Connected directly: no such address, so no page, and the Mac's proxy never heard of it.
-        #expect(try await title(loading: url, in: store) != "through")
-        #expect(mac.requests.count == before)
-        #expect(ProxyCheck.route(for: url, in: store) == nil)
+        for scheme in ["http", "https"] {
+            let url = URL(string: "\(scheme)://direct-\(scheme).zigzag-test.invalid/")!
+            let (_, result) = try await ProxyFailureTests().load(url, in: store)
+            #expect(result.error != nil && !result.finished)
+            #expect(proxy.requests.count == before)
+            #expect(ProxyCheck.route(for: url, in: store) == nil)
+        }
     }
 
     @Test func manualHTTPAndSOCKS5CarryPages() async throws {
@@ -1388,7 +1382,7 @@ struct ProfileProxyTests {
 @Suite(.serialized)
 struct ProxyFailureTests {
     /// Follows one load: its error, or its title once it finished. Sign-ins go to Zigzag's own prompt, in `window`.
-    private final class Load: NSObject, WKNavigationDelegate {
+    fileprivate final class Load: NSObject, WKNavigationDelegate {
         var error: NSError?
         var finished = false
         let window: NSWindow?
@@ -1401,7 +1395,7 @@ struct ProxyFailureTests {
         }
     }
 
-    private func load(_ url: URL, in store: WKWebsiteDataStore, window: NSWindow? = nil, while waiting: (() -> Void)? = nil) async throws -> (WKWebView, Load) {
+    fileprivate func load(_ url: URL, in store: WKWebsiteDataStore, window: NSWindow? = nil, while waiting: (() -> Void)? = nil) async throws -> (WKWebView, Load) {
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = store
         let page = WKWebView(frame: NSRect(x: 0, y: 0, width: 400, height: 300), configuration: configuration)
