@@ -141,8 +141,19 @@ final class Autofill: NSObject, WKScriptMessageHandler {
                   let field = Self.fieldRect(body, in: webView) else { hide(); return }
             // Only visible fields; never open the menu for one scrolled away or offscreen.
             guard Self.isInView(field, viewport: webView.bounds.size) else { hide(); return }
-            // A click in the field its menu is open for leaves the menu as it is (#378).
-            if menu != nil, let target, target.webView === webView, target.origin == origin, Self.isSameField(field, self.field) { debugLog("autofill menu kept"); return }
+            // Keep the open menu on a second click (#378). A site may have started waiting for a
+            // passkey since the first click, so check just that offer on a WebAuthn field (#559).
+            if let menu, let target, target.webView === webView, target.origin == origin, Self.isSameField(field, self.field) {
+                guard passkeysHere else { return }
+                let current = generation
+                Task {
+                    guard let items = await menu.addingLatePasskeys(in: webView, origin: origin, suggestions: .shared),
+                          current == self.generation, self.menu === menu, !menu.isPointerInside,
+                          Origin(webView.url) == origin, Self.isInFront(webView) else { return }
+                    self.show(items, under: self.field, in: webView, frame: target.frame, origin: origin)
+                }
+                return
+            }
             focusedByUser = body["byUser"] as? Bool == true
             let frame = message.frameInfo
             #if DEBUG
@@ -1360,6 +1371,29 @@ final class AutofillMenu: FloatingPanelView {
     }
 
     required init?(coder: NSCoder) { fatalError() }
+
+    /// Reuse the rows already loaded, leaving the menu alone unless a passkey row can be added.
+    func addingLatePasskeys(in webView: WKWebView, origin: Origin, suggestions: PasskeySuggestions) async -> [Item]? {
+        let items = rows.map(\.item)
+        for item in items {
+            switch item {
+            case .passkey, .allowPasskeys, .generate, .note: return nil
+            case .login(let login) where login.origin.host != origin.host: return nil // Already showing other sites.
+            default: break
+            }
+        }
+        let passkeys = await suggestions.items(in: webView, origin: origin)
+        guard !passkeys.isEmpty else { return nil }
+        if case .contact = items.first { return Autofill.formItems(passkeys: passkeys, offerContact: true) }
+        let logins = items.flatMap { item -> [Credential] in
+            switch item {
+            case .login(let login): [login]
+            case .elsewhere(let others): others
+            default: []
+            }
+        }
+        return Autofill.menuItems(logins, on: origin, passkeys: passkeys)
+    }
 
     private let footerHeight = Tokens.Space.x8
 
