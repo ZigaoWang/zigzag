@@ -8660,6 +8660,27 @@ extension BrowserWindowController {
             return nil
         })
         let ids = manager.pickedRunIDs(picked, expandingRuns: expandingRuns)
-        return manager.tabs(in: spaceID).filter { ids.contains($0.id) }
+        guard !ids.isEmpty else { return [] }
+        // The source lists parents before children. Keep each moving tree in that order,
+        // including across an unpicked intermediate parent, then emit trees in pick order.
+        var roots: [UUID: UUID] = [:]
+        var runs: [UUID: [Tab]] = [:]
+        for tab in manager.tabs(in: spaceID) {
+            let inherited = tab.parentID.flatMap { roots[$0] }
+            if ids.contains(tab.id) {
+                let root = inherited ?? tab.id
+                roots[tab.id] = root
+                runs[root, default: []].append(tab)
+            } else if let inherited {
+                roots[tab.id] = inherited
+            }
+        }
+        var ordered: [Tab] = []
+        for case .tab(let id) in items {
+            if let root = roots[id], let run = runs.removeValue(forKey: root) {
+                ordered.append(contentsOf: run)
+            }
+        }
+        return ordered
     }
 }

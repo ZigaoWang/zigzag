@@ -2035,8 +2035,9 @@ final class SidebarListView: NSView {
             } else {
                 marked.append(item)
                 pickOrder.append(item)
-                if case .tab(let id) = item {
-                    for child in nestedOnShow[id] ?? [] where !marked.contains(.tab(child)) {
+                if case .tab(let id) = item, let children = nestedOnShow[id] {
+                    let alreadyPicked = Set(marked)
+                    for case .tab(let child) in items where children.contains(child) && !alreadyPicked.contains(.tab(child)) {
                         marked.append(.tab(child))
                         pickOrder.append(.tab(child))
                     }
@@ -4177,7 +4178,7 @@ final class SidebarListView: NSView {
     }
     #endif
 
-    /// A picked set in the sidebar's visual order: favourite cards, pinned tiles, then the list top to bottom.
+    /// Cards use grid order followed by the rows top to bottom. Rows alone keep their pick order.
     func sidebarOrdered(_ picked: [SidebarItem]) -> [SidebarItem] {
         var remaining = picked
         var result: [SidebarItem] = []
@@ -4191,6 +4192,7 @@ final class SidebarListView: NSView {
             for id in sidebar.favorites.tileIDs { take(.bookmark(id)) }
             for id in sidebar.pinnedTiles.tileIDs { take(.bookmark(id)) }
         }
+        guard !result.isEmpty else { return picked }
         for item in items { take(item) }
         return result + remaining
     }
