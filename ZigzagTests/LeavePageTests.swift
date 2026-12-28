@@ -1157,6 +1157,10 @@ import WebKit
             try #require(await until { asking(source) })
             PageDialogSheet.debugCancel()
             try #require(await until { !asking(source) })
+            // The sheet disappears before WebKit receives Stay. Wait for the draft to run again
+            // so the next drop asks a new question instead of joining the first one.
+            let page = try #require(draft.webView)
+            _ = try await page.evaluateJavaScript("document.readyState")
             #expect(manager.bookmarkTab(for: id) === draft)
             #expect(!draft.isClosed)
             #expect(other.bookmarkTab(for: id) === there)
