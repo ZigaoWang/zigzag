@@ -10,7 +10,7 @@ final class FavoritesView: NSView {
     var onHoverPage: ((Bookmark?, NSView) -> Void)?
     private var tiles: [FavoriteTile] = []
     /// Missing-icon requests wait until the grid is up and are spaced one visible tile apart.
-    private var prefetchItems: [DispatchWorkItem] = []
+    private let prefetch = DeferredPrefetch()
     /// A grid laid out inside this one, below its tiles (#539): drops and drags here keep to the tiles' own area.
     weak var below: NSView?
     /// The tiles' own area: the whole view unless another grid sits below them.
@@ -548,21 +548,37 @@ final class FavoritesView: NSView {
         prefetchVisibleIcons()
     }
 
+    /// Tiles intersect `rect`, found from the top of the grid rather than scanning every offscreen tile.
+    /// Tiles are laid out in visual order with nondecreasing top edges, both in the grid and folded.
+    private func tiles(intersecting rect: NSRect) -> [FavoriteTile] {
+        var low = 0, high = tiles.count
+        while low < high {
+            let middle = (low + high) / 2
+            if tiles[middle].frame.maxY <= rect.minY { low = middle + 1 } else { high = middle }
+        }
+        var shown: [FavoriteTile] = []
+        var index = low
+        while index < tiles.count, tiles[index].frame.minY < rect.maxY {
+            let tile = tiles[index]
+            if tile.frame.intersects(rect) { shown.append(tile) }
+            index += 1
+        }
+        return shown
+    }
+
     /// Asks for missing icons only for tiles in view; a scrolled-away favorite keeps its placeholder.
     func prefetchVisibleIcons() {
-        prefetchItems.forEach { $0.cancel() }
-        prefetchItems = []
-        guard window != nil, !isHiddenOrHasHiddenAncestor else { return }
-        let visible = visibleRect
-        for (index, tile) in tiles.filter({ $0.frame.intersects(visible) }).enumerated() {
-            let work = DispatchWorkItem { [weak self, weak tile] in
+        guard window != nil, !isHiddenOrHasHiddenAncestor else {
+            prefetch.cancel()
+            return
+        }
+        prefetch.schedule(tiles(intersecting: visibleRect).map { tile in
+            { [weak self, weak tile] in
                 guard let self, let tile, self.window != nil, !self.isHiddenOrHasHiddenAncestor,
                       self.tiles.contains(where: { $0 === tile }), tile.frame.intersects(self.visibleRect) else { return }
                 tile.prefetchMissingIcons()
             }
-            prefetchItems.append(work)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05 + Double(index) * 0.012, execute: work)
-        }
+        })
     }
 
     /// The favorite you're on, as the window last said.

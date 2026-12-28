@@ -88,7 +88,7 @@ final class FolderPeekPanel: FloatingPanelView, NSTextFieldDelegate {
     private var pageByLine: [Int: Int] = [:]
     /// Missing-icon requests wait until the panel is up, spaced one row apart, and a panel that closes meanwhile
     /// asks for nothing.
-    private var prefetchItems: [DispatchWorkItem] = []
+    private let prefetch = DeferredPrefetch()
     private let empty = Label(String(localized: "No matching tabs", comment: "In the panel that lists a shut folder's pinned tabs when you rest the pointer on it: nothing in the folder matches what was typed in its filter."),
                               font: Tokens.Font.body(), color: Tokens.Color.textTertiary)
     var onPick: ((Bookmark) -> Void)?
@@ -228,7 +228,7 @@ final class FolderPeekPanel: FloatingPanelView, NSTextFieldDelegate {
             return
         }
         let lines: Range<Int>
-        if shown.count <= Self.viewLimit {
+        if shown.count <= Self.viewLimit || keepsEveryLineForVoiceOver {
             lines = 0..<shown.count
         } else {
             let visible = visibleListRect
@@ -271,13 +271,28 @@ final class FolderPeekPanel: FloatingPanelView, NSTextFieldDelegate {
         }
     }
 
+    #if DEBUG
+    /// Tests stand in for VoiceOver, which cannot be turned on in the test host.
+    static var debugKeepsEveryLineForVoiceOver = false
+    #endif
+
+    /// VoiceOver walks the rows as accessibility elements, so every page stays in the view hierarchy for it, as in
+    /// `SidebarListView.nearRect`.
+    private var keepsEveryLineForVoiceOver: Bool {
+        #if DEBUG
+        if Self.debugKeepsEveryLineForVoiceOver { return true }
+        #endif
+        return NSWorkspace.shared.isVoiceOverEnabled
+    }
+
     /// Keeps the line views to what's in view for a big folder, shows cached icons at once, and lets missing icons
     /// start after this layout is done. Moving on to another folder before then cancels the pass.
     private func showVisibleIcons() {
         updateLineViews()
-        prefetchItems.forEach { $0.cancel() }
-        prefetchItems = []
-        guard window != nil, !isHiddenOrHasHiddenAncestor else { return }
+        guard window != nil, !isHiddenOrHasHiddenAncestor else {
+            prefetch.cancel()
+            return
+        }
         let visible = visibleListRect
         var rows: [Row] = []
         for (line, view) in lineViews {
@@ -285,22 +300,19 @@ final class FolderPeekPanel: FloatingPanelView, NSTextFieldDelegate {
             row.showCachedIconIfNeeded()
             rows.append(row)
         }
-        for (index, row) in rows.enumerated() {
-            let work = DispatchWorkItem { [weak self, weak row] in
+        prefetch.schedule(rows.map { row in
+            { [weak self, weak row] in
                 guard let self, let row, self.window != nil, !self.isHiddenOrHasHiddenAncestor,
                       self.lineViews.values.contains(where: { $0 === row }),
                       row.frame.intersects(self.visibleListRect) else { return }
                 row.prefetchIconIfNeeded()
             }
-            prefetchItems.append(work)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05 + Double(index) * 0.012, execute: work)
-        }
+        })
     }
 
     /// The panel is going: no missing-icon pass starts for it after this.
     func stopPrefetching() {
-        prefetchItems.forEach { $0.cancel() }
-        prefetchItems = []
+        prefetch.stop()
     }
 
     override func mouseMoved(with event: NSEvent) {

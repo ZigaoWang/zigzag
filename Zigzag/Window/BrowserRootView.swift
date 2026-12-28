@@ -3909,6 +3909,7 @@ final class BrowserRootView: SpaceFrameView {
             slideColumn(in: form == .folded, animated: animated)
         default: break
         }
+        sidebarContainer.sidebar.refreshVisibleIconPrefetch()
     }
     /// While a refold tells what rides along: the sidebar never leaves, so the lights go straight to their place.
     private(set) var isRefolding = false
@@ -4413,6 +4414,7 @@ final class BrowserRootView: SpaceFrameView {
 
     func reveal(_ show: Bool) {
         guard floats, show != sidebarRevealed else { return }
+        defer { sidebarContainer.sidebar.refreshVisibleIconPrefetch() }
         // Out over the page it's the whole sidebar, even as the column it was still slides away.
         if show { columnSlideEnds = nil }
         if !show && isHeld { return }

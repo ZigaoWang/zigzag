@@ -420,7 +420,7 @@ final class SidebarListView: NSView {
     private var items: [SidebarItem] = []
     private var rows: [SidebarItem: NSView] = [:]
     /// Missing-icon requests wait until the list is laid out and are spaced one visible row apart.
-    private var iconPrefetchItems: [DispatchWorkItem] = []
+    private let iconPrefetch = DeferredPrefetch()
     private var drag: DragState?
     /// Rows picked with ⌘-click or ⇧-click, in list order, to drag or act on together.
     private(set) var marked: [SidebarItem] = [] {
@@ -1295,13 +1295,14 @@ final class SidebarListView: NSView {
 
     /// Asks for missing icons only for rows actually in view, not the buffer made ready above and below for scrolling.
     func prefetchVisibleIcons() {
-        iconPrefetchItems.forEach { $0.cancel() }
-        iconPrefetchItems = []
-        guard window != nil, !isHiddenOrHasHiddenAncestor else { return }
+        guard window != nil, !isHiddenOrHasHiddenAncestor else {
+            iconPrefetch.cancel()
+            return
+        }
         let visible = visibleRect
-        for (index, entry) in rows.filter({ $0.value.frame.intersects(visible) }).enumerated() {
-            guard case .bookmark(let id) = entry.key else { continue }
-            let work = DispatchWorkItem { [weak self] in
+        let actions = rows.filter({ $0.value.frame.intersects(visible) }).compactMap { entry -> (@MainActor () -> Void)? in
+            guard case .bookmark(let id) = entry.key else { return nil }
+            return { [weak self] in
                 guard let self, self.window != nil, !self.isHiddenOrHasHiddenAncestor,
                       let view = self.rows[entry.key], view.frame.intersects(self.visibleRect),
                       let bookmark = Library.shared.bookmark(id) else { return }
@@ -1309,9 +1310,8 @@ final class SidebarListView: NSView {
                 let riders = Library.shared.pinnedSplit(containing: id).flatMap { $0.left == id ? $0.riders.compactMap(Library.shared.bookmark) : nil } ?? []
                 for mark in riders where mark.displayIcon == nil { FaviconStore.shared.prefetch(for: mark.url) }
             }
-            iconPrefetchItems.append(work)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05 + Double(index) * 0.012, execute: work)
         }
+        iconPrefetch.schedule(actions)
     }
 
     /// Filling a list ahead, out of sight: so many rows a turn of the run loop, the rest on the turns after, so filling
@@ -2409,6 +2409,11 @@ final class SidebarListView: NSView {
         _ = sizeObserver
         super.viewDidMoveToWindow()
         _ = iconToken
+        prefetchVisibleIcons()
+    }
+
+    override func viewDidUnhide() {
+        super.viewDidUnhide()
         prefetchVisibleIcons()
     }
 

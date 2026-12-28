@@ -525,6 +525,67 @@ struct FolderPeekTests {
         }
     }
 
+    /// Filtering before the deferred pass starts drops the old rows' work instead of still fetching them.
+    @Test func changingFilterBeforeDelayCancelsPreviousPrefetch() async throws {
+        try await inWindow(pages: 0) { controller, folder, _ in
+            let pages = try (0..<120).map { i in
+                try #require(Library.shared.addBookmark(url: URL(string: "http://127.7.0.\(i + 1):9/cancel/\(i)")!,
+                                                        title: "Page \(i)", to: space))
+            }
+            for page in pages { Library.shared.setFolder(of: page.id, to: folder.id) }
+            let only = try #require(Library.shared.addBookmark(url: URL(string: "http://127.7.1.1:9/cancel/only")!,
+                                                              title: "Only Match", to: space))
+            Library.shared.setFolder(of: only.id, to: folder.id)
+            Library.shared.setFolderOpen(folder.id, false)
+            var hosts = Set<String>()
+            FaviconStore.debugPrefetch = { url in
+                if url.scheme == "http", url.port == 9, let host = url.host(), host.hasPrefix("127.7.") { hosts.insert(host) }
+            }
+            defer { FaviconStore.debugPrefetch = nil }
+            let peek = controller.folderPeek
+            peek.rested(on: folder.id, row: try row(controller, folder.id))
+            let panel = try #require(peek.panel)
+            panel.layoutSubtreeIfNeeded()
+            let filter = try #require(panel.filter)
+            filter.stringValue = "Only Match"
+            panel.applyFilter()
+            panel.layoutSubtreeIfNeeded()
+            for _ in 0..<40 {
+                if hosts.contains("127.7.1.1") { break }
+                try await Task.sleep(for: .milliseconds(50))
+            }
+            try await Task.sleep(for: .milliseconds(200))
+            #expect(hosts == ["127.7.1.1"])
+            peek.hide()
+        }
+    }
+
+    /// Stopping the preview's prefetch is final, even when layout runs again while the panel is going.
+    @Test func stoppingPrefetchCancelsPendingAndLaterLayouts() async throws {
+        try await inWindow(pages: 0) { controller, folder, _ in
+            let pages = try (0..<20).map { i in
+                try #require(Library.shared.addBookmark(url: URL(string: "http://127.8.0.\(i + 1):9/stopped/\(i)")!,
+                                                        title: "Page \(i)", to: space))
+            }
+            for page in pages { Library.shared.setFolder(of: page.id, to: folder.id) }
+            Library.shared.setFolderOpen(folder.id, false)
+            var hosts = Set<String>()
+            FaviconStore.debugPrefetch = { url in
+                if url.scheme == "http", url.port == 9, let host = url.host(), host.hasPrefix("127.8.") { hosts.insert(host) }
+            }
+            defer { FaviconStore.debugPrefetch = nil }
+            let peek = controller.folderPeek
+            peek.rested(on: folder.id, row: try row(controller, folder.id))
+            let panel = try #require(peek.panel)
+            panel.layoutSubtreeIfNeeded()
+            panel.stopPrefetching()
+            panel.layoutSubtreeIfNeeded()
+            try await Task.sleep(for: .milliseconds(250))
+            #expect(hosts.isEmpty)
+            peek.hide()
+        }
+    }
+
     /// Opening a folder asks only for icons of rows in view, never every page it holds.
     @Test func openedFolderLoadsOnlyVisibleRows() async throws {
         try await inWindow(pages: 0) { controller, folder, _ in
@@ -567,6 +628,117 @@ struct FolderPeekTests {
             #expect(panel.pages.count == pages.count)
             #expect(lines.count > 0)
             #expect(lines.count <= FolderPeekPanel.maxRows + 1)
+            peek.hide()
+        }
+    }
+
+    /// Keys and filtering keep their page index, highlight, and bounded row set while the list is virtualized.
+    @Test func aLargeFolderKeepsHighlightAndFilterInStep() async throws {
+        try await inWindow(pages: 100) { controller, folder, pins in
+            let peek = controller.folderPeek
+            peek.rested(on: folder.id, row: try row(controller, folder.id))
+            let panel = try #require(peek.panel)
+            panel.layoutSubtreeIfNeeded()
+            let scroll = try #require(panel.subviews.compactMap { $0 as? NSScrollView }.first)
+            @MainActor func rows() -> [InteractiveView] {
+                (scroll.documentView?.subviews.compactMap { $0 as? InteractiveView } ?? []).sorted { $0.frame.minY < $1.frame.minY }
+            }
+            #expect(rows().count <= FolderPeekPanel.maxRows + 1)
+            panel.move(90)
+            panel.layoutSubtreeIfNeeded()
+            #expect(panel.highlighted == 90)
+            #expect(panel.highlightedPage?.id == pins[90].id)
+            #expect(rows().filter { $0.isSelected }.count == 1)
+            #expect(rows().count <= FolderPeekPanel.maxRows + 1)
+
+            let filter = try #require(panel.filter)
+            filter.stringValue = "Page 7"
+            panel.applyFilter()
+            panel.layoutSubtreeIfNeeded()
+            #expect(panel.highlightedPage?.id == pins[7].id)
+            #expect(rows().count == 11)
+            filter.stringValue = "nothing like this"
+            panel.applyFilter()
+            #expect(panel.pages.isEmpty)
+            #expect(panel.highlighted == nil)
+            #expect(rows().isEmpty)
+            filter.stringValue = ""
+            panel.applyFilter()
+            panel.layoutSubtreeIfNeeded()
+            #expect(panel.pages.count == 100)
+            #expect(rows().count <= FolderPeekPanel.maxRows + 1)
+            peek.hide()
+        }
+    }
+
+    /// Key scrolling above the view limit leaves the lit page alone until the pointer moves again.
+    @Test func aLargeFolderLeavesTheLitPageToTheKeysUnderARestingPointer() async throws {
+        try await inWindow(pages: FolderPeekPanel.viewLimit + 8) { controller, folder, pins in
+            let window = try #require(controller.window)
+            window.setFrameOrigin(NSPoint(x: -6000, y: 200))
+            window.orderFrontRegardless()
+            let peek = controller.folderPeek
+            peek.rested(on: folder.id, row: try row(controller, folder.id))
+            let panel = try #require(peek.panel)
+            panel.layoutSubtreeIfNeeded()
+            let scroll = try #require(panel.subviews.compactMap { $0 as? NSScrollView }.first)
+            @MainActor func rows() -> [InteractiveView] {
+                (scroll.documentView?.subviews.compactMap { $0 as? InteractiveView } ?? []).sorted { $0.frame.minY < $1.frame.minY }
+            }
+            let first = try #require(rows().first)
+            var pointer = first.convert(NSPoint(x: first.bounds.midX, y: first.bounds.height * 3.5), to: nil)
+            InteractiveView.debugPointerInWindow = { pointer }
+            InteractiveView.heldButtons = { 0 }
+            defer {
+                InteractiveView.debugPointerInWindow = nil
+                InteractiveView.heldButtons = { NSEvent.pressedMouseButtons }
+            }
+            @MainActor func hovered() -> Int? {
+                rows().forEach { $0.refreshHover() }
+                return rows().firstIndex { $0.isHovered }
+            }
+            #expect(hovered() == 3)
+            #expect(panel.highlighted == 3)
+            for _ in 0..<pins.count {
+                if panel.highlighted == pins.count - 1 { break }
+                panel.move(1)
+                _ = hovered()
+            }
+            #expect(panel.highlightedPage?.id == pins[pins.count - 1].id)
+            #expect(rows().count <= FolderPeekPanel.maxRows + 1)
+            let under = try #require(hovered())
+            let underPage = Int(round(rows()[under].frame.minY / FolderPeekPanel.rowHeight))
+            #expect(panel.highlighted == pins.count - 1)
+            pointer.x += 3
+            let moved = try #require(NSEvent.mouseEvent(with: .mouseMoved, location: pointer, modifierFlags: [],
+                                                       timestamp: ProcessInfo.processInfo.systemUptime,
+                                                       windowNumber: window.windowNumber, context: nil, eventNumber: 0,
+                                                       clickCount: 0, pressure: 0))
+            panel.mouseMoved(with: moved)
+            #expect(panel.highlighted == underPage)
+            peek.hide()
+        }
+    }
+
+    /// VoiceOver keeps every page in a large preview even though ordinary layout materializes only visible rows.
+    @Test func voiceOverKeepsEveryLargeFolderLine() async throws {
+        FolderPeekPanel.debugKeepsEveryLineForVoiceOver = true
+        defer { FolderPeekPanel.debugKeepsEveryLineForVoiceOver = false }
+        try await inWindow(pages: 0) { controller, folder, _ in
+            let pages = try (0..<60).map { i in
+                try #require(Library.shared.addBookmark(url: URL(string: "http://127.11.0.\(i + 1):9/voiceover/\(i)")!,
+                                                        title: "Page \(i)", to: space))
+            }
+            for page in pages { Library.shared.setFolder(of: page.id, to: folder.id) }
+            Library.shared.setFolderOpen(folder.id, false)
+            let peek = controller.folderPeek
+            peek.rested(on: folder.id, row: try row(controller, folder.id))
+            let panel = try #require(peek.panel)
+            panel.layoutSubtreeIfNeeded()
+            let scroll = try #require(panel.subviews.compactMap { $0 as? NSScrollView }.first)
+            let rows = scroll.documentView?.subviews.compactMap { $0 as? InteractiveView } ?? []
+            #expect(panel.pages.count == pages.count)
+            #expect(rows.count == pages.count)
             peek.hide()
         }
     }
@@ -644,6 +816,52 @@ struct FolderPeekTests {
         #expect(icon.image != nil)
     }
 
+    /// Revealing the hidden sidebar starts the visible-icon pass for both its grids and its list.
+    @Test func showingHiddenSidebarLoadsVisibleFavoritesAndRows() async throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let space = Library.shared.spaces[0].id
+        let profile = Library.shared.profileID(ofSpace: space)
+        for favorite in Library.shared.favorites(in: profile) { Library.shared.removeBookmark(favorite.id) }
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1000, height: 640))
+        defer { controller.window?.close() }
+        controller.root.layoutSubtreeIfNeeded()
+        controller.root.setSidebarForm(.hidden, animated: false)
+        controller.root.layoutSubtreeIfNeeded()
+
+        var hosts = Set<String>()
+        FaviconStore.debugPrefetch = { url in
+            if url.scheme == "http", url.port == 9, let host = url.host(), host.hasPrefix("127.9.") { hosts.insert(host) }
+        }
+        defer { FaviconStore.debugPrefetch = nil }
+        let pin = try #require(Library.shared.addBookmark(url: URL(string: "http://127.9.1.1:9/pin")!,
+                                                         title: "Pinned reveal", to: space, at: 0))
+        let favorites = (0..<60).map { i in
+            Library.shared.addFavorite(url: URL(string: "http://127.9.0.\(i + 1):9/favorite/\(i)")!,
+                                       title: "Favorite \(i)", in: profile)
+        }
+        controller.sidebar.favorites.reload(favorites: favorites.map { ($0, []) }, selectedID: nil)
+        controller.sidebar.list.reload(animated: false)
+        controller.root.layoutSubtreeIfNeeded()
+        controller.sidebar.layoutSubtreeIfNeeded()
+        try await Task.sleep(for: .milliseconds(250))
+        #expect(hosts.isEmpty)
+        #expect(controller.sidebar.tile(for: favorites[0].id) != nil)
+        #expect(controller.sidebar.list.debugItems.contains { if case .bookmark(let id) = $0 { id == pin.id } else { false } })
+
+        controller.root.setSidebarForm(.full, animated: false)
+        controller.root.layoutSubtreeIfNeeded()
+        for _ in 0..<40 {
+            if hosts.contains("127.9.0.1"), hosts.contains("127.9.1.1") { break }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        #expect(hosts.contains("127.9.0.1"))
+        #expect(hosts.contains("127.9.1.1"))
+        #expect(hosts.count < favorites.count)
+    }
+
     @Test func thePanelGoesWithItsWindow() async throws {
         try await inWindow { controller, folder, _ in
             let peek = controller.folderPeek
@@ -677,6 +895,29 @@ struct FolderPeekTests {
             next.layoutSubtreeIfNeeded()
             let nextIcons = rowIcons(in: next)
             #expect(nextIcons[0].image != nil)
+            peek.hide()
+        }
+    }
+
+    /// Filtering out every preview row releases its favicon observer, not only its view.
+    @Test func previewRowsReleaseFaviconObserversWhenFilteredOut() async throws {
+        try await inWindow(pages: 0) { controller, folder, _ in
+            let pages = try (0..<10).map { i in
+                try #require(Library.shared.addBookmark(url: URL(string: "http://127.10.0.\(i + 1):9/observer/\(i)")!,
+                                                        title: "Page \(i)", to: space))
+            }
+            for page in pages { Library.shared.setFolder(of: page.id, to: folder.id) }
+            Library.shared.setFolderOpen(folder.id, false)
+            let peek = controller.folderPeek
+            let before = FaviconStore.shared.updated.observerCount
+            peek.rested(on: folder.id, row: try row(controller, folder.id))
+            let panel = try #require(peek.panel)
+            panel.layoutSubtreeIfNeeded()
+            #expect(FaviconStore.shared.updated.observerCount > before)
+            let filter = try #require(panel.filter)
+            filter.stringValue = "nothing like this"
+            panel.applyFilter()
+            #expect(FaviconStore.shared.updated.observerCount == before)
             peek.hide()
         }
     }

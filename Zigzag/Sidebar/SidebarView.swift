@@ -2004,7 +2004,7 @@ final class SidebarView: NSView {
         updateBottomFade()
         placePanes()
         followLists()
-        prefetchVisibleGridIcons()
+        refreshVisibleIconPrefetch()
     }
 
     private func updateBottomFade() {
@@ -2265,14 +2265,18 @@ final class SidebarView: NSView {
         updateBottomFade()
         placePanes()
         followLists()
-        prefetchVisibleGridIcons()
+        refreshVisibleIconPrefetch()
     }
 
-    /// The grids may become visible only after their tiles were laid out: ask for the icons their frames now show.
-    private func prefetchVisibleGridIcons() {
+    /// The sidebar and its grids may become visible without their own bounds changing (a hidden sidebar is moved
+    /// offscreen), so ask every surface for the icons its frames now show.
+    func refreshVisibleIconPrefetch() {
         favoritesScroll.layoutSubtreeIfNeeded()
         favorites.prefetchVisibleIcons()
         pinnedTiles.prefetchVisibleIcons()
+        for pane in [main, panes.left, panes.right] {
+            pane.list.prefetchVisibleIcons()
+        }
     }
 
     /// The spaces, the one you're in checked, with their ⌃ keys; then New Tab, New Folder and New Space as the + has
