@@ -4,17 +4,6 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ## [Unreleased]
 
-### Geändert
-- Wenn Tabtitel sichtbar sind, behält die Seitenleiste beim Darüberfahren ihre Breite. Sind nur Symbole sichtbar, wird sie weiterhin breiter.
-
-### Behoben
-- Die Adressleiste behält ihren Hintergrund, wenn du über den Seitenanfang hinaus scrollst. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
-- Startet ein anderes Video im Vollbildmodus, während Bild-in-Bild geschlossen wird, bleibt die Seite bei der Vorschau am Bildschirmrand in ihrem Fenster. Die Vorschau am Bildschirmrand verschiebt das Video erst, wenn Bild-in-Bild geschlossen ist. Danke an [Lakeland97](https://github.com/Lakeland97). ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
-- Fragt eine Website erst nach einem Passkey, wenn die Anmeldevorschläge schon sichtbar sind, zeigt ein weiterer Klick ins Feld deine Passkeys an. ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
-- Startet eine wiederhergestellte Web-App nicht im Hintergrund, kommt ihr Fenster beim nächsten Öffnen gleich nach vorn.
-- Spielt ein bereits erkannter Clip Ton ab, durchsucht Zigzag die Seite nicht erneut nach Tonquellen. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
-- Beim Tippen in einem Nachrichtenfeld durchsucht Zigzag nicht mehr die ganze Seite erneut nach Cookie-Bannern.
-
 ## [1.1.0] - 2026-12-18
 
 ### Neu
@@ -90,6 +79,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Unten im Passwortmenü unter einem Anmeldefeld heißt der Link zu deinen gesicherten Passwörtern jetzt „Passwörter verwalten“. Bisher hieß er „Passwörter“, fast genau wie „Passwörter …“ darüber, das die eigene Liste des Mac öffnet. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Der Werbeblocker verwendet jetzt EasyList, EasyPrivacy und EasyList China vom 24. Dezember. Die bisherigen waren vom 8. November. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
 - Das Fenster einer Downloadregel, die an einen Dienst sendet, sagt jetzt, wie das Token in die Parameter kommt: {secret} ist der Inhalt des Felds „Token“. ([#1057](https://github.com/ZigaoWang/zigzag/issues/1057))
+- Wenn Tabtitel sichtbar sind, behält die Seitenleiste beim Darüberfahren ihre Breite. Sind nur Symbole sichtbar, wird sie weiterhin breiter.
 
 ### Behoben
 - In der Seitenleiste vom Bildschirmrand bringt der Zeiger auf der Kachel eines fixierten Tabs oder eines Favoriten jetzt ihre Seite neben die Seitenleiste, wie auf einer Tab-Zeile. Bei der Kachel eines Split View oder Kachelgruppe kommt die Seite des Teils unter dem Zeiger. Danke an [Lakeland97](https://github.com/Lakeland97) für die Meldung. ([#982](https://github.com/ZigaoWang/zigzag/issues/982))
@@ -895,6 +885,12 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Während du tippst, wartet Zigzag kurz, bevor es erneut nach Cookie-Bannern sucht.
 - Wenn du einen Tab fixierst, werden Live-Ordner, die sich über einen Feed aktualisieren, nicht mehr zur Auswahl angeboten. ([#1081](https://github.com/ZigaoWang/zigzag/issues/1081))
 - Auf gezoomten Seiten folgt die Adressleiste dem Scrollen genauer und bleibt bei kurzem Hochscrollen verborgen. Beim Wischen von einer lokalen Entwicklungsseite in eine geteilte Ansicht bleibt keine Lücke für die Entwicklerleiste mehr. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
+- Die Adressleiste behält ihren Hintergrund, wenn du über den Seitenanfang hinaus scrollst. ([#1059](https://github.com/ZigaoWang/zigzag/issues/1059))
+- Startet ein anderes Video im Vollbildmodus, während Bild-in-Bild geschlossen wird, bleibt die Seite bei der Vorschau am Bildschirmrand in ihrem Fenster. Die Vorschau am Bildschirmrand verschiebt das Video erst, wenn Bild-in-Bild geschlossen ist. Danke an [Lakeland97](https://github.com/Lakeland97). ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
+- Fragt eine Website erst nach einem Passkey, wenn die Anmeldevorschläge schon sichtbar sind, zeigt ein weiterer Klick ins Feld deine Passkeys an. ([#559](https://github.com/ZigaoWang/zigzag/issues/559))
+- Startet eine wiederhergestellte Web-App nicht im Hintergrund, kommt ihr Fenster beim nächsten Öffnen gleich nach vorn.
+- Spielt ein bereits erkannter Clip Ton ab, durchsucht Zigzag die Seite nicht erneut nach Tonquellen. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- Beim Tippen in einem Nachrichtenfeld durchsucht Zigzag nicht mehr die ganze Seite erneut nach Cookie-Bannern.
 
 ## [1.0.1] - 2026-12-20
 
