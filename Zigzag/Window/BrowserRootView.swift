@@ -3685,7 +3685,13 @@ final class BrowserRootView: SpaceFrameView {
     /// Whether the pointer is on what shows of one pane's own bar, wherever Autohide has it: its strip in the row, or
     /// the strip on its card.
     func autohideBarContains(_ point: NSPoint, at index: Int) -> Bool {
-        let bar = topBarFrame.offsetBy(dx: 0, dy: -autohideOffset(at: index))
+        var bar = topBarFrame.offsetBy(dx: 0, dy: -autohideOffset(at: index))
+        // On a framed page the very edge that brought the bar back lies above it. Keep it there
+        // through the rest of the scroll, just as on a borderless page.
+        if bar.minY > 0, !isInFullScreen {
+            bar.size.height += bar.minY
+            bar.origin.y = 0
+        }
         guard tiles != nil else { return bar.contains(point) }
         guard paneCards.indices.contains(index) else { return false }
         if cardsForBar.contains(where: { $0 === paneCards[index] }) {

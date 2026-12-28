@@ -1051,6 +1051,33 @@ struct TopBarTests {
         #expect(root.autohideOffset(at: 0) == 0)
     }
 
+    @Test func theTopEdgeKeepsTheFramedBarThroughMomentum() throws {
+        try withBorderless(false) {
+            let before = Library.shared.snapshot
+            defer { Library.shared.restore(before) }
+            let (controller, manager, _) = autohideWindow("framed-edge")
+            defer { controller.window?.close(); manager.invalidate() }
+            let root = controller.root
+            let travel = root.autohideTravel(at: 0)
+            let edge = NSPoint(x: root.topBarFrame.midX, y: 2)
+            let page = NSPoint(x: edge.x, y: root.topBarFrame.maxY + 1)
+            try #require(root.topBarFrame.minY > edge.y)
+            controller.debugPointerInWindow = root.convert(page, to: nil)
+            controller.pageScrolled(to: 0, trusted: true, editing: false)
+            controller.pageScrolled(to: travel * 2, trusted: true, editing: false)
+            try #require(root.autohideOffset(at: 0) == travel)
+            controller.debugPointerInWindow = root.convert(edge, to: nil)
+            controller.pointerMoved(to: edge)
+            try #require(root.autohideOffset(at: 0) == 0)
+            controller.noteScrollGesture(try fingers(0, momentum: 2), inPane: 0)
+            controller.pageScrolled(to: travel * 3, trusted: true, editing: false)
+            #expect(root.autohideOffset(at: 0) == 0)
+            controller.debugPointerInWindow = root.convert(page, to: nil)
+            controller.pageScrolled(to: travel * 4, trusted: true, editing: false)
+            #expect(root.autohideOffset(at: 0) == travel)
+        }
+    }
+
     /// The root view's own mouse-move handling also brings the bar back, without the window's event monitor.
     @Test func theRootViewsPointerMoveBringsTheBarBack() throws {
         let before = Library.shared.snapshot
