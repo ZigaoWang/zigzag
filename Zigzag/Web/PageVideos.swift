@@ -388,33 +388,31 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
     }
 
     func playbackPlace(in webView: WKWebView) -> PlaybackPlace? {
-        guard let entry = entries[ObjectIdentifier(webView)], entry.webView === webView,
-              let place = entry.place, place.page == webView.url?.absoluteString else { return nil }
+        guard let place = entries.object(forKey: webView)?.place, place.page == webView.url?.absoluteString else { return nil }
         return place
     }
 
-    private struct Entry {
+    private final class Entry {
         var place: PlaybackPlace?
         var mainID: String?
-        weak var webView: WKWebView?
         var frames: [String: Frame] = [:]
         /// When it last said anything.
         var reportedAt: Date?
         /// Whether a video here was last said to be in Picture in Picture, for enter/exit transitions.
         var pictureInPicture = false
     }
-    private var entries: [ObjectIdentifier: Entry] = [:]
+    // A report updates only its own page, even with many video tabs open.
+    private let entries = NSMapTable<WKWebView, Entry>(keyOptions: [.weakMemory, .objectPointerPersonality], valueOptions: .strongMemory)
     /// A page said something new about its videos.
     let reported = Signal<WKWebView>()
 
     /// When the page last said anything about its videos; nil if it never has.
     func reportedAt(in webView: WKWebView) -> Date? {
-        guard let entry = entries[ObjectIdentifier(webView)], entry.webView === webView else { return nil }
-        return entry.reportedAt
+        entries.object(forKey: webView)?.reportedAt
     }
 
     func frames(in webView: WKWebView) -> [Frame] {
-        guard let entry = entries[ObjectIdentifier(webView)], entry.webView === webView else { return [] }
+        guard let entry = entries.object(forKey: webView) else { return [] }
         return Array(entry.frames.values)
     }
 
@@ -469,20 +467,17 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
 
     /// A closed page or a process that stopped may never say its frames are gone.
     func forget(_ webView: WKWebView) {
-        guard entries.removeValue(forKey: ObjectIdentifier(webView)) != nil else { return }
+        guard entries.object(forKey: webView) != nil else { return }
+        entries.removeObject(forKey: webView)
         reported.send(webView)
     }
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
         guard message.name == Self.messageName, let webView = message.webView, let body = message.body as? [String: Any],
               let id = body["id"] as? String else { return }
-        // Closed pages are let go of here.
-        entries = entries.filter { $0.value.webView != nil }
-        let key = ObjectIdentifier(webView)
-        var entry = entries[key].flatMap { $0.webView === webView ? $0 : nil } ?? Entry(webView: webView)
         let isMain = message.frameInfo.isMainFrame
         if let save = body["place"] as? Bool {
-            guard isMain, id == entry.mainID else { return }
+            guard isMain, let entry = entries.object(forKey: webView), id == entry.mainID else { return }
             entry.place = nil
             if save, let page = body["page"] as? String, page.utf8.count <= 8192, page == webView.url?.absoluteString,
                let source = body["source"] as? String, source.utf8.count <= 8192,
@@ -490,8 +485,14 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
                duration.isFinite, time >= 5, duration - time >= 5 {
                 entry.place = PlaybackPlace(page: page, source: source, time: time, duration: duration)
             }
-            entries[key] = entry
             return
+        }
+        let entry: Entry
+        if let existing = entries.object(forKey: webView) {
+            entry = existing
+        } else {
+            entry = Entry()
+            entries.setObject(entry, forKey: webView)
         }
         if isMain {
             if entry.mainID != id || body["gone"] as? Bool == true { entry.place = nil }
@@ -516,7 +517,6 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
             DebugRecording.record(inPictureInPicture ? .pictureInPictureEntered : .pictureInPictureExited,
                                  site: webView.url?.host(), isPrivate: !webView.configuration.websiteDataStore.isPersistent)
         }
-        entries[key] = entry
         // A video gone into Picture in Picture, by the page's own button or WebKit's: its window floats (#210).
         if body["pip"] as? Bool == true { PictureInPicture.floatSoon() }
         reported.send(webView)

@@ -71,6 +71,24 @@ struct MiniPlayerPageTests {
         try await script("return getComputedStyle(document.querySelector('\(selector)'), '\(pseudo)' || null).visibility", in: webView) as? String ?? ""
     }
 
+    @Test func forgettingOnePageLeavesOtherVideoReportsAlone() async throws {
+        let receiver = PageVideos()
+        let first = await load("<video></video>")
+        let second = await load("<video></video><video></video>")
+        for page in [first, second] {
+            page.configuration.userContentController.add(receiver, contentWorld: .defaultClient, name: PageVideos.messageName)
+            try await script("window.__zigzagVideos.report()", in: page)
+            for _ in 0..<100 where receiver.reportedAt(in: page) == nil { try await Task.sleep(for: .milliseconds(10)) }
+        }
+        try #require(receiver.frames(in: first).first?.videos.count == 1)
+        let other = try #require(receiver.reportedAt(in: second))
+        receiver.forget(first)
+        #expect(receiver.frames(in: first).isEmpty)
+        #expect(receiver.reportedAt(in: first) == nil)
+        #expect(receiver.frames(in: second).first?.videos.count == 2)
+        #expect(receiver.reportedAt(in: second) == other)
+    }
+
     @Test func onlyTheVideoShowsAndThePageComesBackExactly() async throws {
         let webView = await load(Self.page)
         let before = try await script("return document.documentElement.outerHTML", in: webView) as? String
