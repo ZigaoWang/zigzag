@@ -247,10 +247,11 @@ final class WebRTCProtection: NSObject, WKScriptMessageHandler {
 
     /// Takes WebRTC away from a page open now, in every frame: the calls up close and new ones are refused, and the
     /// page's documents still to load get none (`apply`). A page that never had it is left alone.
-    static func block(_ webView: WKWebView, in tab: Tab?) {
+    static func block(_ webView: WKWebView) {
         guard isAvailable else { return }
         PageGuard.run(.blockWebRTC, in: webView)
-        apply(to: webView, for: webView.url, in: tab)
+        // The caller already matched the page and profile. A popup can outlive its opener.
+        WebKitSetup.setIfAvailable(false, key: preferenceKey, in: webView.configuration.preferences)
     }
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
