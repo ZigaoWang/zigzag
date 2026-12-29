@@ -5,6 +5,8 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 ## [Unreleased]
 
 ### Corrigido
+- Em conversas longas, a digitação trava com menos frequência enquanto o Zigzag procura avisos de cookies.
+- Um menu em outra janela não intercepta mais as teclas Return e Esc.
 - Se você voltar a uma aba ou ela reproduzir áudio pouco antes da suspensão, o Zigzag a manterá ativa.
 - Se todos os vídeos de um feed estiverem pausados, o Zigzag não verificará mais cada um deles a cada rolagem. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - Se você optar por baixar um arquivo no Zigzag, a mesma regra de download não voltará a perguntar sobre esse arquivo.

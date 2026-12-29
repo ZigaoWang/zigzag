@@ -5,6 +5,8 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 ## [Unreleased]
 
 ### Düzeltmeler
+- Zigzag çerez bildirimlerini ararken uzun sohbetlerde yazı yazma sırasında yaşanan takılmalar azaldı.
+- Başka bir penceredeki menü artık Return veya Esc tuşlarını yakalamıyor.
 - Bir sekme uykuya geçmek üzereyken sekmeye dönerseniz veya sekmede ses çalarsa Zigzag sekmeyi etkin tutar.
 - Akıştaki tüm videolar duraklatıldığında Zigzag artık her kaydırmada videoları tek tek kontrol etmiyor. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - Bir dosyayı Zigzag’da indirmeyi seçerseniz aynı indirme kuralı o dosya için tekrar sormaz.

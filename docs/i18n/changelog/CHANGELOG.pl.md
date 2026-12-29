@@ -5,6 +5,8 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 ## [Unreleased]
 
 ### Naprawiono
+- W długich rozmowach wpisywanie tekstu rzadziej się zacina, gdy Zigzag szuka banerów dotyczących plików cookie.
+- Menu w innym oknie nie przechwytuje już klawiszy Return i Esc.
 - Jeśli wrócisz do karty tuż przed jej uśpieniem lub karta odtworzy dźwięk, Zigzag pozostawi ją aktywną.
 - Gdy wszystkie filmy w kanale są wstrzymane, Zigzag nie sprawdza już każdego z osobna przy każdym przewinięciu. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - Jeśli wybierzesz pobranie pliku w Zigzag, ta sama reguła pobierania nie zapyta ponownie o ten plik.

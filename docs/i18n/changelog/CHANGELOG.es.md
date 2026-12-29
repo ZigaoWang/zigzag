@@ -5,6 +5,8 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 ## [Unreleased]
 
 ### Correcciones
+- Al escribir en conversaciones largas hay menos pausas mientras Zigzag busca avisos de cookies.
+- Los menús de otras ventanas ya no interceptan las teclas Retorno y Esc.
 - Si vuelves a una pestaña o esta reproduce sonido justo antes de suspenderse, Zigzag la mantiene activa.
 - Si todos los vídeos de un feed están en pausa, Zigzag ya no comprueba cada uno cada vez que te desplazas. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - Si eliges descargar un archivo en Zigzag, la misma regla de descarga no volverá a preguntarte por ese archivo.

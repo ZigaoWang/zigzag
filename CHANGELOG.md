@@ -6,6 +6,8 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 ## [Unreleased]
 
 ### Fixed
+- Typing in a long conversation is less likely to pause while Zigzag checks for cookie banners.
+- A menu in another window no longer takes your Return or Escape key.
 - A tab that’s about to go to sleep stays awake if you visit it or it plays sound.
 - When all videos in a feed are paused, Zigzag no longer checks each one every time you scroll. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - Once you choose to download a file in Zigzag, the same rule won’t ask again.
