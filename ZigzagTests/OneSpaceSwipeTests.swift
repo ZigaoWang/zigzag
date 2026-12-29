@@ -26,13 +26,17 @@ struct OneSpaceSwipeTests {
     }
 
     /// How many pixels differ by more than rounding.
-    private static func changed(_ a: NSBitmapImageRep, _ b: NSBitmapImageRep) -> Int {
-        guard let p = a.bitmapData, let q = b.bitmapData, a.bytesPerRow == b.bytesPerRow, a.pixelsHigh == b.pixelsHigh else { return .max }
+    private static func changed(_ a: NSBitmapImageRep, _ b: NSBitmapImageRep, in region: inout CGRect) -> Int {
+        guard let p = a.bitmapData, let q = b.bitmapData, a.bytesPerRow == b.bytesPerRow,
+              a.pixelsWide == b.pixelsWide, a.pixelsHigh == b.pixelsHigh else { return .max }
         var count = 0
         for y in 0..<a.pixelsHigh {
             for x in 0..<a.pixelsWide {
                 let i = y * a.bytesPerRow + x * 4
-                if (0..<4).contains(where: { abs(Int(p[i + $0]) - Int(q[i + $0])) > 6 }) { count += 1 }
+                if (0..<4).contains(where: { abs(Int(p[i + $0]) - Int(q[i + $0])) > 6 }) {
+                    count += 1
+                    region = region.union(CGRect(x: x, y: y, width: 1, height: 1))
+                }
             }
         }
         return count
@@ -44,13 +48,14 @@ struct OneSpaceSwipeTests {
         let space = try #require(sidebar.currentSpaceID)
         try #require(sidebar.listedSpaces().map(\.id) == [space])
         let rest = try picture(sidebar)
+        var region = CGRect.null
         var frames: [Int] = [], looks: [UUID?] = []
         let look = sidebar.onSwipeLook
         sidebar.onSwipeLook = { looks.append($0); look?($0, $1, $2) }
         defer { sidebar.onSwipeLook = look }
         func frame() async throws {
             try await Task.sleep(for: .milliseconds(8))
-            frames.append(changed(rest, try picture(sidebar)))
+            frames.append(changed(rest, try picture(sidebar), in: &region))
         }
         for way in [-1.0, 1.0] {
             for end in [Int64(4), 8] {
@@ -71,7 +76,7 @@ struct OneSpaceSwipeTests {
             sidebar.touchSwipeEnded(velocity: way * 900, cancelled: false)
             for _ in 0..<12 { try await frame() }
         }
-        #expect(frames.allSatisfy { $0 == 0 }, "\(form): pixels changed frame by frame \(frames)")
+        #expect(frames.allSatisfy { $0 == 0 }, "\(form): pixels changed in \(region) frame by frame \(frames)")
         #expect(looks.allSatisfy { $0 == nil }, form)
         #expect(sidebar.currentSpaceID == space && sidebar.debugShownPane == nil, form)
     }
