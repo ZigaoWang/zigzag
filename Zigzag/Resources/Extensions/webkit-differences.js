@@ -1475,7 +1475,8 @@
         });
       }
       const discard = async (which) => {
-        let ids = which === undefined || which === null ? null : [].concat(which);
+        const automatic = which === undefined || which === null;
+        let ids = automatic ? null : [].concat(which);
         if (!ids) {
           const last = (await api.tabs.query({ active: false, discarded: false, autoDiscardable: true })).filter((tab) => !tab.audible && tab.lastAccessed !== undefined)
             .sort((a, b) => a.lastAccessed - b.lastAccessed)[0];
@@ -1485,7 +1486,7 @@
         let failure = null, answer;
         for (const id of ids) {
           try {
-            if (!await tabState.discard(id)) throw new Error(`Cannot discard tab with id: ${id}.`);
+            if (!await tabState.discard(id, automatic)) throw new Error(`Cannot discard tab with id: ${id}.`);
             answer = await api.tabs.get(id);
             if (!asleep.has(id)) {
               asleep.add(id);

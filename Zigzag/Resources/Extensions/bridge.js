@@ -95,7 +95,7 @@
       value: {
         facts: async (tabs) => send('tabState', 'facts', [tabs.map(said), await outlines()]),
         // Whether the tab is asleep now.
-        discard: (id) => about('discard', id),
+        discard: (id, automatic) => about('discard', id, automatic),
         setAutoDiscardable: (id, value) => about('setAutoDiscardable', id, value),
         getValue: (id, key) => about('getValue', id, key).then((kept) => (kept ? kept.value : undefined)),
         setValue: (id, key, value) => about('setValue', id, key, value).then(() => undefined),

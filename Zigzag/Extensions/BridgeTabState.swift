@@ -121,7 +121,7 @@ final class BridgeTabState: BridgeNamespace {
             tab.autoDiscardable = value
             return true
         case "discard":
-            return await discard(tab)
+            return await discard(tab, automatic: args.dropFirst(2).first as? Bool ?? false)
         case "getValue", "setValue", "removeValue":
             guard ExtensionBridge.allows(BridgeSessions.permission, for: context) else { throw BridgeError("sessions needs the “sessions” permission") }
             guard args.count > 2, let key = args[2] as? String else { throw BridgeError("The key must be a string.") }
@@ -181,14 +181,31 @@ final class BridgeTabState: BridgeNamespace {
     /// Longest a discard waits for the page to say what it holds, and then for its last picture.
     static let discardWait: TimeInterval = 5
 
-    /// Puts the tab to sleep, unless something keeps it awake that keeps it from sleeping on its own: it's on screen,
-    /// plays sound, is in a call, sends notifications, is on a site kept awake, or holds what you typed or picked.
-    private func discard(_ tab: Tab) async -> Bool {
+    /// A page can change while WebKit collects its state and snapshot. Only a discard by ID
+    /// may override autoDiscardable. Neither kind should interrupt a tab used in the meantime.
+    static func discardEligibility(for tab: Tab, automatic: Bool) -> (Tab) -> Bool {
+        let seen = tab.lastSeen, commit = tab.documentCommits, url = tab.url, profile = tab.profile.id
+        return { page in
+            page.lastSeen == seen && page.documentCommits == commit && page.url == url && page.profile.id == profile
+                && (!automatic || page.autoDiscardable) && !page.notifiesUser && !KeepAwake.isOn(for: page.url)
+        }
+    }
+
+    private func discard(_ tab: Tab, automatic: Bool) async -> Bool {
         if Self.isDiscarded(tab) { return true }
-        guard TabManager.mayStillSleep(tab), tab.staysAwake == nil, !tab.isInUse, !tab.notifiesUser, !KeepAwake.isOn(for: tab.url) else { return false }
-        tab.suspend(because: TabSleep.extensionReason)
-        let end = Date().addingTimeInterval(Self.discardWait)
-        while !tab.isSuspended, Date() < end { try? await Task.sleep(for: .milliseconds(30)) }
+        let eligible = Self.discardEligibility(for: tab, automatic: automatic)
+        guard !Task.isCancelled, TabManager.mayStillSleep(tab), tab.staysAwake == nil, !tab.isInUse, eligible(tab) else { return false }
+        let end = ContinuousClock.now.advanced(by: .seconds(Self.discardWait))
+        // A late snapshot must not put a tab to sleep after we reported failure.
+        var pending = true
+        defer { pending = false }
+        tab.suspend(because: TabSleep.extensionReason, chosen: false, refused: { _ in pending = false }, stillEligible: { page in
+            pending = pending && ContinuousClock.now < end && eligible(page)
+            return pending
+        })
+        while pending, !tab.isSuspended, ContinuousClock.now < end {
+            do { try await Task.sleep(for: .milliseconds(30)) } catch { return false }
+        }
         return Self.isDiscarded(tab)
     }
 

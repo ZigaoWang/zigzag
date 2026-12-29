@@ -271,6 +271,42 @@ struct ExtensionTabStateTests {
         #expect(tab.autoDiscardable)
     }
 
+    @Test func aPendingDiscardRespectsChangesToThePage() throws {
+        guard #available(macOS 15.4, *) else { return }
+        let name = "PendingDiscard-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        let saved = (KeepAwake.defaults, SitePermissions.defaults)
+        KeepAwake.defaults = defaults
+        SitePermissions.defaults = defaults
+        defer {
+            (KeepAwake.defaults, SitePermissions.defaults) = saved
+            defaults.removeScratchSuite(name)
+        }
+        let tab = Tab(url: nil, spaceID: Library.shared.spaces[0].id)
+        defer { tab.close() }
+        tab.debugShow(URL(string: "https://video.example.com/one")!)
+        let automatic = BridgeTabState.discardEligibility(for: tab, automatic: true)
+        let named = BridgeTabState.discardEligibility(for: tab, automatic: false)
+        #expect(automatic(tab))
+        tab.autoDiscardable = false
+        #expect(!automatic(tab))
+        #expect(named(tab))
+        KeepAwake.set(true, for: tab.url)
+        #expect(!named(tab))
+        KeepAwake.set(false, for: tab.url)
+        #expect(named(tab))
+        tab.lastSeen += 1
+        #expect(!named(tab))
+        let beforeNavigation = BridgeTabState.discardEligibility(for: tab, automatic: false)
+        #expect(beforeNavigation(tab))
+        tab.debugShow(URL(string: "https://video.example.com/two")!)
+        #expect(!beforeNavigation(tab))
+        let beforePermission = BridgeTabState.discardEligibility(for: tab, automatic: false)
+        #expect(beforePermission(tab))
+        SitePermissions.setNotifications(true, origin: "https://video.example.com", profile: tab.profile.id)
+        #expect(!beforePermission(tab))
+    }
+
     @Test func aProtectedTabCanStillBeDiscardedByName() async throws {
         guard #available(macOS 15.4, *) else { return }
         try await world(.chromium) { page, _, tabs, _, _ in
