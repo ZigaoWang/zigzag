@@ -550,6 +550,36 @@ extension CrossSiteCookiesTests {
         }
     }
 
+    @Test func restoringCookieChoicesRevokesOldExceptionsAndAppliesNewOnes() async throws {
+        try await withScratchPolicy { profile in
+            let store = WKWebsiteDataStore.nonPersistent()
+            SiteCookiePolicy.set(.allowSignIn, forSite: "old.example.org", in: profile)
+            SiteCookiePolicy.set(.allowSignIn, forSite: "keep.example.com", in: profile)
+            let previous = SiteCookiePolicy.all(in: profile)
+            var logged: [String] = [], cleared: [Set<String>] = [], changes: [UUID] = []
+            SiteCookiePolicy.storeIfMade = { _ in store }
+            SiteCookiePolicy.storeForRevoke = { _ in store }
+            SiteCookiePolicy.logInteraction = { url, _, done in logged.append(url.absoluteString); done() }
+            SiteCookiePolicy.clearStatistics = { _, domains in cleared.append(domains) }
+            let token = SiteCookiePolicy.changed.observe { changes.append($0) }
+            defer { token.cancel() }
+
+            let key = ProfileKey.crossSiteCookieSites.name(in: profile)
+            let settings = ZigzagBackup.Settings(values: [key: .dictionary([
+                "old.example.org": .string("blockThirdParty"),
+                "keep.example.com": .string("allowSignIn"),
+                "new.example.net": .string("allowSignIn")
+            ])])
+            ZigzagBackup.apply(settings, to: SiteCookiePolicy.defaults, profiles: [profile])
+            SiteControl.crossSiteCookiesRestored(from: previous, in: profile)
+            await SiteCookiePolicy.waitUntilApplied(profile: profile)
+            #expect(cleared == [["example.org"]])
+            #expect(logged == ["https://new.example.net"])
+            #expect(changes == [profile])
+            #expect(SiteCookiePolicy.strictSites(in: profile) == ["old.example.org"])
+        }
+    }
+
     @Test func revokingOnlyTheLastSiblingClearsTheDomain() async throws {
         try await withScratchPolicy { profile in
             let store = WKWebsiteDataStore.nonPersistent()

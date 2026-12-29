@@ -202,6 +202,27 @@ enum SiteCookiePolicy {
         return true
     }
 
+    /// A backup writes the whole profile at once. Compare against the final choices so an exception
+    /// moving between sibling hosts never clears their shared interaction record.
+    static func choicesRestored(from previous: [String: Choice], in profile: UUID) -> Set<String> {
+        let current = all(in: profile)
+        let sites = Set(previous.keys).union(current.keys).filter { previous[$0] != current[$0] }
+        guard !sites.isEmpty else { return [] }
+        let added = sites.filter { current[$0] == .allowSignIn }.sorted()
+        // Revoking may create the store, which already logs all the restored allowances on creation.
+        let store = storeIfMade(profile)
+        revokeAllowances(for: sites.filter { previous[$0] == .allowSignIn }, in: profile)
+        if let store, !added.isEmpty {
+            enqueueEffect(profile) {
+                for site in added { await logSite(site, in: store) }
+            }
+        }
+        updateScripts(for: profile)
+        changed.send(profile)
+        refreshRules(for: profile)
+        return sites
+    }
+
     // MARK: WebKit side effects
 
     /// Tells the store about sites whose sign-in exception is on. Called when a profile's store is first made.

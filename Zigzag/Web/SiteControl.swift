@@ -303,6 +303,15 @@ enum SiteControl: String, CaseIterable {
     static func forgetAllCrossSiteCookies(in profile: UUID) {
         let sites = SiteCookiePolicy.sites(in: profile)
         guard !sites.isEmpty, SiteCookiePolicy.forgetAll(in: profile) else { return }
+        reloadCookieSites(sites, in: profile)
+    }
+
+    static func crossSiteCookiesRestored(from previous: [String: SiteCookiePolicy.Choice], in profile: UUID) {
+        let sites = SiteCookiePolicy.choicesRestored(from: previous, in: profile)
+        if !sites.isEmpty { reloadCookieSites(sites, in: profile) }
+    }
+
+    private static func reloadCookieSites(_ sites: Set<String>, in profile: UUID) {
         var seen = Set<ObjectIdentifier>()
         let targets = cookieTabs.filter {
             guard !$0.isPrivate, !$0.isClosed, $0.webView != nil, $0.profile.id == profile,
