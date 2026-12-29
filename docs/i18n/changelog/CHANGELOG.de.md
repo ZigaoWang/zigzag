@@ -6,6 +6,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ### Behoben
 - Der Schutz vor websiteübergreifendem Tracking ist wieder für alle Profile aktiviert. In den Website-Einstellungen kannst du für eine Website die eingebettete Anmeldung erlauben oder alle Drittanbieter-Cookies blockieren. Danke an [Lakeland97](https://github.com/Lakeland97). ([#801](https://github.com/ZigaoWang/zigzag/issues/801))
+- Im Vollbildmodus schweben die Fenstertasten ohne grauen Streifen über der Leiste oder der Seite. Die automatisch ausgeblendete Adressleiste erscheint und verschwindet mit ihnen. ([#1083](https://github.com/ZigaoWang/zigzag/issues/1083))
 
 ## [1.1.0] - 2026-12-18
 
@@ -894,15 +895,21 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Startet eine wiederhergestellte Web-App nicht im Hintergrund, kommt ihr Fenster beim nächsten Öffnen gleich nach vorn.
 - Spielt ein bereits erkannter Clip Ton ab, durchsucht Zigzag die Seite nicht erneut nach Tonquellen. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - Beim Tippen in einem Nachrichtenfeld durchsucht Zigzag nicht mehr die ganze Seite erneut nach Cookie-Bannern.
-- Beim Tippen in langen Chats kommt es seltener zu Verzögerungen, wenn Zigzag nach Cookie-Bannern sucht.
+- Wenn du in einem langen Chat nach einer Pause weitertippst, erscheint der erste Buchstabe bei der Suche nach Cookie-Bannern seltener verzögert.
 - Ein Menü in einem anderen Fenster fängt die Eingabe- oder Esc-Taste nicht mehr ab.
-- Wenn du zu einem Tab zurückkehrst oder er Ton abspielt, bevor er in den Ruhezustand wechselt, bleibt er aktiv.
+- Wenn du zu einem Tab zurückkehrst oder er Ton abspielt, bevor er in den Ruhezustand wechselt, bleibt er aktiv. Das gilt auch, wenn du ihn zu den Favoriten hinzufügst, Mitteilungen erlaubst oder die Website aktiv hältst.
 - Sind alle Videos in einem Feed pausiert, prüft Zigzag beim Scrollen nicht mehr jedes einzelne. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- Beim Wechsel zwischen Clips in einem Feed sucht Zigzag nicht mehr zweimal in jedem Player nach Videos. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - Wenn du eine Datei in Zigzag herunterladen möchtest, fragt dieselbe Downloadregel für diese Datei nicht noch einmal nach.
 - Startet eine Erweiterung einen Download, bevor die gerade erstellte Datei verfügbar ist, versucht es Zigzag ein zweites Mal.
 - Wenn die Uhr deines Mac zurückgestellt wird, können Erweiterungen sofort wieder aktiv werden.
 - Esc schließt die Rückfrage über einem PDF oder im Lesemodus. Die Ansicht bleibt offen.
 - Wenn du das Neuladen stoppst und sofort erneut versuchst, fragt Zigzag wieder nach, bevor es das Formular erneut sendet.
+- Wenn du WebRTC blockierst, während eine Anfrage noch offen ist, hebt „Erlauben“ in dieser Anfrage die Sperre nicht mehr auf.
+- Wenn du WebRTC blockierst, wird es auch in offenen Pop-ups deaktiviert, selbst wenn der ursprüngliche Tab schon geschlossen ist.
+- Pop-ups behalten die Berechtigungen ihres ursprünglichen Profils, wenn du den Tab, der sie geöffnet hat, in ein anderes Profil verschiebst.
+- Startet eine Erweiterung nicht, versucht Zigzag es noch einmal, sobald ihre Seitenleiste sie braucht. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
+- Wenn du nach dem Aufwecken eines Tabs zu einem Kapitel in einem Video oder Podcast vor- oder zurückgehst, lädt Zigzag die Seite nicht mehr neu, sobald der Player zum Kapitel springt.
 
 ## [1.0.1] - 2026-12-20
 

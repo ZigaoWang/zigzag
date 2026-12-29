@@ -628,12 +628,22 @@ final class PageErrors: NSObject, WKScriptMessageHandler {
       window.addEventListener('error', (e) => { if (e.message) post('error', e.message + where(e.filename, e.lineno)); });
       window.addEventListener('unhandledrejection', (e) => post('rejection', (e.reason && (e.reason.message || e.reason.name)) || e.reason));
       const failed = new Set();
+      // A cross-origin script can fail without a visible HTTP status. Its error doesn't bubble.
+      window.addEventListener('error', e => {
+        if (sent >= 8 || !e.isTrusted || !(e.target instanceof HTMLScriptElement)) return;
+        try {
+          const url = new URL(e.target.src);
+          if (!/^https?:$/.test(url.protocol) || failed.has(url.host)) return;
+          failed.add(url.host);
+          post('http', 'Script from ' + url.host);
+        } catch (e) {}
+      }, true);
       try {
         new PerformanceObserver((list) => {
           for (const entry of list.getEntries()) {
             if (entry.responseStatus >= 500 || entry.responseStatus === 401 || entry.responseStatus === 403) {
               let host = ''; try { host = new URL(entry.name).host; } catch (e) {}
-              const key = entry.responseStatus + host;
+              const key = entry.responseStatus + ' ' + host;
               if (!failed.has(key)) { failed.add(key); post('http', entry.responseStatus + ' from ' + host); }
             }
           }
@@ -708,12 +718,11 @@ final class PageErrors: NSObject, WKScriptMessageHandler {
         return "\"\(line)\""
     }
 
-    /// "503 from example.com" as a page reports a failed request, or nil for anything else: the status and host are
-    /// all it may say.
+    /// Only a status or the word "Script" and a host. A missing script may have no status the page can read.
     static func requestNote(_ text: String) -> String? {
         let parts = text.split(separator: " ", omittingEmptySubsequences: false)
-        guard parts.count == 3, parts[1] == "from", [401, 403].contains(Int(parts[0]) ?? 0) || (500..<600).contains(Int(parts[0]) ?? 0),
-              parts[2].count <= 253, parts[2].allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || ".-:[]".contains($0)) }) else { return nil }
+        guard parts.count == 3, parts[1] == "from", parts[0] == "Script" || [401, 403].contains(Int(parts[0]) ?? 0) || (500..<600).contains(Int(parts[0]) ?? 0),
+              !parts[2].isEmpty, parts[2].count <= 253, parts[2].allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || ".-:[]".contains($0)) }) else { return nil }
         return text
     }
 

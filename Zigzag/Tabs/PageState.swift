@@ -418,7 +418,7 @@ enum RestoredRoutes {
     /// How long the page has to draw the route, in ms: under `SwipeNavigator.routeWait`, so a swipe's picture is still up.
     static let wait = 900
 
-    /// Run as a page of a restored history commits: notes, from popstate on, whether the page's body changes or scrolls.
+    /// Run as a page of a restored history commits: notes, from popstate on, whether the page changes, scrolls or seeks to a chapter.
     /// The body, and the root's own attributes: WebKit and Zigzag add styles to the rest.
     static let watch = """
     (() => {
@@ -434,11 +434,19 @@ enum RestoredRoutes {
         w.at = location.href;
         w.told = null;
         if (step.drawn) return;
-        const drawn = () => { step.drawn = true; observer.disconnect(); removeEventListener('scroll', drawn, true); };
+        // Chapter links can move a player without changing the document or scrolling.
+        const sought = e => { if (e.isTrusted && e.target instanceof HTMLMediaElement) drawn(); };
+        const drawn = () => {
+          step.drawn = true;
+          observer.disconnect();
+          removeEventListener('scroll', drawn, true);
+          removeEventListener('seeking', sought, true);
+        };
         const observer = new MutationObserver(drawn);
         if (document.body) observer.observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true });
         observer.observe(document.documentElement, { attributes: true });
         addEventListener('scroll', drawn, true);
+        addEventListener('seeking', sought, true);
       }, true);
     })();
     """

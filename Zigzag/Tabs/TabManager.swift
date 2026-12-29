@@ -3943,14 +3943,21 @@ final class TabManager {
             guard let tab = byID[id] else { continue }
             let unseen = now - tab.lastSeen
             // A favorite or a site kept awake sleeps only for memory, however long unseen.
-            let shielded = tab.isFavorite || KeepAwake.isOn(for: tab.url)
-            let reason = unseen > (after.idle ?? .infinity) && !shielded ? after.reason
+            let favorite = tab.isFavorite, keptAwake = KeepAwake.isOn(for: tab.url)
+            let reason = unseen > (after.idle ?? .infinity) && !favorite && !keptAwake ? after.reason
                 : memory != .normal ? TabSleep.memoryReason : "more than \(TabSleep.crowd) tabs awake"
-            // A visit or playback can start and finish while queued or while WebKit takes the snapshot.
+            // A visit, playback or new site choice can intervene even while WebKit takes the snapshot.
+            // Only a protected page already picked by TabSleep under critical pressure can give way.
             let seen = tab.lastSeen
             TabSleep.queue.add(tab.id) { [weak tab] in
                 guard let tab, Self.mayStillSleep(tab) else { return }
-                tab.suspend(because: reason, chosen: false, refused: nil, stillEligible: { $0.lastSeen == seen })
+                tab.suspend(because: reason, chosen: false, refused: nil, stillEligible: { page in
+                    guard page.lastSeen == seen, !page.notifiesUser else { return false }
+                    let critical = MemoryPressure.shared.level == .critical
+                    if page.isFavorite && !(favorite && critical) { return false }
+                    if KeepAwake.isOn(for: page.url) && !(keptAwake && critical) { return false }
+                    return true
+                })
             }
         }
         // Each space keeps the page it shows out of the archive, as before.

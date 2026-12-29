@@ -354,7 +354,8 @@ struct CookieBannersTests {
         #expect(source.components(separatedBy: "await detectBanners(ruleGroup, runDetectCmp);").count == 2)
     }
 
-    @Test func typingYieldsBetweenChecksAndStillWaitsForEveryRule() async throws {
+    @Test(arguments: [false, true])
+    func typingYieldsBetweenChecksAndStillWaitsForEveryRule(afterPause: Bool) async throws {
         let view = await page("<!doctype html><body></body>", at: "https://editor.test", attachEngine: false)
         let checks = try await view.callAsyncJavaScript("""
             let lastInput = -Infinity;
@@ -367,7 +368,7 @@ struct CookieBannersTests {
             seen.length = 0;
             let release;
             const slow = new Promise(resolve => { release = resolve; });
-            lastInput = performance.now();
+            lastInput = performance.now() - \(afterPause ? CookieBanners.stillMS + 1 : 0);
             const pending = detectBanners(rules, i => {
               seen.push(i);
               if (i === 16) release(0);

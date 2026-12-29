@@ -244,6 +244,48 @@ struct TabSleepTests {
         #expect(heard.webView === heardPage)
     }
 
+    @Test func aQueuedSleepRespectsNewSiteAndFavoriteChoices() async throws {
+        let name = "QueuedSleep-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        let saved = (KeepAwake.defaults, SitePermissions.defaults)
+        KeepAwake.defaults = defaults
+        SitePermissions.defaults = defaults
+        defer {
+            (KeepAwake.defaults, SitePermissions.defaults) = saved
+            defaults.removeScratchSuite(name)
+        }
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let manager = TabManager(spaceID: Library.shared.spaces[0].id)
+        defer { manager.invalidate() }
+        let front = manager.newTab(url: nil)
+        let kept = manager.newTab(url: nil, select: false)
+        let favorite = manager.newTab(url: nil, select: false)
+        let notifying = manager.newTab(url: nil, select: false)
+        let idle = manager.newTab(url: nil, select: false)
+        let tabs = [kept, favorite, notifying, idle]
+        let pages = tabs.map { $0.ensureWebView() }
+        front.debugShow(URL(string: "https://video.example.com/one")!)
+        kept.debugShow(URL(string: "https://video.example.com/two")!)
+        notifying.debugShow(URL(string: "https://chat.example.org/")!)
+        for (index, tab) in tabs.enumerated() {
+            tab.lastActivated = Date().addingTimeInterval(-Double(124 - index) * minute)
+        }
+        manager.sleepIdleTabs()
+        try #require(tabs.allSatisfy { TabSleep.queue.pending.contains($0.id) })
+
+        // A choice made in another tab applies before the next idle check.
+        KeepAwake.set(true, for: front.url)
+        favorite.isFavorite = true
+        SitePermissions.setNotifications(true, origin: "https://chat.example.org", profile: notifying.profile.id)
+        try #require(notifying.notifiesUser)
+        for _ in 0..<200 where !idle.isSuspended { try await Task.sleep(for: .milliseconds(20)) }
+        try #require(idle.isSuspended)
+        #expect(kept.webView === pages[0])
+        #expect(favorite.webView === pages[1])
+        #expect(notifying.webView === pages[2])
+    }
+
     enum Leaving: CaseIterable { case toATab, toASpace, dragToASpace, separating }
 
     /// Leaves the split `tab` is in; `other` is a tab outside it.
