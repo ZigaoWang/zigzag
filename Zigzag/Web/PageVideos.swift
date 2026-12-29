@@ -59,7 +59,7 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
       };
       // Playback changes schedule a report. Between reports a scroll only needs to know
       // whether there was a playing video to reposition, even if the feed just removed it.
-      let hasPlayingVideo = false;
+      let hasPlayingVideo = false, away = false;
       const describe = (media, players) => {
         // Only the document's own media count for sound. WebKit handles shadow roots.
         const direct = [];
@@ -94,7 +94,7 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
       const loud = (m, active = !m.paused && !m.ended) => active && !m.muted && m.volume > 0;
       // The watch's ticks run only while a video plays on a page that's seen: paused or out of sight, events say it all.
       const tick = () => {
-        const on = watching && document.visibilityState === 'visible' && hasPlayingVideo;
+        const on = !away && watching && document.visibilityState === 'visible' && hasPlayingVideo;
         if (on === (ticking !== 0)) return;
         clearInterval(ticking);
         ticking = on ? setInterval(() => report(true), 250) : 0;
@@ -104,7 +104,9 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
       let checkPlayers = false;
       // Discovery and the report it triggers run in the same turn. Read even a long feed just once.
       const readMedia = () => Array.from(document.querySelectorAll('video, audio'));
-      const report = (always, media = readMedia(), players) => {
+      const report = (always, media, players) => {
+        if (away) return;
+        media ??= readMedia();
         if (checkPlayers) {
           checkPlayers = false;
           players = new Map();
@@ -122,7 +124,7 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
         post({ id, main, vw: innerWidth, vh: innerHeight, videos, pip, fs, sound });
       };
       // While the mini player watches, every change reaches it: its card shows the time, which the page's key leaves out.
-      const soon = () => { if (!timer) timer = setTimeout(() => { timer = 0; report(watching); }, 150); };
+      const soon = () => { if (!away && !timer) timer = setTimeout(() => { timer = 0; report(watching); }, 150); };
       const sought = () => { if (watching) soon(); };
       const listen = (root) => {
         root.addEventListener('play', engage, true);
@@ -174,7 +176,22 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
       document.addEventListener('visibilitychange', () => { if (watching) report(true); });
       document.addEventListener('fullscreenchange', soon);
       document.addEventListener('webkitfullscreenchange', soon);
-      addEventListener('pagehide', () => { last = '[]'; post({ id, main, vw: innerWidth, vh: innerHeight, videos: [], gone: true }); });
+      // The page cache keeps this script alive. Never put a departed frame back in the
+      // player with an old timer, and take a fresh reading when Back brings it back.
+      addEventListener('pagehide', (event) => {
+        if (!event.isTrusted) return;
+        away = true;
+        clearTimeout(timer);
+        timer = 0;
+        tick();
+        last = '[]';
+        post({ id, main, vw: innerWidth, vh: innerHeight, videos: [], gone: true });
+      });
+      addEventListener('pageshow', (event) => {
+        if (!event.isTrusted || !away) return;
+        away = false;
+        report(watching);
+      });
       const finite = (v) => v && isFinite(v.duration);
       const mark = 'data-zigzag-mini';
       const css = `:not([${mark}]) { visibility: hidden !important; }

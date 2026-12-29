@@ -694,6 +694,47 @@ struct MiniPlayerPageTests {
         #expect(context.evaluateScript("heard.join()").toString() == "other,")
     }
 
+    @Test func aCachedPageReportsMediaOnlyAfterItReturns() throws {
+        let context = try #require(JSContext())
+        context.evaluateScript("""
+        var window = this, top = this, innerWidth = 800, innerHeight = 600;
+        var handlers = {}, reports = [], pending, tick, scans = 0;
+        var webkit = {messageHandlers: {\(PageVideos.messageName): {postMessage(m) { reports.push(m); }}}};
+        function addEventListener(kind, f) { (handlers[kind] ??= []).push(f); }
+        function fire(kind, isTrusted = true) { handlers[kind]?.forEach(f => f({isTrusted, persisted: true})); }
+        function setTimeout(f) { pending = f; return 1; }
+        function clearTimeout() { pending = null; }
+        function setInterval(f) { tick = f; return 2; }
+        function clearInterval() { tick = null; }
+        function getComputedStyle() { return {}; }
+        class ShadowRoot {}
+        var clip = {localName: 'video', paused: false, volume: 1, readyState: 4,
+                    matches: () => false, getRootNode: () => document,
+                    getBoundingClientRect: () => ({width: 320})};
+        var document = {addEventListener, visibilityState: 'visible', querySelectorAll() { scans++; return [clip]; }};
+        """)
+        context.evaluateScript(PageVideos.script.source)
+        context.evaluateScript("""
+        fire('pageshow');
+        window.__zigzagVideos.watch(true);
+        fire('resize');
+        """)
+        try #require(context.exception == nil)
+        try #require(context.evaluateScript("scans === 1 && !!pending && !!tick").toBool())
+        context.evaluateScript("""
+        fire('pagehide');
+        fire('visibilitychange');
+        fire('pageshow', false);
+        if (pending) pending();
+        if (tick) tick();
+        """)
+        try #require(context.exception == nil)
+        #expect(context.evaluateScript("reports.length === 2 && reports[1].gone && !pending && !tick").toBool())
+        context.evaluateScript("clip.paused = true; fire('pageshow')")
+        try #require(context.exception == nil)
+        #expect(context.evaluateScript("reports.length === 3 && !reports[2].videos[0].playing && !tick").toBool())
+    }
+
     @Test func scrollingAFeedDoesNotPollEveryClipBetweenReports() throws {
         let context = try #require(JSContext())
         context.evaluateScript("""
