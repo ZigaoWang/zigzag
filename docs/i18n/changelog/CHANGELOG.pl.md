@@ -5,6 +5,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 ## [Unreleased]
 
 ### Nowe
+- Możesz na jeden dzień zezwolić witrynie na korzystanie z kamery, mikrofonu lub lokalizacji, wysyłanie powiadomień albo udostępnianie ekranu. Zgodę możesz cofnąć wcześniej w panelu Ustawienia witryny lub w sekcji Ustawienia › Prywatność › Uprawnienia witryn. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#1018](https://github.com/ZigaoWang/zigzag/issues/1018))
 - Opcja „Pomoc › Rozpocznij zapis diagnostyczny (10 sekund)” pozwala przez kilka sekund rejestrować, co robił Zigzag w chwili wystąpienia problemu. Plik zostaje na Macu, dopóki go nie udostępnisz. Aby dołączyć go do raportu, przeciągnij go z Findera do wiadomości e-mail lub zgłoszenia na GitHubie. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
 
 ### Naprawiono

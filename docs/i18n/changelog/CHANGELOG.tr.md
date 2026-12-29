@@ -5,6 +5,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 ## [Unreleased]
 
 ### Yeni Özellikler
+- Bir siteye kamerayı, mikrofonu ya da konumunuzu kullanma, bildirim gönderme veya ekranınızı paylaşma iznini bir günlüğüne verebilirsiniz. İzni süre dolmadan Site Ayarları veya Ayarlar › Gizlilik › Site İzinleri bölümünden geri alabilirsiniz. [Lakeland97](https://github.com/Lakeland97)’e teşekkürler. ([#1018](https://github.com/ZigaoWang/zigzag/issues/1018))
 - Yardım › Tanılama Kaydını Başlat (10 Saniye) ile bir sorun oluştuğunda Zigzag’in ne yaptığını kısa süreliğine kaydedebilirsiniz. Dosya siz paylaşana kadar Mac’inizde kalır. Raporunuza eklemek için dosyayı Finder’dan e-postanıza veya GitHub’daki sorun bildirimine sürükleyin. [Lakeland97](https://github.com/Lakeland97)’ye teşekkürler. ([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
 
 ### Düzeltmeler

@@ -5,6 +5,7 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 ## [Unreleased]
 
 ### 新機能
+- サイトによるカメラ、マイク、位置情報の使用、通知の送信、画面共有を1日だけ許可できます。期限が切れる前でも「サイトコントロール」または「設定」›「プライバシー」›「サイトのアクセス許可」で取り消せます。[Lakeland97](https://github.com/Lakeland97) さんに感謝します。([#1018](https://github.com/ZigaoWang/zigzag/issues/1018))
 - 「ヘルプ › 診断データの記録を開始（10秒間）」で、問題が起きたときのZigzagの動作を短時間記録できます。記録は自分で共有するまでMacの中だけに保存されます。報告に添付するには、FinderからメールやGitHubのIssueにファイルをドラッグしてください。[Lakeland97](https://github.com/Lakeland97)さん、ありがとうございます。([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
 
 ### 修正

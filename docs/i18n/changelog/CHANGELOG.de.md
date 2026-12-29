@@ -5,6 +5,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 ## [Unreleased]
 
 ### Neu
+- Du kannst einer Website für einen Tag Zugriff auf Kamera, Mikrofon oder Standort erlauben, Mitteilungen zulassen oder deinen Bildschirm freigeben. Unter „Website-Einstellungen“ oder „Einstellungen“ › „Datenschutz“ › „Website-Berechtigungen“ kannst du die Erlaubnis vorzeitig widerrufen. Danke an [Lakeland97](https://github.com/Lakeland97). ([#1018](https://github.com/ZigaoWang/zigzag/issues/1018))
 - Mit Hilfe › Diagnoseaufzeichnung starten (10 Sekunden) zeichnest du kurz auf, was Zigzag beim Auftreten eines Problems gemacht hat. Die Datei bleibt auf deinem Mac, bis du sie teilst. Zieh sie dazu aus dem Finder in deine E-Mail oder dein GitHub-Issue. Danke an [Lakeland97](https://github.com/Lakeland97). ([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
 
 ### Behoben

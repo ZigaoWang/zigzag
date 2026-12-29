@@ -5,6 +5,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 ## [Unreleased]
 
 ### Nuevo
+- Puedes permitir que un sitio use la cámara, el micrófono o tu ubicación, te envíe notificaciones o comparta la pantalla durante un día. Puedes revocar el permiso antes en Ajustes del sitio o en Ajustes › Privacidad › Permisos de sitios. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#1018](https://github.com/ZigaoWang/zigzag/issues/1018))
 - Con Ayuda › Iniciar el registro de diagnóstico (10 segundos) puedes guardar un breve registro de lo que hacía Zigzag cuando surgió un problema. El archivo se queda en tu Mac hasta que lo compartas. Para adjuntarlo al informe, arrástralo desde el Finder al correo o a la incidencia de GitHub. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
 
 ### Correcciones

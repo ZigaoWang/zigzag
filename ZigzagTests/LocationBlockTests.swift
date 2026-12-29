@@ -179,4 +179,50 @@ struct LocationBlockTests {
         #expect(context.evaluateScript("cleared.length")?.toInt32() == 0)
         #expect(context.evaluateScript("errors.length")?.toInt32() == 0)
     }
+
+    @Test func aOneDayGrantExpiryEndsALocationWatch() async throws {
+        try await withIsolatedSitePermissions {
+            let suite = "zigzag-location-block-\(UUID().uuidString)"
+            let defaults = try #require(UserDefaults(suiteName: suite))
+            let was = SitePermissions.defaults
+            SitePermissions.defaults = defaults
+            defer {
+                SitePermissions.defaults = was
+                defaults.removeScratchSuite(suite)
+            }
+            let start = Date(timeIntervalSince1970: 1_800_000_000)
+            SitePermissions.now = { start }
+            let tab = Tab(url: URL(string: site + "/"), spaceID: UUID())
+            let webView = tab.ensureWebView()
+            let token = UUID().uuidString
+            webView.loadHTMLString("<p id='\(token)'>hi</p>", baseURL: URL(string: site + "/"))
+            for _ in 0..<100 {
+                try await Task.sleep(for: .milliseconds(50))
+                if (try? await webView.evaluateJavaScript("!!document.getElementById('\(token)')")) as? Bool == true { break }
+            }
+            #expect(SitePermissions.rememberTemporary("allow", subject: "location", origin: site, profile: Profile.defaultID))
+            #expect(LivePermissions.isAllowedNow(.location, origin: site, profile: Profile.defaultID) == true)
+            // The page asks while the one-day grant is active, so its guard remembers it asked.
+            _ = try? await webView.evaluateJavaScript("navigator.geolocation.getCurrentPosition(function () {}, function () {}); 1")
+            let page = try #require(LivePermissions.Page(tab: tab))
+            SitePermissions.now = { start.addingTimeInterval(SitePermissions.temporaryLifetime) }
+            SitePermissions.expireTemporaryGrants()
+            LivePermissions.temporaryEnded(.location, origin: site, profile: Profile.defaultID, pages: [page])
+            _ = try? await webView.evaluateJavaScript("""
+            window.zigzagExpiry = 'none';
+            navigator.geolocation.getCurrentPosition(
+              function () { window.zigzagExpiry = 'position'; },
+              function (e) { window.zigzagExpiry = 'error:' + e.code; });
+            """)
+            var answer = "none"
+            for _ in 0..<40 {
+                try await Task.sleep(for: .milliseconds(50))
+                answer = (try? await webView.evaluateJavaScript("window.zigzagExpiry")) as? String ?? "none"
+                if answer != "none" { break }
+            }
+            #expect(answer == "error:1", "got \(answer)")
+            #expect(PageLocation.restoring(allowed: LivePermissions.isAllowedNow(.location, origin: site, profile: Profile.defaultID),
+                                           frame: site, site: site, profile: Profile.defaultID) == .askLocation)
+        }
+    }
 }

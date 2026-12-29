@@ -6,6 +6,7 @@ import WebKit
 
 /// The page script that stands in for web notifications.
 @MainActor
+@Suite(.serialized)
 struct WebNotificationsTests {
     private final class Loading: NSObject, WKNavigationDelegate {
         var done: CheckedContinuation<Void, Never>?
@@ -91,6 +92,214 @@ struct WebNotificationsTests {
             """, contentWorld: .page) as? String
         #expect(asked == "function")
         withExtendedLifetime(loading) {}
+    }
+
+    @Test func aOneDayGrantIsKnownAtLoadAndExpires() async throws {
+        try await withIsolatedSitePermissions {
+            let suite = "zigzag-web-notifications-\(UUID().uuidString)"
+            let defaults = try #require(UserDefaults(suiteName: suite))
+            let was = SitePermissions.defaults
+            SitePermissions.defaults = defaults
+            defer {
+                SitePermissions.defaults = was
+                defaults.removeScratchSuite(suite)
+            }
+            let start = Date(timeIntervalSince1970: 1_800_000_000), origin = "https://example.com"
+            SitePermissions.now = { start }
+            #expect(SitePermissions.rememberTemporary("allow", subject: "notifications", origin: origin, profile: Profile.defaultID))
+            #expect(SitePermissions.notificationDecisions(profile: Profile.defaultID)[origin] == true)
+            let (webView, loading) = await page("<script>window.first = Notification.permission;</script>")
+            let seen = try await webView.evaluateJavaScript("window.first") as? String
+            #expect(seen == "granted")
+            SitePermissions.now = { start.addingTimeInterval(SitePermissions.temporaryLifetime) }
+            SitePermissions.expireTemporaryGrants()
+            #expect(SitePermissions.notificationDecisions(profile: Profile.defaultID)[origin] == nil)
+            withExtendedLifetime(loading) {}
+        }
+    }
+
+    private func withGrant(_ body: (Tab, WKWebView, String, Date) async throws -> Void) async throws {
+        try await withIsolatedSitePermissions {
+            let suite = "zigzag-notification-delivery-\(UUID().uuidString)"
+            let defaults = try #require(UserDefaults(suiteName: suite))
+            SitePermissions.defaults = defaults
+            defer { defaults.removeScratchSuite(suite) }
+            let start = Date(timeIntervalSince1970: 1_800_000_000)
+            SitePermissions.now = { start }
+            let site = "https://messages.example"
+            let tab = Tab(url: nil, spaceID: UUID())
+            let page = tab.ensureWebView()
+            try #require(SitePermissions.rememberTemporary("allow", subject: "notifications", origin: site, profile: tab.profile.id))
+            try await body(tab, page, site, start.addingTimeInterval(SitePermissions.temporaryLifetime))
+        }
+    }
+
+    @Test(arguments: ["authorization", "icon", "submission"])
+    func aGrantMustStillBeCurrentWhenTheNotificationArrives(stage: String) async throws {
+        try await withGrant { tab, page, site, expiry in
+            var removed: [String] = [], submitted: [String] = []
+            let notifications = WebNotifications(withdraw: { removed += $0 })
+            let delivered = await notifications.deliver(id: "1", tag: "", origin: site, tab: tab, webView: page, frame: nil,
+                                                        authorize: {
+                if stage == "authorization" { SitePermissions.now = { expiry } }
+                return true
+            }, content: {
+                if stage == "icon" { SitePermissions.now = { expiry } }
+                return UNMutableNotificationContent()
+            }, submit: { request in
+                submitted.append(request.identifier)
+                if stage == "submission" { SitePermissions.now = { expiry } }
+            })
+            #expect(!delivered)
+            #expect(submitted.count == (stage == "submission" ? 1 : 0))
+            #expect(removed == submitted)
+        }
+    }
+
+    @Test func aReplacedNotificationCannotClearItsSuccessor() async throws {
+        try await withGrant { tab, page, site, _ in
+            var removed: [String] = [], sent: [String] = []
+            let notifications = WebNotifications(withdraw: { removed += $0 })
+            let first = await notifications.deliver(id: "1", tag: "mail", origin: site, tab: tab, webView: page, frame: nil,
+                                                    authorize: { true }, content: { UNMutableNotificationContent() }) { request in
+                let second = await notifications.deliver(id: "2", tag: "mail", origin: site, tab: tab, webView: page, frame: nil,
+                                                          authorize: { true }, content: { UNMutableNotificationContent() }) {
+                    sent.append($0.identifier)
+                }
+                #expect(second)
+                let attempt = try #require(request.content.userInfo["zigzagAttempt"] as? String)
+                notifications.answered(key: request.identifier, dismissed: true, attempt: attempt)
+                throw CancellationError()
+            }
+            #expect(!first)
+            #expect(removed.isEmpty)
+            notifications.removeAll(origin: site, profile: tab.profile.id)
+            #expect(sent.count == 1 && removed == sent)
+        }
+    }
+
+    @Test func aPrivateTabNeverStartsNotificationDelivery() async throws {
+        try await withGrant { tab, _, site, _ in
+            let privateTab = Tab(url: nil, spaceID: tab.spaceID)
+            privateTab.privateStore = WKWebsiteDataStore.nonPersistent()
+            let page = privateTab.ensureWebView()
+            try #require(privateTab.profile.id == tab.profile.id)
+            let notifications = WebNotifications(withdraw: { _ in Issue.record("Unexpected withdrawal") })
+            let delivered = await notifications.deliver(id: "1", tag: "", origin: site, tab: privateTab, webView: page,
+                                                        frame: nil, authorize: {
+                Issue.record("A private tab asked macOS for notification access")
+                return true
+            }, content: { UNMutableNotificationContent() }, submit: { _ in Issue.record("Unexpected delivery") })
+            #expect(!delivered)
+        }
+    }
+
+    @Test func expiryWithdrawsNotificationsEvenAfterTheLastPageCloses() async throws {
+        try await withGrant { tab, page, site, expiry in
+            var withdrawn: [String] = [], sent: [String] = []
+            let notifications = WebNotifications(withdraw: { withdrawn += $0 })
+            let profile = tab.profile.id
+            let shown = await notifications.deliver(id: "1", tag: "", origin: site, tab: tab, webView: page, frame: nil,
+                                                    authorize: { true }, content: { UNMutableNotificationContent() }) {
+                sent.append($0.identifier)
+            }
+            try #require(shown && sent.count == 1)
+            LivePermissions.temporaryEnded(.notifications, origin: site, profile: UUID(), pages: [], notifications: notifications)
+            LivePermissions.temporaryEnded(.notifications, origin: "https://other.example", profile: profile,
+                                           pages: [], notifications: notifications)
+            LivePermissions.temporaryEnded(.notifications, origin: site + "|embed:https://other.example", profile: profile,
+                                           pages: [], notifications: notifications)
+            LivePermissions.temporaryEnded(.camera, origin: site, profile: profile, pages: [], notifications: notifications)
+            #expect(withdrawn.isEmpty)
+
+            SitePermissions.now = { expiry }
+            SitePermissions.expireTemporaryGrants()
+            LivePermissions.temporaryEnded(.notifications, origin: site, profile: profile, pages: [], notifications: notifications)
+            #expect(withdrawn == sent)
+        }
+    }
+
+    @Test func launchWithdrawsNotificationsWhoseGrantExpiredWhileClosed() async throws {
+        try await withGrant { tab, _, site, expiry in
+            let profile = tab.profile.id
+            let old = "\(UUID())|\(profile)|\(site)|tag:mail"
+            let other = "\(UUID())|\(UUID())|\(site)|tag:mail"
+            var withdrawn: [String] = []
+            let notifications = WebNotifications(systemKeys: { [old, other] }, withdraw: { withdrawn += $0 })
+            SitePermissions.now = { expiry }
+            let token = LivePermissions.startTemporaryGrants(notifications: notifications)
+            defer { token.cancel() }
+            #expect(SitePermissions.temporaryKeys(for: .notifications, on: site, profile: profile, includeExpired: true).isEmpty)
+            let deadline = Date().addingTimeInterval(1)
+            while withdrawn.isEmpty, Date() < deadline { try await Task.sleep(for: .milliseconds(10)) }
+            #expect(withdrawn == [old])
+        }
+    }
+
+    @Test func revocationFindsNotificationsFromBeforeRestartOnlyForTheExactSiteAndProfile() async {
+        let profile = UUID(), tab = UUID(), site = "https://messages.example"
+        let target = "\(tab)|\(profile)|\(site)|tag:mail|today"
+        let keys: Set<String> = [target, "\(tab)|\(UUID())|\(site)|id:1", "\(tab)|\(profile)|\(site):8443|id:2",
+                                 "extension|\(profile)|\(site)|tag:mail", "\(tab)|tag:mail|\(profile)|\(site)|id:3"]
+        var withdrawn: [String] = []
+        let notifications = WebNotifications(systemKeys: { keys }, withdraw: { withdrawn += $0 })
+        await notifications.removeAll(origin: site, profile: profile)?.value
+        #expect(withdrawn == [target])
+    }
+
+    @Test func revocationAlsoWithdrawsNotificationsTrimmedFromTheClickHistory() async throws {
+        try await withGrant { tab, page, site, _ in
+            var visible: Set<String> = []
+            let notifications = WebNotifications(systemKeys: { visible }, withdraw: { visible.subtract($0) })
+            for index in 0...200 {
+                let shown = await notifications.deliver(id: String(index), tag: "", origin: site, tab: tab, webView: page,
+                                                        frame: nil, authorize: { true }, content: { UNMutableNotificationContent() }) {
+                    visible.insert($0.identifier)
+                }
+                try #require(shown)
+            }
+            try #require(visible.count == 201)
+            await notifications.removeAll(origin: site, profile: tab.profile.id)?.value
+            #expect(visible.isEmpty)
+        }
+    }
+
+    @Test func aReusedTagSurvivesAnOutstandingNotificationCenterLookup() async throws {
+        try await withGrant { tab, page, site, _ in
+            let profile = tab.profile.id
+            var removed: [String] = [], replacement: String?
+            weak var sender: WebNotifications?
+            let notifications = WebNotifications(systemKeys: {
+                guard let sender else { return [] }
+                #expect(SitePermissions.rememberTemporary("allow", subject: "notifications", origin: site, profile: profile))
+                let shown = await sender.deliver(id: "2", tag: "mail", origin: site, tab: tab, webView: page, frame: nil,
+                                                        authorize: { true }, content: { UNMutableNotificationContent() }) {
+                    replacement = $0.identifier
+                }
+                #expect(shown)
+                return ["\(tab.id)|\(profile)|\(site)|tag:mail"]
+            }, withdraw: { removed += $0 })
+            sender = notifications
+            SitePermissions.revokeTemporaryGrant(for: .notifications, origin: site, profile: profile)
+            await notifications.removeAll(origin: site, profile: profile)?.value
+            #expect(replacement == "\(tab.id)|\(profile)|\(site)|tag:mail")
+            #expect(removed.isEmpty)
+        }
+    }
+
+    @Test func aNewGrantDoesNotReviveARevokedNotification() async throws {
+        try await withGrant { tab, page, site, _ in
+            let notifications = WebNotifications(withdraw: { _ in Issue.record("Nothing has been submitted yet") })
+            let profile = tab.profile.id
+            let shown = await notifications.deliver(id: "1", tag: "", origin: site, tab: tab, webView: page, frame: nil,
+                                                    authorize: { true }, content: {
+                SitePermissions.revokeTemporaryGrant(for: .notifications, origin: site, profile: profile)
+                LivePermissions.temporaryEnded(.notifications, origin: site, profile: profile, pages: [], notifications: notifications)
+                #expect(SitePermissions.rememberTemporary("allow", subject: "notifications", origin: site, profile: profile))
+                return UNMutableNotificationContent()
+            }, submit: { _ in Issue.record("A revoked request reached macOS") })
+            #expect(!shown)
+        }
     }
 
     // MARK: macOS's own answer
