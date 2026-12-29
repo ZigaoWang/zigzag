@@ -22,6 +22,16 @@ struct TrafficLightTests {
         #expect(window.titlebarContains(NSPoint(x: 400, y: 585), container: bar))
     }
 
+    @Test func theDisplayAboveTheBrowserDoesNotRevealItsTitlebar() {
+        let display = NSRect(x: -1440, y: 300, width: 1440, height: 900)
+        let bar = NSRect(x: -1440, y: 1180, width: 1440, height: 50)
+        let button = NSRect(x: -1428, y: 1200, width: 14, height: 14)
+        #expect(!BrowserWindow.trafficLightIsVisible(button, in: bar, on: display))
+        #expect(BrowserWindow.trafficLightIsVisible(button.offsetBy(dx: 0, dy: -1), in: bar, on: display))
+        #expect(!BrowserWindow.trafficLightIsVisible(button.offsetBy(dx: 0, dy: -40), in: bar, on: display))
+        #expect(!BrowserWindow.trafficLightIsVisible(button.offsetBy(dx: 1440, dy: -10), in: bar, on: display))
+    }
+
     @Test func titlebarFollowsItsWindowEvenWhenAppKitKeepsTheView() {
         let first = NSWindow(contentRect: .zero, styleMask: .borderless, backing: .buffered, defer: true)
         let second = NSWindow(contentRect: .zero, styleMask: .borderless, backing: .buffered, defer: true)
@@ -31,7 +41,7 @@ struct TrafficLightTests {
         let bar = NSView()
         let watch = FullScreenTitlebarWatch()
         var changes = 0
-        func follow() { watch.follow(bar) { changes += 1 } }
+        func follow() { watch.follow(bar, owner: first) { changes += 1 } }
         func move(_ window: NSWindow) { NotificationCenter.default.post(name: NSWindow.didMoveNotification, object: window) }
 
         follow()
@@ -48,9 +58,17 @@ struct TrafficLightTests {
         #expect(changes == 0)
         move(second)
         #expect(changes == 1)
-        watch.follow(nil) { changes += 1 }
+        func switchDisplay(_ window: NSWindow) {
+            NotificationCenter.default.post(name: NSWindow.didChangeScreenNotification, object: window)
+        }
+        switchDisplay(first)
+        switchDisplay(second)
+        #expect(changes == 3)
+        watch.follow(nil, owner: first) { changes += 1 }
         move(second)
-        #expect(changes == 1)
+        switchDisplay(first)
+        switchDisplay(second)
+        #expect(changes == 3)
     }
 
     @Test func buttonsSitInARowFromTheOrigin() {

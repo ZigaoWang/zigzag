@@ -793,13 +793,13 @@ final class BrowserWindow: NSWindow {
         let fullScreen = styleMask.contains(.fullScreen)
         let container = fullScreen ? standardWindowButton(.closeButton)?.superview?.superview : nil
         if container !== titlebarWatch.container { fullScreenBackdrop.restore() }
-        titlebarWatch.follow(container) { [weak self] in self?.refreshFullScreenTitlebar() }
+        titlebarWatch.follow(container, owner: self) { [weak self] in self?.refreshFullScreenTitlebar() }
         refreshFullScreenTitlebar()
     }
 
     private func refreshFullScreenTitlebar() {
         updateFullScreenTitlebarBackdrop()
-        titlebarVisibilityChanged(titlebarWatch.container != nil && Self.isShown(standardWindowButton(.closeButton)))
+        titlebarVisibilityChanged(titlebarWatch.container != nil && isShown(standardWindowButton(.closeButton)))
     }
 
     /// Mini and web apps watch AppKit's title bar too, without the browser controller's full-screen phases.
@@ -820,13 +820,16 @@ final class BrowserWindow: NSWindow {
         fullScreenBackdrop.hide(in: container, keeping: bar)
     }
 
-    /// Whether any of the button is inside its window and on its screen.
-    private static func isShown(_ button: NSButton?) -> Bool {
+    private func isShown(_ button: NSButton?) -> Bool {
         guard let button, let window = button.window, window.isVisible, !button.isHidden else { return false }
-        let inWindow = button.convert(button.bounds, to: nil)
-        let onScreen = window.convertToScreen(inWindow)
-        return inWindow.maxY > 0 && inWindow.minY < (window.contentView?.bounds.height ?? window.frame.height)
-            && (window.screen?.frame.intersects(onScreen) ?? true)
+        let rect = window.convertToScreen(button.convert(button.bounds, to: nil))
+        return Self.trafficLightIsVisible(rect, in: window.frame, on: screen?.frame ?? frame)
+    }
+
+    /// The moving title bar can cross onto a display above the browser. Count only the
+    /// part of a button inside both its own window and the browser's display (#1083).
+    static func trafficLightIsVisible(_ button: NSRect, in titlebarWindow: NSRect, on display: NSRect) -> Bool {
+        !button.intersection(titlebarWindow).intersection(display).isEmpty
     }
 
     /// A picture of the three buttons, so they can travel with the sidebar while it slides.
@@ -915,7 +918,7 @@ final class FullScreenTitlebarWatch {
 
     isolated deinit { tokens.forEach(NotificationCenter.default.removeObserver) }
 
-    func follow(_ view: NSView?, changed: @escaping @MainActor () -> Void) {
+    func follow(_ view: NSView?, owner: NSWindow, changed: @escaping @MainActor () -> Void) {
         guard view !== container || view?.window !== window || (view == nil && !tokens.isEmpty) else { return }
         let center = NotificationCenter.default
         tokens.forEach(center.removeObserver)
@@ -926,8 +929,12 @@ final class FullScreenTitlebarWatch {
         view.postsFrameChangedNotifications = true
         let notify: @Sendable (Notification) -> Void = { _ in MainActor.assumeIsolated { changed() } }
         tokens.append(center.addObserver(forName: NSView.frameDidChangeNotification, object: view, queue: .main, using: notify))
-        for name in [NSWindow.didMoveNotification, NSWindow.didResizeNotification, NSWindow.didChangeOcclusionStateNotification] {
+        for name in [NSWindow.didMoveNotification, NSWindow.didResizeNotification, NSWindow.didChangeOcclusionStateNotification,
+                     NSWindow.didChangeScreenNotification] {
             tokens.append(center.addObserver(forName: name, object: window, queue: .main, using: notify))
+        }
+        if owner !== window {
+            tokens.append(center.addObserver(forName: NSWindow.didChangeScreenNotification, object: owner, queue: .main, using: notify))
         }
     }
 }
