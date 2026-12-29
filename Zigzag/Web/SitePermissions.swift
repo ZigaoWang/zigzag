@@ -325,6 +325,14 @@ enum SitePermissions {
         return temporaryAction(subject, origin: origin, profile: profile, now: now)
     }
 
+    /// A choice can arrive after the deadline but before the timer fires. End due grants before
+    /// reusing their keys so a new answer can't inherit an expired capture mode or embedded site.
+    private static func expireBeforeGranting(in profile: UUID, at date: Date) {
+        if temporaryStored(in: profile).values.contains(where: { !$0.isActive(at: date) }) {
+            expireTemporaryGrants(now: date)
+        }
+    }
+
     /// Stores a temporary grant for this exact asking key. Refuses unsupported kinds, AI Apps profiles and a kept
     /// answer for the same key; a recheck keeps an active grant's expiry.
     @discardableResult
@@ -332,6 +340,7 @@ enum SitePermissions {
         guard let permission = SitePermission(rawValue: subject), permission.supportsOneDay,
               validTemporaryAction(action, for: permission), !ignoresTemporary(profile) else { return false }
         let at = now ?? SitePermissions.now()
+        expireBeforeGranting(in: profile, at: at)
         let key = "\(origin)|\(subject)"
         guard !hasPermanentAnswer(forTempKey: key, profile: profile) else { return false }
         var store = temporaryStored(in: profile)
@@ -351,6 +360,7 @@ enum SitePermissions {
                                   now: Date? = nil) {
         guard permission.supportsOneDay, !ignoresTemporary(profile) else { return }
         let at = now ?? SitePermissions.now()
+        expireBeforeGranting(in: profile, at: at)
         let previous = temporaryStored(in: profile)
         var permanent = stored(in: profile)
         let permanentKeys = keys(for: permission, on: origin, profile: profile)
@@ -1232,6 +1242,7 @@ enum SitePermissions {
     static func setChoice(_ choice: PermissionChoice, for permission: SitePermission, origin: String, profile: UUID,
                           now: Date? = nil) {
         let at = now ?? SitePermissions.now()
+        if choice != .ask { expireBeforeGranting(in: profile, at: at) }
         let previousTemp = temporaryStored(in: profile)
         let oldTempKeys = temporaryKeys(for: permission, on: origin, profile: profile, includeExpired: true, now: at)
         var store = stored(in: profile)

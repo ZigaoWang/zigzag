@@ -1464,6 +1464,63 @@ func withIsolatedSitePermissions<T>(_ body: () async throws -> T) async rethrows
         }
     }
 
+    @Test func aFreshScreenGrantDoesNotReuseAnExpiredFullScreenChoice() async throws {
+        try await withIsolatedSitePermissions {
+            try withDefaults { _ in
+                let start = Date(timeIntervalSince1970: 1_800_000_000)
+                SitePermissions.now = { start }
+                let host = "https://call.example"
+                let profile = Profile.defaultID
+                try #require(SitePermissions.rememberTemporary("screen", subject: "screen", origin: host, profile: profile))
+                SitePermissions.now = { start.addingTimeInterval(SitePermissions.temporaryLifetime) }
+                SitePermissions.setRowChoice(.oneDay, for: .screen, origin: host, profile: profile)
+                #expect(SitePermissions.temporaryAction("screen", origin: host, profile: profile) == "allow")
+            }
+        }
+    }
+
+    @Test func aNewSiteChoiceDoesNotRenewAnExpiredEmbeddedGrant() async throws {
+        try await withIsolatedSitePermissions {
+            try withDefaults { _ in
+                let start = Date(timeIntervalSince1970: 1_800_000_000)
+                let profile = Profile.defaultID
+                for choice in [PermissionRowChoice.oneDay, .allow] {
+                    SitePermissions.now = { start }
+                    let host = choice == .oneDay ? "https://day.example" : "https://always.example"
+                    let embed = host + "|embed:https://call.example"
+                    try #require(SitePermissions.rememberTemporary("allow", subject: "camera", origin: embed, profile: profile))
+                    SitePermissions.now = { start.addingTimeInterval(SitePermissions.temporaryLifetime) }
+                    SitePermissions.setRowChoice(choice, for: .camera, origin: host, profile: profile)
+                    #expect(SitePermissions.effectiveAction("camera", origin: host, profile: profile) == "allow")
+                    #expect(SitePermissions.effectiveAction("camera", origin: embed, profile: profile) == nil)
+                }
+            }
+        }
+    }
+
+    @Test func aNewPromptGrantEndsThePreviousCaptureBeforeItsTimerFires() async throws {
+        try await withIsolatedSitePermissions {
+            try withDefaults { _ in
+                let start = Date(timeIntervalSince1970: 1_800_000_000)
+                SitePermissions.now = { start }
+                let host = "https://call.example"
+                let profile = Profile.defaultID
+                SitePermissions.setTemporaryGrant(for: .camera, origin: host, profile: profile)
+                var ended = 0
+                let token = SitePermissions.temporaryEnded.observe { signal in
+                    if signal.0 == .camera && signal.1 == host && signal.2 == profile { ended += 1 }
+                }
+                defer { token.cancel() }
+                SitePermissions.now = { start.addingTimeInterval(SitePermissions.temporaryLifetime) }
+                try #require(SitePermissions.rememberTemporary("allow", subject: "camera", origin: host, profile: profile))
+                #expect(ended == 1)
+                SitePermissions.expireTemporaryGrants()
+                #expect(ended == 1)
+                #expect(SitePermissions.temporaryAction("camera", origin: host, profile: profile) == "allow")
+            }
+        }
+    }
+
     @Test func revokingADueGrantBeforeItsTimerFiresEndsCaptureOnce() async throws {
         try await withIsolatedSitePermissions {
             try withDefaults { _ in
