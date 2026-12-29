@@ -6,6 +6,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ### Opgelost
 - In volledig scherm zweven de vensterknoppen boven de balk of de pagina zonder grijze strook. De automatisch verborgen adresbalk verschijnt en verdwijnt samen met de knoppen. ([#1083](https://github.com/ZigaoWang/zigzag/issues/1083))
+- Als je tijdens het wissen van cookies van tabblad wisselt, laadt Zigzag het gekozen tabblad niet meer opnieuw.
 
 ## [1.1.0] - 2026-12-18
 

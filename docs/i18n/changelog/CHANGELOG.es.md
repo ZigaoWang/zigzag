@@ -6,6 +6,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ### Correcciones
 - En pantalla completa, los botones de la ventana flotan sobre la barra o la página sin una franja gris. Si la barra de direcciones se oculta automáticamente, aparece y desaparece con ellos. ([#1083](https://github.com/ZigaoWang/zigzag/issues/1083))
+- Si cambias de pestaña mientras Zigzag borra las cookies, la pestaña a la que cambias ya no se vuelve a cargar.
 
 ## [1.1.0] - 2026-12-18
 

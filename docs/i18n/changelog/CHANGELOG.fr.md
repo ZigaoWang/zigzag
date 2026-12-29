@@ -6,6 +6,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ### Corrections
 - En plein écran, les boutons de la fenêtre flottent au-dessus de la barre ou de la page sans bande grise. Si la barre d’adresse est masquée automatiquement, elle apparaît et disparaît avec eux. ([#1083](https://github.com/ZigaoWang/zigzag/issues/1083))
+- Si vous changez d’onglet pendant la suppression des cookies, Zigzag ne recharge plus l’onglet que vous venez de sélectionner.
 
 ## [1.1.0] - 2026-12-18
 
