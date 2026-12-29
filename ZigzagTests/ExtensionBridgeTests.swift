@@ -2291,8 +2291,8 @@ struct ExtensionSidePanelTests {
         let first = try #require(start.forPanel())
         #expect(start.forPanel() === first)
         var completions: [Int] = []
-        let one = first.observe { completions.append(attempts) }
-        let two = first.observe { completions.append(attempts) }
+        let one = first.observe { loaded in #expect(loaded == succeeds); completions.append(attempts) }
+        let two = first.observe { loaded in #expect(loaded == succeeds); completions.append(attempts) }
         defer { one.cancel(); two.cancel() }
         #expect(await until { completions.count == 2 })
         #expect(completions == [2, 2])
@@ -2312,34 +2312,83 @@ struct ExtensionSidePanelTests {
         let page = WKWebView(frame: .zero)
         panel.show(page, extensionID: "test", name: "Test", image: nil)
         let url = try #require(URL(string: "about:blank"))
-        panel.load(url, after: try #require(start.forPanel()))
+        panel.load(url, after: start)
         #expect(page.url == nil)
         #expect(await until { page.url == url })
         #expect(attempts == 2)
         #expect(start.forPanel() == nil)
     }
 
+    @Test(arguments: [false, true])
+    func aFailedPanelWaitsForRetryUnlessReplaced(replace: Bool) async throws {
+        var attempts = 0
+        let start = ExtensionBackgroundStart {
+            attempts += 1
+            return attempts == 3
+        }
+        let panel = ExtensionSidePanelView(frame: .zero)
+        defer { panel.clear() }
+        let page = WKWebView(frame: .zero)
+        panel.show(page, extensionID: "test", name: "Test", image: nil)
+        let url = try #require(URL(string: "about:blank"))
+        panel.load(url, after: start)
+        try #require(await until { panel.subviews.contains { $0 is TextButton } })
+        let retry = try #require(panel.subviews.compactMap { $0 as? TextButton }.first)
+        #expect(attempts == 2)
+        #expect(panel.pendingURL == url)
+        #expect(page.url == nil && !page.isLoading)
+        if replace { panel.show(WKWebView(frame: .zero), extensionID: "other", name: "Other", image: nil) }
+        let click = try #require(NSEvent.mouseEvent(with: .leftMouseUp, location: .zero, modifierFlags: [], timestamp: 0,
+                                                   windowNumber: 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 0))
+        retry.onClick?(click)
+        retry.onClick?(click)
+        #expect(retry.superview == nil)
+        if replace {
+            await Task.yield()
+            #expect(attempts == 2)
+            #expect(page.url == nil && panel.webView?.url == nil)
+        } else {
+            #expect(await until { page.url == url && !page.isLoading })
+            #expect(attempts == 3)
+            #expect(start.forPanel() == nil)
+        }
+        #expect(panel.pendingURL == nil)
+    }
+
+    private func heldBackground() throws -> (ExtensionBackgroundStart, Signal<Bool>, AsyncStream<Bool>.Continuation) {
+        let wait = AsyncStream<Bool>.makeStream()
+        let start = ExtensionBackgroundStart {
+            for await result in wait.stream { return result }
+            return false
+        }
+        let pending = try #require(start.forPanel())
+        return (start, pending, wait.continuation)
+    }
+
     @Test func slowBackgroundStillGetsTheFirstPanelLoad() async throws {
         let panel = ExtensionSidePanelView(frame: .zero)
         defer { panel.clear() }
-        let start = Signal<Void>()
+        let (start, pending, completion) = try heldBackground()
+        defer { completion.finish() }
         let page = WKWebView(frame: .zero)
         let url = try #require(URL(string: "about:blank"))
         panel.show(page, extensionID: "test", name: "Test", image: nil)
         panel.load(url, after: start)
         #expect(await until { panel.subviews.contains { $0 is TextButton } })
         #expect(page.url == nil)
-        #expect(start.observerCount == 1)
-        start.send()
+        #expect(pending.observerCount == 1)
+        completion.yield(true)
         #expect(await until { page.url == url })
-        #expect(start.observerCount == 0)
+        #expect(start.forPanel() == nil)
+        #expect(pending.observerCount == 0)
         #expect(!panel.subviews.contains { $0 is TextButton })
     }
 
     @Test func openingAPanelEarlyStopsWaitingForStartup() async throws {
         let panel = ExtensionSidePanelView(frame: .zero)
         defer { panel.clear() }
-        let start = Signal<Void>()
+        let (start, pending, completion) = try heldBackground()
+        defer { completion.finish() }
         let page = WKWebView(frame: .zero)
         let url = try #require(URL(string: "about:blank"))
         panel.show(page, extensionID: "test", name: "Test", image: nil)
@@ -2348,24 +2397,27 @@ struct ExtensionSidePanelTests {
         let button = try #require(panel.subviews.compactMap { $0 as? TextButton }.first)
         button.onClick?(try #require(NSEvent.mouseEvent(with: .leftMouseUp, location: .zero, modifierFlags: [], timestamp: 0,
                                                         windowNumber: 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 0)))
-        #expect(start.observerCount == 0)
+        #expect(pending.observerCount == 0)
         #expect(panel.pendingURL == nil)
         #expect(button.superview == nil)
         #expect(await until { page.url == url && !page.isLoading })
-        start.send()
+        completion.yield(true)
+        #expect(await until { start.forPanel() == nil })
         #expect(!page.isLoading)
     }
 
-    @Test func replacingAPendingPanelDropsItsStartupListener() throws {
+    @Test func replacingAPendingPanelDropsItsStartupListener() async throws {
         let panel = ExtensionSidePanelView(frame: .zero)
         defer { panel.clear() }
-        let start = Signal<Void>()
+        let (start, pending, completion) = try heldBackground()
+        defer { completion.finish() }
         let first = WKWebView(frame: .zero), second = WKWebView(frame: .zero)
         panel.show(first, extensionID: "first", name: "First", image: nil)
         panel.load(try #require(URL(string: "about:blank")), after: start)
         panel.show(second, extensionID: "second", name: "Second", image: nil)
-        #expect(start.observerCount == 0)
-        start.send()
+        #expect(pending.observerCount == 0)
+        completion.yield(true)
+        #expect(await until { start.forPanel() == nil })
         #expect(panel.pendingURL == nil)
         #expect(first.url == nil)
         #expect(second.url == nil)

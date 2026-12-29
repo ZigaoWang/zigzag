@@ -13,8 +13,8 @@ final class ExtensionSidePanelView: NSView, PageUndo, NSUserInterfaceValidations
     private(set) var webView: WKWebView?
     private(set) var pendingURL: URL?
     private var backgroundToken: SignalToken?
-    private var openEarly: TextButton?
-    private var loading: Label?
+    private var startupButton: TextButton?
+    private var startupLabel: Label?
     /// The window reuses this view. Each page it shows is a new context for runtime.getContexts.
     private(set) var contextID: String?
     /// The extension the panel belongs to.
@@ -36,28 +36,49 @@ final class ExtensionSidePanelView: NSView, PageUndo, NSUserInterfaceValidations
     private var sender: FrameSender?
 
     // WebKit can open a frame before the extension has installed its message listeners.
-    func load(_ url: URL, after start: Signal<Void>) {
+    func load(_ url: URL, after background: ExtensionBackgroundStart) {
+        stopWaiting()
         pendingURL = url
-        backgroundToken = start.observe { [weak self, weak page = webView] in
-            guard let self, let page, self.webView === page else { return }
-            self.openPendingPage()
-        }
-        // On a slow start, keep listening. Only the user can choose to open the page early.
-        Task { [weak self, weak page = webView] in
-            try await Task.sleep(for: .seconds(2))
-            guard let self, let page, self.webView === page, self.pendingURL == url else { return }
-            let button = TextButton.form(String(localized: "Open", comment: "Open an extension panel while its background is still starting."))
-            button.onClick = { [weak self, weak button] _ in
-                guard let self, let button, self.openEarly === button else { return }
+        guard let start = background.forPanel() else { openPendingPage(); return }
+        backgroundToken = start.observe { [weak self, weak page = webView, weak background] loaded in
+            guard let self, let page, self.webView === page, let background else { return }
+            if loaded {
                 self.openPendingPage()
+            } else {
+                self.backgroundToken = nil
+                self.showStartupAction(
+                    String(localized: "Couldn’t load this extension", comment: "Side panel when the extension background failed to start."),
+                    button: String(localized: "Try Again", comment: "Retry starting the extension for its side panel.")
+                ) { [weak background] panel in
+                    if let background { panel.load(url, after: background) }
+                }
             }
-            let loading = Label(String(localized: "Loading…", comment: "An extension is still starting."), font: Tokens.Font.control(), color: Tokens.Color.textSecondary)
-            self.loading = loading
-            self.addSubview(loading)
-            self.openEarly = button
-            self.addSubview(button)
-            self.needsLayout = true
         }
+        // Only this attempt can offer an early open. A failure or retry drops its token.
+        Task { [weak self, weak token = backgroundToken] in
+            try await Task.sleep(for: .seconds(2))
+            guard let self, let token, self.backgroundToken === token else { return }
+            self.showStartupAction(
+                String(localized: "Loading…", comment: "An extension is still starting."),
+                button: String(localized: "Open", comment: "Open an extension panel while its background is still starting.")
+            ) { $0.openPendingPage() }
+        }
+    }
+
+    private func showStartupAction(_ message: String, button title: String, action: @escaping (ExtensionSidePanelView) -> Void) {
+        startupLabel?.removeFromSuperview()
+        startupButton?.removeFromSuperview()
+        let button = TextButton.form(title)
+        button.onClick = { [weak self, weak button] _ in
+            guard let self, let button, self.startupButton === button else { return }
+            action(self)
+        }
+        let label = Label(message, font: Tokens.Font.control(), color: Tokens.Color.textSecondary)
+        startupLabel = label
+        addSubview(label)
+        startupButton = button
+        addSubview(button)
+        needsLayout = true
     }
 
     private func openPendingPage() {
@@ -69,10 +90,10 @@ final class ExtensionSidePanelView: NSView, PageUndo, NSUserInterfaceValidations
     private func stopWaiting() {
         pendingURL = nil
         backgroundToken = nil
-        loading?.removeFromSuperview()
-        loading = nil
-        openEarly?.removeFromSuperview()
-        openEarly = nil
+        startupLabel?.removeFromSuperview()
+        startupLabel = nil
+        startupButton?.removeFromSuperview()
+        startupButton = nil
     }
 
     func registerFrameSender(in context: WKWebExtensionContext) {
@@ -173,11 +194,12 @@ final class ExtensionSidePanelView: NSView, PageUndo, NSUserInterfaceValidations
         Tokens.Motion.withoutAnimation { separator.frame = NSRect(x: 0, y: height - 1, width: bounds.width, height: 1) }
         let content = NSRect(x: 0, y: height, width: bounds.width, height: max(0, bounds.height - height))
         webView?.frame = content
-        if let openEarly, let loading {
-            let size = openEarly.intrinsicContentSize
+        if let startupButton, let loading = startupLabel {
+            let size = startupButton.intrinsicContentSize
             let y = round(content.midY - (size.height + Tokens.Space.x3 + loading.lineHeight) / 2)
-            loading.frame = NSRect(x: round(content.midX - loading.textWidth / 2), y: y, width: loading.textWidth, height: loading.lineHeight)
-            openEarly.frame = NSRect(x: round(content.midX - size.width / 2), y: loading.frame.maxY + Tokens.Space.x3,
+            let width = min(loading.textWidth, max(0, content.width - 2 * pad))
+            loading.frame = NSRect(x: round(content.midX - width / 2), y: y, width: width, height: loading.lineHeight)
+            startupButton.frame = NSRect(x: round(content.midX - size.width / 2), y: loading.frame.maxY + Tokens.Space.x3,
                                      width: size.width, height: size.height)
         }
     }

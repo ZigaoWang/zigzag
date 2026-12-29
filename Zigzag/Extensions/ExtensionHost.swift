@@ -180,21 +180,21 @@ struct OnePasswordTrust {
 final class ExtensionBackgroundStart {
     private let load: () async -> Bool
     private var ready = false
-    private var pending: Signal<Void>?
+    private var pending: Signal<Bool>?
 
     init(load: @escaping () async -> Bool) {
         self.load = load
         start(retryForWaitingPanel: true)
     }
 
-    func forPanel() -> Signal<Void>? {
+    func forPanel() -> Signal<Bool>? {
         if ready { return nil }
         if pending == nil { start(retryForWaitingPanel: false) }
         return pending
     }
 
     private func start(retryForWaitingPanel: Bool) {
-        let signal = Signal<Void>()
+        let signal = Signal<Bool>()
         pending = signal
         Task { [weak self, load] in
             guard self != nil else { return }
@@ -206,7 +206,7 @@ final class ExtensionBackgroundStart {
             guard let self else { return }
             ready = loaded
             pending = nil
-            signal.send()
+            signal.send(loaded)
         }
     }
 }
@@ -229,8 +229,8 @@ final class ExtensionHost: NSObject {
     private(set) var contexts: [WKWebExtensionContext] = []
     private var backgroundStarts: [ObjectIdentifier: ExtensionBackgroundStart] = [:]
 
-    func backgroundStart(for context: WKWebExtensionContext) -> Signal<Void>? {
-        backgroundStarts[ObjectIdentifier(context)]?.forPanel()
+    func backgroundStart(for context: WKWebExtensionContext) -> ExtensionBackgroundStart? {
+        backgroundStarts[ObjectIdentifier(context)]
     }
     /// Fires when extensions load or their toolbar actions change.
     let changed = Signal<Void>()

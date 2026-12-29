@@ -438,6 +438,8 @@
 - An extension with external messaging fails to start its background while panels are waiting → the panels share one retry before loading. If no panel is waiting, the next one to open triggers the retry.
   Test: ExtensionSidePanelTests.waitingPanelsShareOneBackgroundRetry
   Test: ExtensionSidePanelTests.aBackgroundFailureWaitsForAPanelBeforeRetrying
+- That retry fails too → the panel offers Try Again and keeps its first request until the background starts. Replacing the panel cancels its retry.
+  Test: ExtensionSidePanelTests.aFailedPanelWaitsForRetryUnlessReplaced
 - An extension's side panel opens, or closes → the panel is there, or gone, at once and the page glides narrower or wider beside it, from the keyboard too; with Reduce Motion the page takes its new width at once.
   Test: ExtensionSidePanelTests.thePageGlidesAsThePanelOpensAndCloses
 - A side panel open in a space on frosted glass → the seam beside the page is frosted as the sidebar is, until the page has closed over it.
