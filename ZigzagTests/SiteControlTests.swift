@@ -12,6 +12,50 @@ struct SiteControlTests {
     private let otherURL = URL(string: "https://other.com/")!
     private let site = "example.com"
 
+    @Test func clearingCookiesReloadsThePageThatAskedEvenAfterSwitchingTabs() async throws {
+        let server = try LocalPageServer { _, _ in .init(body: Data("<title>ready</title>".utf8)) }
+        let site = try await server.start()
+        defer { server.stop() }
+        let window = WindowManager.shared.newWindow(showCommandBar: false, isPrivate: true, placement: .behind)
+        defer { window.window?.close() }
+        let manager = window.tabManager
+        try #require(manager.privateStore != nil)
+        let other = manager.newTab(url: site.appendingPathComponent("other"))
+        let original = manager.newTab(url: site.appendingPathComponent("original"))
+        _ = other.ensureWebView()
+        _ = original.ensureWebView()
+        for _ in 0..<500 {
+            if [original, other].allSatisfy({ $0.webView?.title == "ready" && $0.webView?.isLoading == false }) { break }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        try #require([original, other].allSatisfy { $0.webView?.title == "ready" && $0.webView?.isLoading == false })
+        let first = original.documentCommits, second = other.documentCommits
+        window.confirmClearCookies()
+        let sheet = try #require(window.root.overlay.subviews.compactMap { $0 as? ConfirmSheet }.last)
+        sheet.debugConfirm()
+        manager.select(other)
+        for _ in 0..<500 {
+            if original.documentCommits != first || other.documentCommits != second { break }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        #expect(original.documentCommits == first + 1)
+        #expect(other.documentCommits == second)
+    }
+
+    @Test func clearingOneSiteDoesNotReopenAClosedTab() async throws {
+        let tab = Tab(url: url, spaceID: UUID())
+        tab.privateStore = .nonPersistent()
+        let host = NSView(frame: NSRect(x: 0, y: 0, width: 900, height: 600))
+        var finished = false
+        BrowserWindowController.confirmClear(.cookies, of: tab, over: host) { _ in finished = true }
+        let sheet = try #require(host.subviews.compactMap { $0 as? ConfirmSheet }.last)
+        sheet.debugConfirm()
+        tab.close()
+        for _ in 0..<500 where !finished { try await Task.sleep(for: .milliseconds(20)) }
+        try #require(finished)
+        #expect(tab.webView == nil)
+    }
+
     private func withStores(_ body: () throws -> Void) throws {
         let suite = "zigzag-site-control-test-\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))

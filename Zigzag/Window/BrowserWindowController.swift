@@ -1953,6 +1953,18 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         }
     }
 
+    /// A clear can outlast the page that asked for it. Never wake a sleeping tab or
+    /// reload a different tab, document or route when WebKit finishes.
+    private static func reloadAfterClearing(_ tab: Tab?, in store: WKWebsiteDataStore) -> () -> Void {
+        guard let tab, let page = tab.webView, page.configuration.websiteDataStore === store else { return {} }
+        let document = tab.documentCommits, url = tab.url
+        return { [weak tab, weak page] in
+            guard let tab, !tab.isClosed, let page, tab.webView === page,
+                  tab.documentCommits == document, tab.url == url, !tab.isLeavingPage, !page.isLoading else { return }
+            tab.reload()
+        }
+    }
+
     /// Signing out of every site is a big step, so it asks first.
     func confirmClearCookies() {
         // The profile you're in when you ask; a private window's own store.
@@ -1960,6 +1972,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         let only = ProfileSheets.onlyNote(tabManager.isPrivate ? nil : tabManager.profile.id)
         // Sites you keep cookies for are left alone; a private window keeps none.
         let kept = tabManager.isPrivate ? [] : KeptCookies.sites(in: tabManager.profile.id)
+        let reload = Self.reloadAfterClearing(tabManager.selectedTab, in: store)
         ConfirmSheet.show(in: root.overlay, title: kept.isEmpty ? String(localized: "Clear cookies and saved data for every site?", comment: "Title of the sheet that asks before clearing every site's cookies and saved data.") : KeptCookies.clearTitle,
                           message: Words.sentences(kept.isEmpty ? String(localized: "You’ll be signed out of every site, and their saved data is deleted, like drafts and offline copies. This can’t be undone. Your passwords, pinned tabs and history stay.", comment: "Message of the sheet that asks before clearing every site's cookies and saved data.")
                                                                 : KeptCookies.clearMessage(keeping: kept.count), only),
@@ -1967,7 +1980,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             guard confirmed else { return }
             Task { @MainActor in
                 await WebsiteData.clear(.cookies, keeping: kept, in: store)
-                self?.tabManager.selectedTab?.reload()
+                reload()
                 let toast = kept.isEmpty ? String(localized: "Cookies and saved data cleared. You’re signed out everywhere.", comment: "Toast after every site's cookies and saved data are cleared.")
                                          : String(localized: "Cookies and saved data cleared, except for the sites you keep", comment: "Toast after every site's cookies and saved data are cleared but those of the sites that keep theirs (Settings › Privacy).")
                 if let self { Toast.show(toast, symbol: "trash", duration: 2.4, in: self) }
@@ -1987,6 +2000,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     /// what was cleared. A browser window's, and Zigzag Mini's (#225).
     static func confirmClear(_ kind: WebsiteData.Kind, of tab: Tab, over overlay: NSView, done: @escaping @MainActor (String) -> Void) {
         guard let url = tab.url, ["http", "https"].contains(url.scheme?.lowercased() ?? ""), let site = ContentBlocker.site(of: url) else { return }
+        let store = tab.privateStore ?? tab.profile.store
+        let reload = reloadAfterClearing(tab, in: store)
         let cookies = kind == .cookies
         let message = cookies ? String(localized: "You’ll be signed out of \(site), and its saved data is deleted, like drafts and offline copies. This can’t be undone. Other sites aren’t touched.", comment: "Message of the sheet that asks before clearing one site's cookies and saved data.")
                               : String(localized: "It loads a little slower the first time. You stay signed in.", comment: "Message of the sheet that asks before clearing one site's cache.")
@@ -1996,10 +2011,10 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
                           message: Words.sentences(message, tab.isDevelopment ? Self.everyPortNote(for: url, site: site) : nil),
                           confirmTitle: cookies ? String(localized: "Clear Cookies and Saved Data", comment: "Button that clears cookies and saved data, in the sheet that asks first.")
                                                 : String(localized: "Clear Cache", comment: "Button that clears the cache, in the sheet that asks first."), destructive: cookies) { [weak tab] confirmed in
-            guard confirmed, let tab else { return }
+            guard confirmed, let tab, !tab.isClosed else { return }
             Task { @MainActor in
-                await WebsiteData.clear(kind, site: site, in: tab.privateStore ?? tab.profile.store)
-                tab.reload()
+                await WebsiteData.clear(kind, site: site, in: store)
+                reload()
                 done(kind == .cache ? String(localized: "Cache cleared for \(site)", comment: "Toast after one site's cache is cleared. The site is a domain, like example.com.")
                                     : String(localized: "Cookies and saved data cleared for \(site)", comment: "Toast after one site's cookies and saved data are cleared. The site is a domain, like example.com."))
             }
