@@ -88,13 +88,13 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
       // A feed can pause several players and then insert the next. Look once before the
       // next report, even if a mini player tick comes before the pause timer (#1019).
       let checkPlayers = false;
-      const report = (always) => {
+      // Discovery and the report it triggers run in the same turn. Read even a long feed just once.
+      const readMedia = () => Array.from(document.querySelectorAll('video, audio'));
+      const report = (always, media = readMedia()) => {
         if (checkPlayers) {
           checkPlayers = false;
-          findPlayers();
+          findPlayers(media);
         }
-        // Share one document scan between video geometry and sound, even on long feeds (#1019).
-        const media = Array.from(document.querySelectorAll('video, audio'));
         const videos = describe(media);
         tick();
         const pip = !!document.pictureInPictureElement || list.some((v) => v.webkitPresentationMode === 'picture-in-picture');
@@ -124,10 +124,10 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
       listen(document);
       // A video's events never leave its shadow root. The page is searched for such roots when it's heard and nothing
       // known in it is, and as a video in one stops: the next may be in a new one.
-      const findPlayers = () => {
+      const findPlayers = (media) => {
         // A clip with no sound track, left unmuted, isn't what's heard.
         const audible = (m) => loud(m) && (m.localName === 'audio' || voiced(m));
-        if (trees().some((r) => Array.from(r.querySelectorAll('video, audio')).some(audible))) return false;
+        if (trees().some((r) => (r === document ? media : Array.from(r.querySelectorAll('video, audio'))).some(audible))) return false;
         const found = [];
         const search = (root) => root.querySelectorAll('*').forEach((e) => {
           if (!e.shadowRoot) return;
@@ -209,9 +209,10 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
       window.__zigzagVideos = {
         report: () => { report(true); return true; },
         look: () => {
-          if (!findPlayers()) return false;
+          const media = readMedia();
+          if (!findPlayers(media)) return false;
           checkPlayers = false;
-          report(false);
+          report(false, media);
           return true;
         },
         watch: (on) => { watching = on; if (on) report(true); else tick(); return true; },
