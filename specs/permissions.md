@@ -339,6 +339,7 @@
   Test: SiteControlTests.everyControlReadsWritesAndClearsFromBothSurfaces
 - Allow embedded sign-in → logs the site's user interaction, so third-party frame HTTP and script cookies work on it, including in nested frames; other sites are unaffected.
   Test: CrossSiteCookiesTests.allowSignInLetsNestedFramesAndLeavesOtherSitesAlone
+  Test: CrossSiteCookiesTests.embeddedSessionIsVisibleOnlyOnTheAllowedSite
 - WebKit records an interaction for the registrable domain shared by sibling hosts. Removing the last sign-in exception for a domain clears its tracking record. Other domains keep their existing records, including those without explicit site choices.
   Test: CrossSiteCookiesTests.revokingOnlyTheLastSiblingClearsTheDomain
   Test: CrossSiteCookiesTests.resetClearsOnlyAllowedDomains

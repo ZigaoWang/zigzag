@@ -182,6 +182,18 @@ extension CrossSiteCookiesTests {
                 return .init(headers: ["Content-Type": "text/html", "Set-Cookie": "same=1; Path=/"], body: Data("""
                 <!doctype html><script>document.cookie = 'samejs=1'; top.postMessage('ready', '*');</script>
                 """.utf8))
+            case "/signin":
+                return .html("""
+                <!doctype html><script>
+                addEventListener('message', event => {
+                    window.signedIn = event.data;
+                    window.frameReady = 1;
+                });
+                </script>
+                <iframe src="http://127.0.0.1:\(p)/session"></iframe>
+                """)
+            case "/session":
+                return .html("<script>parent.postMessage(document.cookie === 'session=active', '*')</script>")
             case "/reverse":
                 return .init(headers: ["Content-Type": "text/html", "Set-Cookie": "retop=1; Path=/"], body: Data("""
                 <!doctype html><script>
@@ -587,6 +599,48 @@ extension CrossSiteCookiesTests {
         try #require(before.contains("example.com") && before.contains("unrelated.com"))
         await WebKitPrivateAPI.clearResourceLoadStatistics(in: store, domains: ["example.com"])
         #expect(await domains() == before.subtracting(["example.com"]))
+    }
+
+    /// The same signed-in frame visits two independent top sites without clearing cookies between loads.
+    @Test func embeddedSessionIsVisibleOnlyOnTheAllowedSite() async throws {
+        try await withScratchPolicy { profile in
+            let (server, port) = try await startRuntimePages()
+            defer { server.stop() }
+            let id = UUID()
+            let store = WKWebsiteDataStore(forIdentifier: id)
+            defer { Task { try? await WKWebsiteDataStore.remove(forIdentifier: id) } }
+            WebKitSetup.scopeCrossSiteCookies(in: store)
+            SiteCookiePolicy.storeIfMade = { _ in store }
+            SiteCookiePolicy.storeForRevoke = { _ in store }
+            SiteCookiePolicy.logInteraction = { url, store, done in
+                WebKitPrivateAPI.logUserInteraction(for: url, in: store, completion: done)
+            }
+            SiteCookiePolicy.clearStatistics = { store, domains in
+                await WebKitPrivateAPI.clearResourceLoadStatistics(in: store, domains: domains)
+            }
+            let session = try #require(HTTPCookie(properties: [
+                .domain: "127.0.0.1", .name: "session", .path: "/", .value: "active"
+            ]))
+            await store.httpCookieStore.setCookie(session)
+            @MainActor func signedIn(on host: String) async throws -> Bool {
+                let webView = configuredWebView(store: store, profile: profile)
+                let load = PageLoad()
+                await load.load(try #require(URL(string: "http://\(host):\(port)/signin")), in: webView)
+                try #require(await waitForFrames(1, in: webView))
+                let value = try await webView.evaluateJavaScript("window.signedIn")
+                return try #require(value as? Bool)
+            }
+
+            #expect(try await !signedIn(on: "localhost"))
+            #expect(SiteCookiePolicy.set(.allowSignIn, forSite: "localhost", in: profile))
+            await SiteCookiePolicy.waitUntilApplied(profile: profile)
+            #expect(try await signedIn(on: "localhost"))
+            #expect(try await !signedIn(on: "[::1]"))
+            #expect(SiteCookiePolicy.clear(forSite: "localhost", in: profile))
+            await SiteCookiePolicy.waitUntilApplied(profile: profile)
+            #expect(try await !signedIn(on: "localhost"))
+            #expect(await cookieNames(in: store) == ["session"])
+        }
     }
 
     /// The whole path: default blocks a third-party frame; Allow embedded sign-in lets its HTTP and script cookies
