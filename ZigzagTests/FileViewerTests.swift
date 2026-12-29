@@ -1340,12 +1340,17 @@ struct FileViewerTests {
         let watch = MainThreadWatch()
         let limit = 0.5
         watch.start(diagnoseAfter: limit)
-        for (kind, name) in [(FilePage.Kind.text, "big.swift"), (.json, "big.json"), (.csv, "big.csv")] {
-            let tab = Tab(url: nil, spaceID: UUID())
-            defer { tab.close() }
-            tab.load(folder.appendingPathComponent(name))
-            let page = try await shown(in: tab, kind: kind, title: name, seconds: 30)
-            if kind == .text { #expect(try await ask(page, "document.querySelectorAll('.lines .l').length") as? Int == n * 5) }
+        do {
+            for (kind, name) in [(FilePage.Kind.text, "big.swift"), (.json, "big.json"), (.csv, "big.csv")] {
+                let tab = Tab(url: nil, spaceID: UUID())
+                defer { tab.close() }
+                tab.load(folder.appendingPathComponent(name))
+                let page = try await shown(in: tab, kind: kind, title: name, seconds: 30)
+                if kind == .text { #expect(try await ask(page, "document.querySelectorAll('.lines .l').length") as? Int == n * 5) }
+            }
+        } catch {
+            _ = await watch.stop()
+            throw error
         }
         let longest = await watch.stop()
         #expect(longest < limit, "the main thread was held \(Int(longest * 1000)) ms\n\(watch.longestWaitStack)")
@@ -1359,8 +1364,9 @@ struct FileViewerTests {
         for _ in 0..<Int(seconds * 20) where page.isLoading || page.title != title || FilePage.kind(of: page.url) != kind {
             try await Task.sleep(for: .milliseconds(50))
         }
-        #expect(page.title == title)
-        #expect(FilePage.kind(of: page.url) == kind)
+        // A failed load can leave WebKit unable to answer the caller's JavaScript query.
+        try #require(page.title == title)
+        try #require(FilePage.kind(of: page.url) == kind)
         return page
     }
 
