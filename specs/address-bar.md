@@ -210,9 +210,12 @@
   Test: TopBarTests.theVeryTopAlwaysBringsTheBarBack
 - Type in a field on the page → the bar stays where it is, there or away.
   Test: TopBarTests.typingInAFieldHoldsTheBarWhereItIs
-- Move the pointer to the window's top → the bar slides back. In full screen the screen's top is the menu bar's, so the bar stays away.
+- Move the pointer to the window's top → the bar slides back. In full screen the screen's top is the menu bar's; when AppKit's title bar comes down with the traffic lights, an Autohide bar that was away returns with them, and goes away with them again unless the person brought it back.
   Test: TopBarTests.thePointerAtTheTopBringsTheBarBack
   Test: TopBarTests.fullScreenGivesTheScreenTopToTheMenuBar
+  Test: TopBarTests.onlyActualScrollingKeepsTheBarAfterATemporaryReveal
+  Test: TopBarTests.fullScreenTitlebarBringsAutohideBarWithIt
+  Test: TopBarTests.userRevealedAutohideBarStaysAfterFullScreenTitlebarLeaves
 - Leave the pointer at the top while the page is still scrolling → the bar stays visible, including on a framed page.
   Test: TopBarTests.theTopEdgeKeepsTheFramedBarThroughMomentum
 - ⌘L → the bar is back with the address to edit, and stays while you do.
@@ -244,6 +247,8 @@
 - In split view → each page's bar or strip goes with that page's own scroll, the others stay.
   Test: TopBarTests.aSplitScrollHidesOnlyItsOwnBar
   Test: TopBarTests.splitAutohideMovesOnlyItsOwnPane
+- Swap panes while the full-screen title bar is down → when it slides away, neither page inherits the other page’s hidden bar.
+  Test: TopBarTests.swappingPanesDuringATitlebarRevealDoesNotHideTheOtherPagesBar
 
 ## The window buttons
 - Sidebar docked on the left → they stay in its top row while the bar goes and comes back.
@@ -254,8 +259,10 @@
   Test: TrafficLightTests.framedTheLightsKeepAsFarFromTheCardsEdgeAsFromItsTop
 - Any layout → a window's traffic lights are on screen, or come out with its hidden sidebar.
   Test: TrafficLightTests.theLightsCanAlwaysBeReached
-- Full screen with the sidebar hidden and the bar away → they come down with the menu bar on their own backing.
-  Test: TrafficLightTests.fullScreenBacksTheLightsWhenTheBarIsAway
+- Full screen → AppKit's title-bar backdrop is hidden, so the real traffic lights come down with the menu bar floating over Zigzag's chrome or the page without a grey strip.
+  Test: TrafficLightTests.fullScreenHidesAppKitsTitlebarBackdropAndKeepsTheLights
+- If a hidden backdrop gains a control, show it again and leave its visibility to AppKit.
+  Test: TrafficLightTests.aTitlebarLayerThatGainsControlsBecomesVisibleAgain
 - Full screen with the menu bar up → nothing keeps room for them: the bar's controls start at its edge, and glide over
   as they come down with the menu bar. The same in Zigzag Mini and web apps.
   Test: TrafficLightTests.noRoomForTheLightsInTheBarWhileTheyreOffScreen

@@ -491,7 +491,10 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         window.eventInterceptor = { [weak self] event in self?.intercept(event) ?? false }
         numberHints = NumberHints(controller: self)
         // ⌘ may still be held, and the column's tiles show no numbers.
-        sidebar.onTucked = { [weak self] in self?.numberHints?.hide() }
+        sidebar.onTucked = { [weak self] in
+            self?.numberHints?.hide()
+            self?.resumeTitlebarRestore()
+        }
         // Esc lets both kinds of pick go. Clicks on the page keep the picks, as they keep picked rows; the sidebar
         // clears them on empty space below its top, and a plain click on a card or row clears them as before.
         cardPickMonitor = EventMonitors.add(matching: [.keyDown]) { [weak self] event in
@@ -2274,7 +2277,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     private func showTopBar() {
         // The Whole Screen owns the bar while it lasts: Autohide stands down, and starts over after.
         let autohides = root.barHoldsAddress && BrowserRootView.addressBarPlace == .autohide && !root.isImmersive
-        if autohides != root.autohidesBar { autohidePanes.removeAll() }
+        if autohides != root.autohidesBar { autohidePanes.removeAll(); titlebarRevealedBars.removeAll() }
         root.autohidesBar = autohides
         syncScrollReports()
         root.showsTopBar = root.barHoldsAddress || root.topBar.accessory != nil
@@ -2297,6 +2300,11 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         var revealRemaining: CGFloat = 0
     }
     private var autohidePanes: [Int: AutohidePaneState] = [:]
+    /// Panes whose Autohide bars were away when AppKit's full-screen title bar came down, and where each was. They
+    /// return with the title bar and go away with it again unless the person brought them back (#1083).
+    private var titlebarRevealedBars: [Int: CGFloat] = [:]
+    /// Whether AppKit's full-screen title bar was down at the last check.
+    private var fullScreenTitlebarWasShown = false
     /// The pointer monitor that brings an Autohide bar back near the window's top.
     private var autohidePointerMonitor: Any?
     /// While the sidebar is sliding: the bar stays as it is, so the lights don't have to cross it.
@@ -2389,6 +2397,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         autohidePanes[pane] = state
         guard root.autohidesBar, root.barHoldsAddress, root.showsTopBar, !editing, trusted, !autohideHeld,
               delta < 0 || !pointerOnBar(ofPane: pane) else { return }
+        // WebKit can report our own scroll compensation during a gesture with zero page movement.
+        if delta != 0 { titlebarRevealedBars.removeValue(forKey: pane) }
         // A key scroll is its own gesture.
         if key { state.locked = false; state.revealRemaining = 0 }
         // Up to the very top: the bar's place, however it went.
@@ -2561,6 +2571,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     /// A new page starts at its top, with the bar there (#359).
     private func resetAutohide(animated: Bool) {
         autohidePanes.removeAll()
+        titlebarRevealedBars.removeAll()
         pageBounced(by: 0)
         root.setBarPutAway(false, animated: animated)
         syncScrollReports()
@@ -2580,6 +2591,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         }
         guard root.tiles != nil, let pane = paneIndex(of: tab) else { resetAutohide(animated: animated); return }
         autohidePanes[pane] = nil
+        titlebarRevealedBars.removeValue(forKey: pane)
         root.setAutohideOffset(0, at: pane)
         syncScrollReports()
     }
@@ -2652,7 +2664,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
 
     /// One pane's bar back, sliding in for one page, free to go again with the next scroll down. A scroll up that
     /// brings it moves the content with it; anything else keeps the content where it is.
-    private func reveal(pane index: Int, keepingContent: Bool = true) {
+    private func reveal(pane index: Int, keepingContent: Bool = true, forTitlebar: Bool = false) {
+        if !forTitlebar { titlebarRevealedBars.removeValue(forKey: index) }
         autohidePanes[index]?.locked = false
         if keepingContent {
             moveBarOnItsOwn(to: 0, inPane: index, animated: true)
@@ -2826,6 +2839,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         if layout != shownPaneLayout {
             shownPaneLayout = layout
             autohidePanes.removeAll()
+            // A pane index can now belong to a different page, even if the split has the same shape.
+            titlebarRevealedBars.removeAll()
             syncScrollReports()
             // Watch every real page, including ones temporarily out of sight during New Split View.
             let watched: [Tab] = layout.isEmpty ? [] : tab.map { tabManager.panes(of: $0) } ?? []
@@ -4535,6 +4550,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     private func sidebarSliding(_ duration: TimeInterval) {
         if !browserWindow.trafficLightsHidden, let image = browserWindow.trafficLightsImage() { trafficLightsPicture = image }
         sidebarMovingUntil = duration > 0 ? Date().addingTimeInterval(duration) : .distantPast
+        if !root.isSidebarFloatingVisible { resumeTitlebarRestore() }
         // Docked and in the bar above the page, the lights are in the same spot: they stay put while the sidebar
         // slides out from under them or back, and go straight back to it as the floating sidebar leaves.
         // Beside a sidebar on the right they're in the bar holding the address the whole time, slid out or not; with
@@ -4570,10 +4586,6 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         // Not in full screen: the lights live in the title bar that comes down with the menu bar there, so a picture of
         // them on the sliding sidebar would only flash and vanish.
         let fullScreen = window.styleMask.contains(.fullScreen)
-        // The page is under the lights only in full screen with neither the bar nor the sidebar there; then they
-        // get a backing so they don't float over it (#462). The bar or sidebar is their backing otherwise.
-        let backing = trafficLightBacking(fullScreen: fullScreen)
-        if (fullScreenBar != nil) != backing, !window.fullScreenPhase.isMoving { showFullScreenBar(backing) }
         // With the sidebar hidden, the bar above the page keeps them at its leading end, where they'd be docked.
         // Beside a sidebar on the right, the bar holding the address keeps them there always: the window's top left.
         // Without it they're in the sidebar's top row on either side, the page running up to the top as on the left
@@ -4783,36 +4795,6 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         }
     }
 
-    /// The bar behind the traffic lights when the page is under them in full screen (#462). AppKit's title bar is
-    /// transparent, so without it the lights float over the page. Uses the title bar material, as Safari's toolbar.
-    private var fullScreenBar: NSVisualEffectView?
-
-    private func showFullScreenBar(_ on: Bool) {
-        fullScreenBar?.removeFromSuperview()
-        fullScreenBar = nil
-        guard on, let titlebar = browserWindow.standardWindowButton(.closeButton)?.superview else { return }
-        let bar = NSVisualEffectView(frame: titlebar.bounds)
-        bar.material = .titlebar
-        bar.blendingMode = .behindWindow
-        bar.state = .followsWindowActiveState
-        bar.autoresizingMask = [.width, .height]
-        titlebar.addSubview(bar, positioned: .below, relativeTo: nil)
-        fullScreenBar = bar
-    }
-
-    /// The backing for this window now: an Autohide bar that's away is no backing (#462).
-    func trafficLightBacking(fullScreen: Bool) -> Bool {
-        Self.needsTrafficLightBacking(fullScreen: fullScreen, barShown: root.barOnScreen, sidebarVisible: root.showsWholeSidebar,
-                                      sidebarFloating: root.isSidebarFloatingVisible)
-    }
-
-    /// Whether the lights need a backing of their own: in full screen, when the page is under them because neither
-    /// the bar nor the sidebar is. With either there, they sit on Zigzag's own chrome (#462).
-    nonisolated static func needsTrafficLightBacking(fullScreen: Bool, barShown: Bool, sidebarVisible: Bool,
-                                                     sidebarFloating: Bool) -> Bool {
-        fullScreen && !barShown && !sidebarVisible && !sidebarFloating
-    }
-
     /// The room the lights take in the sidebar's top row. In full screen they are in the title bar, not the sidebar,
     /// so the sidebar keeps none for them (#462).
     nonisolated static func trafficLightRoom(fullScreen: Bool, barKeepsLights: Bool, width: CGFloat) -> CGFloat {
@@ -4841,12 +4823,57 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
 
     /// The lights came on or off screen: the bar's controls glide to their new place.
     private func trafficLightsOnScreenChanged() {
+        guard !browserWindow.fullScreenPhase.isMoving else { return }
+        let titlebarShown = browserWindow.isFullScreenTitlebarShown
+        if titlebarShown != fullScreenTitlebarWasShown { fullScreenTitlebarVisibilityChanged(titlebarShown) }
         let old = root.topBar.controlPositions
         let width = root.topBar.trafficLightsWidth
         layoutTrafficLights()
         guard root.topBar.trafficLightsWidth != width, root.barOnScreen else { return }
         root.topBar.layoutSubtreeIfNeeded()
         root.topBar.slideControls(from: old, curve: Tokens.Motion.gentle)
+    }
+
+    /// AppKit's full-screen title bar came down with the menu bar (`shown`) or went back up. An Autohide bar that
+    /// was away returns with it, and goes away with it again unless the person brought it back (#1083).
+    func fullScreenTitlebarVisibilityChanged(_ shown: Bool) {
+        fullScreenTitlebarWasShown = shown
+        guard root.autohidesBar, root.barHoldsAddress, root.showsTopBar, !root.isImmersive else { return }
+        if shown {
+            for index in 0..<root.autohidePaneCount {
+                let offset = root.autohideOffset(at: index)
+                guard offset > 0.01 else { continue }
+                if titlebarRevealedBars[index] == nil { titlebarRevealedBars[index] = offset }
+                reveal(pane: index, keepingContent: true, forTitlebar: true)
+            }
+        } else if isSidebarSliding() {
+            // The title bar can leave partway through a slide that began before the menu opened.
+            resumeTitlebarRestore()
+        } else {
+            restoreTitlebarRevealedBars()
+        }
+    }
+
+    /// A sheet or sidebar can outlast the title bar. Wait for its layout to finish before moving the page.
+    private func resumeTitlebarRestore() {
+        guard !titlebarRevealedBars.isEmpty, !fullScreenTitlebarWasShown else { return }
+        let remaining = max(0, sidebarMovingUntil.timeIntervalSinceNow)
+        DispatchQueue.main.asyncAfter(deadline: .now() + remaining) { [weak self] in self?.restoreTitlebarRevealedBars() }
+    }
+
+    func windowDidEndSheet(_ notification: Notification) { resumeTitlebarRestore() }
+
+    private func restoreTitlebarRevealedBars() {
+        guard !titlebarRevealedBars.isEmpty, !fullScreenTitlebarWasShown, !windowClosed, !autohideHeld else { return }
+        let bars = titlebarRevealedBars
+        titlebarRevealedBars.removeAll()
+        for (index, offset) in bars where index < root.autohidePaneCount && root.autohideOffset(at: index) <= 0.01 {
+            // A pending settle may have fired while the menu held the bar fully open.
+            let state = autohidePanes[index]
+            let held = state?.gestureActive == true || state?.dragging == true
+            let target = held ? offset : Self.settledOffset(offset, travel: root.autohideTravel(at: index))
+            moveBarOnItsOwn(to: target, inPane: index, animated: true)
+        }
     }
 
     /// Where a window opened from this one goes: a step on from it, like every Mac app. From full screen, from where it
@@ -4935,7 +4962,11 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         if browserWindow.titlebarAppearsTransparent != phase.titlebarAppearsTransparent {
             browserWindow.titlebarAppearsTransparent = phase.titlebarAppearsTransparent
         }
-        if phase.dropsTrafficLightBacking, fullScreenBar != nil { showFullScreenBar(false) }
+        // Keep the temporary reveal through an attempted exit. If it fails, the lights may already be gone.
+        if event == .willEnter || event == .didExit || event == .didFailToEnter {
+            titlebarRevealedBars.removeAll()
+            fullScreenTitlebarWasShown = false
+        }
         guard !phase.isMoving else { return }
         trafficLightsOnScreenChanged()
         root.needsLayout = true
@@ -7531,6 +7562,7 @@ extension BrowserWindowController: CommandBarHost {
         if root.isImmersive { root.hideTopBar() }
         inPageMini.browserLayoutChanged()
         PageQuestions.barClosed(in: self)
+        restoreTitlebarRevealedBars()
     }
 }
 

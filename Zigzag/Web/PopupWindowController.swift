@@ -1123,10 +1123,10 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
                           keepAnswer: Bool = true) -> (title: String, run: () -> Void)? {
         guard let request, DownloadPolicy.canBeAskedAgain(request) else { return nil }
         return (String(localized: "Allow Once", comment: "Button in the notice saying a site’s download was blocked: asks the site for the file again and saves it."),
-                { [weak webView, opener] in
+                { [weak self, weak webView] in
                     guard let webView else { return }
                     // Page-only, and only when the site question was what refused it; a site Block still wins.
-                    if keepAnswer { SitePermissions.allowThisDownload(origin: origin, tab: opener) }
+                    if keepAnswer { SitePermissions.allowThisDownload(origin: origin, tab: self?.permissionOpener) }
                     webView.startDownload(using: request) { download in
                         DownloadManager.shared.track(download, window: webView.window)
                     }
@@ -1142,11 +1142,11 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
             // Bring the window forward only when the site still needs asking. With no window, a site that needs
             // asking is refused below.
             if let window, SitePermissions.asksBeforeDownloads,
-               SitePermissions.downloads(origin: permission.origin, tab: opener, profile: answerProfile) == nil {
+               SitePermissions.downloads(origin: permission.origin, tab: permissionOpener, profile: answerProfile) == nil {
                 window.makeKeyAndOrderFront(nil)
             }
             return await SitePermissions.downloadsAllowed(origin: permission.origin, frameSites: permission.frameSites, window: window,
-                                                          isPrivate: isPrivate, tab: opener, asking: permission.asking, profile: answerProfile)
+                                                          isPrivate: isPrivate, tab: permissionOpener, asking: permission.asking, profile: answerProfile)
         }
         switch outcome {
         case .allowed:
@@ -1302,8 +1302,9 @@ extension PopupWindowController: NSMenuItemValidation {
 extension PopupWindowController: PageOverlay, PageOwner {
     var promptOverlay: NSView { overlay }
     var promptToastPlace: (over: NSView, area: NSRect) { (overlay, overlay.bounds) }
-    /// The one its page was made in; in a private window, the opener's, whose choices count there too.
-    var passwordProfile: Profile { profile ?? opener?.profile ?? Profiles.shared.default }
+    /// Private popups share a temporary store. Keep the opening profile's password
+    /// settings even if the opener changes spaces or closes.
+    var passwordProfile: Profile { profile ?? Profiles.shared.profile(answerProfile) }
     var passwordPage: WKWebView? { webView }
     var passwordPageURL: URL? { shownURL }
     func observePasswordPageURL(_ body: @escaping @MainActor () -> Void) -> SignalToken {

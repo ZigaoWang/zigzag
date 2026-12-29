@@ -152,6 +152,36 @@ struct PageErrorCountTests {
         withExtendedLifetime(loading) {}
     }
 
+    @Test func aFailedScriptReportsOnlyItsHostOnce() async throws {
+        let server = try LocalPageServer { _, path in
+            guard path == "/" else { return LocalPageServer.Reply(status: "404 Not Found") }
+            return .html("""
+                <script src="/missing.js?secret=one"></script>
+                <script src="/missing.js?secret=two"></script>
+                """)
+        }
+        let url = try await server.start()
+        defer { server.stop() }
+        let host = try #require(url.host)
+        let port = try #require(url.port)
+        let configuration = WKWebViewConfiguration()
+        configuration.userContentController.add(PageErrors.shared, contentWorld: .page, name: PageErrors.messageName)
+        configuration.userContentController.addUserScript(PageErrors.script)
+        let view = WKWebView(frame: .zero, configuration: configuration)
+        let loading = Loading()
+        view.navigationDelegate = loading
+        await withCheckedContinuation { done in
+            loading.done = done
+            view.load(URLRequest(url: url))
+        }
+        let detail = "Script from \(host):\(port)"
+        let entries = Diagnostics.events.filter { $0.kind == "Request failed" && $0.detail == detail }
+        #expect(entries.count == 1)
+        #expect(entries.first?.site == host)
+        #expect(entries.first?.count == 1)
+        withExtendedLifetime(loading) {}
+    }
+
     /// What a page says reaches the record in quotes, as one line it can't dress as a report line, and a failed
     /// request only as a status and a host.
     @Test func aPagesWordsAreQuotedAndBounded() {
@@ -161,6 +191,9 @@ struct PageErrorCountTests {
         #expect(PageErrors.noteText(String(repeating: "x", count: 5000)).count == PageErrors.maxText)
         #expect(PageErrors.requestNote("503 from api.example.com") == "503 from api.example.com")
         #expect(PageErrors.requestNote("403 from localhost:3000") == "403 from localhost:3000")
+        #expect(PageErrors.requestNote("Script from cdn.example.com") == "Script from cdn.example.com")
+        #expect(PageErrors.requestNote("Script from cdn.example.com/private.js?key=abc") == nil)
+        #expect(PageErrors.requestNote("Script from ") == nil)
         #expect(PageErrors.requestNote("200 from example.com") == nil)
         #expect(PageErrors.requestNote("503 from example.com  Zigzag froze") == nil)
         #expect(PageErrors.requestNote("503 from exa mple.com") == nil)
