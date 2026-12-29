@@ -1,4 +1,5 @@
 import AppKit
+import WebKit
 import Testing
 @testable import Zigzag
 
@@ -54,6 +55,58 @@ import Testing
     @Test func ownersAreTheirFileNames() {
         #expect(EventMonitors.name("Zigzag/Window/MiniListPanel.swift") == "MiniListPanel")
         #expect(EventMonitors.name("Controls.swift") == "Controls")
+    }
+
+    @Test func coarseInputTargetsNameToolbarSidebarPageOrWindow() {
+        let toolbar = TopBarView(frame: NSRect(x: 0, y: 0, width: 1000, height: TopBarView.height))
+        let toolbarChild = NSView(frame: .zero)
+        toolbar.addSubview(toolbarChild)
+        #expect(DebugInput.coarseTarget(of: toolbarChild) == "toolbar")
+        #expect(DebugInput.coarseTarget(of: toolbar) == "toolbar")
+
+        let sidebar = SidebarView(frame: NSRect(x: 0, y: 0, width: 260, height: 700))
+        let sidebarChild = NSView(frame: .zero)
+        sidebar.addSubview(sidebarChild)
+        #expect(DebugInput.coarseTarget(of: sidebarChild) == "sidebar")
+        #expect(DebugInput.coarseTarget(of: sidebar) == "sidebar")
+
+        let webView = WKWebView(frame: NSRect(x: 0, y: 0, width: 800, height: 600), configuration: WKWebViewConfiguration())
+        let holder = PageHolder(holding: webView)
+        let pageChild = NSView(frame: .zero)
+        holder.addSubview(pageChild)
+        #expect(DebugInput.coarseTarget(of: pageChild) == "page")
+        #expect(DebugInput.coarseTarget(of: webView) == "page")
+        #expect(DebugInput.coarseTarget(of: holder) == "page")
+
+        #expect(DebugInput.coarseTarget(of: NSView(frame: .zero)) == "window")
+        #expect(DebugInput.coarseTarget(of: nil) == "window")
+    }
+
+    @Test func inputBucketsAndEventNamesStayCoarse() {
+        #expect(DebugInput.bucket(0) == "none")
+        #expect(DebugInput.bucket(0.4) == "none")
+        #expect(DebugInput.bucket(0.5) == "+small")
+        #expect(DebugInput.bucket(-9.9) == "-small")
+        #expect(DebugInput.bucket(10) == "+medium")
+        #expect(DebugInput.bucket(-39) == "-medium")
+        #expect(DebugInput.bucket(40) == "+large")
+        #expect(DebugInput.bucket(-119) == "-large")
+        #expect(DebugInput.bucket(120) == "+huge")
+        #expect(DebugInput.bucket(-500) == "-huge")
+        #expect(DebugInput.eventName(.keyDown) == "keyDown")
+        #expect(DebugInput.eventName(.keyUp) == "keyUp")
+        #expect(DebugInput.eventName(.flagsChanged) == "flagsChanged")
+        #expect(DebugInput.eventName(.leftMouseDown) == "leftMouseDown")
+        #expect(DebugInput.eventName(.scrollWheel) == "scrollWheel")
+        #expect(DebugInput.eventName(.quickLook) == "quickLook")
+    }
+
+    @Test func debugRecordingHUDPanelLooksLikeAPanelToTheInputReport() {
+        let panel = DebugRecordingHUDPanel()
+        defer { panel.close() }
+        #expect(ProblemReport.kind(of: panel) == "panel")
+        let state = ProblemReport.InputState(appActive: true, key: nil, main: nil, ignoringMouse: ["panel"])
+        #expect(ProblemReport.inputLines(state).contains("Shown windows ignoring the mouse: panel"))
     }
 
     @Test func theDockMenuShowsTheReportInFinder() throws {

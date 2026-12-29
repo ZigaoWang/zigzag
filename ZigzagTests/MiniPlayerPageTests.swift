@@ -707,7 +707,7 @@ struct MiniPlayerPageTests {
         function getComputedStyle() { return {}; }
         class ShadowRoot {}
         function clip() {
-            return {localName: 'video', tagName: 'VIDEO', idle: true, readyState: 4,
+            return {localName: 'video', tagName: 'VIDEO', idle: true, readyState: 4, volume: 1,
                     get paused() { reads++; return this.idle; },
                     matches: () => false, getRootNode: () => document,
                     getBoundingClientRect: () => ({width: 320})};
@@ -723,6 +723,7 @@ struct MiniPlayerPageTests {
         context.evaluateScript(PageVideos.script.source)
         context.evaluateScript("window.__zigzagVideos.report()")
         try #require(context.exception == nil)
+        #expect(context.evaluateScript("reads === clips.length && !result.sound").toBool())
         #expect(context.evaluateScript("scrollFeed()").toInt32() == 0)
         #expect(context.evaluateScript("!pending").toBool())
 
@@ -731,6 +732,9 @@ struct MiniPlayerPageTests {
         #expect(context.evaluateScript("result.videos.some(v => v.i === 199 && v.playing)").toBool())
         #expect(context.evaluateScript("scrollFeed()").toInt32() == 0)
         try #require(context.evaluateScript("!!pending").toBool())
+
+        context.evaluateScript("flush()")
+        #expect(context.evaluateScript("reads === clips.length && result.sound").toBool())
 
         context.evaluateScript("clips[199].idle = true; send('pause', clips[199]); flush()")
         try #require(context.exception == nil)
@@ -818,6 +822,22 @@ struct MiniPlayerPageTests {
         #expect(context.evaluateScript("scans").toInt32() == 1)
         #expect(context.evaluateScript("result.sound").toBool())
         #expect(context.evaluateScript("result.videos.map(v => [v.i, v.w]).join()").toString() == "0,320,1,640")
+
+        // A buffering video still counts for page sound, but needs a frame before the card can play it.
+        context.evaluateScript("media[1].paused = true; Object.assign(media[2], {paused:false, readyState:1, volume:1}); window.__zigzagVideos.report()")
+        #expect(context.evaluateScript("result.sound && !result.videos[1].playing && !result.videos[1].a").toBool())
+        context.evaluateScript("media[2].muted = true; window.__zigzagVideos.report()")
+        #expect(!context.evaluateScript("result.sound").toBool())
+
+        // A shadow player has its own hearing time. WebKit decides whether the page is heard.
+        context.evaluateScript("""
+        const player = Object.assign(clip(480), {paused:false, readyState:4, volume:1});
+        const root = {isConnected:true, addEventListener, querySelectorAll: selector => selector === '*' ? [] : [player]};
+        document.querySelectorAll = selector => selector === '*' ? [{shadowRoot:root}] : media;
+        window.__zigzagVideos.look();
+        """)
+        try #require(context.exception == nil)
+        #expect(context.evaluateScript("!result.sound && result.videos[2].a > 0").toBool())
     }
 
     /// Only the first press that reaches a video needs its geometry. Missing a different clip

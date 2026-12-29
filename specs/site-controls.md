@@ -11,6 +11,10 @@
   Test: MiniFromPageTests.theZoomRowSizesPartOfAPage
 - Esc while typing a zoom → drops the number and leaves the panel open.
   Test: ZoomStepperTests.escDropsATypedPercentage
+- Switch tabs while cookies are being cleared → only the original page reloads, if it is still there.
+  Test: SiteControlTests.clearingCookiesReloadsThePageThatAskedEvenAfterSwitchingTabs
+- Close a tab while clearing one site's data → the tab stays closed.
+  Test: SiteControlTests.clearingOneSiteDoesNotReopenAClosedTab
 - The panel closes → the page has the keyboard again, unless you put it somewhere else since.
   Test: SitePanelLayoutTests.closingGivesThePageTheKeyboard
 - Cookie banners turned off on a site Zigzag already said no to → the line under it says to clear the site's cookies to be asked again, since the site remembers the answer; turned on again, it says Rejected on this site as before.

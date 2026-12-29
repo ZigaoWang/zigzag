@@ -778,6 +778,7 @@ final class ExtensionHost: NSObject {
                         try await context.loadBackgroundContent()
                         return true
                     } catch {
+                        DebugRecording.record(.backgroundStartFailed)
                         ExtensionLog.write("background for \(self?.displayName(for: id) ?? id) didn't start: \(error.localizedDescription)")
                         return false
                     }
@@ -787,6 +788,7 @@ final class ExtensionHost: NSObject {
             return context
         } catch {
             debugLog("Extension \(id) failed to load: \(error.localizedDescription)")
+            DebugRecording.record(.extensionLoadFailed)
             return nil
         }
     }
@@ -2353,6 +2355,7 @@ extension ExtensionHost: WKWebExtensionControllerDelegate {
                                 for extensionContext: WKWebExtensionContext, replyHandler: @escaping (Any?, (any Error)?) -> Void) {
         if applicationIdentifier == ExtensionShims.diagnosticsHost {
             let report = message as? [String: Any]
+            DebugRecording.record(.extensionReport)
             let line = ((report?["text"] as? String) ?? "").replacingOccurrences(of: "\n", with: " ⏎ ")
             ExtensionLog.write("\(extensionContext.webExtension.displayName ?? "extension") [\(report?["where"] ?? "?")] \(report?["kind"] ?? "?"): \(line)")
             replyHandler(nil, nil)

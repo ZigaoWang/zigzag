@@ -6,9 +6,11 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ### Nouveautés
 - Vous pouvez autoriser un site à utiliser la caméra, le micro ou votre position, à envoyer des notifications ou à partager votre écran pendant une journée. Vous pouvez retirer cette autorisation à tout moment dans Réglages du site ou dans Réglages › Confidentialité › Autorisations des sites. Merci à [Lakeland97](https://github.com/Lakeland97). ([#1018](https://github.com/ZigaoWang/zigzag/issues/1018))
+- Avec Aide › Démarrer l’enregistrement de diagnostic (10 secondes), vous pouvez enregistrer brièvement l’activité de Zigzag au moment où un problème survient. Le fichier reste sur votre Mac tant que vous ne le partagez pas. Pour le joindre à votre rapport, faites-le glisser du Finder vers votre e-mail ou votre ticket GitHub. Merci à [Lakeland97](https://github.com/Lakeland97). ([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
 
 ### Corrections
 - En plein écran, les boutons de la fenêtre flottent au-dessus de la barre ou de la page sans bande grise. Si la barre d’adresse est masquée automatiquement, elle apparaît et disparaît avec eux. ([#1083](https://github.com/ZigaoWang/zigzag/issues/1083))
+- Si vous changez d’onglet pendant la suppression des cookies, Zigzag ne recharge plus l’onglet que vous venez de sélectionner.
 
 ## [1.1.0] - 2026-12-18
 

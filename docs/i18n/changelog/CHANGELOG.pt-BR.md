@@ -6,9 +6,11 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ### Novo
 - Você pode permitir que um site use a câmera, o microfone ou sua localização, envie notificações ou compartilhe a tela por um dia. Para revogar a permissão antes do prazo, abra Ajustes do site ou Ajustes › Privacidade › Permissões de sites. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#1018](https://github.com/ZigaoWang/zigzag/issues/1018))
+- Com Ajuda › Iniciar registro de diagnóstico (10 segundos), você pode salvar um breve registro do que o Zigzag fazia quando ocorreu um problema. O arquivo fica no Mac até você compartilhá-lo. Para anexá-lo ao relatório, arraste-o do Finder para o e-mail ou para a issue no GitHub. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
 
 ### Corrigido
 - Em tela cheia, os botões da janela ficam sobre a barra ou a página sem a faixa cinza. Se a barra de endereços estiver configurada para se ocultar automaticamente, ela aparece e desaparece junto com os botões. ([#1083](https://github.com/ZigaoWang/zigzag/issues/1083))
+- Se você mudar de aba enquanto o Zigzag limpa os cookies, a aba selecionada não será mais recarregada.
 
 ## [1.1.0] - 2026-12-18
 

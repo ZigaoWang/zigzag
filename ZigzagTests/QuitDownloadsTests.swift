@@ -352,6 +352,34 @@ struct QuitDownloadsTests {
         #expect(!AppDelegate.isAskingToQuit)
     }
 
+    @Test func onlyAConfirmedQuitDiscardsCaptureBeforeDownloadsPause() throws {
+        let base = try folder()
+        defer { try? FileManager.default.removeItem(at: base) }
+        let scheduler = DebugTestDeadlineScheduler()
+        let recording = DebugRecording(base: base, scheduler: scheduler)
+        try #require(recording.start())
+        for confirm in [false, true] {
+            let window = quitWindow()
+            defer { window.close() }
+            let host = try #require(window.contentView)
+            var answer: Bool?
+            AppDelegate.waitForQuitAnswer(in: host, of: window, pausing: 1, losing: 0, recording: recording) { quits in
+                answer = quits
+                if quits {
+                    // A deadline already dispatched can arrive during the download pause.
+                    scheduler.fire(at: 0, ignoringCancel: true)
+                }
+            }
+            let sheet = try #require(host.subviews.last as? ConfirmSheet)
+            try #require(recording.isRecording)
+            if confirm { sheet.debugConfirm() } else { sheet.debugCancel() }
+            #expect(answer == confirm)
+            #expect(recording.isRecording == !confirm)
+        }
+        recording.finishWriting()
+        #expect(!FileManager.default.fileExists(atPath: DebugRecording.folder(in: base).path))
+    }
+
     /// The Quit key again, while it asks, means yes.
     @Test func theQuitKeyAgainQuits() throws {
         let window = quitWindow()
