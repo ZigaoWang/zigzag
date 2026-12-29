@@ -2550,6 +2550,49 @@ struct ExtensionSidePanelTests {
         }
     }
 
+    @Test func onlyTheLoadedPanelAppearsInContexts() async throws {
+        try await inWindow { _, bridge, id in
+            let host = try #require(bridge.host)
+            let context = try #require(host.context(for: id))
+            let configuration = try #require(context.webViewConfiguration)
+            let url = context.baseURL.appendingPathComponent("panel.html")
+            let contexts = BridgeContexts(host: host)
+            @MainActor func panels() async throws -> [[String: Any]] {
+                let result = try await contexts.call("getContexts", args: [["contextTypes": ["SIDE_PANEL"]]], extensionID: id)
+                return try #require(result as? [[String: Any]])
+            }
+
+            let window = WindowManager.shared.newWindow(showCommandBar: false, placement: .behind)
+            defer { window.window?.close() }
+            let panel = window.root.sidePanel
+            let page = WKWebView(frame: .zero, configuration: configuration)
+            panel.show(page, extensionID: id, name: "Test", image: nil)
+            window.root.setSidePanelShown(true)
+            let (start, _, completion) = try heldBackground()
+            defer { completion.finish() }
+            panel.load(url, after: start)
+            #expect(try await panels().isEmpty)
+            completion.yield(false)
+            completion.yield(false)
+            try #require(await until { panel.subviews.contains { $0 is TextButton } })
+            #expect(try await panels().isEmpty)
+
+            let retry = try #require(panel.subviews.compactMap { $0 as? TextButton }.first)
+            let click = try #require(NSEvent.mouseEvent(with: .leftMouseUp, location: .zero, modifierFlags: [], timestamp: 0,
+                                                       windowNumber: 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 0))
+            retry.onClick?(click)
+            completion.yield(true)
+            try #require(await until { page.title == "panel" && !page.isLoading })
+            #expect(start.forPanel() == nil)
+            let open = try await panels()
+            #expect(open.count == 1)
+            #expect(open.first?["contextId"] as? String == panel.contextID)
+            #expect(open.first?["documentUrl"] as? String == url.absoluteString)
+            _ = try await bridge.call("close", args: [], extensionID: id)
+            #expect(try await panels().isEmpty)
+        }
+    }
+
     @Test func reopeningThePanelStartsANewContext() async throws {
         try await inWindow { controller, bridge, id in
             let panel = controller.root.sidePanel

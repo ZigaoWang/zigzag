@@ -442,6 +442,8 @@
   Test: ExtensionSidePanelTests.aBackgroundFailureWaitsForAPanelBeforeRetrying
 - That retry fails too → the panel offers Try Again and keeps its first request until the background starts. Replacing the panel cancels its retry.
   Test: ExtensionSidePanelTests.aFailedPanelWaitsForRetryUnlessReplaced
+- A panel waiting for startup or showing Try Again → `runtime.getContexts` omits it until the extension page opens and drops it again on close.
+  Test: ExtensionSidePanelTests.onlyTheLoadedPanelAppearsInContexts
 - An extension's side panel opens, or closes → the panel is there, or gone, at once and the page glides narrower or wider beside it, from the keyboard too; with Reduce Motion the page takes its new width at once.
   Test: ExtensionSidePanelTests.thePageGlidesAsThePanelOpensAndCloses
 - A side panel open in a space on frosted glass → the seam beside the page is frosted as the sidebar is, until the page has closed over it.

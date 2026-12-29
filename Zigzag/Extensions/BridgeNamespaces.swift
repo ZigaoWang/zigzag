@@ -540,8 +540,9 @@ final class BridgeContexts: BridgeNamespace {
         where PrivateAccess.sees(isPrivate: controller.tabManager.isPrivate, allowed: context.hasAccessToPrivateData)
             && controller.root.showsSidePanel && host.showsSidePanel(of: extensionID, in: controller) {
             let panel = controller.root.sidePanel
-            guard let contextID = panel.contextID else { continue }
-            contexts.append(Context(type: .sidePanel, contextID: contextID, documentURL: panel.webView?.url,
+            // While the panel waits for startup or offers Try Again, it has no extension page yet.
+            guard panel.pendingURL == nil, let contextID = panel.contextID, let url = panel.webView?.url else { continue }
+            contexts.append(Context(type: .sidePanel, contextID: contextID, documentURL: url,
                                     tabID: panel.tabID ?? -1))
         }
         names.keeping(Set(contexts.map(\.contextID)), extensionID: extensionID)
