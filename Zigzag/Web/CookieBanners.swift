@@ -190,10 +190,10 @@ enum CookieBanners {
     """
 
     static let bannerDetection = """
-    // A retry can reach its deadline while typing continues. Give WebKit a turn
-    // between small groups of rules, without waiting for slow rules one at a time.
+    // Most retries start just after waitForQuiet returns. Keep yielding between
+    // groups for the rest of the retry window so the next key can get through.
     const detectBanners = async (rules, detect) => {
-      if (rules.length <= 8 || performance.now() - lastInput >= \(stillMS)) return Promise.all(rules.map(detect));
+      if (rules.length <= 8 || performance.now() - lastInput >= \(longestWaitMS)) return Promise.all(rules.map(detect));
       // A timer between batches can cost a second per batch in a background tab.
       const {port1, port2} = new MessageChannel();
       const pending = [];
