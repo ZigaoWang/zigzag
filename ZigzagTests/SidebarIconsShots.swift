@@ -183,6 +183,10 @@ struct SidebarIconsShots {
 
     /// The hover card beside the whole sidebar out over the column, left and right, light and dark: written as icons-card-<side>-<look>.
     @Test func hoverCardShots() async throws {
+        // The simulated pointer hovers without dragging, even during a real click in another app.
+        let pressed = SidebarView.pressedButtons
+        SidebarView.pressedButtons = { 0 }
+        defer { SidebarView.pressedButtons = pressed }
         let space = Library.shared.spaces[0].id
         let before = Library.shared.snapshot
         defer { Library.shared.restore(before) }
@@ -227,7 +231,8 @@ struct SidebarIconsShots {
                 let row = try #require(controller.sidebar.list.row(for: tabs[1]) as? TabRowView)
                 controller.previews.debugRow = row
                 row.hoverChanged?(true)
-                try await Task.sleep(for: .seconds(Tokens.Motion.previewDelay + 0.4))
+                try await until(3) { controller.previews.isShowing }
+                try await Task.sleep(for: .milliseconds(400))
                 #expect(controller.previews.isShowing)
                 let content = try #require(controller.window?.contentView)
                 try save(try render(content), "card-\(onRight ? "right" : "left")-\(dark ? "dark" : "light")")

@@ -764,13 +764,16 @@ struct MiniPlayerPageTests {
             };
             const clips = [addPlayer(), addPlayer(), addPlayer()];
             const videos = window.__zigzagVideos;
-            if (!videos.look()) throw Error('Initial players missing');
-            let searches = 0;
+            let searches = 0, mediaScans = 0;
             const query = document.querySelectorAll.bind(document);
             document.querySelectorAll = selector => {
                 if (selector === '*') searches++;
+                if (selector === 'video, audio') mediaScans++;
                 return query(selector);
             };
+            if (!videos.look()) throw Error('Initial players missing');
+            const initialScans = mediaScans;
+            searches = mediaScans = 0;
             for (const clip of clips) clip.paused = true;
             for (const clip of clips) clip.dispatchEvent(new Event('pause'));
             const next = addPlayer();
@@ -779,9 +782,10 @@ struct MiniPlayerPageTests {
             else await scheduled;
             const found = videos.isolate(clips.length) && next.hasAttribute('data-zigzag-mini');
             await scheduled;
-            return [searches, Number(found)];
+            return [searches, Number(found), initialScans, mediaScans];
             """, in: page) as? [Int]
-        #expect(result == [1, 1])
+        // An explicit report leaves the scheduled update in place. Each reads the document once.
+        #expect(result == [1, 1, 1, immediateReport ? 2 : 1])
     }
 
     @Test func oneDocumentScanReportsSoundWithoutCountingAudioAsVideo() throws {
