@@ -437,7 +437,7 @@ enum RestoredRoutes {
         w.told = null;
         if (step.drawn) return;
         // Chapter links can move a player without changing the document or scrolling.
-        const sought = e => { if (e.isTrusted && e.target instanceof HTMLMediaElement) drawn(); };
+        step.sought = e => { if (e.isTrusted && e.target instanceof HTMLMediaElement) drawn(); };
         const drawn = () => {
           step.drawn = true;
           step.stop?.();
@@ -446,13 +446,14 @@ enum RestoredRoutes {
           step.stop = null;
           observer.disconnect();
           removeEventListener('scroll', drawn, true);
-          removeEventListener('seeking', sought, true);
+          removeEventListener('seeking', step.sought, true);
+          step.sought = null;
         };
         const observer = new MutationObserver(drawn);
         if (document.body) observer.observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true });
         observer.observe(document.documentElement, { attributes: true });
         addEventListener('scroll', drawn, true);
-        addEventListener('seeking', sought, true);
+        addEventListener('seeking', step.sought, true);
       }, true);
     })();
     """

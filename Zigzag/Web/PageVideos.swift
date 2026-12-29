@@ -171,6 +171,8 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
           roots.push(root);
           listen(root);
           root.addEventListener('pause', stopped, true);
+          // A chapter seek inside a web component never reaches the restored tab's window.
+          root.addEventListener('seeking', e => window.__zigzagSteps?.step?.sought?.(e), true);
           players.get(root).forEach((v) => { if (!v.paused) noteStart(v); });
         }
         return found.length > 0;

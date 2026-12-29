@@ -897,17 +897,19 @@ import WebKit
     /// #611: WebKit doesn't tell a restored page of Back and Forward to the entries from before, so a site that draws
     /// its routes from the Navigation API (reddit) kept the old route up until reloaded. The route loads then, by
     /// button, menu and swipe; a page that draws routes from popstate, and a step to a heading, load nothing.
-    @Test(arguments: ["button", "menu", "swipe", "relaunch", "pushed", "popstate", "seek", "heading"])
+    @Test(arguments: ["button", "menu", "swipe", "relaunch", "pushed", "popstate", "seek", "shadowSeek", "heading"])
     func backInARestoredTabLoadsARouteThePageNeverDraws(way: String) async throws {
         let router: String
         switch way {
-        case "seek":
+        case "seek", "shadowSeek":
             // A chapter link can move the playhead without redrawing anything on the page.
             router = """
-            const player = document.createElement('audio');
+            const shadow = \(way == "shadowSeek");
+            const player = document.createElement(shadow ? 'video' : 'audio');
             player.src = 'data:audio/wav;base64,\(Self.silentWAV().base64EncodedString())';
             player.preload = 'auto';
-            document.body.append(player);
+            const parent = shadow ? document.body.appendChild(document.createElement('div')).attachShadow({mode:'open'}) : document.body;
+            parent.append(player);
             addEventListener('popstate', () => {
               player.addEventListener('seeked', () => { window.drawn = location.pathname.slice(1); }, { once: true });
               player.currentTime = location.pathname === '/r1' ? 0.1 : 0.3;
@@ -920,7 +922,7 @@ import WebKit
             navigation.addEventListener('navigate', (e) => { if (e.canIntercept && !e.hashChange) e.intercept({ handler: async () => draw() }); });
             """
         }
-        let handled = way == "popstate" || way == "seek"
+        let handled = way == "popstate" || way == "seek" || way == "shadowSeek"
         let html = """
         <body style='margin:0'><h1 id='app'></h1><script>
         const draw = () => { document.title = window.drawn = document.getElementById('app').textContent = location.pathname.slice(1); };
@@ -976,6 +978,10 @@ import WebKit
             #expect(tab.canGoBack && tab.canGoForward, "the history is kept")
             #expect(served.withLock { $0.last } == "/r2")
             return
+        }
+        if way == "shadowSeek" {
+            // Discover the component as Zigzag does when playback starts.
+            _ = try await web.callAsyncJavaScript("window.__zigzagVideos.look()", arguments: [:], in: nil, contentWorld: .defaultClient)
         }
         let before = served.withLock { $0.count }
         func step(_ direction: Int) throws {
