@@ -74,6 +74,8 @@ final class ExtensionSidePanelView: NSView, PageUndo, NSUserInterfaceValidations
             action(self)
         }
         let label = Label(message, font: Tokens.Font.control(), color: Tokens.Color.textSecondary)
+        label.alignment = .center
+        label.wrapWhenLong()
         startupLabel = label
         addSubview(label)
         startupButton = button
@@ -196,11 +198,13 @@ final class ExtensionSidePanelView: NSView, PageUndo, NSUserInterfaceValidations
         webView?.frame = content
         if let startupButton, let loading = startupLabel {
             let size = startupButton.intrinsicContentSize
-            let y = round(content.midY - (size.height + Tokens.Space.x3 + loading.lineHeight) / 2)
-            let width = min(loading.textWidth, max(0, content.width - 2 * pad))
-            loading.frame = NSRect(x: round(content.midX - width / 2), y: y, width: width, height: loading.lineHeight)
+            let width = max(0, content.width - 2 * pad)
+            loading.fitLines(width)
+            let height = loading.height(forWidth: width)
+            let y = round(content.midY - (size.height + Tokens.Space.x3 + height) / 2)
+            loading.frame = NSRect(x: pad, y: y, width: width, height: height)
             startupButton.frame = NSRect(x: round(content.midX - size.width / 2), y: loading.frame.maxY + Tokens.Space.x3,
-                                     width: size.width, height: size.height)
+                                         width: size.width, height: size.height)
         }
     }
 
