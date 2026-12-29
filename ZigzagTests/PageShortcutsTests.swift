@@ -136,24 +136,28 @@ import WebKit
         let tab = Tab(url: home, title: "App", spaceID: space)
         manager.adopt([tab], in: space)
         manager.select(tab)
-        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 100, y: 100, width: 900, height: 600))
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 100, width: 900, height: 600))
         defer { controller.window?.close() }
+        // Exercise the page in an ordered window without taking focus from the user.
+        let window = try #require(controller.window)
+        window.orderBack(nil)
         let webView = try #require(tab.webView)
+        try #require(webView.window === window)
         for _ in 0..<250 where !(webView.url == home && !webView.isLoading) { try await Task.sleep(for: .milliseconds(20)) }
         #expect(webView.url == home && !webView.isLoading)
         _ = try await webView.evaluateJavaScript("history.pushState({}, '', '/b'); history.pushState({}, '', '/c')")
         #expect(webView.backForwardList.backList.map(\.url.path) == ["/a", "/b"])
-        let window = try #require(controller.window)
         window.makeFirstResponder(webView)
-        #expect(window.firstResponder === webView)
+        try #require(window.firstResponder === webView)
         let left = String(UnicodeScalar(NSLeftArrowFunctionKey)!)
         let event = try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: .command, timestamp: ProcessInfo.processInfo.systemUptime,
                                                   windowNumber: window.windowNumber, context: nil, characters: left,
                                                   charactersIgnoringModifiers: left, isARepeat: false, keyCode: 123))
+        try #require(event.window === window)
         #expect(window.performKeyEquivalent(with: event))
         // WebKit replies asynchronously. Start watching for a duplicate Back only after the first one.
         for _ in 0..<250 where webView.url?.path == "/c" { try await Task.sleep(for: .milliseconds(20)) }
-        try #require(webView.url?.path == "/b")
+        try #require(webView.url?.path == "/b", "After ⌘← the page is at \(webView.url?.path ?? "nil")")
         try await Task.sleep(for: .seconds(1.5))
         #expect(webView.url?.path == "/b")
         #expect(webView.backForwardList.backList.map(\.url.path) == ["/a"])
