@@ -6,13 +6,6 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ### Behoben
 - Im Vollbildmodus schweben die Fenstertasten ohne grauen Streifen über der Leiste oder der Seite. Die automatisch ausgeblendete Adressleiste erscheint und verschwindet mit ihnen. ([#1083](https://github.com/ZigaoWang/zigzag/issues/1083))
-- Beim Tippen in langen Chats kommt es seltener zu Verzögerungen, wenn Zigzag nach Cookie-Bannern sucht.
-- Ein Menü in einem anderen Fenster fängt die Eingabe- oder Esc-Taste nicht mehr ab.
-- Wenn du zu einem Tab zurückkehrst oder er Ton abspielt, bevor er in den Ruhezustand wechselt, bleibt er aktiv.
-- Sind alle Videos in einem Feed pausiert, prüft Zigzag beim Scrollen nicht mehr jedes einzelne. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
-- Wenn du eine Datei in Zigzag herunterladen möchtest, fragt dieselbe Downloadregel für diese Datei nicht noch einmal nach.
-- Startet eine Erweiterung einen Download, bevor die gerade erstellte Datei verfügbar ist, versucht es Zigzag ein zweites Mal.
-- Wenn die Uhr deines Mac zurückgestellt wird, können Erweiterungen sofort wieder aktiv werden.
 
 ## [1.1.0] - 2026-12-18
 
@@ -901,6 +894,15 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Startet eine wiederhergestellte Web-App nicht im Hintergrund, kommt ihr Fenster beim nächsten Öffnen gleich nach vorn.
 - Spielt ein bereits erkannter Clip Ton ab, durchsucht Zigzag die Seite nicht erneut nach Tonquellen. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - Beim Tippen in einem Nachrichtenfeld durchsucht Zigzag nicht mehr die ganze Seite erneut nach Cookie-Bannern.
+- Beim Tippen in langen Chats kommt es seltener zu Verzögerungen, wenn Zigzag nach Cookie-Bannern sucht.
+- Ein Menü in einem anderen Fenster fängt die Eingabe- oder Esc-Taste nicht mehr ab.
+- Wenn du zu einem Tab zurückkehrst oder er Ton abspielt, bevor er in den Ruhezustand wechselt, bleibt er aktiv.
+- Sind alle Videos in einem Feed pausiert, prüft Zigzag beim Scrollen nicht mehr jedes einzelne. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- Wenn du eine Datei in Zigzag herunterladen möchtest, fragt dieselbe Downloadregel für diese Datei nicht noch einmal nach.
+- Startet eine Erweiterung einen Download, bevor die gerade erstellte Datei verfügbar ist, versucht es Zigzag ein zweites Mal.
+- Wenn die Uhr deines Mac zurückgestellt wird, können Erweiterungen sofort wieder aktiv werden.
+- Esc schließt die Rückfrage über einem PDF oder im Lesemodus. Die Ansicht bleibt offen.
+- Wenn du das Neuladen stoppst und sofort erneut versuchst, fragt Zigzag wieder nach, bevor es das Formular erneut sendet.
 
 ## [1.0.1] - 2026-12-20
 

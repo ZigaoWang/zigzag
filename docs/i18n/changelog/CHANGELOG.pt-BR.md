@@ -6,13 +6,6 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ### Corrigido
 - Em tela cheia, os botões da janela ficam sobre a barra ou a página sem a faixa cinza. Se a barra de endereços estiver configurada para se ocultar automaticamente, ela aparece e desaparece junto com os botões. ([#1083](https://github.com/ZigaoWang/zigzag/issues/1083))
-- Em conversas longas, a digitação trava com menos frequência enquanto o Zigzag procura avisos de cookies.
-- Um menu em outra janela não intercepta mais as teclas Return e Esc.
-- Se você voltar a uma aba ou ela reproduzir áudio pouco antes da suspensão, o Zigzag a manterá ativa.
-- Se todos os vídeos de um feed estiverem pausados, o Zigzag não verificará mais cada um deles a cada rolagem. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
-- Se você optar por baixar um arquivo no Zigzag, a mesma regra de download não voltará a perguntar sobre esse arquivo.
-- Se uma extensão iniciar um download antes que o arquivo recém-criado esteja disponível, o Zigzag tentará mais uma vez.
-- As extensões podem voltar a funcionar imediatamente se o relógio do Mac for atrasado.
 
 ## [1.1.0] - 2026-12-18
 
@@ -901,6 +894,15 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Se um app da web restaurado não iniciar em segundo plano, a janela dele vem para a frente assim que você o abre de novo.
 - Quando um clipe já detectado reproduz som, o Zigzag não procura fontes de áudio na página inteira outra vez. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - Ao digitar uma mensagem, o Zigzag não volta a procurar avisos de cookies na página inteira.
+- Em conversas longas, a digitação trava com menos frequência enquanto o Zigzag procura avisos de cookies.
+- Um menu em outra janela não intercepta mais as teclas Return e Esc.
+- Se você voltar a uma aba ou ela reproduzir áudio pouco antes da suspensão, o Zigzag a manterá ativa.
+- Se todos os vídeos de um feed estiverem pausados, o Zigzag não verificará mais cada um deles a cada rolagem. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- Se você optar por baixar um arquivo no Zigzag, a mesma regra de download não voltará a perguntar sobre esse arquivo.
+- Se uma extensão iniciar um download antes que o arquivo recém-criado esteja disponível, o Zigzag tentará mais uma vez.
+- As extensões podem voltar a funcionar imediatamente se o relógio do Mac for atrasado.
+- Esc fecha a confirmação sem sair do PDF ou do modo de leitura.
+- Se você interromper o recarregamento e tentar de novo logo em seguida, o Zigzag pedirá confirmação novamente antes de reenviar o formulário.
 
 ## [1.0.1] - 2026-12-20
 
