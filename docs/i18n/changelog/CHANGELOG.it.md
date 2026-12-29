@@ -7,6 +7,9 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 ### Novità
 - Con Aiuto › Avvia registrazione diagnostica (10 secondi) puoi registrare per qualche secondo cosa stava facendo Zigzag quando si è verificato un problema. Il file resta sul Mac finché non lo condividi. Per condividerlo, trascinalo dal Finder nell’email o nella segnalazione su GitHub. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
 
+### Correzioni
+- A tutto schermo, i pulsanti della finestra compaiono sopra la barra o la pagina senza la fascia grigia. Se la barra degli indirizzi si nasconde automaticamente, appare e scompare insieme ai pulsanti. ([#1083](https://github.com/ZigaoWang/zigzag/issues/1083))
+
 ## [1.1.0] - 2026-12-18
 
 ### Novità
@@ -894,15 +897,21 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Se un’app web ripristinata non si avvia in background, la sua finestra torna in primo piano al primo tentativo di riapertura.
 - Quando una clip già individuata riproduce audio, Zigzag evita di cercare di nuovo sorgenti audio in tutta la pagina. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - Quando scrivi un messaggio, Zigzag non cerca più i banner dei cookie su tutta la pagina a ogni modifica.
-- Nelle conversazioni lunghe la digitazione è più fluida mentre Zigzag cerca i banner dei cookie.
+- Nelle conversazioni lunghe, la prima lettera dopo una pausa compare più rapidamente mentre Zigzag cerca i banner dei cookie.
 - I menu nelle altre finestre non intercettano più i tasti Invio ed Esc.
-- Se torni a una scheda o questa riproduce audio poco prima della sospensione, Zigzag la mantiene attiva.
+- Se torni a una scheda o questa riproduce audio poco prima della sospensione, Zigzag la mantiene attiva. Lo stesso vale se la aggiungi ai preferiti, consenti le notifiche o chiedi a Zigzag di mantenere attivo il sito.
 - Se tutti i video di un feed sono in pausa, Zigzag non li controlla più uno per uno a ogni scorrimento. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- Quando passi da un video all’altro in un feed, Zigzag non cerca più due volte i video in ogni lettore. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - Se scegli di scaricare un file in Zigzag, la stessa regola di download non te lo chiederà di nuovo per quel file.
 - Se un’estensione avvia il download prima che il file appena creato sia disponibile, Zigzag riprova una volta.
 - Le estensioni possono riattivarsi subito se l’orologio del Mac viene spostato indietro.
 - Esc chiude la richiesta di conferma senza uscire dal PDF o dalla modalità di lettura.
 - Se interrompi il caricamento e riprovi subito, Zigzag chiede di nuovo conferma prima di reinviare il modulo.
+- Se blocchi WebRTC mentre è aperta una richiesta di autorizzazione, fare clic su Consenti in quella richiesta non annulla più il blocco.
+- Il blocco di WebRTC ora si applica anche ai popup aperti, anche se hai già chiuso la scheda che li ha aperti.
+- I popup mantengono le autorizzazioni del profilo originale se sposti la scheda che li ha aperti in un altro profilo.
+- Se un’estensione non si avvia, Zigzag riprova una volta quando il pannello laterale ne ha bisogno. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
+- Quando una scheda si riattiva, i pulsanti Indietro e Avanti non ricaricano più la pagina se il lettore passa al capitolo richiesto di un video o di un podcast.
 
 ## [1.0.1] - 2026-12-20
 

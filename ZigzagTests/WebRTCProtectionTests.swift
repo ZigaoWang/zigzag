@@ -300,6 +300,43 @@ struct WebRTCProtectionTests {
         }
     }
 
+    private func until(_ done: () -> Bool) async throws -> Bool {
+        for _ in 0..<200 where !done() { try await Task.sleep(for: .milliseconds(25)) }
+        return done()
+    }
+
+    @Test(arguments: [false, true])
+    func aBlockSavedWhileTheQuestionIsOpenWins(remember: Bool) async throws {
+        guard WebRTCProtection.isAvailable else { return }
+        try await withDefaults {
+            WebRTCProtection.isOn = true
+            let server = try LocalPageServer { _, _ in .html("<title>Call</title>") }
+            let url = try await server.start()
+            defer { server.stop() }
+            let origin = try #require(SiteOrigin.of(url))
+            let space = Library.shared.spaces[0].id
+            let controller = WindowManager.shared.newWindow(spaceID: space, showCommandBar: false, placement: .behind)
+            defer {
+                controller.window?.close()
+                WindowManager.shared.forgetClosedForTesting()
+            }
+            let tab = controller.tabManager.newTab(url: url, spaceID: space)
+            try #require(try await until { tab.title == "Call" })
+            let question = Task { await WebRTCProtection.offer(in: tab) }
+            try #require(try await until { PermissionPrompt.debugShowing(in: controller) != nil })
+            SitePermissions.setChoice(.block, for: .webRTC, origin: origin, profile: tab.profile.id)
+            let allow = PermissionAnswer(action: "allow", remember: remember)
+            for _ in 0..<100 where PermissionPrompt.debugShowing(in: controller) != nil {
+                PermissionPrompt.debugAnswer(allow, in: controller)
+                try await Task.sleep(for: .milliseconds(20))
+            }
+            try #require(PermissionPrompt.debugShowing(in: controller) == nil)
+            #expect(await question.value == false)
+            #expect(SitePermissions.webRTC(origin: origin, profile: tab.profile.id) == false)
+            #expect(tab.webRTCHere[origin] == nil)
+        }
+    }
+
     /// An ad's frame is named on the card, its answer can't be remembered, and what you say to it isn't said to the
     /// site; a reset lets both ask again.
     @Test func aFrameFromAnotherSiteAsksAsItself() async throws {
@@ -316,10 +353,6 @@ struct WebRTCProtectionTests {
                 WindowManager.shared.forgetClosedForTesting()
             }
             let tab = controller.tabManager.newTab(url: site, spaceID: space)
-            @MainActor func until(_ done: () -> Bool) async throws -> Bool {
-                for _ in 0..<200 where !done() { try await Task.sleep(for: .milliseconds(25)) }
-                return done()
-            }
             #expect(try await until { tab.title == "news" })
             /// Asks, checks the card's words and answers it.
             @MainActor func card(for frame: String?, answer: PermissionAnswer?) async throws -> String {

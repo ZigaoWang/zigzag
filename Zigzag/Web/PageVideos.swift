@@ -60,10 +60,10 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
       // Playback changes schedule a report. Between reports a scroll only needs to know
       // whether there was a playing video to reposition, even if the feed just removed it.
       let hasPlayingVideo = false;
-      const describe = (media) => {
+      const describe = (media, players) => {
         list = trees().flatMap((r) => r === document
           ? media.filter((m) => m.localName === 'video')
-          : Array.from(r.querySelectorAll('video')));
+          : players?.get(r) ?? Array.from(r.querySelectorAll('video')));
         // A feed may keep hundreds: told of are the first 12, up to 12 that play, heard ones first, and the card's.
         const all = list.map((v, i) => ({ v, i, a: hearing(v) }));
         const playing = all.filter(({ v }) => !v.paused && !v.ended).sort((x, y) => !!y.a - !!x.a).slice(0, 12);
@@ -90,12 +90,13 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
       let checkPlayers = false;
       // Discovery and the report it triggers run in the same turn. Read even a long feed just once.
       const readMedia = () => Array.from(document.querySelectorAll('video, audio'));
-      const report = (always, media = readMedia()) => {
+      const report = (always, media = readMedia(), players) => {
         if (checkPlayers) {
           checkPlayers = false;
-          findPlayers(media);
+          players = new Map();
+          findPlayers(media, players);
         }
-        const videos = describe(media);
+        const videos = describe(media, players);
         tick();
         const pip = !!document.pictureInPictureElement || list.some((v) => v.webkitPresentationMode === 'picture-in-picture');
         const fs = !!(document.fullscreenElement || document.webkitFullscreenElement);
@@ -124,25 +125,36 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
       listen(document);
       // A video's events never leave its shadow root. The page is searched for such roots when it's heard and nothing
       // known in it is, and as a video in one stops: the next may be in a new one.
-      const findPlayers = (media) => {
+      const findPlayers = (media, players) => {
         // A clip with no sound track, left unmuted, isn't what's heard.
         const audible = (m) => loud(m) && (m.localName === 'audio' || voiced(m));
-        if (trees().some((r) => (r === document ? media : Array.from(r.querySelectorAll('video, audio'))).some(audible))) return false;
+        // Keep each root's videos only for this report. A feed can replace them before the next one.
+        for (const root of trees()) {
+          const items = root === document ? media : Array.from(root.querySelectorAll('video, audio'));
+          if (root !== document) players.set(root, items.filter((m) => m.localName === 'video'));
+          if (items.some(audible)) return false;
+        }
         const found = [];
         const search = (root) => root.querySelectorAll('*').forEach((e) => {
-          if (!e.shadowRoot) return;
-          if (!roots.includes(e.shadowRoot) && e.shadowRoot.querySelector('video')) found.push(e.shadowRoot);
-          search(e.shadowRoot);
+          const shadow = e.shadowRoot;
+          if (!shadow) return;
+          if (!players.has(shadow)) {
+            const videos = Array.from(shadow.querySelectorAll('video'));
+            if (videos.length) {
+              players.set(shadow, videos);
+              found.push(shadow);
+            }
+          }
+          search(shadow);
         });
         search(document);
-        if (!found.length) return false;
         for (const root of found) {
           roots.push(root);
           listen(root);
           root.addEventListener('pause', stopped, true);
-          root.querySelectorAll('video').forEach((v) => { if (!v.paused) noteStart(v); });
+          players.get(root).forEach((v) => { if (!v.paused) noteStart(v); });
         }
-        return true;
+        return found.length > 0;
       };
       const stopped = (e) => { if (heard.has(e.target)) checkPlayers = true; };
       addEventListener('scroll', () => { if (hasPlayingVideo) soon(); }, { capture: true, passive: true });
@@ -209,10 +221,10 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
       window.__zigzagVideos = {
         report: () => { report(true); return true; },
         look: () => {
-          const media = readMedia();
-          if (!findPlayers(media)) return false;
+          const media = readMedia(), players = new Map();
+          if (!findPlayers(media, players)) return false;
           checkPlayers = false;
-          report(false, media);
+          report(false, media, players);
           return true;
         },
         watch: (on) => { watching = on; if (on) report(true); else tick(); return true; },

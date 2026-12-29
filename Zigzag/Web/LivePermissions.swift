@@ -26,6 +26,7 @@ enum LivePermissions {
         /// The tab, or for a pop-up its opener, whose own answers (`Tab.webRTCHere`) the page follows.
         let tab: Tab?
         let isPrivate: Bool
+        let profileID: UUID
         /// The tab's address while its web view has none yet.
         private let address: URL?
 
@@ -34,22 +35,20 @@ enum LivePermissions {
             self.webView = webView
             self.tab = tab
             self.isPrivate = tab.isPrivate
+            self.profileID = tab.profile.id
             self.address = tab.url
         }
 
-        init(webView: WKWebView, opener: Tab?) {
+        init(webView: WKWebView, opener: Tab?, profile: UUID? = nil) {
+            let owner = profile ?? opener?.profile.id ?? Profiles.shared.profile(ofPage: webView).id
             self.webView = webView
+            self.profileID = owner
             self.tab = opener
             self.isPrivate = !webView.configuration.websiteDataStore.isPersistent
             self.address = nil
         }
 
         var url: URL? { webView.url ?? address }
-
-        /// The profile whose answers the page reads and is cut by (#802): its tab's, or the profile whose store a
-        /// pop-up's page was made in. A private pop-up with no opener reads the first profile's, as a private window
-        /// reads kept answers and keeps nothing.
-        var profileID: UUID { tab?.profile.id ?? Profiles.shared.profile(ofPage: webView).id }
     }
 
     /// The pages of `origin` among `pages`. Pages without an origin (file:, about:) keep nothing and are never cut.
@@ -87,7 +86,7 @@ enum LivePermissions {
         case .webRTC:
             guard allowed == false else { return }
             page.tab?.webRTCHere[origin] = nil
-            WebRTCProtection.block(webView, in: page.tab)
+            WebRTCProtection.block(webView)
         case .notifications:
             if allowed == false { WebNotifications.shared.removeAll(origin: origin, profile: page.profileID) }
             WebNotifications.shared.answerChanged(in: webView, origin: origin, profile: page.profileID)
@@ -111,7 +110,7 @@ enum LivePermissions {
             pages.append(page)
         }
         for popup in PopupWindowController.all where seen.insert(ObjectIdentifier(popup.webView)).inserted {
-            pages.append(Page(webView: popup.webView, opener: popup.opener))
+            pages.append(Page(webView: popup.webView, opener: popup.permissionOpener, profile: popup.answerProfile))
         }
         return pages
     }

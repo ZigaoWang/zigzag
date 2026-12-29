@@ -764,7 +764,12 @@ struct MiniPlayerPageTests {
             };
             const clips = [addPlayer(), addPlayer(), addPlayer()];
             const videos = window.__zigzagVideos;
-            let searches = 0, mediaScans = 0;
+            let searches = 0, mediaScans = 0, playerScans = 0;
+            const queryRoot = ShadowRoot.prototype.querySelectorAll;
+            ShadowRoot.prototype.querySelectorAll = function(selector) {
+                if (selector.includes('video')) playerScans++;
+                return queryRoot.call(this, selector);
+            };
             const query = document.querySelectorAll.bind(document);
             document.querySelectorAll = selector => {
                 if (selector === '*') searches++;
@@ -772,8 +777,8 @@ struct MiniPlayerPageTests {
                 return query(selector);
             };
             if (!videos.look()) throw Error('Initial players missing');
-            const initialScans = mediaScans;
-            searches = mediaScans = 0;
+            const initialScans = mediaScans, initialPlayerScans = playerScans;
+            searches = mediaScans = playerScans = 0;
             for (const clip of clips) clip.paused = true;
             for (const clip of clips) clip.dispatchEvent(new Event('pause'));
             const next = addPlayer();
@@ -782,10 +787,11 @@ struct MiniPlayerPageTests {
             else await scheduled;
             const found = videos.isolate(clips.length) && next.hasAttribute('data-zigzag-mini');
             await scheduled;
-            return [searches, Number(found), initialScans, mediaScans];
+            return [searches, Number(found), initialScans, initialPlayerScans, mediaScans, playerScans];
             """, in: page) as? [Int]
-        // An explicit report leaves the scheduled update in place. Each reads the document once.
-        #expect(result == [1, 1, 1, immediateReport ? 2 : 1])
+        // An explicit report leaves the scheduled update in place. Each reads the document and each player root once.
+        let reports = immediateReport ? 2 : 1
+        #expect(result == [1, 1, 1, 3, reports, 4 * reports])
     }
 
     @Test func oneDocumentScanReportsSoundWithoutCountingAudioAsVideo() throws {

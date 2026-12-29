@@ -5,6 +5,72 @@ import Testing
 /// Traffic light placement, and that it survives AppKit's title bar relayouts.
 @MainActor
 struct TrafficLightTests {
+    @Test func aSeparateTitlebarIsNotAtTheBottomOfTheBrowser() throws {
+        let window = BrowserWindow(contentRect: NSRect(x: 0, y: 0, width: 800, height: 600))
+        let strip = NSRect(x: 0, y: 0, width: 800, height: 30)
+        let panel = NSWindow(contentRect: strip, styleMask: .borderless, backing: .buffered, defer: true)
+        panel.isReleasedWhenClosed = false
+        defer { panel.close() }
+        let bar = NSView(frame: strip)
+        let point = NSPoint(x: 400, y: 15)
+        try #require(panel.contentView).addSubview(bar)
+        #expect(!window.titlebarContains(point, container: bar))
+        try #require(window.contentView).addSubview(bar)
+        #expect(window.titlebarContains(point, container: bar))
+        bar.setFrameOrigin(NSPoint(x: 0, y: 570))
+        #expect(!window.titlebarContains(point, container: bar))
+        #expect(window.titlebarContains(NSPoint(x: 400, y: 585), container: bar))
+    }
+
+    @Test func theDisplayAboveTheBrowserDoesNotRevealItsTitlebar() {
+        let display = NSRect(x: -1440, y: 300, width: 1440, height: 900)
+        let bar = NSRect(x: -1440, y: 1180, width: 1440, height: 50)
+        let button = NSRect(x: -1428, y: 1200, width: 14, height: 14)
+        #expect(!BrowserWindow.trafficLightIsVisible(button, in: bar, on: display))
+        #expect(BrowserWindow.trafficLightIsVisible(button.offsetBy(dx: 0, dy: -1), in: bar, on: display))
+        #expect(!BrowserWindow.trafficLightIsVisible(button.offsetBy(dx: 0, dy: -40), in: bar, on: display))
+        #expect(!BrowserWindow.trafficLightIsVisible(button.offsetBy(dx: 1440, dy: -10), in: bar, on: display))
+    }
+
+    @Test func titlebarFollowsItsWindowEvenWhenAppKitKeepsTheView() {
+        let first = NSWindow(contentRect: .zero, styleMask: .borderless, backing: .buffered, defer: true)
+        let second = NSWindow(contentRect: .zero, styleMask: .borderless, backing: .buffered, defer: true)
+        first.isReleasedWhenClosed = false
+        second.isReleasedWhenClosed = false
+        defer { first.close(); second.close() }
+        let bar = NSView()
+        let watch = FullScreenTitlebarWatch()
+        var changes = 0
+        func follow() { watch.follow(bar, owner: first) { changes += 1 } }
+        func move(_ window: NSWindow) { NotificationCenter.default.post(name: NSWindow.didMoveNotification, object: window) }
+
+        follow()
+        first.contentView?.addSubview(bar)
+        follow()
+        changes = 0
+        move(first)
+        #expect(changes == 1)
+        second.contentView?.addSubview(bar)
+        follow()
+        follow()
+        changes = 0
+        move(first)
+        #expect(changes == 0)
+        move(second)
+        #expect(changes == 1)
+        func switchDisplay(_ window: NSWindow) {
+            NotificationCenter.default.post(name: NSWindow.didChangeScreenNotification, object: window)
+        }
+        switchDisplay(first)
+        switchDisplay(second)
+        #expect(changes == 3)
+        watch.follow(nil, owner: first) { changes += 1 }
+        move(second)
+        switchDisplay(first)
+        switchDisplay(second)
+        #expect(changes == 3)
+    }
+
     @Test func buttonsSitInARowFromTheOrigin() {
         let origins = NSWindow.trafficLightOrigins(at: NSPoint(x: 12, y: 15), step: 23, buttonHeight: 14, titlebarHeight: 33)
         #expect(origins == [NSPoint(x: 12, y: 4), NSPoint(x: 35, y: 4), NSPoint(x: 58, y: 4)])
@@ -65,8 +131,6 @@ struct TrafficLightTests {
         for phase in [FullScreenPhase.windowed, .entering, .fullScreen, .exiting] {
             #expect(phase.titlebarAppearsTransparent, "\(phase)")
         }
-        #expect(FullScreenPhase.fullScreen.after(.willExit).dropsTrafficLightBacking)
-        for phase in [FullScreenPhase.windowed, .entering, .fullScreen] { #expect(!phase.dropsTrafficLightBacking, "\(phase)") }
     }
 
     /// A drag on empty chrome moves a window, never one in full screen or on its way in or out (#483).
@@ -87,49 +151,62 @@ struct TrafficLightTests {
         #expect(window.dragMovesWindow && window.isMovableByWindowBackground)
     }
 
-    /// With the sidebar hidden and Autohide having put the bar away, full screen still needs the lights' backing: the
-    /// bar is configured but not on screen, so it cannot back them (#462).
-    @Test func fullScreenBacksTheLightsWhenTheBarIsAway() {
-        let before = Library.shared.snapshot
-        defer { Library.shared.restore(before) }
-        let space = Library.shared.spaces[0].id
-        let manager = TabManager(spaceID: space)
-        defer { manager.invalidate() }
-        let tab = Tab(url: URL(string: "https://example.com/fullscreen-lights")!, title: "A", spaceID: space)
-        manager.adopt([tab], in: space)
-        manager.select(tab)
-        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 900, height: 600))
-        defer { controller.window?.close() }
-        let root = controller.root
-        root.frame = NSRect(x: 0, y: 0, width: 900, height: 600)
-        root.showsTopBar = true
-        root.barHoldsAddress = true
-        root.autohidesBar = true
-        root.setSidebarVisible(false, animated: false)
-        root.layoutSubtreeIfNeeded()
-        let travel = root.autohideTravel(at: 0)
-        #expect(travel > 0)
-        root.setBarOffset(travel, animated: false)
-        root.layoutSubtreeIfNeeded()
-        #expect(!root.barOnScreen)
-        #expect(controller.trafficLightBacking(fullScreen: true), "the page is under the lights")
-        root.setBarOffset(0, animated: false)
-        root.layoutSubtreeIfNeeded()
-        #expect(!controller.trafficLightBacking(fullScreen: true), "the bar is back under them")
+    @Test func aTitlebarLayerThatGainsControlsBecomesVisibleAgain() {
+        let container = NSView(frame: NSRect(x: 0, y: 0, width: 300, height: 30))
+        let bar = NSView()
+        let layer = NSView(frame: container.bounds)
+        let alreadyHidden = NSView(frame: container.bounds)
+        alreadyHidden.isHidden = true
+        container.addSubview(layer)
+        container.addSubview(alreadyHidden)
+        container.addSubview(bar)
+        let titlebar = FullScreenTitlebarBackdrop()
+        titlebar.hide(in: container, keeping: bar)
+        #expect(layer.isHidden)
+
+        layer.addSubview(NSButton())
+        titlebar.hide(in: container, keeping: bar)
+        #expect(!layer.isHidden)
+        #expect(alreadyHidden.isHidden)
+
+        // Once the layer belongs to a control, its visibility is AppKit's again.
+        layer.isHidden = true
+        titlebar.restore()
+        #expect(layer.isHidden && alreadyHidden.isHidden)
     }
 
-    /// The lights get a backing in full screen only when the page, not the bar or sidebar, is under them (#462).
-    @Test func backingOnlyWhenNothingOfOursIsUnderTheLights() {
-        #expect(BrowserWindowController.needsTrafficLightBacking(fullScreen: true, barShown: false,
-                                                                  sidebarVisible: false, sidebarFloating: false))
-        #expect(!BrowserWindowController.needsTrafficLightBacking(fullScreen: true, barShown: true,
-                                                                   sidebarVisible: false, sidebarFloating: false))
-        #expect(!BrowserWindowController.needsTrafficLightBacking(fullScreen: true, barShown: false,
-                                                                   sidebarVisible: true, sidebarFloating: false))
-        #expect(!BrowserWindowController.needsTrafficLightBacking(fullScreen: true, barShown: false,
-                                                                   sidebarVisible: false, sidebarFloating: true))
-        #expect(!BrowserWindowController.needsTrafficLightBacking(fullScreen: false, barShown: false,
-                                                                   sidebarVisible: false, sidebarFloating: false))
+    /// AppKit's full-screen title bar draws opaque background and separator views behind the buttons. They are hidden
+    /// so only the real traffic lights show, floating over Zigzag's own chrome or the page (#1083).
+    @Test func fullScreenHidesAppKitsTitlebarBackdropAndKeepsTheLights() {
+        let container = NSView(frame: NSRect(x: 0, y: 0, width: 300, height: 30))
+        let backdrop = NSView(frame: container.bounds)
+        let separator = NSView(frame: NSRect(x: 0, y: 0, width: 300, height: 1))
+        let bar = NSView()
+        container.addSubview(backdrop)
+        container.addSubview(separator)
+        container.addSubview(bar)
+        let titlebar = FullScreenTitlebarBackdrop()
+        titlebar.hide(in: container, keeping: bar)
+        #expect(backdrop.isHidden && separator.isHidden)
+        #expect(!bar.isHidden)
+        // AppKit shows its backdrop again with the menu bar: hiding again puts it back.
+        backdrop.isHidden = false
+        titlebar.hide(in: container, keeping: bar)
+        #expect(backdrop.isHidden)
+        // Only the new backdrop is hidden. Keep accessories and controls in place.
+        let accessory = NSView(frame: NSRect(x: 100, y: 0, width: 50, height: 30))
+        let controls = NSView(frame: container.bounds)
+        controls.addSubview(NSButton())
+        container.addSubview(accessory)
+        container.addSubview(controls)
+        let added = NSView(frame: container.bounds)
+        container.addSubview(added)
+        titlebar.hide(in: container, keeping: bar)
+        #expect(added.isHidden)
+        #expect(!accessory.isHidden && !controls.isHidden)
+        // Leaving full screen gives the title bar its views back; the buttons never hid.
+        titlebar.restore()
+        #expect(!backdrop.isHidden && !separator.isHidden && !added.isHidden && !bar.isHidden)
     }
 
     /// In full screen the lights are in the title bar, not the sidebar: the sidebar keeps no room for them.
@@ -155,6 +232,20 @@ struct TrafficLightTests {
         // Docked on the left they're in the sidebar, and without the bar there's no bar to keep room in.
         #expect(BrowserWindowController.barTrafficLightRoom(barShown: true, docked: true, barKeepsLights: false, onScreen: true, width: width) == 0)
         #expect(BrowserWindowController.barTrafficLightRoom(barShown: false, docked: false, barKeepsLights: false, onScreen: true, width: width) == 0)
+    }
+
+    @Test func titlebarChangesReachWindowsWithoutBrowserFullScreenPhases() {
+        let window = BrowserWindow(contentRect: NSRect(x: 0, y: 0, width: 800, height: 500))
+        defer { window.close() }
+        var changes = 0
+        window.onTrafficLightsOnScreenChange = { changes += 1 }
+        #expect(window.fullScreenPhase == .windowed)
+        window.titlebarVisibilityChanged(true)
+        window.titlebarVisibilityChanged(true)
+        #expect(changes == 1)
+        #expect(!window.isFullScreenTitlebarShown)
+        window.titlebarVisibilityChanged(false)
+        #expect(changes == 2)
     }
 
     /// A window that isn't in full screen has its lights on screen wherever Zigzag puts them.

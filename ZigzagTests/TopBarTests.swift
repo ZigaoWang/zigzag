@@ -2016,6 +2016,169 @@ struct TopBarTests {
         #expect(BrowserWindowController.topPointerRevealsBar(fullScreen: false))
     }
 
+    /// Full screen: an Autohide bar that was away returns with AppKit's title bar and traffic lights, and goes away
+    /// with them again when they do (#1083).
+    @Test func fullScreenTitlebarBringsAutohideBarWithIt() {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let (controller, manager, _) = autohideWindow("fullscreen-titlebar")
+        defer { controller.window?.close(); manager.invalidate() }
+        let root = controller.root
+        let travel = root.autohideTravel(at: 0)
+        #expect(travel > 0)
+        root.setAutohideOffset(travel, at: 0)
+        #expect(root.barPutAway && !root.barOnScreen)
+        controller.fullScreenTitlebarVisibilityChanged(true)
+        #expect(root.autohideOffset(at: 0) == 0)
+        #expect(root.barOnScreen)
+        controller.fullScreenTitlebarVisibilityChanged(false)
+        #expect(root.autohideOffset(at: 0) == travel)
+        #expect(root.barPutAway && !root.barOnScreen)
+    }
+
+    @Test func aFailedFullScreenExitRestoresTheBarWhenTheLightsLeave() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let (controller, manager, _) = autohideWindow("fullscreen-titlebar-exit")
+        defer { controller.window?.close(); manager.invalidate() }
+        let root = controller.root, window = controller.browserWindow
+        let travel = root.autohideTravel(at: 0)
+        root.setAutohideOffset(travel, at: 0)
+        try #require(root.barPutAway)
+        window.fullScreenPhase = .fullScreen
+        controller.fullScreenTitlebarVisibilityChanged(true)
+        try #require(root.autohideOffset(at: 0) == 0)
+
+        controller.windowWillExitFullScreen(Notification(name: NSWindow.willExitFullScreenNotification, object: window))
+        // AppKit can move the lights offscreen before it knows whether the exit will finish.
+        window.titlebarVisibilityChanged(true)
+        window.titlebarVisibilityChanged(false)
+        #expect(root.autohideOffset(at: 0) == 0)
+        controller.windowDidFailToExitFullScreen(window)
+        #expect(root.autohideOffset(at: 0) == travel)
+    }
+
+    @Test(arguments: [false, true])
+    func onlyActualScrollingKeepsTheBarAfterATemporaryReveal(moved: Bool) {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let (controller, manager, _) = autohideWindow("fullscreen-titlebar-scroll")
+        defer { controller.window?.close(); manager.invalidate() }
+        let root = controller.root
+        controller.debugPointerInWindow = NSPoint(x: 450, y: 100)
+        controller.pageScrolled(to: 500, trusted: false, editing: false)
+        let travel = root.autohideTravel(at: 0)
+        root.setAutohideOffset(travel, at: 0)
+        controller.fullScreenTitlebarVisibilityChanged(true)
+        // The browser compensates for the bar's height. WebKit reports a new y but no page movement.
+        let delta: CGFloat = moved ? -20 : 0
+        controller.pageScrolled(to: 500 - travel + delta, by: delta, trusted: true, editing: false)
+        controller.fullScreenTitlebarVisibilityChanged(false)
+        #expect(root.autohideOffset(at: 0) == (moved ? 0 : travel))
+    }
+
+    @Test func swappingPanesDuringATitlebarRevealDoesNotHideTheOtherPagesBar() throws {
+        let before = Library.shared.snapshot
+        let place = BrowserRootView.addressBarPlace
+        defer { Library.shared.restore(before); BrowserRootView.addressBarPlace = place }
+        BrowserRootView.addressBarPlace = .autohide
+        let (controller, manager, tab) = autohideWindow("titlebar-swap")
+        defer { controller.window?.close(); manager.invalidate() }
+        let other = Tab(url: URL(string: "https://example.com/other")!, title: "B", spaceID: tab.spaceID)
+        manager.adopt([other], in: tab.spaceID)
+        manager.makeSplit(tab, with: other)
+        manager.select(tab)
+        let root = controller.root
+        try #require(controller.paneIndex(of: tab) == 0 && root.autohidePaneCount == 2)
+        root.setAutohideOffset(root.autohideTravel(at: 0), at: 0)
+        try #require(root.autohideOffset(at: 0) > 0)
+        controller.fullScreenTitlebarVisibilityChanged(true)
+        try #require(root.autohideOffset(at: 0) == 0)
+        manager.swapSplit(for: tab)
+        try #require(controller.paneIndex(of: other) == 0)
+        controller.fullScreenTitlebarVisibilityChanged(false)
+        #expect(root.autohideOffset(at: 0) == 0)
+    }
+
+    @Test func partiallyHiddenBarsSettleWhenTheFullScreenTitlebarLeaves() {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let (controller, manager, _) = autohideWindow("fullscreen-titlebar-partial")
+        defer { controller.window?.close(); manager.invalidate() }
+        let root = controller.root
+        let travel = root.autohideTravel(at: 0)
+        for (offset, target) in [(travel / 4, CGFloat.zero), (travel * 3 / 4, travel)] {
+            root.setAutohideOffset(offset, at: 0)
+            controller.fullScreenTitlebarVisibilityChanged(true)
+            controller.settleAutohide()
+            controller.fullScreenTitlebarVisibilityChanged(false)
+            #expect(root.autohideOffset(at: 0) == target)
+        }
+    }
+
+    @Test func aClickInTheTemporarilyRevealedAddressOpensTheCommandBar() throws {
+        let before = Library.shared.snapshot, place = BrowserRootView.addressBarPlace
+        defer { Library.shared.restore(before); BrowserRootView.addressBarPlace = place }
+        BrowserRootView.addressBarPlace = .autohide
+        let (controller, manager, _) = autohideWindow("fullscreen-titlebar-click")
+        defer { controller.window?.close(); manager.invalidate() }
+        let root = controller.root, window = controller.browserWindow
+        controller.placeAddress()
+        root.setAutohideOffset(root.autohideTravel(at: 0), at: 0)
+        try #require(root.barPutAway && !controller.commandBar.isVisible)
+        controller.fullScreenTitlebarVisibilityChanged(true)
+        root.layoutSubtreeIfNeeded()
+        try #require(root.topBar.holdsAddress)
+        let address = root.topBar.pill
+        let point = address.convert(NSPoint(x: address.bounds.midX, y: address.bounds.midY), to: nil)
+        try #require(window.debugTitlebarTarget(at: point) === address)
+        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+            let event = try #require(NSEvent.mouseEvent(with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                       windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1,
+                                                       pressure: type == .leftMouseDown ? 1 : 0))
+            window.sendEvent(event)
+        }
+        #expect(controller.commandBar.isVisible && controller.commandBar.mode == .editCurrent)
+        controller.fullScreenTitlebarVisibilityChanged(false)
+        #expect(root.barOnScreen)
+        controller.commandBar.dismiss(restoringFocus: false)
+    }
+
+    @Test func aTemporaryTitlebarRevealWaitsForTheCommandBarToClose() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let (controller, manager, _) = autohideWindow("fullscreen-titlebar-held")
+        defer { controller.window?.close(); manager.invalidate() }
+        let root = controller.root
+        let travel = root.autohideTravel(at: 0)
+        root.setAutohideOffset(travel, at: 0)
+        controller.fullScreenTitlebarVisibilityChanged(true)
+        controller.commandBar.show(mode: .newTab)
+        try #require(controller.commandBar.isVisible)
+        controller.fullScreenTitlebarVisibilityChanged(false)
+        #expect(root.autohideOffset(at: 0) == 0)
+        controller.commandBar.dismiss(restoringFocus: false)
+        controller.commandBarDidHide()
+        #expect(root.autohideOffset(at: 0) == travel)
+    }
+
+    /// A full-screen Autohide bar the person brought back stays after AppKit's title bar goes away (#1083).
+    @Test func userRevealedAutohideBarStaysAfterFullScreenTitlebarLeaves() {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let (controller, manager, _) = autohideWindow("fullscreen-titlebar-user")
+        defer { controller.window?.close(); manager.invalidate() }
+        let root = controller.root
+        let travel = root.autohideTravel(at: 0)
+        root.setAutohideOffset(travel, at: 0)
+        controller.fullScreenTitlebarVisibilityChanged(true)
+        #expect(root.autohideOffset(at: 0) == 0)
+        // The person asks for the bar (⌘L, a finger or the pointer): it's theirs to keep after the title bar goes.
+        controller.revealAutohide()
+        controller.fullScreenTitlebarVisibilityChanged(false)
+        #expect(root.autohideOffset(at: 0) == 0)
+    }
+
     /// A finger where the bar went brings it back and does nothing else; one in the page, or on the bar, is theirs.
     @Test func aFingerWhereTheBarWentBringsItBack() {
         let before = Library.shared.snapshot
