@@ -254,25 +254,28 @@ nonisolated enum WebAppIcon {
         return file
     }
 
-    /// The type codes and the pixel sizes in an .icns file, in order, for checking one.
+    /// Reinstall can reuse an icon only if every size Zigzag wrote is still readable.
     static func icnsContents(_ data: Data) -> [(type: String, width: Int, height: Int)] {
         let bytes = [UInt8](data)
-        guard bytes.count >= 8, String(bytes: bytes[0..<4], encoding: .ascii) == "icns" else { return [] }
+        func length(at offset: Int) -> Int {
+            bytes[offset..<offset + 4].reduce(0) { $0 << 8 | Int($1) }
+        }
+        guard bytes.count >= 8, bytes.prefix(4).elementsEqual("icns".utf8), length(at: 4) == bytes.count else { return [] }
         var out: [(String, Int, Int)] = []
         var i = 8
-        while i + 8 <= bytes.count {
-            let type = String(bytes: bytes[i..<i + 4], encoding: .ascii) ?? ""
-            let length = Int(bytes[i + 4]) << 24 | Int(bytes[i + 5]) << 16 | Int(bytes[i + 6]) << 8 | Int(bytes[i + 7])
-            guard length >= 8, i + length <= bytes.count else { break }
-            let payload = Data(bytes[i + 8..<i + length])
-            if let source = CGImageSourceCreateWithData(payload as CFData, nil), let picture = CGImageSourceCreateImageAtIndex(source, 0, nil) {
-                out.append((type, picture.width, picture.height))
-            } else {
-                out.append((type, 0, 0))
-            }
-            i += length
+        for entry in icnsEntries {
+            guard i + 8 <= bytes.count, bytes[i..<i + 4].elementsEqual(entry.type.utf8) else { return [] }
+            let size = length(at: i + 4)
+            guard size > 8, i + size <= bytes.count else { return [] }
+            let payload = Data(bytes[i + 8..<i + size])
+            guard let source = CGImageSourceCreateWithData(payload as CFData, nil),
+                  let picture = CGImageSourceCreateImageAtIndex(source, 0, nil),
+                  picture.width == entry.pixels, picture.height == entry.pixels,
+                  CGImageSourceGetStatusAtIndex(source, 0) == .statusComplete else { return [] }
+            out.append((entry.type, picture.width, picture.height))
+            i += size
         }
-        return out
+        return i == bytes.count ? out : []
     }
 
     private static func bigEndian(_ value: UInt32) -> Data {

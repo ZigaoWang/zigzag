@@ -157,6 +157,16 @@ struct WebAppTests {
         #expect(length == data.count)
     }
 
+    @Test func incompleteIconIsNotReused() throws {
+        let data = try #require(WebAppIcon.icns(from: icon()))
+        #expect(WebAppIcon.icnsContents(data.dropLast()).isEmpty)
+        var truncated = Data(data.dropLast())
+        // Even if the outer header matches, the last image is still incomplete.
+        var length = UInt32(truncated.count).bigEndian
+        withUnsafeBytes(of: &length) { truncated.replaceSubrange(4..<8, with: $0) }
+        #expect(WebAppIcon.icnsContents(truncated).isEmpty)
+    }
+
     @Test func iconFillsAFullSquareAndSetsAShapeOnWhite() {
         func solid(_ side: Int, alpha: CGFloat) -> CGImage {
             let context = CGContext(data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: side * 4,
@@ -398,8 +408,9 @@ struct WebAppTests {
         #expect(FileManager.default.fileExists(atPath: app.bundlePath + "/Contents/_CodeSignature"), "a new copy, signed")
     }
 
-    /// With the app gone, its icon went with it: the site is asked for one again before the letter is drawn.
-    @Test func reinstallLooksUpTheIconOfAnAppThatsGone() async throws {
+    /// With no usable icon left, ask the site for one again before drawing a letter.
+    @Test(arguments: [false, true])
+    func reinstallReplacesMissingOrDamagedIcon(bundleExists: Bool) async throws {
         let picture = SafePicturesTests.png(width: 180)
         let server = try LocalPageServer { _, path in
             path == "/apple-touch-icon.png" ? LocalPageServer.Reply(headers: ["Content-Type": "image/png"], body: picture)
@@ -408,12 +419,18 @@ struct WebAppTests {
         defer { server.stop() }
         let dir = scratch()
         defer { try? FileManager.default.removeItem(at: dir) }
-        let app = try installed(at: try await server.start(), in: dir.appendingPathComponent("Apps", isDirectory: true), made: false)
+        var damaged = try #require(WebAppIcon.icns(from: icon()))
+        damaged[16] = 0 // Break the first PNG signature, leaving all entry headers and lengths intact.
+        let app = try installed(at: try await server.start(), in: dir.appendingPathComponent("Apps", isDirectory: true),
+                                icns: damaged, made: bundleExists)
         defer { WebAppStore.shared.remove(app.id) }
         WebAppInstaller.reinstall(app)
         #expect(await until { WebAppWindowController.controller(for: app.id) != nil })
         let letter = try #require(WebAppIcon.render(nil, name: app.name).flatMap(WebAppIcon.icns(from:)))
-        #expect(try iconFile(of: app) != letter)
+        let repaired = try iconFile(of: app)
+        #expect(!WebAppIcon.icnsContents(repaired).isEmpty)
+        #expect(repaired != damaged)
+        #expect(repaired != letter)
     }
 
     /// Open waits for the small app of a window that's gone to end first; an open window's stays, and isn't waited for.
