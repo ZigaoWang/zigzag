@@ -865,11 +865,30 @@ import WebKit
     /// #611: WebKit doesn't tell a restored page of Back and Forward to the entries from before, so a site that draws
     /// its routes from the Navigation API (reddit) kept the old route up until reloaded. The route loads then, by
     /// button, menu and swipe; a page that draws routes from popstate, and a step to a heading, load nothing.
-    @Test(arguments: ["button", "menu", "swipe", "relaunch", "pushed", "popstate", "heading"])
+    @Test(arguments: ["button", "menu", "swipe", "relaunch", "pushed", "popstate", "seek", "heading"])
     func backInARestoredTabLoadsARouteThePageNeverDraws(way: String) async throws {
-        let router = way == "popstate" ? "addEventListener('popstate', () => setTimeout(draw, 300));" : """
-        navigation.addEventListener('navigate', (e) => { if (e.canIntercept && !e.hashChange) e.intercept({ handler: async () => draw() }); });
-        """
+        let router: String
+        switch way {
+        case "seek":
+            // A chapter link can move the playhead without redrawing anything on the page.
+            router = """
+            const player = document.createElement('audio');
+            player.src = 'data:audio/wav;base64,\(Self.silentWAV().base64EncodedString())';
+            player.preload = 'auto';
+            document.body.append(player);
+            addEventListener('popstate', () => {
+              player.addEventListener('seeked', () => { window.drawn = location.pathname.slice(1); }, { once: true });
+              player.currentTime = location.pathname === '/r1' ? 0.1 : 0.3;
+            });
+            """
+        case "popstate":
+            router = "addEventListener('popstate', () => setTimeout(draw, 300));"
+        default:
+            router = """
+            navigation.addEventListener('navigate', (e) => { if (e.canIntercept && !e.hashChange) e.intercept({ handler: async () => draw() }); });
+            """
+        }
+        let handled = way == "popstate" || way == "seek"
         let html = """
         <body style='margin:0'><h1 id='app'></h1><script>
         const draw = () => { document.title = window.drawn = document.getElementById('app').textContent = location.pathname.slice(1); };
@@ -959,9 +978,9 @@ import WebKit
             #expect(came, "\(way): at \(web.url?.path ?? "none") the page shows \(showing)")
             #expect(tab.url?.path == "/" + route)
             #expect(direction < 0 ? tab.canGoForward && !tab.canGoBack : tab.canGoBack && !tab.canGoForward, "the history is kept")
-            try await Task.sleep(for: .milliseconds(way == "popstate" ? 1500 : 300))
+            try await Task.sleep(for: .milliseconds(handled ? 1500 : 300))
         }
-        #expect(served.withLock { Array($0.dropFirst(before)) } == (way == "popstate" ? [] : ["/r1", "/r2"]))
+        #expect(served.withLock { Array($0.dropFirst(before)) } == (handled ? [] : ["/r1", "/r2"]))
     }
 
     @Test func onlyARestoredWebPageFetchedWithGetIsAskedAgain() throws {
