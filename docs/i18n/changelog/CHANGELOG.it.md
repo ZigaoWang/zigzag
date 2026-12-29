@@ -4,6 +4,11 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ## [Unreleased]
 
+### Correzioni
+- Se blocchi WebRTC mentre è aperta una richiesta di autorizzazione, fare clic su Consenti in quella richiesta non annulla più il blocco.
+- Il blocco di WebRTC ora si applica anche ai popup aperti, anche se hai già chiuso la scheda che li ha aperti.
+- Se un’estensione non si avvia, Zigzag riprova una volta quando il pannello laterale ne ha bisogno. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
+
 ## [1.1.0] - 2026-12-18
 
 ### Novità

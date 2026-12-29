@@ -4,6 +4,11 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ## [Unreleased]
 
+### Corrections
+- Si vous bloquez WebRTC alors qu’une demande d’autorisation est ouverte, cliquer sur Autoriser dans cette demande ne lève plus le blocage.
+- Le blocage de WebRTC s’applique aussi aux fenêtres contextuelles ouvertes, même si vous avez fermé l’onglet qui les a ouvertes.
+- Si une extension ne démarre pas, Zigzag réessaie une fois lorsque son panneau latéral en a besoin. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
+
 ## [1.1.0] - 2026-12-18
 
 ### Nouveautés

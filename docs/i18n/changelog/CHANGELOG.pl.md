@@ -4,6 +4,11 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ## [Unreleased]
 
+### Naprawiono
+- Jeśli zablokujesz WebRTC, gdy okno prośby o zgodę jest otwarte, kliknięcie „Zezwól” w tym oknie nie cofnie już blokady.
+- Blokada WebRTC działa teraz również w otwartych oknach podręcznych, nawet po zamknięciu karty, która je otworzyła.
+- Jeśli rozszerzenie się nie uruchomi, Zigzag spróbuje jeszcze raz, gdy będzie potrzebne w panelu bocznym. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
+
 ## [1.1.0] - 2026-12-18
 
 ### Nowe
