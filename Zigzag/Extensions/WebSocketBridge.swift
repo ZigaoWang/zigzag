@@ -46,6 +46,7 @@ import WebKit
             guard Self.mayOpen(hasConnection: task != nil, finished: finished) else { return }
             guard let text = message["url"] as? String, let url = URL(string: text),
                   ["ws", "wss"].contains(url.scheme?.lowercased() ?? ""), mayConnect(url) else {
+                DebugRecording.record(.socketRefused)
                 send(["ev": "error"])
                 finish(code: .protocolError, tellExtension: true)
                 return
@@ -129,6 +130,7 @@ import WebKit
                             self.finish(code: requested, tellExtension: true)
                         } else if self.task?.closeCode == .invalid {
                             // The close callback reports a clean close; this covers a dropped connection.
+                            DebugRecording.record(.socketDropped)
                             self.send(["ev": "error"])
                             self.finish(code: .abnormalClosure, tellExtension: true)
                         }
@@ -155,6 +157,7 @@ import WebKit
         MainActor.assumeIsolated {
             guard !finished else { return }
             if let requested = closeRequested { finish(code: requested, tellExtension: true); return }
+            DebugRecording.record(.socketFailed)
             send(["ev": "error"])
             finish(code: .abnormalClosure, tellExtension: true)
         }

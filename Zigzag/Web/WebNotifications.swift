@@ -9,7 +9,14 @@ import os
 /// ask once, with Zigzag's own prompt, and only right after a click or a key; private windows never get them.
 @MainActor
 final class WebNotifications: NSObject, WKScriptMessageHandlerWithReply, UNUserNotificationCenterDelegate {
-    static let shared = WebNotifications()
+    static let shared = WebNotifications(systemKeys: {
+        guard !AppDelegate.isHostingTests else { return [] }
+        let center = UNUserNotificationCenter.current()
+        // A request can move from pending to delivered while we look it up.
+        let pending = await center.pendingNotificationRequests().map(\.identifier)
+        let delivered = await center.deliveredNotifications().map(\.request.identifier)
+        return Set(pending).union(delivered)
+    })
     nonisolated static let messageName = PageBridgeName.random()
     private static let category = "zigzag.web"
 
@@ -21,11 +28,14 @@ final class WebNotifications: NSObject, WKScriptMessageHandlerWithReply, UNUserN
         let profile: UUID
         let id: String
         weak var webView: WKWebView?
-        let frame: WKFrameInfo
+        let frame: WKFrameInfo?
+        let attempt = UUID()
         let posted: Date
     }
 
     private var entries: [String: Entry] = [:]
+    // A replacement with the same tag can still be waiting for its icon while the old one is visible.
+    private var preparing: [String: Entry] = [:]
     /// Sites whose question was put off in a tab (Esc): not asked again there this session.
     private var putOff: Set<String> = []
     /// macOS's own question came back without a yes: not asked again this launch.
@@ -107,8 +117,12 @@ final class WebNotifications: NSObject, WKScriptMessageHandlerWithReply, UNUserN
                                    origin: origin, tab: tab, webView: webView, frame: message.frameInfo)
             return (shown, nil)
         case "close":
-            if let id = body["id"] as? String, let key = entries.first(where: { $0.value.id == id && $0.value.tabID == tab.id })?.key {
-                remove([key])
+            if let id = body["id"] as? String {
+                let matches: (Entry) -> Bool = { entry in
+                    entry.id == id && entry.tabID == tab.id && entry.origin == origin && entry.profile == tab.profile.id
+                }
+                preparing = preparing.filter { !matches($0.value) }
+                remove(entries.filter { matches($0.value) }.map(\.key))
             }
             return (true, nil)
         default:
@@ -161,24 +175,55 @@ final class WebNotifications: NSObject, WKScriptMessageHandlerWithReply, UNUserN
            let shown = controller.tabManager.selectedTab, controller.tabManager.panes(of: shown).contains(where: { $0 === tab }) {
             return true
         }
-        guard await authorize() else { return false }
-        let content = UNMutableNotificationContent()
-        content.title = String(title.prefix(200))
-        content.subtitle = SiteOrigin.label(origin)
-        content.body = String(body.prefix(1000))
-        content.threadIdentifier = origin
-        content.categoryIdentifier = Self.category
-        content.sound = silent ? nil : .default
-        if let attachment = await attachment(icon: icon, fallback: tab.favicon, profile: tab.profile.id) { content.attachments = [attachment] }
-        // The same tag in the same tab replaces the one before it.
-        let key = "\(tab.id.uuidString)|" + (tag.isEmpty ? "id:\(id)" : "tag:\(tag)")
-        entries[key] = Entry(tabID: tab.id, origin: origin, profile: tab.profile.id, id: id, webView: webView, frame: frame, posted: Date())
+        return await deliver(id: id, tag: tag, origin: origin, tab: tab, webView: webView, frame: frame,
+                             authorize: authorize, content: {
+            let content = UNMutableNotificationContent()
+            content.title = String(title.prefix(200))
+            content.subtitle = SiteOrigin.label(origin)
+            content.body = String(body.prefix(1000))
+            content.threadIdentifier = origin
+            content.categoryIdentifier = Self.category
+            content.sound = silent ? nil : .default
+            if let attachment = await attachment(icon: icon, fallback: tab.favicon, profile: tab.profile.id) { content.attachments = [attachment] }
+            return content
+        }, submit: { try await UNUserNotificationCenter.current().add($0) })
+    }
+
+    /// The grant can expire while macOS asks, while the icon loads or while the system adds the notification.
+    /// A late reply from a replaced request must leave its successor alone.
+    func deliver(id: String, tag: String, origin: String, tab: Tab, webView: WKWebView, frame: WKFrameInfo?,
+                 authorize: @MainActor () async -> Bool, content: @MainActor () async -> UNMutableNotificationContent,
+                 submit: @MainActor (UNNotificationRequest) async throws -> Void) async -> Bool {
+        let profile = tab.profile.id, document = tab.documentCommits
+        let key = "\(tab.id.uuidString)|\(profile)|\(origin)|" + (tag.isEmpty ? "id:\(id)" : "tag:\(tag)")
+        let entry = Entry(tabID: tab.id, origin: origin, profile: profile, id: id, webView: webView, frame: frame, posted: Date())
+        @MainActor func allowed() -> Bool {
+            !tab.isClosed && tab.webView === webView && tab.documentCommits == document && tab.profile.id == profile
+                && permission(origin: origin, tab: tab) == "granted"
+        }
+        guard allowed() else { return false }
+        preparing[key] = entry
+        defer { if preparing[key]?.attempt == entry.attempt { preparing[key] = nil } }
+        guard await authorize(), preparing[key]?.attempt == entry.attempt, allowed() else { return false }
+        let body = await content()
+        guard preparing[key]?.attempt == entry.attempt, allowed() else { return false }
+        preparing[key] = nil
+        body.userInfo["zigzagAttempt"] = entry.attempt.uuidString
+        entries[key] = entry
+        if sweep != nil { postedDuringSweep[Site(profile: profile, origin: origin), default: []].insert(key) }
         trim()
         do {
-            try await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: key, content: content, trigger: nil))
+            try await submit(UNNotificationRequest(identifier: key, content: body, trigger: nil))
+            guard let current = entries[key] else {
+                // Revocation or close ran before macOS finished adding it.
+                withdraw([key])
+                return false
+            }
+            guard current.attempt == entry.attempt else { return false }
+            guard allowed() else { remove([key]); return false }
             return true
         } catch {
-            entries[key] = nil
+            if entries[key]?.attempt == entry.attempt { entries[key] = nil }
             return false
         }
     }
@@ -291,14 +336,71 @@ final class WebNotifications: NSObject, WKScriptMessageHandlerWithReply, UNUserN
     private func remove(_ keys: [String]) {
         guard !keys.isEmpty else { return }
         keys.forEach { entries[$0] = nil }
+        withdraw(keys)
+    }
+
+    private struct Site: Hashable {
+        let profile: UUID
+        let origin: String
+
+        static func owner(of key: String) -> Site? {
+            // The tag itself may contain pipes. Other notifications (extensions, AI apps) have no tab UUID.
+            let parts = key.split(separator: "|", maxSplits: 3, omittingEmptySubsequences: false)
+            guard parts.count == 4, UUID(uuidString: String(parts[0])) != nil,
+                  let profile = UUID(uuidString: String(parts[1])),
+                  parts[3].hasPrefix("id:") || parts[3].hasPrefix("tag:") else { return nil }
+            return Site(profile: profile, origin: String(parts[2]))
+        }
+    }
+
+    private let withdraw: ([String]) -> Void
+    private let systemKeys: (@MainActor () async -> Set<String>)?
+    private var revoked: Set<Site> = []
+    private var sweep: Task<Void, Never>?
+    private var postedDuringSweep: [Site: Set<String>] = [:]
+
+    init(systemKeys: (@MainActor () async -> Set<String>)? = nil, withdraw: @escaping ([String]) -> Void = { keys in
         let center = UNUserNotificationCenter.current()
         center.removeDeliveredNotifications(withIdentifiers: keys)
         center.removePendingNotificationRequests(withIdentifiers: keys)
+    }) {
+        self.systemKeys = systemKeys
+        self.withdraw = withdraw
+        super.init()
     }
 
     /// Notifications from a site you've just turned off go too, in the profile whose answer changed (#802).
-    func removeAll(origin: String, profile: UUID) {
+    @discardableResult
+    func removeAll(origin: String, profile: UUID) -> Task<Void, Never>? {
+        preparing = preparing.filter { $0.value.origin != origin || $0.value.profile != profile }
         remove(entries.filter { $0.value.origin == origin && $0.value.profile == profile }.map(\.key))
+
+        // Notification Center can still show entries trimmed from memory or posted before a restart.
+        // Batch a reset across sites and tabs, and repeat for any revocations during the lookup.
+        guard let systemKeys else { return nil }
+        let site = Site(profile: profile, origin: origin)
+        revoked.insert(site)
+        postedDuringSweep[site] = nil
+        if let sweep { return sweep }
+        let task = Task {
+            defer {
+                postedDuringSweep.removeAll()
+                sweep = nil
+            }
+            while !revoked.isEmpty {
+                let sites = revoked
+                revoked.removeAll()
+                let keys = await systemKeys()
+                // A fresh grant can reuse a tag while macOS is answering. Keep the replacement.
+                let stale = keys.filter { key in
+                    guard let owner = Site.owner(of: key), sites.contains(owner) else { return false }
+                    return postedDuringSweep[owner]?.contains(key) != true
+                }
+                if !stale.isEmpty { withdraw(Array(stale)) }
+            }
+        }
+        sweep = task
+        return task
     }
 
     private func trim() {
@@ -315,12 +417,13 @@ final class WebNotifications: NSObject, WKScriptMessageHandlerWithReply, UNUserN
 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
         let key = response.notification.request.identifier
+        let attempt = response.notification.request.content.userInfo["zigzagAttempt"] as? String
         let dismissed = response.actionIdentifier == UNNotificationDismissActionIdentifier
-        await MainActor.run { self.answered(key: key, dismissed: dismissed) }
+        await MainActor.run { self.answered(key: key, dismissed: dismissed, attempt: attempt) }
     }
 
     /// A click brings its tab forward, wherever it is, then tells the page. Swiping it away just tells the page.
-    func answered(key: String, dismissed: Bool) {
+    func answered(key: String, dismissed: Bool, attempt: String? = nil) {
         // An extension's: it decides what a click does.
         if key.hasPrefix(SignInRequests.notificationPrefix) {
             if !dismissed { SignInRequests.shared.openedFromNotification() }
@@ -331,6 +434,7 @@ final class WebNotifications: NSObject, WKScriptMessageHandlerWithReply, UNUserN
             return
         }
         let entry = entries[key]
+        if let entry, let attempt, entry.attempt.uuidString != attempt { return }
         entries[key] = nil
         if !dismissed { bringForward(tabID: entry?.tabID ?? key.split(separator: "|").first.flatMap { UUID(uuidString: String($0)) }) }
         guard let entry, let webView = entry.webView else { return }

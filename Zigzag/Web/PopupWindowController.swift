@@ -299,6 +299,7 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
         window.setFrameOrigin(origin)
         window.placeTrafficLights()
         super.init(window: window)
+        DebugRecording.record(.windowOpened, "popup", site: webView.url?.host(), isPrivate: isPrivate)
         parentWindow = parent
         window.delegate = self
         // Extensions' shortcuts (1Password's fill) work here too, before the page gets the keys.
@@ -600,6 +601,7 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
     }
 
     func windowWillClose(_ notification: Notification) {
+        DebugRecording.record(.windowClosed, "popup", site: webView.url?.host(), isPrivate: isPrivate)
         // Closed another way while asked: whoever asked doesn't close it again.
         leaving.callOff()
         madeFindBar?.hide()
@@ -642,7 +644,7 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
     /// Whether a request for `subjects` brings up a question: one has no kept answer, and none is kept as a no, which
     /// answers for them all.
     static func willAsk(_ subjects: [String], key: String?, profile: UUID) -> Bool {
-        let kept = subjects.map { subject in key.flatMap { SitePermissions.action(subject, origin: $0, profile: profile) } }
+        let kept = subjects.map { subject in key.flatMap { SitePermissions.effectiveAction(subject, origin: $0, profile: profile) } }
         return kept.contains(nil) && !kept.contains("deny")
     }
 

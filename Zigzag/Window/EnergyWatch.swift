@@ -110,7 +110,7 @@ final class EnergyWatch {
                 case .sleep:
                     pending[pid] = nil
                     streak[pid] = 0
-                    sleep(pid, tab: tab, url: url, in: controller)
+                    sleep(pid, url: url, in: controller)
                 }
             }
         }
@@ -189,6 +189,14 @@ final class EnergyWatch {
         extensionPage || playing || inUse || notifies || favorite || keptAwake || typed || chosenFile
     }
 
+    private func mustStayAwake(_ tab: Tab) -> Bool {
+        spared.contains(tab.id) || Self.staysAwake(
+            extensionPage: ExtensionOrigin.isExtensionURL(tab.url), playing: tab.isPlayingAudio, inUse: tab.isInUse,
+            notifies: tab.notifiesUser, favorite: tab.isFavorite, keptAwake: KeepAwake.isOn(for: tab.url),
+            typed: tab.pageState?.hasTypedText == true,
+            chosenFile: MemoryPressure.shared.level == .normal && tab.holdsChosenFile)
+    }
+
     /// A busy process's background tabs: those that may sleep, those that must stay awake, and whether one was only
     /// just left (it gets a later look). Tabs of a site share a process, so all of that site's background tabs count.
     private func tabs(of pid: Int32, url: URL) -> (sleepers: [Tab], awake: [Tab], soon: Bool) {
@@ -201,12 +209,7 @@ final class EnergyWatch {
         let kept = WindowManager.shared.everyController.flatMap(\.tabManager.shownTabs) + MiniWindowController.all.map(\.tab).filter(MiniWindowController.shows)
         do {
             for tab in WindowManager.shared.everyOpenTab where tab.webView.flatMap(Self.processID) == pid && !kept.contains(where: { $0 === tab }) {
-                let mustStay = spared.contains(tab.id)
-                    || Self.staysAwake(extensionPage: ExtensionOrigin.isExtensionURL(url), playing: tab.isPlayingAudio, inUse: tab.isInUse,
-                                       notifies: tab.notifiesUser, favorite: tab.isFavorite, keptAwake: KeepAwake.isOn(for: tab.url),
-                                       typed: tab.pageState?.hasTypedText == true,
-                                       // As `Tab.sleep` keeps it: never against memory running short.
-                                       chosenFile: MemoryPressure.shared.level == .normal && tab.holdsChosenFile)
+                let mustStay = ExtensionOrigin.isExtensionURL(url) || mustStayAwake(tab)
                 if mustStay { awake.append(tab) } else if now.timeIntervalSince(tab.lastActivated) <= Self.recentlySeen { soon = true } else { sleepers.append(tab) }
             }
         }
@@ -242,19 +245,31 @@ final class EnergyWatch {
     }
 
     /// The warning ran out and the tabs are still busy: they sleep now, and it says so, with a way to find one.
-    private func sleep(_ pid: Int32, tab busiest: Tab, url: URL, in controller: BrowserWindowController) {
+    private func sleep(_ pid: Int32, url: URL, in controller: BrowserWindowController) {
         let found = tabs(of: pid, url: url)
-        guard let first = found.sleepers.first else { return }
+        let site = Self.site(of: url)
+        var notified = false
         for tab in found.sleepers {
-            // A few at a time: a site's tabs share a process, and there can be dozens.
-            TabSleep.queue.add(tab.id) { [weak tab] in
-                guard let tab, TabManager.mayStillSleep(tab) else { return }
-                tab.suspend(because: Self.sleepReason)
+            queueSleep(tab, process: pid) { [weak controller] sleeper in
+                guard !notified, let controller, !controller.windowClosed else { return }
+                notified = true
+                Toast.show(String(localized: "A tab on \(site) was using a lot of energy, so it’s asleep now", comment: "Toast after Zigzag put a background tab to sleep because it used a lot of energy. The site is a domain, like example.com. The tab wakes when you open it."),
+                           symbol: "bolt", action: Self.showTab(sleeper, in: controller), duration: 12, closes: true, in: controller)
             }
         }
-        let site = Self.site(of: url)
-        Toast.show(String(localized: "A tab on \(site) was using a lot of energy, so it’s asleep now", comment: "Toast after Zigzag put a background tab to sleep because it used a lot of energy. The site is a domain, like example.com. The tab wakes when you open it."),
-                   symbol: "bolt", action: Self.showTab(first, in: controller), duration: 12, closes: true, in: controller)
+    }
+
+    /// Other tabs in the process may take several turns. Check this page again
+    /// when its turn arrives and after WebKit finishes taking its snapshot.
+    func queueSleep(_ tab: Tab, process: Int32, didSleep: @escaping (Tab) -> Void) {
+        let seen = tab.lastSeen, document = tab.documentCommits
+        TabSleep.queue.add(tab.id) { [weak tab] in
+            guard let tab, TabManager.mayStillSleep(tab) else { return }
+            tab.suspend(because: Self.sleepReason, chosen: false, refused: nil, stillEligible: { page in
+                Self.sleepsBusyTabs && page.lastSeen == seen && page.documentCommits == document
+                    && page.webView.flatMap(Self.processID) == process && !self.mustStayAwake(page)
+            }, didSleep: didSleep)
+        }
     }
 
     private static func site(of url: URL) -> String {

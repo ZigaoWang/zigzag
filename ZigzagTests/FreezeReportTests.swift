@@ -86,6 +86,14 @@ struct FreezeReportTests {
         #expect(MainThreadStack.mostCommon([[], []]) == nil)
     }
 
+    /// A slow step's own stack summary is short: a couple of Zigzag frames and at most one called into.
+    @Test @MainActor func currentStackSummaryIsBounded() {
+        let summary = MainThreadStack.currentSummary(appFrames: 2, systemFrames: 1)
+        #expect(!summary.isEmpty)
+        #expect(summary.components(separatedBy: " ← ").count <= 2)
+        #expect(summary.count < 400)
+    }
+
     /// The look itself, from another thread while the main thread is busy: it finds this test's own code there.
     @Test @MainActor func aLookFindsWhatTheMainThreadIsRunning() {
         MainThreadStack.prepare()
@@ -201,6 +209,17 @@ struct StallNoteTests {
     @Test func aStallNamesItsSlowSteps() {
         #expect(Stalls.detail(ms: 80, event: "a click", marks: ["tab switch"], slow: ["pages 41 ms", "sidebar rows 12 ms"], more: 1, longest: 60)
                 == "80 ms, handling a click, in tab switch, slow: pages 41 ms, sidebar rows 12 ms (1 more since, longest 60 ms)")
+
+        // Slow steps bring along their bounded stacks, capped in count and length.
+        #expect(Stalls.slowDetail(what: "pages", ms: 41.4, stack: "BrowserWindowController.showPages ← Main.run") == "pages 41 ms, stack: BrowserWindowController.showPages ← Main.run")
+        #expect(Stalls.slowDetail(what: "pages", ms: 41.4, stack: nil) == "pages 41 ms")
+        let long = String(repeating: "x", count: 400)
+        let detail = Stalls.detail(ms: 80, event: nil, marks: [], slow: ["pages 41 ms", "rows 12 ms"], more: 0, longest: 0,
+                                   slowStacks: ["old stack", "second stack", long])
+        #expect(detail.contains(", slow stacks: second stack | \(String(repeating: "x", count: 160))"))
+        #expect(!detail.contains("old stack"))
+        #expect(Stalls.detail(ms: 80, event: nil, marks: [], more: 0, longest: 0).contains("slow stacks") == false)
+
         SwitchSteps.debugTimes = [:]
         #expect(SwitchSteps.time("a quick step") { 7 } == 7)
         SwitchSteps.time("a slow step") { Thread.sleep(forTimeInterval: Stalls.slowStep / 1000 + 0.004) }
