@@ -9,6 +9,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - 도움말 메뉴에서 ‘진단 기록 시작(10초)’을 선택하면 문제가 발생했을 때 Zigzag가 어떤 작업을 하고 있었는지 잠시 기록합니다. 직접 공유하기 전까지 기록은 Mac에만 저장됩니다. 보고서에 첨부하려면 Finder에서 이메일이나 GitHub 이슈로 파일을 끌어다 놓으세요. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
 
 ### 수정 사항
+- 모든 프로필에서 사이트 간 추적 방지 기능을 다시 켰습니다. 사이트 제어에서 사이트별로 삽입된 로그인 양식을 허용하거나 타사 쿠키를 모두 차단할 수 있습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#801](https://github.com/ZigaoWang/zigzag/issues/801))
 - 전체 화면에서 창 버튼이 회색 띠 없이 막대나 페이지 위에 표시됩니다. 주소 막대를 자동으로 숨기도록 설정하면 창 버튼과 함께 나타나고 사라집니다. ([#1083](https://github.com/ZigaoWang/zigzag/issues/1083))
 - 쿠키를 지우는 동안 다른 탭으로 전환해도 해당 탭을 다시 불러오지 않습니다.
 

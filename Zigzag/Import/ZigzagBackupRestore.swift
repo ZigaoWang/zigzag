@@ -372,6 +372,7 @@ extension ZigzagBackup {
             func current(_ key: String) -> SettingValue? { defaults.object(forKey: key).flatMap(SettingValue.init) }
             let before: [String: SettingValue?] = Dictionary(uniqueKeysWithValues: settings.values.keys.map { ($0, current($0)) })
             let answers = SitePermissions.answers(in: profiles)
+            let cookies = Dictionary(uniqueKeysWithValues: Set(profiles).map { ($0, SiteCookiePolicy.all(in: $0)) })
             apply(settings, to: defaults, profiles: Set(profiles), icons: icons)
             if let engine = settings.searchEngine, engine != .fromExtension { library.searchEngine = engine }
             if let language = settings.language, Bundle.main.localizations.contains(language) { AppLanguage.chosen = language }
@@ -380,6 +381,9 @@ extension ZigzagBackup {
             let changed = Set(before.filter { current($0.key) != $0.value }.keys)
             SyncedPreferenceEffects.apply(changed: changed, before: before)
             SitePermissions.answersReplaced(since: answers)
+            for (id, previous) in cookies where changed.contains(ProfileKey.crossSiteCookieSites.name(in: id)) {
+                SiteControl.crossSiteCookiesRestored(from: previous, in: id)
+            }
             Updater.settingsRestored(changed)
             if changed.contains(PaneStrips.key) { NotificationCenter.default.post(name: PaneStrips.changed, object: nil) }
             if changed.contains(MiniChromeAutohide.key) { MiniWindowController.chromeAutohideChanged() }

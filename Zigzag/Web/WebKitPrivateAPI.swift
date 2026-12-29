@@ -276,6 +276,74 @@ nonisolated enum WebKitPrivateAPI {
         unsafeBitCast(connection.method(for: selector), to: Call.self)(connection, selector, uuid as NSUUID)
         return uuid
     }
+
+    // MARK: Tracking prevention
+
+    /// Revocation must reach the network process even when it removes the last interaction.
+    /// Leave WebKit's default cookie policy intact if any part of that round trip is unavailable.
+    static var supportsCookieExceptions: Bool {
+        answers(WKWebsiteDataStore.self, "_setResourceLoadStatisticsEnabled:") &&
+        answers(WKWebsiteDataStore.self, "_setThirdPartyCookieBlockingMode:onlyOnSitesWithoutUserInteraction:completionHandler:") &&
+        answers(WKHTTPCookieStore.self, "_setCookieAcceptPolicy:completionHandler:") &&
+        answers(WKWebsiteDataStore.self, "_logUserInteraction:completionHandler:") &&
+        answers(WKWebsiteDataStore.self, "_scheduleCookieBlockingUpdate:") &&
+        answers(WKWebsiteDataStore.self, "_setPrevalentDomain:completionHandler:")
+    }
+
+    /// Tells WebKit a site was used as the first party, as clicking in its pages does. Its tracking prevention then
+    /// lets third-party cookies through on that site as its own list decides. A no-op where WebKit doesn't answer the
+    /// selector; `completion` runs once WebKit has applied it.
+    static func logUserInteraction(for url: URL, in store: WKWebsiteDataStore, completion: @escaping () -> Void = {}) {
+        guard supportsCookieExceptions, answers(store, "_logUserInteraction:completionHandler:") else { completion(); return }
+        let selector = NSSelectorFromString("_logUserInteraction:completionHandler:")
+        typealias Log = @convention(c) (AnyObject, Selector, NSURL, @escaping @convention(block) () -> Void) -> Void
+        unsafeBitCast(store.method(for: selector), to: Log.self)(store, selector, url as NSURL, completion)
+    }
+
+    /// WebKit groups these records by registrable domain. Restrict both the lookup and removal
+    /// to this one data type so removing an exception leaves cookies and other site data alone.
+    static let trackingStatisticsType = "_WKWebsiteDataTypeResourceLoadStatistics"
+
+    @MainActor static func clearResourceLoadStatistics(in store: WKWebsiteDataStore, domains: Set<String>) async {
+        guard !domains.isEmpty else { return }
+        let types: Set<String> = [trackingStatisticsType]
+        let records = await store.dataRecords(ofTypes: types)
+        let affected = records.filter { domains.contains($0.displayName.lowercased()) }
+        guard !affected.isEmpty else { return }
+        await store.removeData(ofTypes: types, for: affected)
+
+        // Removing records alone leaves the network process using its old cookie policy.
+        // WebKit skips the network update if both lists are empty. Temporarily block a
+        // unique .invalid host so the last revocation reaches the network process too.
+        // No page loads and no user interaction is logged for this host.
+        let name = "_scheduleCookieBlockingUpdate:"
+        guard answers(store, name) else { return }
+        let selector = NSSelectorFromString(name)
+        let temporary = await temporaryBlockingRecord(in: store)
+        typealias Update = @convention(c) (AnyObject, Selector, @escaping @convention(block) () -> Void) -> Void
+        let update = unsafeBitCast(store.method(for: selector), to: Update.self)
+        await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+            update(store, selector) { done.resume() }
+        }
+        if let temporary {
+            let matches = await store.dataRecords(ofTypes: types).filter { $0.displayName == temporary }
+            if !matches.isEmpty { await store.removeData(ofTypes: types, for: matches) }
+        }
+    }
+
+    @MainActor private static func temporaryBlockingRecord(in store: WKWebsiteDataStore) async -> String? {
+        let name = "_setPrevalentDomain:completionHandler:"
+        guard answers(store, name) else { return nil }
+        let host = UUID().uuidString.lowercased() + ".invalid"
+        guard let url = URL(string: "https://" + host) else { return nil }
+        let selector = NSSelectorFromString(name)
+        typealias Mark = @convention(c) (AnyObject, Selector, NSURL, @escaping @convention(block) () -> Void) -> Void
+        let mark = unsafeBitCast(store.method(for: selector), to: Mark.self)
+        await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+            mark(store, selector, url as NSURL) { done.resume() }
+        }
+        return host
+    }
 }
 
 // MARK: Link Look Up (macOS)

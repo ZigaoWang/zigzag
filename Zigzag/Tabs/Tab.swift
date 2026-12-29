@@ -892,7 +892,10 @@ final class Tab: NSObject {
             HistoryPage.attach(to: configuration)
             WebRTCProtection.attach(to: configuration)
             // The data store is what makes the page private to WebKit: only extensions allowed in private windows reach it.
-            if let privateStore { configuration.websiteDataStore = privateStore }
+            if let privateStore {
+                configuration.websiteDataStore = privateStore
+                SiteCookiePolicy.detach(from: configuration.userContentController)
+            }
         }
         // Extensions' user scripts (BridgeUserScripts), in a page WebKit opened for another too. Extensions' own
         // pages run none, and private pages only allowed extensions'.
@@ -3589,7 +3592,12 @@ extension Tab: WKNavigationDelegate {
         }
         // The community lists' scriptlets for the document's site, in place before it starts (a frame's follow the
         // page it's in, as the blocklist does).
-        if !showsExtensionPage, navigationAction.targetFrame != nil { await ContentBlocker.prepareFilters(in: webView, for: url, mainFrame: isMainFrame) }
+        if !showsExtensionPage, navigationAction.targetFrame != nil {
+            await ContentBlocker.prepareFilters(in: webView, for: url, mainFrame: isMainFrame)
+            if !isPrivate, !(await SiteCookiePolicy.allowsLoad(in: webView, profile: profile.id, url: url, mainFrame: isMainFrame)) {
+                return (.cancel, preferences)
+            }
+        }
         // The loopback door belongs to the page that is about to start, not to the tab. Put in or taken out here, it is
         // in place before that page's own code runs; a page without its switch keeps WebKit's own networking.
         if decidesMainFrame {

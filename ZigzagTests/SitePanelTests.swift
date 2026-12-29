@@ -62,6 +62,26 @@ struct SitePanelTests {
         #expect(rows(0, 200) == [])
     }
 
+    @Test func theCookieScopeFitsAboveItsMenu() throws {
+        let scope = SiteCookiePolicy.Choice.allowSignIn.detail
+        let row = PanelRow.choice("Cookies", options: ["Block", "Allow"], selected: 1,
+                                  status: { $0 == 1 ? scope : "Blocked" }) { _ in }
+        let note = try #require(row.subviews.compactMap { $0 as? Label }.first { $0.stringValue == scope })
+        for width: CGFloat in [240, 200, 268] {
+            row.frame.size = NSSize(width: width, height: row.height(for: width))
+            row.layoutSubtreeIfNeeded()
+            #expect(note.frame.height > note.lineHeight)
+            #expect(note.cell?.wraps == true)
+            #expect(note.frame.maxY < row.debugControl.frame.minY)
+            #expect(row.debugControl.frame.maxY <= row.bounds.maxY)
+        }
+        row.debugChoose(0)
+        row.frame.size.height = row.height(for: row.bounds.width)
+        row.layoutSubtreeIfNeeded()
+        #expect(note.frame.height == note.lineHeight)
+        #expect(note.usesSingleLineMode)
+    }
+
     /// The panel's margins count from a row's ink: a dropdown's box, or the caps and baseline of its words.
     @Test func rowSlackCountsFromTheInk() {
         let dropdown = PanelRow.choice("Open in", options: ["Any Space"], selected: 0) { _ in }
@@ -98,20 +118,62 @@ struct SitePanelLayoutTests {
     private let url = URL(string: "https://layout-384.example.com/page")!
 
     /// Each kept choice the panel can change, in a scratch store for the test.
-    private func withStores(_ body: () throws -> Void) throws {
+    private func beginStores() throws -> () -> Void {
         let suite = "zigzag-site-panel-layout-\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))
-        let before = (SitePermissions.defaults, KeepAwake.defaults, SiteUserAgents.defaults)
+        let before = (SitePermissions.defaults, KeepAwake.defaults, SiteUserAgents.defaults, SiteCookiePolicy.defaults)
+        let savedRuleStore = SiteCookiePolicy.ruleStore
+        let savedIfMade = SiteCookiePolicy.storeIfMade, savedRevoke = SiteCookiePolicy.storeForRevoke
+        let savedLog = SiteCookiePolicy.logInteraction, savedClear = SiteCookiePolicy.clearStatistics
+        let savedTabs = SiteControl.openTabs, savedReload = SiteControl.reload
+        let savedToast = SiteCookiePrompt.presentToast
         SitePermissions.defaults = defaults
         KeepAwake.defaults = defaults
         SiteUserAgents.defaults = defaults
+        SiteCookiePolicy.defaults = defaults
+        SiteCookiePolicy.ruleStore = nil
+        SiteCookiePolicy.storeIfMade = { _ in nil }
+        SiteCookiePolicy.storeForRevoke = { _ in nil }
+        SiteCookiePolicy.logInteraction = { _, _, done in done() }
+        SiteCookiePolicy.clearStatistics = { _, _ in }
+        SiteControl.openTabs = { [] }
+        SiteControl.reload = { _ in }
+        SiteCookiePrompt.presentToast = { _, _, _ in }
         SitePermissions.forgetAsked()
-        defer {
-            (SitePermissions.defaults, KeepAwake.defaults, SiteUserAgents.defaults) = before
+        return {
+            (SitePermissions.defaults, KeepAwake.defaults, SiteUserAgents.defaults, SiteCookiePolicy.defaults) = before
+            SiteCookiePolicy.ruleStore = savedRuleStore
+            SiteCookiePolicy.storeIfMade = savedIfMade
+            SiteCookiePolicy.storeForRevoke = savedRevoke
+            SiteCookiePolicy.logInteraction = savedLog
+            SiteCookiePolicy.clearStatistics = savedClear
+            SiteControl.openTabs = savedTabs
+            SiteControl.reload = savedReload
+            SiteCookiePrompt.presentToast = savedToast
             SitePermissions.forgetAsked()
             defaults.removeScratchSuite(suite)
         }
+    }
+
+    private func withStores(_ body: () throws -> Void) throws {
+        let restore = try beginStores()
+        defer { restore() }
         try body()
+    }
+
+    private func withStores(_ body: () async throws -> Void) async throws {
+        let restore = try beginStores()
+        defer { restore() }
+        try await body()
+    }
+
+    private func until(_ seconds: Double = 5, _ condition: () -> Bool) async -> Bool {
+        let end = Date().addingTimeInterval(seconds)
+        while Date() < end {
+            if condition() { return true }
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        return condition()
     }
 
     private func panel(touch: Bool = false) throws -> SitePanel {
@@ -179,6 +241,84 @@ struct SitePanelLayoutTests {
             #expect(SiteUserAgents.choice(for: url) == SiteUserAgents.offered(with: nil)[1])
             panel.debugChooseRow("0 \(SiteUserAgents.title)")
             #expect(SiteUserAgents.choice(for: url) == nil)
+        }
+    }
+
+    /// Choosing Third-party cookies on More for This Site keeps the choice and reloads the page once.
+    @Test func choosingThirdPartyCookiesInSiteControlsReloadsThePage() throws {
+        try withStores {
+            var reloaded: [Tab] = []
+            SiteControl.reload = { reloaded.append($0) }
+            // Give the panel a live page without starting a network request.
+            let tab = Tab(url: nil, title: "Example", spaceID: UUID())
+            defer { tab.close() }
+            tab.ensureWebView()
+            tab.debugShow(url)
+            let panel = try #require(SitePanel.forTesting(tab: tab))
+            defer { panel.close() }
+            panel.frame = NSRect(x: 0, y: 0, width: SitePanel.width, height: 900)
+            panel.layoutSubtreeIfNeeded()
+            panel.debugPage("morepage")
+            panel.debugChooseRow("1 \(SiteControl.crossSiteCookies.title)")
+            #expect(SiteCookiePolicy.choice(forSite: "layout-384.example.com") == .allowSignIn)
+            #expect(reloaded.map(ObjectIdentifier.init) == [ObjectIdentifier(tab)])
+        }
+    }
+
+    @Test func clearingACookieOverrideShowsTheParentRule() throws {
+        try withStores {
+            SiteCookiePolicy.set(.blockThirdParty, forSite: "example.com")
+            let panel = try panel()
+            defer { panel.close() }
+            panel.debugPage("morepage")
+            let title = SiteControl.crossSiteCookies.title
+            @MainActor func row() -> String? {
+                (panel.debugState["more"] as? [String])?.first { $0.hasPrefix(title + ": ") }
+            }
+            let inherited = "\(title): Use setting from example.com (\(SiteCookiePolicy.Choice.blockThirdParty.detail))"
+            #expect(row() == inherited)
+            let originalHeight = panel.frame.height
+            panel.debugChooseRow("1 \(title)")
+            #expect(SiteCookiePolicy.choice(for: url) == .allowSignIn)
+            panel.layoutSubtreeIfNeeded()
+            let scroll = try #require(panel.debugState["scroll"] as? [String: CGFloat])
+            let body = try #require(scroll["body"])
+            let viewport = try #require(scroll["viewport"])
+            #expect(body <= viewport)
+            panel.debugChooseRow("0 \(title)")
+            #expect(panel.frame.height == originalHeight)
+            #expect(SiteCookiePolicy.choice(forSite: "layout-384.example.com") == nil)
+            #expect(SiteCookiePolicy.choice(for: url) == .blockThirdParty)
+            #expect(row() == inherited)
+        }
+    }
+
+    /// The explicit Ask About Cookies… action opens the prompt without changing the site's current choice.
+    @Test func promptActionOpensQuestionWithoutChangingChoice() async throws {
+        try await withStores {
+            let before = Library.shared.snapshot
+            let space = Library.shared.spaces[0].id
+            let manager = TabManager(spaceID: space)
+            let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 900, height: 600))
+            let tab = Tab(url: url, title: "Example", spaceID: space)
+            manager.adopt([tab], in: space)
+            manager.restoreSelection([space: tab.id], currentSpaceID: space)
+            defer {
+                controller.window?.close()
+                manager.invalidate()
+                Library.shared.restore(before)
+            }
+            let panel = try #require(SitePanel.forTesting(tab: tab, controller: controller))
+            defer { panel.close() }
+            panel.frame = NSRect(x: 0, y: 0, width: SitePanel.width, height: 900)
+            panel.layoutSubtreeIfNeeded()
+            panel.debugPage("morepage")
+            panel.debugRowMenu("action \(SiteControl.crossSiteCookies.title)")
+            #expect(await until { PermissionPrompt.isShowing(in: controller) })
+            #expect(PermissionPrompt.debugButtons(in: controller) == ["Not now", "Block all", "Allow embedded sign-in"])
+            #expect(SiteCookiePolicy.choice(forSite: "layout-384.example.com") == nil)
+            PermissionPrompt.debugAnswer(nil, in: controller)
+            #expect(await until { !PermissionPrompt.isShowing(in: controller) })
         }
     }
 

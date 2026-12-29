@@ -9,6 +9,7 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 - 「ヘルプ › 診断データの記録を開始（10秒間）」で、問題が起きたときのZigzagの動作を短時間記録できます。記録は自分で共有するまでMacの中だけに保存されます。報告に添付するには、FinderからメールやGitHubのIssueにファイルをドラッグしてください。[Lakeland97](https://github.com/Lakeland97)さん、ありがとうございます。([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
 
 ### 修正
+- すべてのプロファイルでサイト越えトラッキングの防止が再び有効になりました。「サイトコントロール」でサイトごとに埋め込みログインを許可するか、サードパーティCookieをすべてブロックできます。[Lakeland97](https://github.com/Lakeland97) に感謝します。([#801](https://github.com/ZigaoWang/zigzag/issues/801))
 - フルスクリーンでウインドウのボタンがバーやページの上に表示され、灰色の帯が出なくなりました。自動的に隠す設定のアドレスバーもボタンと一緒に表示されます。 ([#1083](https://github.com/ZigaoWang/zigzag/issues/1083))
 - Cookie の削除中にタブを切り替えても、切り替え先のタブが再読み込みされなくなりました。
 

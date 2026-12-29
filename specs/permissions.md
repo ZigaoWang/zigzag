@@ -346,6 +346,56 @@
 - That notice about a page in a split → its Site Controls opens the panel for that page, whichever pane you're in, and that pane becomes the one you're in.
   Test: PaneSiteControlsTests.aPagesNoticeOpensItsOwnControls
 
+## Third-party cookies
+- Third-party cookies in Site Controls and Settings › Privacy › Sites → Default, Allow embedded sign-in or Block all. Default keeps tracking prevention on, blocking third-party cookies until you've used the site; after that WebKit's own list decides.
+  Test: CrossSiteCookiesTests.perSiteChoicesBlockAndAllowRealFrameCookies
+  Test: SiteControlTests.everyControlReadsWritesAndClearsFromBothSurfaces
+- Allow embedded sign-in → logs the site's user interaction, so third-party frame HTTP and script cookies work on it, including in nested frames; other sites are unaffected.
+  Test: CrossSiteCookiesTests.allowSignInLetsNestedFramesAndLeavesOtherSitesAlone
+  Test: CrossSiteCookiesTests.embeddedSessionIsVisibleOnlyOnTheAllowedSite
+- If WebKit cannot grant and revoke an exception, Zigzag keeps WebKit's default cookie policy and hides the choice in Site Controls. Existing settings can still be cleared.
+  Test: CrossSiteCookiesTests.missingCookieExceptionAPIKeepsWebKitDefaults
+- WebKit records an interaction for the registrable domain shared by sibling hosts. Removing the last sign-in exception for a domain clears its tracking record. Other domains keep their existing records, including those without explicit site choices.
+  Test: CrossSiteCookiesTests.revokingOnlyTheLastSiblingClearsTheDomain
+  Test: CrossSiteCookiesTests.resetClearsOnlyAllowedDomains
+  Test: CrossSiteCookiesTests.clearingOneDomainPreservesUnrelatedWebKitStatistics
+- Block all → blocks third-party HTTP and script cookies under the site even after you've used it and for sites WebKit never classified as trackers; first-party and same-site cookies still work, a more-specific Allow under it still works, and a stricter Block site below that Allow still blocks.
+  Test: CrossSiteCookiesTests.perSiteChoicesBlockAndAllowRealFrameCookies
+  Test: CrossSiteCookiesTests.moreSpecificAllowBeneathStrictParentWorks
+  Test: CrossSiteCookiesTests.strictRulesCarryAllowExceptionsAndScriptReadsPolicies
+- A trailing dot on a DNS name keeps the same cookie choice. Hosts with underscores follow the same rules as other sites, including more specific exceptions.
+  Test: CrossSiteCookiesTests.cookieRulesUseTheSameHostSpellingAsSiteControls
+- If WebKit cannot prepare a cookie rule, Zigzag stops loads that need the missing change and retries on the next navigation. Existing rules keep working for other sites.
+  Test: CrossSiteCookiesTests.failedCookieRulesKeepWorkingSitesAndRetryOnNavigation
+  Test: CrossSiteCookiesTests.aFailedReplacementKeepsTheLastWorkingRules
+- Choices → kept per profile and carried by backups, never by iCloud sync; changing or removing one, Forget or Reset All… reloads the affected open tabs after what was queued for the site is applied, never private tabs or other profiles; private windows keep no choices and leave their own store untouched.
+  Test: CrossSiteCookiesTests.choicesAreKeptPerProfileAndCoverSubdomains
+  Test: CrossSiteCookiesTests.backupCarriesThirdPartyCookieChoicesAndSyncDoesNot
+  Test: SiteControlTests.settingsWritesReachTheOpenTabsOfTheSite
+  Test: SiteControlTests.resettingAllThirdPartyCookieChoicesReloadsOpenTabs
+  Test: SiteControlTests.reloadWaitsForQueuedEffectsAndSkipsOtherProfiles
+  Test: CrossSiteCookiesTests.privatePagesDetachRulesAndScript
+  Test: CrossSiteCookiesTests.settingsReachMinisAndInstalledApps
+- A pop-up outlives its opener → it still picks up that profile's cookie rules on subsequent loads. A failed change stops affected loads as in a tab. Private windows and other profiles are unchanged.
+  Test: CrossSiteCookiesTests.openControllersFollowTheirProfileAfterTheOpenerCloses
+  Test: CrossSiteCookiesTests.failedCookieRulesKeepWorkingSitesAndRetryOnNavigation
+- Settings › Privacy › Sites → lists each choice with the same names, values and writes as Site Controls.
+  Test: SiteControlTests.settingsRowsShareNamesValuesAndWrites
+- Site Controls' More for This Site → the Third-party cookies row changes the choice at once and reloads the page.
+  Test: SitePanelRowsTests.everydaySwitchesFirstAndTheRestOnMore
+  Test: SitePanelLayoutTests.choosingThirdPartyCookiesInSiteControlsReloadsThePage
+- A private window → no Third-party cookies row, and nothing kept or cleared for the site.
+  Test: SiteControlTests.privateWindowsKeepAndClearNothing
+  Test: CrossSiteCookiesTests.privatePagesDetachRulesAndScript
+- Ask About Cookies… at the foot of the Site Controls row's menu → opens a card with Not now first and Allow embedded sign-in last; Allow embedded sign-in or Block all keeps the same per-site choice and shows a toast naming Site Controls; Not now changes nothing, no Remember box is offered, and private windows ask nothing. The rows remain the way to change or clear it, and no prompt opens on its own when cookies are blocked.
+  Test: SiteCookiePromptTests.promptOffersChoicesWithoutRemember
+  Test: SiteCookiePromptTests.promptAnswerMapsToPersistentChoice
+  Test: SiteCookiePromptTests.promptAllowWritesChoiceReloadsAndToasts
+  Test: SiteCookiePromptTests.promptCancelLeavesChoiceUnchangedAndNoToast
+  Test: SiteCookiePromptTests.promptPrivateWindowDoesNotAskOrWrite
+  Test: SiteCookiePromptTests.promptBlockAllRevokesAllowAndRowsStillClear
+  Test: SitePanelLayoutTests.promptActionOpensQuestionWithoutChangingChoice
+
 ## Compatibility mode
 - Compatibility mode on for a site in Site Controls → extensions, ad blocking, cookie banners, zapped elements and custom style are all off there and on its subdomains; other sites keep theirs.
   Test: SiteCompatibilityTests.onSetsEverythingAsideForThatSiteOnly

@@ -189,6 +189,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // place.
         DispatchQueue.global(qos: .userInitiated).async { _ = PublicSuffix.isLoaded }
         ContentBlocker.prepare()
+        SiteCookiePolicy.prepare()
         // A page stuck working hard (an extension in a loop, usually) gets named, with a way out.
         EnergyWatch.shared.start()
         // macOS saying memory is short: background tabs sleep sooner, Zigzag's pick rather than macOS's.
