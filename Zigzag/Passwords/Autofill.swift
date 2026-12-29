@@ -895,7 +895,7 @@ final class Autofill: NSObject, WKScriptMessageHandler {
       const place = (r) => ({ x: r.left, y: r.top, w: r.width, h: r.height, zoom: devicePixelRatio, scale: window.visualViewport ? visualViewport.scale : 1 });
       // The part of the page in view, when pinched in.
       const view = () => ({ x: window.visualViewport ? visualViewport.offsetLeft : 0, y: window.visualViewport ? visualViewport.offsetTop : 0 });
-      let reported = null, watching = 0;
+      let reported = null, watching = 0, pendingField = null;
       // Checks the field once a frame while the menu is up, so the menu follows it (#378).
       const follow = (el) => {
         const id = ++watching, since = performance.now();
@@ -920,6 +920,7 @@ final class Autofill: NSObject, WKScriptMessageHandler {
         if (!(r.width > 0 && r.height > 0 && x >= 0 && x <= innerWidth && y >= 0 && y <= innerHeight)) return;
         // The field the menu is for, should Passwords… open the Mac's panel on it (SystemAutoFillPanel).
         window.__zigzagField = new WeakRef(el);
+        pendingField = window.__zigzagField;
         reported = place(r);
         follow(el);
         post({ kind: 'focus', isForm: formField(el), isNew: isNew(el) && !el.value, rules: el.getAttribute('passwordrules') || '',
@@ -952,8 +953,15 @@ final class Autofill: NSObject, WKScriptMessageHandler {
       document.addEventListener('pointerdown', press, true);
       document.addEventListener('mousedown', press, true);
       document.addEventListener('focusin', (e) => { if (!window.__zigzagFilling && wanted(e.target) && byYou(e.target)) report(e.target, true); }, true);
-      document.addEventListener('focusout', (e) => { if (wanted(e.target)) post({ kind: 'blur' }); }, true);
-      document.addEventListener('input', (e) => { if (window.__zigzagSuggesting && wanted(e.target)) post({ kind: 'blur' }); }, true);
+      // The first edit cancels a lookup even if macOS hasn't returned the suggestions yet.
+      const dismiss = (e) => {
+        if (pendingField?.deref() === e.target) pendingField = null;
+        else if (e.type === 'input' && !window.__zigzagSuggesting) return;
+        else if (!wanted(e.target)) return;
+        post({ kind: 'blur' });
+      };
+      document.addEventListener('focusout', dismiss, true);
+      document.addEventListener('input', dismiss, true);
       document.addEventListener('keydown', (e) => {
         if (!e.isTrusted) return;
         if (e.key === 'Tab') { pressed = 'Tab'; pressedAt = performance.now(); }

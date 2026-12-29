@@ -149,6 +149,26 @@ struct PasswordMenuTests {
         #expect(heard.kinds.filter { $0 == "focus" }.count == 1)
     }
 
+    @Test func typingCancelsAPendingPasskeyMenuOnce() async throws {
+        let (webView, window, heard, _) = await page("""
+        <form><input id="u" autocomplete="username webauthn"><input type="password"></form>
+        """)
+        defer { window.orderOut(nil) }
+        let (x, y) = try await spot("#u", in: webView)
+        try await click(webView, x: x, y: y)
+        try #require(heard.kinds.last == "focus")
+        // The system is still looking up suggestions when the first two characters arrive.
+        _ = try await webView.callAsyncJavaScript("""
+        const field = document.getElementById('u');
+        for (const c of 'ab') {
+          field.value += c;
+          field.dispatchEvent(new InputEvent('input', { bubbles: true, data: c }));
+        }
+        """, arguments: [:], in: nil, contentWorld: .page)
+        _ = try await webView.callAsyncJavaScript("return 1", arguments: [:], in: nil, contentWorld: .defaultClient)
+        #expect(heard.kinds.filter { $0 == "blur" }.count == 1)
+    }
+
     @Test func aClickElsewhereStillNeverOpensTheMenu() async throws {
         // The page moves the cursor into the sign-in field on a click on its button: not a click on the field.
         let (webView, window, heard, _) = await page("""
