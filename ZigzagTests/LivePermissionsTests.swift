@@ -299,6 +299,46 @@ struct LiveBlockTests {
         #expect(try await poll("window.peer.signalingState", in: webView, until: "closed") == "closed")
     }
 
+    @Test(arguments: [false, true])
+    func aLivePopUpKeepsItsOriginalPermissionsAfterItsOpenerLeaves(closed: Bool) async throws {
+        guard WebRTCProtection.isAvailable, !WebRTCProtection.isOn else { return }
+        try await scratch {
+            let library = Library.shared, before = library.snapshot
+            defer { library.restore(before) }
+            let other = library.addProfile(name: "Other").id
+            let space = library.addSpace(profile: other).id
+            let opener = Tab(url: nil, spaceID: UUID())
+            let original = opener.profile.id
+            let configuration = WKWebViewConfiguration()
+            WebRTCProtection.attach(to: configuration)
+            let popup = PopupWindowController.asking(configuration: configuration, features: WKWindowFeatures(),
+                                                     parent: nil, opener: opener)
+            defer { popup.close() }
+            try #require(popup.revealHeldPage())
+            let page = popup.webView
+            page.loadHTMLString("<p id='ready'></p>", baseURL: URL(string: site + "/"))
+            try #require(try await poll("!!document.getElementById('ready')", in: page, until: "1") == "1")
+            _ = try await page.evaluateJavaScript("window.peer = new RTCPeerConnection(); 1")
+            if closed {
+                opener.close()
+            } else {
+                opener.setSpace(space)
+                try #require(opener.profile.id == other)
+                opener.webRTCHere[site] = true
+                opener.javaScriptHere[site] = false
+                #expect(popup.webRTCChoices[site] == nil && popup.javaScriptChoices[site] == nil)
+            }
+            let live = try #require(LivePermissions.openPages.first { $0.webView === page })
+            #expect(live.profileID == original)
+            #expect(live.tab == nil)
+            SitePermissions.setChoice(.block, for: .webRTC, origin: site, profile: original)
+            LivePermissions.keptAnswerChanged(.webRTC, origin: site)
+            #expect(try await poll("window.peer.signalingState", in: page, until: "closed") == "closed")
+            if !closed { #expect(opener.webRTCHere[site] == true) }
+            withExtendedLifetime(opener) {}
+        }
+    }
+
     /// An installed app's window is reached by a kept Block as a tab is.
     @Test func aBlockReachesAnInstalledAppsPage() async throws {
         guard WebRTCProtection.isAvailable, !WebRTCProtection.isOn else { return }

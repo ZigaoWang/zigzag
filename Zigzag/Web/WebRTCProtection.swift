@@ -288,7 +288,7 @@ final class WebRTCProtection: NSObject, WKScriptMessageHandler {
     /// For a pop-up, asked in its opener tab's window; Allow reloads the pop-up.
     @discardableResult
     static func offer(in popup: PopupWindowController, frame: String? = nil) async -> Bool {
-        guard let tab = popup.opener, let (origin, remember) = await ask(for: popup.webView.url, frame: frame, in: tab, bringingForward: true) else { return false }
+        guard let tab = popup.permissionOpener, let (origin, remember) = await ask(for: popup.webView.url, frame: frame, in: tab, bringingForward: true) else { return false }
         keep(true, origin: origin, in: tab, remember: remember, profile: tab.profile.id)
         let webView = popup.webView
         guard SiteOrigin.of(webView.url) == origin else { return true }
