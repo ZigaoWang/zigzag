@@ -1204,6 +1204,11 @@ struct SpaceSwipeShots {
     @Test(arguments: ProcessInfo.processInfo.environment["ZZ_ONE"].flatMap(Int.init).map { [$0] } ?? [7, 6, 1, 2, 9, 10])
     func aSwipeKeepsUpWithTheFingers(_ index: Int) async throws {
         guard !Tokens.Motion.reduceMotion else { return }
+        // Other windows in this test process also draw ahead. Measure only this case.
+        SwipeAhead.steps = 0
+        SwipeAhead.longestStep = 0
+        SwipeAhead.longestAt = ""
+
         // The last from one empty page to another with Search on the empty page on, twelve favorites under it (#1035).
         let searches = index == 10
         let (label, a, b) = index == 9 ? ("tabs-split", Self.cases[6].1, Self.cases[6].2) : searches ? ("search-search", Self.cases[0].1, Self.cases[0].2) : Self.cases[index]
