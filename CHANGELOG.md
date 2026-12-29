@@ -5,11 +5,6 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ## [Unreleased]
 
-### Fixed
-- If you block WebRTC while a permission prompt is open, clicking Allow on that earlier prompt no longer undoes the block.
-- Blocking WebRTC now turns it off in open pop-ups even after the tab that opened them has closed.
-- If an extension fails to start, Zigzag tries once more when its side panel needs it. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
-
 ## [1.1.0] - 2026-12-18
 
 ### New
@@ -906,6 +901,9 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Extensions can wake up immediately after you set your Mac’s clock back.
 - Escape dismisses the confirmation over a PDF or Reader without closing the viewer.
 - If you stop a reload and immediately try again, Zigzag asks again before resending the form.
+- If you block WebRTC while a permission prompt is open, clicking Allow on that earlier prompt no longer undoes the block.
+- Blocking WebRTC now turns it off in open pop-ups even after the tab that opened them has closed.
+- If an extension fails to start, Zigzag tries once more when its side panel needs it. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 
 ## [1.0.1] - 2026-12-20
 

@@ -4,11 +4,6 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ## [Unreleased]
 
-### Düzeltmeler
-- İzin isteği açıkken WebRTC’yi engellerseniz bu istekte İzin Ver’e tıklamak artık engeli kaldırmaz.
-- WebRTC engeli artık açılır pencereleri açan sekmeyi kapatmış olsanız bile bu pencerelerde geçerli.
-- Bir uzantı başlatılamazsa Zigzag, yan panel uzantıya ihtiyaç duyduğunda bir kez daha dener. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
-
 ## [1.1.0] - 2026-12-18
 
 ### Yeni Özellikler
@@ -905,6 +900,9 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Mac’inizin saati geri alındığında uzantılar hemen yeniden çalışabilir.
 - Esc tuşu PDF'yi veya okuma görünümünü kapatmadan onay penceresini kapatır.
 - Yeniden yüklemeyi durdurup hemen tekrar denerseniz Zigzag formu yeniden göndermeden önce tekrar onay ister.
+- İzin isteği açıkken WebRTC’yi engellerseniz bu istekte İzin Ver’e tıklamak artık engeli kaldırmaz.
+- WebRTC engeli artık açılır pencereleri açan sekmeyi kapatmış olsanız bile bu pencerelerde geçerli.
+- Bir uzantı başlatılamazsa Zigzag, yan panel uzantıya ihtiyaç duyduğunda bir kez daha dener. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 
 ## [1.0.1] - 2026-12-20
 

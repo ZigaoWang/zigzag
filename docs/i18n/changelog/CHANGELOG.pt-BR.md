@@ -4,11 +4,6 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ## [Unreleased]
 
-### Corrigido
-- Se você bloquear o WebRTC enquanto um pedido de permissão estiver aberto, clicar em Permitir nesse pedido não desfaz mais o bloqueio.
-- O bloqueio do WebRTC agora também vale para pop-ups abertos, mesmo depois de fechar a aba que os abriu.
-- Se uma extensão não iniciar, o Zigzag tenta mais uma vez quando o painel lateral precisar dela. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
-
 ## [1.1.0] - 2026-12-18
 
 ### Novo
@@ -905,6 +900,9 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - As extensões podem voltar a funcionar imediatamente se o relógio do Mac for atrasado.
 - Esc fecha a confirmação sem sair do PDF ou do modo de leitura.
 - Se você interromper o recarregamento e tentar de novo logo em seguida, o Zigzag pedirá confirmação novamente antes de reenviar o formulário.
+- Se você bloquear o WebRTC enquanto um pedido de permissão estiver aberto, clicar em Permitir nesse pedido não desfaz mais o bloqueio.
+- O bloqueio do WebRTC agora também vale para pop-ups abertos, mesmo depois de fechar a aba que os abriu.
+- Se uma extensão não iniciar, o Zigzag tenta mais uma vez quando o painel lateral precisar dela. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 
 ## [1.0.1] - 2026-12-20
 

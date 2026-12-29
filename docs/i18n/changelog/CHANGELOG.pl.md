@@ -4,11 +4,6 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ## [Unreleased]
 
-### Naprawiono
-- Jeśli zablokujesz WebRTC, gdy okno prośby o zgodę jest otwarte, kliknięcie „Zezwól” w tym oknie nie cofnie już blokady.
-- Blokada WebRTC działa teraz również w otwartych oknach podręcznych, nawet po zamknięciu karty, która je otworzyła.
-- Jeśli rozszerzenie się nie uruchomi, Zigzag spróbuje jeszcze raz, gdy będzie potrzebne w panelu bocznym. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
-
 ## [1.1.0] - 2026-12-18
 
 ### Nowe
@@ -905,6 +900,9 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Po cofnięciu zegara na Macu rozszerzenia mogą od razu wznowić działanie.
 - Esc zamyka pytanie o potwierdzenie bez zamykania pliku PDF ani trybu czytania.
 - Jeśli zatrzymasz odświeżanie i od razu spróbujesz ponownie, Zigzag jeszcze raz zapyta o zgodę na ponowne wysłanie formularza.
+- Jeśli zablokujesz WebRTC, gdy okno prośby o zgodę jest otwarte, kliknięcie „Zezwól” w tym oknie nie cofnie już blokady.
+- Blokada WebRTC działa teraz również w otwartych oknach podręcznych, nawet po zamknięciu karty, która je otworzyła.
+- Jeśli rozszerzenie się nie uruchomi, Zigzag spróbuje jeszcze raz, gdy będzie potrzebne w panelu bocznym. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 
 ## [1.0.1] - 2026-12-20
 
