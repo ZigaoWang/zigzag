@@ -70,6 +70,7 @@ final class ZigzagApplication: NSApplication {
         if MCPKeyDelivery.stopsOnTheWayBack(event) { return }
         // Your own clicks and keys, for a page's pop-up that WebKit didn't count as clicked.
         PopupNotice.noteInput(event)
+        if PageDialogSheet.takesViewerEscape(event) { return }
         // A finger's click beside a small control is that control's.
         super.sendEvent(TouchRetarget.shared.adjust(event))
     }
