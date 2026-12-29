@@ -7,13 +7,6 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 ### Nowe
 - Możesz na jeden dzień zezwolić witrynie na korzystanie z kamery, mikrofonu lub lokalizacji, wysyłanie powiadomień albo udostępnianie ekranu. Zgodę możesz cofnąć wcześniej w panelu Ustawienia witryny lub w sekcji Ustawienia › Prywatność › Uprawnienia witryn. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#1018](https://github.com/ZigaoWang/zigzag/issues/1018))
 
-### Naprawiono
-- Jeśli wrócisz do karty tuż przed jej uśpieniem lub karta odtworzy dźwięk, Zigzag pozostawi ją aktywną.
-- Gdy wszystkie filmy w kanale są wstrzymane, Zigzag nie sprawdza już każdego z osobna przy każdym przewinięciu. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
-- Jeśli wybierzesz pobranie pliku w Zigzag, ta sama reguła pobierania nie zapyta ponownie o ten plik.
-- Jeśli rozszerzenie rozpocznie pobieranie, zanim utworzony przez nie plik będzie dostępny, Zigzag ponowi próbę jeden raz.
-- Po cofnięciu zegara na Macu rozszerzenia mogą od razu wznowić działanie.
-
 ## [1.1.0] - 2026-12-18
 
 ### Nowe
@@ -901,6 +894,15 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Jeśli przywrócona aplikacja internetowa nie uruchomi się w tle, jej okno pojawi się na pierwszym planie już przy pierwszej próbie ponownego otwarcia.
 - Gdy wykryty wcześniej klip odtwarza dźwięk, Zigzag nie przeszukuje ponownie całej strony w poszukiwaniu źródeł dźwięku. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - Podczas pisania wiadomości Zigzag nie przeszukuje już ponownie całej strony w poszukiwaniu banerów dotyczących plików cookie.
+- W długich rozmowach wpisywanie tekstu rzadziej się zacina, gdy Zigzag szuka banerów dotyczących plików cookie.
+- Menu w innym oknie nie przechwytuje już klawiszy Return i Esc.
+- Jeśli wrócisz do karty tuż przed jej uśpieniem lub karta odtworzy dźwięk, Zigzag pozostawi ją aktywną.
+- Gdy wszystkie filmy w kanale są wstrzymane, Zigzag nie sprawdza już każdego z osobna przy każdym przewinięciu. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- Jeśli wybierzesz pobranie pliku w Zigzag, ta sama reguła pobierania nie zapyta ponownie o ten plik.
+- Jeśli rozszerzenie rozpocznie pobieranie, zanim utworzony przez nie plik będzie dostępny, Zigzag ponowi próbę jeden raz.
+- Po cofnięciu zegara na Macu rozszerzenia mogą od razu wznowić działanie.
+- Esc zamyka pytanie o potwierdzenie bez zamykania pliku PDF ani trybu czytania.
+- Jeśli zatrzymasz odświeżanie i od razu spróbujesz ponownie, Zigzag jeszcze raz zapyta o zgodę na ponowne wysłanie formularza.
 
 ## [1.0.1] - 2026-12-20
 

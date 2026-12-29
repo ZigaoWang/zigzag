@@ -29,6 +29,8 @@ final class DownloadItem {
     /// The window it came from, where it's shown once it's done.
     fileprivate(set) weak var window: NSWindow?
     fileprivate weak var download: WKDownload?
+    fileprivate enum BlobRetry { case none, available, starting }
+    fileprivate var blobRetry: BlobRetry = .none
     fileprivate var progressObservation: NSKeyValueObservation?
     fileprivate(set) var resumeData: Data?
     /// Paused, and WebKit hasn't answered yet with what's needed to go on.
@@ -544,6 +546,8 @@ final class DownloadManager: NSObject {
     static var debugRevealed: ((URL) -> Void)?
     /// The file chosen in the save sheet, for a test: the sheet isn't shown, and this gets the name and window.
     static var debugAskWhere: (@MainActor (String, NSWindow?) async -> URL?)?
+    /// Test cancellation between a failed blob read and the replacement transfer.
+    var debugRetryingBlob: ((DownloadItem) -> Void)?
     /// The last step of `downloadDidFinish`, for a test: the item is finished, and opens if it was promised to.
     func debugFinish(_ item: DownloadItem) {
         item.state = .finished
@@ -599,7 +603,7 @@ final class DownloadManager: NSObject {
 
 @discardableResult
     func track(_ download: WKDownload, window: NSWindow?, saveTo destination: URL? = nil, replacing owned: FileIdentity? = nil,
-               openedByRule: Bool = false, rulesAlreadyDeclined: Bool = false,
+               extensionBlob: Bool = false, openedByRule: Bool = false, rulesAlreadyDeclined: Bool = false,
                addonsFile: ExtensionStore.PublishedAddonsFile? = nil, link: PageLink? = nil, profile: UUID? = nil, isForgotten: Bool = false) -> DownloadItem {
         let identifier = ObjectIdentifier(download)
         if let addonsFile { addonsFiles[identifier] = addonsFile } else { addonsFiles.removeValue(forKey: identifier) }
@@ -611,13 +615,14 @@ final class DownloadManager: NSObject {
         if let window { windows[ObjectIdentifier(download)] = window }
         let referrer = download.originalRequest?.value(forHTTPHeaderField: "Referer").flatMap { URL(string: $0) }
         links[identifier] = PageLink(site: link?.site ?? SiteOrigin.of(referrer) ?? SiteOrigin.of(download.webView?.url),
-                                     wasClicked: link?.wasClicked ?? false)
+                                     wasClicked: link?.wasClicked ?? false, askedRule: link?.askedRule)
         let isPrivate = Self.isPrivate(download)
         let item = DownloadItem(filename: download.originalRequest?.url?.lastPathComponent ?? "Download",
                                 sourceURL: download.webView == nil ? nil : download.originalRequest?.url,
                                 isPrivate: isPrivate, profile: profile ?? Profiles.shared.profile(ofPage: download.webView).id)
         item.dataStore = download.webView?.configuration.websiteDataStore
         item.isForgotten = isForgotten
+        if extensionBlob { item.blobRetry = .available }
         item.waitsForSheet = addonsFile == nil && destination == nil && Self.asksWhereToSave
         attach(download, to: item)
         items.insert(item, at: 0)
@@ -737,7 +742,9 @@ final class DownloadManager: NSObject {
         // Stopped: nothing opens later.
         item.fileHandoff = nil
         item.opensWhenFinished = false
-        if item.state == .paused {
+        let startingBlob = item.blobRetry == .starting
+        item.blobRetry = .none
+        if item.state == .paused || startingBlob {
             discardPartial(item)
             item.state = .cancelled
             changed.send(item)
@@ -1325,11 +1332,14 @@ extension DownloadManager: WKDownloadDelegate {
             ruleDeclinedDownloads.remove(identifier)
         }
         let ruleMayAsk = !ruleOpenedDownloads.contains(identifier) && !ruleDeclinedDownloads.contains(identifier)
+        // A replaced navigation can fail before WebKit delivers the download, clearing the tab's
+        // decline flag. The link still knows which rule left it in the browser.
         let owner = (download.webView as? BrowserWebView)?.owner
         if fileHandoff == nil, ruleMayAsk, let owner, chosenDestinations[ObjectIdentifier(download)] == nil,
            let url = download.originalRequest?.url,
            let rule = DownloadHandoff.firstMatch(url, appliesToLinks: false, filename: name,
-                                                 isPrivate: !(download.webView?.configuration.websiteDataStore.isPersistent ?? false), in: owner.profile) {
+                                                 isPrivate: !(download.webView?.configuration.websiteDataStore.isPersistent ?? false), in: owner.profile),
+           rule.id != link?.askedRule {
             // WebKit's name comes from the response or the link's download name.
             let handoffName = DownloadHandoff.name(for: url, given: suggestedFilename)
             var handoff = DownloadHandoff.Request(url: url, referrer: download.originalRequest?.value(forHTTPHeaderField: "Referer").flatMap { URL(string: $0) },
@@ -1781,7 +1791,46 @@ extension DownloadManager: WKDownloadDelegate {
         }
     }
 
+    /// A blob made in an extension's offscreen page can be missing from WebKit's registry on the first
+    /// request. Try that local read once more before any bytes or file decision, keeping the same row.
+    private func retryMissingBlob(_ download: WKDownload, error: NSError) -> Bool {
+        guard error.domain == "WebKitBlobResource", error.code == 1,
+              let item = item(for: download), item.blobRetry == .available, item.isStarting,
+              item.part == nil, item.completedBytes == 0, let page = download.webView,
+              let request = download.originalRequest, request.httpMethod == "GET",
+              request.url?.scheme?.lowercased() == "blob" else { return false }
+
+        let old = ObjectIdentifier(download)
+        let destination = chosenDestinations.removeValue(forKey: old)
+        let owner = ownedDestinations.removeValue(forKey: old)
+        let window = windows.removeValue(forKey: old)
+        let link = links.removeValue(forKey: old)
+        item.blobRetry = .starting
+        item.progressObservation = nil
+        item.download = nil
+        page.startDownload(using: request) { [weak self] replacement in
+            guard let self, item.blobRetry == .starting, item.isStarting,
+                  items.contains(where: { $0 === item }) else {
+                Task { _ = await replacement.cancel() }
+                return
+            }
+            item.blobRetry = .none
+            let key = ObjectIdentifier(replacement)
+            chosenDestinations[key] = destination
+            ownedDestinations[key] = owner
+            windows[key] = window
+            links[key] = link
+            replacement.delegate = self
+            attach(replacement, to: item)
+        }
+        #if DEBUG
+        debugRetryingBlob?(item)
+        #endif
+        return true
+    }
+
     func download(_ download: WKDownload, didFailWithError error: Error, resumeData: Data?) {
+        if resumeData == nil, retryMissingBlob(download, error: error as NSError) { return }
         // A package that never arrived leaves no temporary file behind.
         if let pending = pendingExtensionInstalls.removeValue(forKey: ObjectIdentifier(download)) {
             try? FileManager.default.removeItem(at: pending.file)

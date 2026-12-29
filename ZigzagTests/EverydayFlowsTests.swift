@@ -2818,7 +2818,10 @@ import WebKit
         defer { server.stop() }
         let home = base.appendingPathComponent("app/home")
         try await pageWindow(home) { controller, tab in
-            #expect(await settled(tab, at: home))
+            try #require(await settled(tab, at: home))
+            // Loading can finish while the page is still hidden behind its first frame.
+            // A click during that interval would defer the picture until after the route changed.
+            try #require(await until { tab.pageShows && tab.hasLoadedOnce })
             let page = try #require(tab.webView as? BrowserWebView)
             let window = try #require(page.window)
             /// The route a picture shows, by its color in the middle.
@@ -2833,7 +2836,9 @@ import WebKit
             }
             // To /app/one, then a click on it at once and on to /app/two: only the click can picture /app/one.
             _ = try await page.evaluateJavaScript("go('/app/one')")
-            #expect(await until { tab.title == "/app/one" })
+            try #require(await until {
+                tab.title == "/app/one" && tab.movesItself && page.backForwardList.currentItem?.url.path == "/app/one"
+            })
             let spot = page.convert(NSPoint(x: page.bounds.midX, y: page.bounds.midY), to: nil)
             for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
                 let click = try #require(NSEvent.mouseEvent(with: type, location: spot, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,

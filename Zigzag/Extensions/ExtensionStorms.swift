@@ -194,8 +194,10 @@ nonisolated enum BackgroundWake {
         if (typeof native !== 'function' || native.__zigzagWakes) return false;
         let toldAt = -Infinity;
         const unanswered = () => {
-          if (now() - toldAt < \(gap)) return;
-          toldAt = now();
+          const at = now();
+          // A clock correction must not keep the background asleep until the old time catches up.
+          if (at >= toldAt && at - toldAt < \(gap)) return;
+          toldAt = at;
           try { tell({ kind: '\(kind)' }); } catch (e) {}
         };
         const wrapped = function sendMessage(...args) {
@@ -260,7 +262,7 @@ nonisolated enum BackgroundWake {
     /// Whether Zigzag asks WebKit again: not within `gap` of the last time for the same extension.
     static func due(last: Date?, now: Date) -> Bool {
         guard let last else { return true }
-        return now.timeIntervalSince(last) * 1000 >= Double(gap)
+        return now < last || now.timeIntervalSince(last) * 1000 >= Double(gap)
     }
 }
 

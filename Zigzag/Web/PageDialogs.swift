@@ -127,16 +127,20 @@ enum PageDialogs {
         let page = ObjectIdentifier(webView)
         formTurn += 1
         let turn = formTurn
-        let answer = formQuestions[page]?.answer ?? askAboutForm(webView, window: window)
+        // Stop dismisses the sheet synchronously. A reload in the same turn must
+        // not inherit the cancelled answer while the previous navigation unwinds.
+        let pending = formQuestions[page]?.answer
+        let answer = pending.flatMap { $0.isCancelled ? nil : $0 } ?? askAboutForm(webView, window: window)
         formQuestions[page] = (answer, turn)
         let sends = await answer.value
         guard formQuestions[page]?.turn == turn else { return nil }
         formQuestions[page] = nil
-        return sends
+        return !answer.isCancelled && sends
     }
 
     private static func askAboutForm(_ webView: WKWebView, window: NSWindow) -> Task<Bool, Never> {
         Task {
+            guard !Task.isCancelled else { return false }
             let result = await PageDialogSheet.ask(in: window, title: String(localized: "Send the form again?", comment: "Title of the sheet shown before a reload, or Back, sends a form on a web page again."),
                                                    message: String(localized: "This might result in duplicate purchases, comments or other actions.", comment: "Message of the sheet shown before a reload, or Back, sends a form on a web page again."),
                                                    confirmTitle: String(localized: "Send Again", comment: "Button in the sheet shown before a reload, or Back, sends a form on a web page again: sends it."),
@@ -150,7 +154,9 @@ enum PageDialogs {
 
     /// The question goes, as Cancel (Stop was pressed) or `overtaken`, with nothing left to ask about.
     static func endFormQuestion(_ webView: WKWebView, overtaken: Bool) {
-        if overtaken { formQuestions[ObjectIdentifier(webView)] = nil }
+        let page = ObjectIdentifier(webView)
+        formQuestions[page]?.answer.cancel()
+        if overtaken { formQuestions[page] = nil }
         PageDialogSheet.cancel(tag: formTag(webView))
     }
 

@@ -401,8 +401,17 @@ struct BookmarkStoreTests {
                     roll(3) == 0 && i + 1 < list.count ? list[i + 1].id : ids[roll(ids.count)]
                 }
             }
+            // Give saved dates distinct values so replacing one with today's date fails the comparison.
+            for i in list.indices { list[i].added = Date(timeIntervalSince1970: 1_700_000_000 + Double(i)) }
             let tree = try JSONDecoder().decode(BookmarkTree.self, from: Self.file(bar: bar, other: other, list))
-            let kept = Self.recursiveTidy(list, bar: bar, other: other)
+            var kept = Self.recursiveTidy(list, bar: bar, other: other)
+            // The two walks can recreate a missing root on opposite sides of a second boundary.
+            // Only that root has no timestamp in the file.
+            for root in [bar, other] where !list.contains(where: { $0.id == root }) {
+                let added = try #require(tree.items[root]?.added)
+                #expect(added.timeIntervalSince1970 == added.timeIntervalSince1970.rounded(.down))
+                kept[root]?.added = added
+            }
             #expect(tree.items == kept)
             let written = try JSONSerialization.jsonObject(with: JSONEncoder().encode(tree)) as! [String: Any]
             let order = (written["items"] as! [[String: Any]]).map { UUID(uuidString: $0["id"] as! String)! }

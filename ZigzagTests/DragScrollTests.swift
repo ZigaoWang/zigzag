@@ -208,10 +208,9 @@ extension DragScrollTests {
         targetList.externalHover(at: foot, allowsPinned: true, carrying: .tab(tab.id))
         #expect(!targetList.debugOutsideScrolling, "the wheel's step comes first")
         let clipDown = try #require(targetList.debugDragClipOffset()), drop = targetList.externalDropTarget
-        // The wheel's rest ends on the main queue, which a held run loop doesn't run.
-        try await Task.sleep(for: .milliseconds(900))
+        let offset = try await edgeOffset(in: targetList, after: clipDown) { targetList.externalDropTarget != drop }
         #expect(targetList.debugOutsideScrolling)
-        #expect(try #require(targetList.debugDragClipOffset()) > clipDown + 20, "held still, it kept scrolling")
+        #expect(offset > clipDown + 20, "held still, it kept scrolling")
         #expect(targetList.externalDropTarget != drop, "the drop follows the rows")
         targetList.externalHover(at: nil)
         #expect(!targetList.debugOutsideScrolling)
@@ -485,12 +484,25 @@ extension DragScrollTests {
         #expect(Library.shared.bookmarks(in: space).count == order.count)
     }
 
+    /// The wheel hands back to a view display link. A covered window can miss
+    /// frames even after the main queue has restarted the link.
+    private func edgeOffset(in list: SidebarListView, after start: CGFloat, ready: () -> Bool = { true }) async throws -> CGFloat {
+        let deadline = Date().addingTimeInterval(2)
+        var offset = try #require(list.debugDragClipOffset())
+        while (offset <= start + 20 || !ready()) && Date() < deadline {
+            try await Task.sleep(for: .milliseconds(20))
+            offset = try #require(list.debugDragClipOffset())
+        }
+        return offset
+    }
+
     /// A wheel step at the edge has the list for 0.3 seconds; then the edge's own scroll takes over again.
     @Test func theWheelHasTheEdgeForAMoment() async throws {
         let before = Library.shared.snapshot
         defer { Library.shared.restore(before) }
         let (controller, manager, _, _) = try tallList()
         defer { manager.invalidate(); controller.window?.close() }
+        let window = try #require(controller.window)
         let list = controller.sidebar.list
         let finger = TouchCarry()
         TouchCarry.starting = finger
@@ -498,13 +510,17 @@ extension DragScrollTests {
         #expect(list.debugBeginDrag("pin:P3"))
 
         finger.move(to: edgePoint(list, fromTop: list.visibleRect.height - 6))
+        try #require(list.debugEdgeScrolling, "the drag reached the bottom edge")
         list.debugDragScroll(by: -20)
         #expect(!list.debugEdgeScrolling)
         let wheeled = try #require(list.debugDragClipOffset())
         // Awaited, so the main queue runs the handover as it does in the app.
         try await Task.sleep(for: .milliseconds(150))
         #expect(try #require(list.debugDragClipOffset()) == wheeled, "the edge waits while the wheel is coming")
-        try await Task.sleep(for: .milliseconds(400))
-        #expect(try #require(list.debugDragClipOffset()) > wheeled + 20, "then it scrolls on")
+        let offset = try await edgeOffset(in: list, after: wheeled)
+        #expect(offset > wheeled + 20, """
+            after the wheel: \(wheeled) -> \(offset), display link running: \(list.debugEdgeScrolling), \
+            dragging: \(list.isDragging), visible: \(window.occlusionState.contains(.visible))
+            """)
     }
 }

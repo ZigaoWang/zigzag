@@ -8,13 +8,6 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 ### New
 - You can give a site access to your camera, microphone, location, notifications or screen for one day. Revoke access early in Site Controls or Settings › Privacy › Site Permissions. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#1018](https://github.com/ZigaoWang/zigzag/issues/1018))
 
-### Fixed
-- A tab that’s about to go to sleep stays awake if you visit it or it plays sound.
-- When all videos in a feed are paused, Zigzag no longer checks each one every time you scroll. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
-- Once you choose to download a file in Zigzag, the same rule won’t ask again.
-- Zigzag retries once if an extension starts a download before the file it just created is available.
-- Extensions can wake up immediately after you set your Mac’s clock back.
-
 ## [1.1.0] - 2026-12-18
 
 ### New
@@ -902,6 +895,15 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - If a restored web app fails to start in the background, opening it again brings its window forward on the first try.
 - Zigzag skips a second scan of the page for audio when a clip it already found is playing sound. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - Typing in a message editor no longer makes Zigzag scan the whole page again for cookie banners.
+- Typing in a long conversation is less likely to pause while Zigzag checks for cookie banners.
+- A menu in another window no longer takes your Return or Escape key.
+- A tab that’s about to go to sleep stays awake if you visit it or it plays sound.
+- When all videos in a feed are paused, Zigzag no longer checks each one every time you scroll. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- Once you choose to download a file in Zigzag, the same rule won’t ask again.
+- Zigzag retries once if an extension starts a download before the file it just created is available.
+- Extensions can wake up immediately after you set your Mac’s clock back.
+- Escape dismisses the confirmation over a PDF or Reader without closing the viewer.
+- If you stop a reload and immediately try again, Zigzag asks again before resending the form.
 
 ## [1.0.1] - 2026-12-20
 

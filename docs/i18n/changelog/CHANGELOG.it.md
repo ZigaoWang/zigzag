@@ -7,13 +7,6 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 ### Novità
 - Puoi consentire a un sito di usare la fotocamera, il microfono o la tua posizione, inviarti notifiche o condividere lo schermo per un giorno. Puoi revocare il permesso prima della scadenza in Controlli del sito o in Impostazioni › Privacy › Autorizzazioni dei siti. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#1018](https://github.com/ZigaoWang/zigzag/issues/1018))
 
-### Correzioni
-- Se torni a una scheda o questa riproduce audio poco prima della sospensione, Zigzag la mantiene attiva.
-- Se tutti i video di un feed sono in pausa, Zigzag non li controlla più uno per uno a ogni scorrimento. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
-- Se scegli di scaricare un file in Zigzag, la stessa regola di download non te lo chiederà di nuovo per quel file.
-- Se un’estensione avvia il download prima che il file appena creato sia disponibile, Zigzag riprova una volta.
-- Le estensioni possono riattivarsi subito se l’orologio del Mac viene spostato indietro.
-
 ## [1.1.0] - 2026-12-18
 
 ### Novità
@@ -901,6 +894,15 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Se un’app web ripristinata non si avvia in background, la sua finestra torna in primo piano al primo tentativo di riapertura.
 - Quando una clip già individuata riproduce audio, Zigzag evita di cercare di nuovo sorgenti audio in tutta la pagina. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - Quando scrivi un messaggio, Zigzag non cerca più i banner dei cookie su tutta la pagina a ogni modifica.
+- Nelle conversazioni lunghe la digitazione è più fluida mentre Zigzag cerca i banner dei cookie.
+- I menu nelle altre finestre non intercettano più i tasti Invio ed Esc.
+- Se torni a una scheda o questa riproduce audio poco prima della sospensione, Zigzag la mantiene attiva.
+- Se tutti i video di un feed sono in pausa, Zigzag non li controlla più uno per uno a ogni scorrimento. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- Se scegli di scaricare un file in Zigzag, la stessa regola di download non te lo chiederà di nuovo per quel file.
+- Se un’estensione avvia il download prima che il file appena creato sia disponibile, Zigzag riprova una volta.
+- Le estensioni possono riattivarsi subito se l’orologio del Mac viene spostato indietro.
+- Esc chiude la richiesta di conferma senza uscire dal PDF o dalla modalità di lettura.
+- Se interrompi il caricamento e riprovi subito, Zigzag chiede di nuovo conferma prima di reinviare il modulo.
 
 ## [1.0.1] - 2026-12-20
 

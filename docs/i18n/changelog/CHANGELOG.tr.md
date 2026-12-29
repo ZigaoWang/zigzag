@@ -7,13 +7,6 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 ### Yeni Özellikler
 - Bir siteye kamerayı, mikrofonu ya da konumunuzu kullanma, bildirim gönderme veya ekranınızı paylaşma iznini bir günlüğüne verebilirsiniz. İzni süre dolmadan Site Ayarları veya Ayarlar › Gizlilik › Site İzinleri bölümünden geri alabilirsiniz. [Lakeland97](https://github.com/Lakeland97)’e teşekkürler. ([#1018](https://github.com/ZigaoWang/zigzag/issues/1018))
 
-### Düzeltmeler
-- Bir sekme uykuya geçmek üzereyken sekmeye dönerseniz veya sekmede ses çalarsa Zigzag sekmeyi etkin tutar.
-- Akıştaki tüm videolar duraklatıldığında Zigzag artık her kaydırmada videoları tek tek kontrol etmiyor. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
-- Bir dosyayı Zigzag’da indirmeyi seçerseniz aynı indirme kuralı o dosya için tekrar sormaz.
-- Bir uzantı yeni oluşturduğu dosya henüz hazır olmadan indirme işlemini başlatırsa Zigzag bir kez daha dener.
-- Mac’inizin saati geri alındığında uzantılar hemen yeniden çalışabilir.
-
 ## [1.1.0] - 2026-12-18
 
 ### Yeni Özellikler
@@ -901,6 +894,15 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Geri yüklenen bir web uygulaması arka planda başlatılamazsa uygulamayı yeniden açtığınızda penceresi ilk denemede öne gelir.
 - Daha önce algılanan bir klipten ses geliyorsa Zigzag ses kaynağını bulmak için tüm sayfayı yeniden taramaz. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - Mesaj yazarken Zigzag artık çerez bildirimleri için tüm sayfayı yeniden taramıyor.
+- Zigzag çerez bildirimlerini ararken uzun sohbetlerde yazı yazma sırasında yaşanan takılmalar azaldı.
+- Başka bir penceredeki menü artık Return veya Esc tuşlarını yakalamıyor.
+- Bir sekme uykuya geçmek üzereyken sekmeye dönerseniz veya sekmede ses çalarsa Zigzag sekmeyi etkin tutar.
+- Akıştaki tüm videolar duraklatıldığında Zigzag artık her kaydırmada videoları tek tek kontrol etmiyor. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- Bir dosyayı Zigzag’da indirmeyi seçerseniz aynı indirme kuralı o dosya için tekrar sormaz.
+- Bir uzantı yeni oluşturduğu dosya henüz hazır olmadan indirme işlemini başlatırsa Zigzag bir kez daha dener.
+- Mac’inizin saati geri alındığında uzantılar hemen yeniden çalışabilir.
+- Esc tuşu PDF'yi veya okuma görünümünü kapatmadan onay penceresini kapatır.
+- Yeniden yüklemeyi durdurup hemen tekrar denerseniz Zigzag formu yeniden göndermeden önce tekrar onay ister.
 
 ## [1.0.1] - 2026-12-20
 

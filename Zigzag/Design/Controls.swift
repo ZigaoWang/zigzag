@@ -3341,6 +3341,8 @@ final class MenuPanel: FloatingPanelView {
 
     /// True when the key was the menu's.
     func handleKey(_ event: NSEvent) -> Bool {
+        // The local monitor also receives keys sent to other windows.
+        if let source = event.window, source !== window { return false }
         let mods = event.modifierFlags.intersection([.command, .control, .option])
         if !mods.isEmpty {
             // A shortcut: the menu steps aside and lets it through.
