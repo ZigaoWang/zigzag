@@ -9,6 +9,9 @@
 
 ## [Unreleased]
 
+### 新功能
+- 選擇「輔助說明 › 開始偵錯記錄（10 秒）」可記錄 Zigzag 在問題發生時的運作情形。記錄只會儲存在你的 Mac 上，是否分享由你決定。若要隨報告一併送出，請將檔案從 Finder 拖到電子郵件或 GitHub 議題中。感謝 [Lakeland97](https://github.com/Lakeland97)。([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
+
 ### 修正
 - 全螢幕時，視窗按鈕直接浮在工具列或網頁上，背後不再有灰色橫條。網址列設為自動隱藏時，會跟著視窗按鈕一起出現和收起。 ([#1083](https://github.com/ZigaoWang/zigzag/issues/1083))
 - 清除 Cookie 時切換到其他分頁，新選取的分頁不會再跟著重新載入。

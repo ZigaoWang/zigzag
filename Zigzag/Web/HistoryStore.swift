@@ -92,6 +92,7 @@ final class HistoryStore {
     static func finishWriting() {
         for store in opened.allObjects { store.database.finishWriting() }
         backupCleaning.sync {}
+        DebugRecording.shared.finishWriting()
     }
 
     nonisolated static func shouldRecord(_ url: URL) -> Bool {
@@ -265,6 +266,7 @@ final class HistoryStore {
         // where a site still has a page, here or in another profile.
         Diagnostics.forget(since: date)
         ProblemReport.forget(since: date)
+        DebugRecording.shared.forget(since: date)
         // Dark pages' sites seen dark are a list of sites visited in the profile, so they go too.
         DarkSeen.forget(scope: DarkSeen.scope(ofProfile: profile), since: date)
         // So are the sites held near 60 fps.

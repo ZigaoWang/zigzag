@@ -428,7 +428,12 @@ final class Tab: NSObject {
             || webView.isSharingScreen || PopupWindowController.isOpener(self)
     }
     /// Its video is playing in the window's mini player, its page with it, or its page is kept in the window for its sound.
-    var isInMiniPlayer = false
+    var isInMiniPlayer = false {
+        didSet {
+            guard isInMiniPlayer != oldValue else { return }
+            DebugRecording.record(isInMiniPlayer ? .miniPlayerEntered : .miniPlayerExited, site: url?.host(), isPrivate: isPrivate)
+        }
+    }
     /// `isInMiniPlayer`, but only for its sound: no card or minimized video has it.
     var isKeptForSound = false
     /// Its page fills the page's area with something in full screen (PageFullScreen): The Page with the chrome, or
@@ -441,6 +446,8 @@ final class Tab: NSObject {
                 self.host?.tabDidAskToExpandFullScreen(self)
             }
             pageHolder?.showsExpand = isInPageFullScreen && !profile.isHeadless
+            DebugRecording.record(isInPageFullScreen ? .pageFullScreenEntered : .pageFullScreenExited,
+                                 site: url?.host(), isPrivate: isPrivate)
             host?.tab(self, pageFullScreenChanged: isInPageFullScreen)
         }
     }
@@ -3762,6 +3769,9 @@ extension Tab: WKNavigationDelegate {
             headerLanguage = (response as? HTTPURLResponse)?.value(forHTTPHeaderField: "Content-Language")
             // Kept for the hint a site's refusal may need once the page has finished (#721).
             responseStatus = (response as? HTTPURLResponse)?.statusCode
+            DebugRecording.record(.loadResponse,
+                                 "mime=\(DebugTrace.mimeCategory(response.mimeType)) status=\(DebugTrace.statusText(responseStatus))",
+                                 site: response.url?.host() ?? webView.url?.host(), isPrivate: isPrivate)
         }
         // A redirect may land on another origin: the door follows the address that is really going to be shown.
         if navigationResponse.isForMainFrame, navigationResponse.canShowMIMEType, let landed = response.url {
@@ -4079,6 +4089,7 @@ extension Tab: WKNavigationDelegate {
     }
 
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+        DebugRecording.record(.loadStarted, site: webView.url?.host(), isPrivate: isPrivate)
         if let navigation {
             ErrorPage.cancelAlternate(in: webView)
             startedNavigations.add(navigation)
@@ -4100,10 +4111,12 @@ extension Tab: WKNavigationDelegate {
     }
 
     func webView(_ webView: WKWebView, didReceiveServerRedirectForProvisionalNavigation navigation: WKNavigation!) {
+        DebugRecording.record(.loadRedirected, site: webView.url?.host(), isPrivate: isPrivate)
         loadTimings.redirected(navigation, to: webView.url)
     }
 
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+        DebugRecording.record(.loadCommitted, site: webView.url?.host(), isPrivate: isPrivate)
         Freezes.mark("page start")
         if webView === self.webView {
             pageArrived = true
@@ -4314,6 +4327,7 @@ extension Tab: WKNavigationDelegate {
     private static let refusalNoticeOwner = NSObject()
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        DebugRecording.record(.loadFinished, site: webView.url?.host(), isPrivate: isPrivate)
         Freezes.mark("page loaded")
         // A page with nothing to draw shows once it's all here.
         showPage(in: webView)
@@ -4406,6 +4420,7 @@ extension Tab: WKNavigationDelegate {
     /// A failure after the page started showing (a stalled image, a dropped connection near the end) leaves the
     /// page as it is: you may be reading it. Only a page that never arrived gets the error page.
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+        recordLoadFailure(error as NSError, in: webView)
         loadTimings.failed(navigation, error: error as NSError)
         // Not the end of a restored page cut short to be asked for again.
         if !webView.isLoading { awaitsReload = false }
@@ -4413,6 +4428,7 @@ extension Tab: WKNavigationDelegate {
     }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        recordLoadFailure(error as NSError, in: webView)
         loadTimings.failed(navigation, error: error as NSError)
         if navigation == nil { ErrorPage.cancelAlternate(in: webView) }
         // Refused to be loaded again (`loadedAgain`): that load goes on from here.
@@ -4487,6 +4503,14 @@ extension Tab: WKNavigationDelegate {
         return true
     }
 
+    /// Load errors can quote the page or a file path. Keep only the code.
+    private func recordLoadFailure(_ error: NSError, in webView: WKWebView) {
+        guard DebugRecording.isRecording() else { return }
+        let stopped = error.code == NSURLErrorCancelled || (error.domain == "WebKitErrorDomain" && [102, 204].contains(error.code))
+        let site = failingURL(of: error)?.host() ?? webView.url?.host()
+        DebugRecording.record(stopped ? .loadCancelled : .loadFailed, String(error.code), site: site, isPrivate: isPrivate)
+    }
+
     private func handle(_ error: Error, in webView: WKWebView, revisiting: WKBackForwardListItem? = nil) {
         let nsError = error as NSError
         guard Self.isFailure(nsError) else { return }
@@ -4542,6 +4566,7 @@ extension Tab: WKNavigationDelegate {
         PageDialogs.pageGone(webView)
         let stop = PageStop(webKitReason: reason, lowOnMemoryAgo: MemoryPressure.shared.warningAgo)
         let site = (url ?? webView.url)?.host()
+        DebugRecording.record(.contentProcessTerminated, stop.detail, site: site, isPrivate: isPrivate)
         stoppedFor = stop
         translationOffer = .unread
         awaitsReload = false

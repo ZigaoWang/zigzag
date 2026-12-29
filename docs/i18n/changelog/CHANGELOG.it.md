@@ -4,6 +4,9 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ## [Unreleased]
 
+### Novità
+- Con Aiuto › Avvia registrazione diagnostica (10 secondi) puoi registrare per qualche secondo cosa stava facendo Zigzag quando si è verificato un problema. Il file resta sul Mac finché non lo condividi. Per condividerlo, trascinalo dal Finder nell’email o nella segnalazione su GitHub. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
+
 ### Correzioni
 - A tutto schermo, i pulsanti della finestra compaiono sopra la barra o la pagina senza la fascia grigia. Se la barra degli indirizzi si nasconde automaticamente, appare e scompare insieme ai pulsanti. ([#1083](https://github.com/ZigaoWang/zigzag/issues/1083))
 - Se cambi pannello mentre Zigzag elimina i cookie, il pannello che selezioni non viene più ricaricato.
