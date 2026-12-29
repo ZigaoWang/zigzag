@@ -884,17 +884,23 @@ enum FullScreenPhase: Equatable {
 /// The views AppKit draws behind the buttons in full screen's title bar (its backdrop and separator): hidden while
 /// in full screen so the real traffic lights float over Zigzag's chrome or page (#1083).
 final class FullScreenTitlebarBackdrop {
-    private var hidden: [NSView] = []
+    private let hidden = NSHashTable<NSView>.weakObjects()
 
-    /// Leave controls and accessories alone if AppKit adds siblings beside the buttons.
-    /// Both the background and the hairline span the title bar.
+    /// Both the background and the hairline span the title bar. AppKit can reuse
+    /// a layer for controls while the menu is moving.
     func hide(in container: NSView, keeping bar: NSView) {
         guard bar.superview === container, container.bounds.width > 0 else { return }
-        for view in container.subviews where view !== bar && !view.isHidden {
-            guard view.frame.minX <= container.bounds.minX, view.frame.maxX >= container.bounds.maxX,
-                  !containsControls(view) else { continue }
-            if !hidden.contains(where: { $0 === view }) { hidden.append(view) }
-            view.isHidden = true
+        for view in container.subviews {
+            let wasBackdrop = hidden.contains(view)
+            guard wasBackdrop || !view.isHidden else { continue }
+            let spansBar = view.frame.minX <= container.bounds.minX && view.frame.maxX >= container.bounds.maxX
+            if view !== bar && spansBar && !containsControls(view) {
+                if !wasBackdrop { hidden.add(view) }
+                if !view.isHidden { view.isHidden = true }
+            } else if wasBackdrop {
+                hidden.remove(view)
+                view.isHidden = false
+            }
         }
     }
 
@@ -904,8 +910,8 @@ final class FullScreenTitlebarBackdrop {
 
     /// Shows the hidden views again when leaving full screen.
     func restore() {
-        for view in hidden { view.isHidden = false }
-        hidden.removeAll()
+        for view in hidden.allObjects { view.isHidden = false }
+        hidden.removeAllObjects()
     }
 }
 

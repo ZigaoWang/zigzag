@@ -151,6 +151,30 @@ struct TrafficLightTests {
         #expect(window.dragMovesWindow && window.isMovableByWindowBackground)
     }
 
+    @Test func aTitlebarLayerThatGainsControlsBecomesVisibleAgain() {
+        let container = NSView(frame: NSRect(x: 0, y: 0, width: 300, height: 30))
+        let bar = NSView()
+        let layer = NSView(frame: container.bounds)
+        let alreadyHidden = NSView(frame: container.bounds)
+        alreadyHidden.isHidden = true
+        container.addSubview(layer)
+        container.addSubview(alreadyHidden)
+        container.addSubview(bar)
+        let titlebar = FullScreenTitlebarBackdrop()
+        titlebar.hide(in: container, keeping: bar)
+        #expect(layer.isHidden)
+
+        layer.addSubview(NSButton())
+        titlebar.hide(in: container, keeping: bar)
+        #expect(!layer.isHidden)
+        #expect(alreadyHidden.isHidden)
+
+        // Once the layer belongs to a control, its visibility is AppKit's again.
+        layer.isHidden = true
+        titlebar.restore()
+        #expect(layer.isHidden && alreadyHidden.isHidden)
+    }
+
     /// AppKit's full-screen title bar draws opaque background and separator views behind the buttons. They are hidden
     /// so only the real traffic lights show, floating over Zigzag's own chrome or the page (#1083).
     @Test func fullScreenHidesAppKitsTitlebarBackdropAndKeepsTheLights() {

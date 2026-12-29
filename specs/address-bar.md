@@ -261,6 +261,8 @@
   Test: TrafficLightTests.theLightsCanAlwaysBeReached
 - Full screen → AppKit's title-bar backdrop is hidden, so the real traffic lights come down with the menu bar floating over Zigzag's chrome or the page without a grey strip.
   Test: TrafficLightTests.fullScreenHidesAppKitsTitlebarBackdropAndKeepsTheLights
+- If a hidden backdrop gains a control, show it again and leave its visibility to AppKit.
+  Test: TrafficLightTests.aTitlebarLayerThatGainsControlsBecomesVisibleAgain
 - Full screen with the menu bar up → nothing keeps room for them: the bar's controls start at its edge, and glide over
   as they come down with the menu bar. The same in Zigzag Mini and web apps.
   Test: TrafficLightTests.noRoomForTheLightsInTheBarWhileTheyreOffScreen
