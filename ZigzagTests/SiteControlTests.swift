@@ -252,7 +252,7 @@ struct SiteControlTests {
         }
     }
 
-    /// A user agent from Settings reloads the open everyday tabs of the site and its subdomains, never another site's
+    /// User agent and cookie changes reload the open everyday tabs of the site and its subdomains, never another site's
     /// or a private window's; the other controls reach open pages on their next load.
     @Test func settingsWritesReachTheOpenTabsOfTheSite() throws {
         try withStores {
@@ -269,8 +269,9 @@ struct SiteControlTests {
             SiteControl.openTabs = { [tab, sub, other, privateTab] }
             var reloaded: [Tab] = []
             SiteControl.reload = { reloaded.append($0) }
-            let expected = [ObjectIdentifier(tab), ObjectIdentifier(sub)]
-            func ids() -> [ObjectIdentifier] { reloaded.map(ObjectIdentifier.init) }
+            // Cookie reloads are grouped by tab in a dictionary. Check every target exactly once in either order.
+            let expected = [ObjectIdentifier(tab), ObjectIdentifier(sub)].sorted()
+            func ids() -> [ObjectIdentifier] { reloaded.map(ObjectIdentifier.init).sorted() }
             let context = settingsContext()
 
             let writes: [(SiteControl, SiteControl.Value)] = [
