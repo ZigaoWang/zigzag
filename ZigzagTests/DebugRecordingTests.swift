@@ -2,6 +2,7 @@ import AppKit
 import Foundation
 import os
 import Testing
+import WebKit
 @testable import Zigzag
 
 /// A deterministic deadline scheduler: holds scheduled work so a test can cancel, fire, or deliver a stale deadline.
@@ -120,6 +121,26 @@ struct DebugRecordingTests {
     private func posixMode(_ url: URL) throws -> Int {
         let attributes = try FileManager.default.attributesOfItem(atPath: url.path)
         return (attributes[.posixPermissions] as? NSNumber)?.intValue ?? 0
+    }
+
+    @Test(arguments: [false, true])
+    func onePageStopRecordsOneTermination(isPrivate: Bool) async throws {
+        let base = makeDebugRecordingTestBase()
+        defer { removeDebugRecordingTestBase(base) }
+        let recording = DebugRecording(base: base)
+        let tab = Tab(url: URL(string: "https://stopped.example/path"), spaceID: UUID())
+        if isPrivate { tab.privateStore = .nonPersistent() }
+        let page = WKWebView(frame: .zero)
+        try #require(recording.start())
+        DebugRecording.$shared.withValue(recording) {
+            tab.webViewWebContentProcessDidTerminate(page)
+        }
+        let saved = try #require(await recording.stopAndWait())
+        let trace = try String(contentsOf: saved.url, encoding: .utf8)
+        let stops = trace.split(separator: "\n").filter { $0.contains("content process terminated") }
+        #expect(stops.count == 1)
+        #expect(!trace.contains("×"))
+        #expect(trace.contains("site=stopped.example") == !isPrivate)
     }
 
     @Test func startRecordsInMemoryThenManualStopWritesAOwnerOnlyFile() async throws {

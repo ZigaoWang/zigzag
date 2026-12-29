@@ -177,11 +177,18 @@ nonisolated final class DebugRecording: @unchecked Sendable {
 
     /// The app's one recorder. Its deadline is the fixed 10 seconds; the HUD and toast present its state on the main
     /// thread without the capture path touching either.
-    static let shared: DebugRecording = {
+    private static let appRecorder: DebugRecording = {
         DebugRecording(base: CrashReports.folder, duration: defaultDuration,
                        onStart: { DebugRecordingPresenter.started() },
                        onStop: { DebugRecordingPresenter.finished($0) })
     }()
+
+    #if DEBUG
+    // Exercise real recording hooks without showing a HUD or touching other recordings.
+    @TaskLocal static var shared = appRecorder
+    #else
+    static let shared = appRecorder
+    #endif
 
     /// Where recordings live under a base folder (the Diagnostics folder, or a test's own): no disk access.
     nonisolated static func folder(in base: URL = CrashReports.folder) -> URL {

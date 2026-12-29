@@ -65,7 +65,8 @@ nonisolated enum Diagnostics {
                 if s.events.count > keep { s.events.removeFirst(s.events.count - keep) }
             }
         }
-        if DebugRecording.isRecording() {
+        // Tab.pageStopped already recorded the termination and its reason before deciding whether to reload.
+        if DebugRecording.isRecording(), kind != "Page stopped" {
             let event: DebugTrace.Kind
             var summary: String?
             switch kind {
@@ -76,7 +77,6 @@ nonisolated enum Diagnostics {
             case "Request failed":
                 event = .failedRequest
                 summary = detail?.split(separator: " ").first.map(String.init)
-            case "Page stopped": event = .contentProcessTerminated
             default: event = .diagnostic
             }
             DebugRecording.record(event, summary, site: site, isPrivate: isPrivate)

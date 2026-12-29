@@ -79,6 +79,7 @@
   Test: DebugTraceTests.categoryQuotasOmitNewerEventsWithAVisibleMarker
   Test: DebugTraceTests.byteCapDropsOldestLinesAndStaysUnderTheLimit
   Test: DebugTraceTests.longDetailsAreCappedAndPrivateWindowsOmitSiteAndPageData
+  Test: DebugRecordingTests.onePageStopRecordsOneTermination
   Test: FreezeReportTests.currentStackSummaryIsBounded
   Test: StallNoteTests.aStallNamesItsSlowSteps
 
