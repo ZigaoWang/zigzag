@@ -274,7 +274,9 @@ done
 if [ ${#only[@]} -eq 0 ]; then
   cat "$logs"/shard-*.log | grep -a -o -E '[✔✘􁁛􀢄] Suite [A-Za-z0-9_]+ (passed|failed) after [0-9.]+ seconds' \
     | awk '{ print $(NF-1), $3 }' > "$logs/times"
-  cat "$times" "$logs/times" 2>/dev/null | awk '{ t[$2] = $1 } END { for (s in t) print t[s], s }' | sort -k2 > "$times.$$" && mv "$times.$$" "$times"
+  previous=/dev/null
+  [ -f "$times" ] && previous="$times"
+  awk '{ t[$2] = $1 } END { for (s in t) print t[s], s }' "$previous" "$logs/times" | sort -k2 > "$times.$$" && mv "$times.$$" "$times"
 fi
 # Each process's tests and suites from its result bundle, which counts every launch of a restarted test host; its
 # last result line when the bundle can't be read.
