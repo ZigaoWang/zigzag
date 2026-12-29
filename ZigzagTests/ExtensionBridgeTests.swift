@@ -2281,6 +2281,44 @@ struct ExtensionSidePanelTests {
         return met()
     }
 
+    @Test(arguments: [false, true])
+    func waitingPanelsShareOneBackgroundRetry(succeeds: Bool) async throws {
+        var attempts = 0
+        let start = ExtensionBackgroundStart {
+            attempts += 1
+            return succeeds && attempts == 2
+        }
+        let first = try #require(start.forPanel())
+        #expect(start.forPanel() === first)
+        var completions: [Int] = []
+        let one = first.observe { completions.append(attempts) }
+        let two = first.observe { completions.append(attempts) }
+        defer { one.cancel(); two.cancel() }
+        #expect(await until { completions.count == 2 })
+        #expect(completions == [2, 2])
+        #expect(attempts == 2)
+        if succeeds { #expect(start.forPanel() == nil) }
+    }
+
+    @Test func aBackgroundFailureWaitsForAPanelBeforeRetrying() async throws {
+        var attempts = 0
+        let start = ExtensionBackgroundStart {
+            attempts += 1
+            return attempts == 2
+        }
+        #expect(await until { attempts == 1 })
+        let panel = ExtensionSidePanelView(frame: .zero)
+        defer { panel.clear() }
+        let page = WKWebView(frame: .zero)
+        panel.show(page, extensionID: "test", name: "Test", image: nil)
+        let url = try #require(URL(string: "about:blank"))
+        panel.load(url, after: try #require(start.forPanel()))
+        #expect(page.url == nil)
+        #expect(await until { page.url == url })
+        #expect(attempts == 2)
+        #expect(start.forPanel() == nil)
+    }
+
     @Test func slowBackgroundStillGetsTheFirstPanelLoad() async throws {
         let panel = ExtensionSidePanelView(frame: .zero)
         defer { panel.clear() }
