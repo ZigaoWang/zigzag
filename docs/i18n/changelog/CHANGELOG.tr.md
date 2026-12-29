@@ -11,6 +11,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 ### Düzeltmeler
 - Siteler arası takibi önleme tüm profillerde yeniden etkin. Site Ayarları’nda her site için gömülü oturum açmaya izin verebilir veya tüm üçüncü taraf çerezlerini engelleyebilirsiniz. [Lakeland97](https://github.com/Lakeland97)’e teşekkürler. ([#801](https://github.com/ZigaoWang/zigzag/issues/801))
 - Tam ekranda pencere düğmeleri gri şerit olmadan çubuğun veya sayfanın üzerinde görünür. Otomatik gizlenen adres çubuğu da düğmelerle birlikte görünür ve kaybolur. ([#1083](https://github.com/ZigaoWang/zigzag/issues/1083))
+- Siz video izlerken WebKit sayfayı durdurursa Zigzag videoyu kaldığınız yere yakın bir noktaya getirebilir. Bunun için sayfa yeniden yüklendiğinde aynı videonun hazır olması gerekir. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - Çerezler silinirken başka bir sekmeye geçerseniz Zigzag artık o sekmeyi yeniden yüklemiyor.
 
 ## [1.1.0] - 2026-12-18

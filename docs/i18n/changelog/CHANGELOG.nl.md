@@ -11,6 +11,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 ### Opgelost
 - Preventie van cross-sitetracking staat weer aan voor alle profielen. In Website-instellingen kun je per website ingesloten aanmelding toestaan of alle cookies van derden blokkeren. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#801](https://github.com/ZigaoWang/zigzag/issues/801))
 - In volledig scherm zweven de vensterknoppen boven de balk of de pagina zonder grijze strook. De automatisch verborgen adresbalk verschijnt en verdwijnt samen met de knoppen. ([#1083](https://github.com/ZigaoWang/zigzag/issues/1083))
+- Als WebKit een pagina stopt terwijl je een video bekijkt, kan Zigzag de video terugzetten tot ongeveer waar je was. Dezelfde video moet klaarstaan zodra de pagina opnieuw geladen is. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - Als je tijdens het wissen van cookies van tabblad wisselt, laadt Zigzag het gekozen tabblad niet meer opnieuw.
 
 ## [1.1.0] - 2026-12-18

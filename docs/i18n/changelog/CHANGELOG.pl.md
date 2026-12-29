@@ -11,6 +11,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 ### Naprawiono
 - Ochrona przed śledzeniem między witrynami znów jest włączona we wszystkich profilach. W ustawieniach witryny możesz zezwolić na logowanie przez osadzony formularz lub zablokować wszystkie pliki cookie innych firm w tej witrynie. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#801](https://github.com/ZigaoWang/zigzag/issues/801))
 - Na pełnym ekranie przyciski okna pojawiają się nad paskiem lub stroną bez szarego tła. Automatycznie ukrywany pasek adresu pojawia się i znika razem z nimi. ([#1083](https://github.com/ZigaoWang/zigzag/issues/1083))
+- Jeśli WebKit zatrzyma stronę podczas oglądania filmu, Zigzag może wrócić w okolice miejsca, w którym przerwano oglądanie. Ten sam film musi być gotowy do odtworzenia po ponownym wczytaniu strony. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - Jeśli podczas usuwania plików cookie przełączysz się na inną kartę, Zigzag nie będzie już jej odświeżać.
 
 ## [1.1.0] - 2026-12-18

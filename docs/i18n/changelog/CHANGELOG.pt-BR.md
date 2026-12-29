@@ -11,6 +11,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 ### Corrigido
 - A prevenção de rastreamento entre sites voltou a ficar ativa em todos os perfis. Em Ajustes do site, você pode permitir o login incorporado ou bloquear todos os cookies de terceiros para esse site. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#801](https://github.com/ZigaoWang/zigzag/issues/801))
 - Em tela cheia, os botões da janela ficam sobre a barra ou a página sem a faixa cinza. Se a barra de endereços estiver configurada para se ocultar automaticamente, ela aparece e desaparece junto com os botões. ([#1083](https://github.com/ZigaoWang/zigzag/issues/1083))
+- Se o WebKit interromper uma página enquanto você assiste a um vídeo, o Zigzag pode voltar para perto de onde você parou. O mesmo vídeo precisa estar pronto quando a página terminar de recarregar. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - Se você mudar de aba enquanto o Zigzag limpa os cookies, a aba selecionada não será mais recarregada.
 
 ## [1.1.0] - 2026-12-18

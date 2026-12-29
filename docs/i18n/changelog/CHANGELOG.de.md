@@ -11,6 +11,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 ### Behoben
 - Der Schutz vor websiteübergreifendem Tracking ist wieder für alle Profile aktiviert. In den Website-Einstellungen kannst du für eine Website die eingebettete Anmeldung erlauben oder alle Drittanbieter-Cookies blockieren. Danke an [Lakeland97](https://github.com/Lakeland97). ([#801](https://github.com/ZigaoWang/zigzag/issues/801))
 - Im Vollbildmodus schweben die Fenstertasten ohne grauen Streifen über der Leiste oder der Seite. Die automatisch ausgeblendete Adressleiste erscheint und verschwindet mit ihnen. ([#1083](https://github.com/ZigaoWang/zigzag/issues/1083))
+- Wenn WebKit eine Seite während der Videowiedergabe beendet, kann Zigzag das Video wieder ungefähr an die letzte Stelle setzen. Dazu muss dasselbe Video nach dem Neuladen der Seite bereit sein. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - Wenn du beim Löschen von Cookies den Tab wechselst, wird der neue Tab nicht mehr neu geladen.
 
 ## [1.1.0] - 2026-12-18

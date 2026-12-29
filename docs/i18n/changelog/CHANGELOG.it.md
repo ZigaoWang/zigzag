@@ -11,6 +11,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 ### Correzioni
 - La prevenzione del tracciamento tra siti è di nuovo attiva per tutti i profili. In Controlli del sito puoi consentire l’accesso incorporato o bloccare tutti i cookie di terze parti per quel sito. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#801](https://github.com/ZigaoWang/zigzag/issues/801))
 - A tutto schermo, i pulsanti della finestra compaiono sopra la barra o la pagina senza la fascia grigia. Se la barra degli indirizzi si nasconde automaticamente, appare e scompare insieme ai pulsanti. ([#1083](https://github.com/ZigaoWang/zigzag/issues/1083))
+- Se WebKit interrompe una pagina mentre guardi un video, Zigzag può riportarti all’incirca al punto in cui eri. Lo stesso video deve essere pronto al termine del ricaricamento della pagina. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - Se cambi pannello mentre Zigzag elimina i cookie, il pannello che selezioni non viene più ricaricato.
 
 ## [1.1.0] - 2026-12-18

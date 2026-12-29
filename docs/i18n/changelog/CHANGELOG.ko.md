@@ -11,6 +11,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 ### 수정 사항
 - 모든 프로필에서 사이트 간 추적 방지 기능을 다시 켰습니다. 사이트 제어에서 사이트별로 삽입된 로그인 양식을 허용하거나 타사 쿠키를 모두 차단할 수 있습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#801](https://github.com/ZigaoWang/zigzag/issues/801))
 - 전체 화면에서 창 버튼이 회색 띠 없이 막대나 페이지 위에 표시됩니다. 주소 막대를 자동으로 숨기도록 설정하면 창 버튼과 함께 나타나고 사라집니다. ([#1083](https://github.com/ZigaoWang/zigzag/issues/1083))
+- 동영상을 보는 중에 WebKit이 페이지를 중단하면 Zigzag가 보던 위치 근처로 되돌려 줍니다. 페이지를 다시 불러오는 시점에 같은 동영상을 재생할 수 있어야 합니다. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - 쿠키를 지우는 동안 다른 탭으로 전환해도 해당 탭을 다시 불러오지 않습니다.
 
 ## [1.1.0] - 2026-12-18
