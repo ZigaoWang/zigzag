@@ -2036,6 +2036,28 @@ struct TopBarTests {
         #expect(root.barPutAway && !root.barOnScreen)
     }
 
+    @Test func aFailedFullScreenExitRestoresTheBarWhenTheLightsLeave() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let (controller, manager, _) = autohideWindow("fullscreen-titlebar-exit")
+        defer { controller.window?.close(); manager.invalidate() }
+        let root = controller.root, window = controller.browserWindow
+        let travel = root.autohideTravel(at: 0)
+        root.setAutohideOffset(travel, at: 0)
+        try #require(root.barPutAway)
+        window.fullScreenPhase = .fullScreen
+        controller.fullScreenTitlebarVisibilityChanged(true)
+        try #require(root.autohideOffset(at: 0) == 0)
+
+        controller.windowWillExitFullScreen(Notification(name: NSWindow.willExitFullScreenNotification, object: window))
+        // AppKit can move the lights offscreen before it knows whether the exit will finish.
+        window.titlebarVisibilityChanged(true)
+        window.titlebarVisibilityChanged(false)
+        #expect(root.autohideOffset(at: 0) == 0)
+        controller.windowDidFailToExitFullScreen(window)
+        #expect(root.autohideOffset(at: 0) == travel)
+    }
+
     @Test(arguments: [false, true])
     func onlyActualScrollingKeepsTheBarAfterATemporaryReveal(moved: Bool) {
         let before = Library.shared.snapshot

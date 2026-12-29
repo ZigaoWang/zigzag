@@ -4823,6 +4823,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
 
     /// The lights came on or off screen: the bar's controls glide to their new place.
     private func trafficLightsOnScreenChanged() {
+        guard !browserWindow.fullScreenPhase.isMoving else { return }
         let titlebarShown = browserWindow.isFullScreenTitlebarShown
         if titlebarShown != fullScreenTitlebarWasShown { fullScreenTitlebarVisibilityChanged(titlebarShown) }
         let old = root.topBar.controlPositions
@@ -4961,7 +4962,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         if browserWindow.titlebarAppearsTransparent != phase.titlebarAppearsTransparent {
             browserWindow.titlebarAppearsTransparent = phase.titlebarAppearsTransparent
         }
-        if event == .willEnter || event == .willExit || event == .didExit || event == .didFailToEnter {
+        // Keep the temporary reveal through an attempted exit. If it fails, the lights may already be gone.
+        if event == .willEnter || event == .didExit || event == .didFailToEnter {
             titlebarRevealedBars.removeAll()
             fullScreenTitlebarWasShown = false
         }
