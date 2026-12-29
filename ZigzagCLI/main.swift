@@ -45,8 +45,8 @@ guard app != nil, let bundleID else {
 var folder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
     .appendingPathComponent(CLIWire.supportFolderName(bundleID: bundleID), isDirectory: true)
 #if DEBUG
-// A test copy's own data folder, as Paths has it.
-if let custom = ProcessInfo.processInfo.environment["ZIGZAG_DATA_DIR"], !custom.isEmpty { folder = URL(fileURLWithPath: custom, isDirectory: true) }
+    // A test copy's own data folder, as Paths has it.
+    if let custom = ProcessInfo.processInfo.environment["ZIGZAG_DATA_DIR"], !custom.isEmpty { folder = URL(fileURLWithPath: custom, isDirectory: true) }
 #endif
 let socketPath = folder.appendingPathComponent(CLIWire.socketName).path
 
@@ -112,7 +112,8 @@ guard let answer else {
 
 var picturePath: String?
 if let picture = CLIOutput.picture(in: answer) {
-    let url = invocation.output.map { URL(fileURLWithPath: ($0 as NSString).expandingTildeInPath) }
+    let url =
+        invocation.output.map { URL(fileURLWithPath: ($0 as NSString).expandingTildeInPath) }
         ?? FileManager.default.temporaryDirectory.appendingPathComponent(CLIOutput.pictureName())
     do { try picture.write(to: url) } catch { fail("Couldn't save the picture to \(url.path): \(error.localizedDescription)", .failed) }
     picturePath = url.standardizedFileURL.path

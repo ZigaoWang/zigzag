@@ -21,8 +21,9 @@ import Foundation
     func open(_ data: Data, reply: @escaping @Sendable (RemotePDFInfo?) -> Void)
     /// A picture of `rect` (in the page's points) on page `page`, `scale` pixels to a point. `pictures` is a
     /// `PDFPictures`, for a dark page.
-    func render(page: Int, x: Double, y: Double, width: Double, height: Double, scale: Double, dark: Bool, pictures: Int,
-                reply: @escaping @Sendable (RemotePDFTile?, Bool) -> Void)
+    func render(
+        page: Int, x: Double, y: Double, width: Double, height: Double, scale: Double, dark: Bool, pictures: Int,
+        reply: @escaping @Sendable (RemotePDFTile?, Bool) -> Void)
     /// A page's text, where each of its characters is, and its links.
     func text(page: Int, reply: @escaping @Sendable (RemotePageText?, Bool) -> Void)
     /// The text of `count` pages from page `first`, without positions: what find searches. `budget`: how much text the
@@ -247,7 +248,8 @@ nonisolated extension Data {
 
     init?(coder: NSCoder) {
         guard let sizes = coder.decodeObject(of: NSData.self, forKey: "sizes") as Data?,
-              let outline = coder.decodeArrayOfObjects(ofClass: RemoteOutlineEntry.self, forKey: "outline") else { return nil }
+            let outline = coder.decodeArrayOfObjects(ofClass: RemoteOutlineEntry.self, forKey: "outline")
+        else { return nil }
         pageCount = coder.decodeInteger(forKey: "pageCount")
         self.sizes = sizes
         title = coder.decodeObject(of: NSString.self, forKey: "title") as String?
@@ -268,11 +270,13 @@ nonisolated extension Data {
     /// The pages' sizes, read once, if everything sent is within the limits; nil otherwise.
     func checkedPageSizes() -> [CGSize]? {
         guard (1...PDFLimits.maxPages).contains(pageCount), sizes.count == pageCount * 16,
-              outline.count <= PDFLimits.maxOutline, (title?.utf16.count ?? 0) <= PDFLimits.maxTitle else { return nil }
+            outline.count <= PDFLimits.maxOutline, (title?.utf16.count ?? 0) <= PDFLimits.maxTitle
+        else { return nil }
         let side = 1.0...PDFLimits.maxPageSide
         let pageSizes = self.pageSizes
         guard pageSizes.allSatisfy({ side.contains($0.width) && side.contains($0.height) }),
-              outline.allSatisfy({ $0.isWellFormed(pages: pageCount) }) else { return nil }
+            outline.allSatisfy({ $0.isWellFormed(pages: pageCount) })
+        else { return nil }
         return pageSizes
     }
 }
@@ -370,8 +374,9 @@ nonisolated extension Data {
 
     init?(coder: NSCoder) {
         guard let string = coder.decodeObject(of: NSString.self, forKey: "string") as String?,
-              let boxes = coder.decodeObject(of: NSData.self, forKey: "boxes") as Data?,
-              let links = coder.decodeArrayOfObjects(ofClass: RemoteLink.self, forKey: "links") else { return nil }
+            let boxes = coder.decodeObject(of: NSData.self, forKey: "boxes") as Data?,
+            let links = coder.decodeArrayOfObjects(ofClass: RemoteLink.self, forKey: "links")
+        else { return nil }
         self.string = string
         self.boxes = boxes
         self.links = links
@@ -380,7 +385,8 @@ nonisolated extension Data {
     func isWellFormed(pages: Int) -> Bool {
         let units = (string as NSString).length
         guard units <= PDFLimits.maxPageText, boxes.count == units * 16, links.count <= PDFLimits.maxLinks,
-              links.allSatisfy({ $0.isWellFormed(pages: pages) }) else { return false }
+            links.allSatisfy({ $0.isWellFormed(pages: pages) })
+        else { return false }
         // Every box a real place: NaN or infinity would reach the layers that mark text, which refuse them.
         let values = boxes.littleEndianFloat32s
         return (0..<(values.count / 4)).allSatisfy { box in

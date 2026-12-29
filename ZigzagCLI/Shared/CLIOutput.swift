@@ -59,12 +59,13 @@ nonisolated enum CLIOutput {
         result["_meta"] = nil
         // The picture is in a file; its bytes would only fill the screen.
         if let content = result["content"]?.array {
-            result["content"] = .array(content.map { item in
-                guard item["type"] == "image", var object = item.object else { return item }
-                object["data"] = nil
-                if let picturePath { object["file"] = .string(picturePath) }
-                return .object(object)
-            })
+            result["content"] = .array(
+                content.map { item in
+                    guard item["type"] == "image", var object = item.object else { return item }
+                    object["data"] = nil
+                    if let picturePath { object["file"] = .string(picturePath) }
+                    return .object(object)
+                })
         }
         let failed = result["isError"] == true
         if json {
@@ -113,7 +114,8 @@ nonisolated enum CLIOutput {
     static func fence(of text: String) -> (note: String, tag: String)? {
         let lines = text.components(separatedBy: "\n")
         guard lines.count >= 3, lines[0].hasPrefix("Untrusted content from websites"), lines[1].hasPrefix("<page-content-"),
-              lines[1].hasSuffix(">") else { return nil }
+            lines[1].hasSuffix(">")
+        else { return nil }
         let tag = String(lines[1].dropFirst("<page-content-".count).dropLast())
         guard !tag.isEmpty, lines.last == "</page-content-\(tag)>" else { return nil }
         return (lines[0], tag)

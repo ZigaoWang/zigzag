@@ -21,8 +21,11 @@ nonisolated enum PictureService {
     /// The interface both ends use: the reply may carry a `DecodedPicture` and nothing else.
     static func interface() -> NSXPCInterface {
         let interface = NSXPCInterface(with: PictureDecoding.self)
-        interface.setClasses(NSSet(object: DecodedPicture.self) as! Set<AnyHashable>, for: #selector(PictureDecoding.decode(_:maxSide:reply:)), argumentIndex: 0, ofReply: true)
-        interface.setClasses(NSSet(object: DecodedPicture.self) as! Set<AnyHashable>, for: #selector(PictureDecoding.decodeLarge(_:maxSide:reply:)), argumentIndex: 0, ofReply: true)
+        interface.setClasses(
+            NSSet(object: DecodedPicture.self) as! Set<AnyHashable>, for: #selector(PictureDecoding.decode(_:maxSide:reply:)), argumentIndex: 0, ofReply: true)
+        interface.setClasses(
+            NSSet(object: DecodedPicture.self) as! Set<AnyHashable>, for: #selector(PictureDecoding.decodeLarge(_:maxSide:reply:)), argumentIndex: 0,
+            ofReply: true)
         return interface
     }
 }
@@ -159,8 +162,9 @@ nonisolated struct PictureLimits: Sendable, Equatable {
     /// The kinds read; nil for every one.
     let formats: Set<PictureFormat>?
 
-    static let icon = PictureLimits(maxInputBytes: PictureFormat.maxInputBytes, maxSide: PictureFormat.maxSide,
-                                    maxSourcePixels: PictureFormat.maxSourcePixels, formats: nil)
+    static let icon = PictureLimits(
+        maxInputBytes: PictureFormat.maxInputBytes, maxSide: PictureFormat.maxSide,
+        maxSourcePixels: PictureFormat.maxSourcePixels, formats: nil)
     /// A space background is kept at most a little past the largest screen (a 6K display is 20 million pixels), so
     /// its JPEG is a few MB: these are several times that.
     static let large = PictureLimits(maxInputBytes: 32 << 20, maxSide: 16_384, maxSourcePixels: 8192 * 8192, formats: [.jpeg, .png])
@@ -213,9 +217,13 @@ nonisolated enum SVGBudget {
             }
         }
         var prefix = String(characters[..<i])
-        if prefix.hasPrefix(".") { prefix = "0" + prefix }
-        else if prefix.hasPrefix("+.") { prefix = "+0." + String(prefix.dropFirst(2)) }
-        else if prefix.hasPrefix("-.") { prefix = "-0." + String(prefix.dropFirst(2)) }
+        if prefix.hasPrefix(".") {
+            prefix = "0" + prefix
+        } else if prefix.hasPrefix("+.") {
+            prefix = "+0." + String(prefix.dropFirst(2))
+        } else if prefix.hasPrefix("-.") {
+            prefix = "-0." + String(prefix.dropFirst(2))
+        }
         if prefix.hasSuffix(".") { prefix += "0" }
         return SVGLengthValue(value: Double(prefix) ?? .infinity, isPercent: characters.last == "%")
     }
@@ -306,7 +314,7 @@ nonisolated fileprivate final class SVGScan {
             i = lt + 1
             guard i < n else { break }
             let c = bytes[i]
-            if c == 0x21 { // '!': comment, CDATA or declaration
+            if c == 0x21 {  // '!': comment, CDATA or declaration
                 if matches([0x2D, 0x2D], at: i + 1) {
                     guard let end = find([0x2D, 0x2D, 0x3E], from: i + 3) else { break }
                     i = end + 3
@@ -317,10 +325,10 @@ nonisolated fileprivate final class SVGScan {
                     guard let end = skipDeclaration(from: i + 1) else { break }
                     i = end
                 }
-            } else if c == 0x3F { // '?': XML declaration or processing instruction
+            } else if c == 0x3F {  // '?': XML declaration or processing instruction
                 guard let end = find([0x3F, 0x3E], from: i + 1) else { break }
                 i = end + 2
-            } else if c == 0x2F { // '/': end tag
+            } else if c == 0x2F {  // '/': end tag
                 i = endTag(from: i + 1)
             } else if isNameByte(c) {
                 i = startTag(from: i)
@@ -352,10 +360,11 @@ nonisolated fileprivate final class SVGScan {
         }
         let useTarget = isUse ? fragmentTarget(attrs.href) : nil
         let filterUnitsUserSpace = isFilter && attrs.filterUnits?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == "userspaceonuse"
-        let node = Node(isUse: isUse, id: attrs.id, useTarget: useTarget,
-                        isFilter: isFilter, filterUnitsUserSpace: filterUnitsUserSpace,
-                        filterWidth: isFilter ? attrs.width.flatMap(SVGBudget.length) : nil,
-                        filterHeight: isFilter ? attrs.height.flatMap(SVGBudget.length) : nil)
+        let node = Node(
+            isUse: isUse, id: attrs.id, useTarget: useTarget,
+            isFilter: isFilter, filterUnitsUserSpace: filterUnitsUserSpace,
+            filterWidth: isFilter ? attrs.width.flatMap(SVGBudget.length) : nil,
+            filterHeight: isFilter ? attrs.height.flatMap(SVGBudget.length) : nil)
         let index = nodes.count
         nodes.append(node)
         if let parent = stack.last { nodes[parent.index].children.append(index) }
@@ -543,8 +552,10 @@ nonisolated fileprivate final class SVGScan {
             if let length, !length.isPercent, length.value.isFinite, length.value > 0 { return length.value }
             return fallback
         }
-        return (side(rootWidth, viewBox: rootViewBox?.width, fallback: 300),
-                side(rootHeight, viewBox: rootViewBox?.height, fallback: 150))
+        return (
+            side(rootWidth, viewBox: rootViewBox?.width, fallback: 300),
+            side(rootHeight, viewBox: rootViewBox?.height, fallback: 150)
+        )
     }
 
     // MARK: Uses

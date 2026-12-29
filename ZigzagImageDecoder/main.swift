@@ -20,23 +20,28 @@ enum PictureReader {
         let options = [kCGImageSourceTypeIdentifierHint: expected, kCGImageSourceShouldCache: false] as CFDictionary
         // ImageIO must read it as the same kind the bytes said: a PNG name on a PDF's bytes is never read as a PDF.
         guard let source = CGImageSourceCreateWithData(data as CFData, options),
-              CGImageSourceGetType(source) as String? == expected else { return nil }
+            CGImageSourceGetType(source) as String? == expected
+        else { return nil }
         let count = CGImageSourceGetCount(source)
         guard count > 0 else { return nil }
         // An icon file holds several sizes: the largest, scaled down to fit. A GIF's first frame.
         var sizes: [(index: Int, pixels: Int)] = []
         for index in 0..<(format == .ico ? min(count, 64) : 1) {
             guard let properties = CGImageSourceCopyPropertiesAtIndex(source, index, nil) as? [CFString: Any],
-                  let width = (properties[kCGImagePropertyPixelWidth] as? NSNumber)?.intValue,
-                  let height = (properties[kCGImagePropertyPixelHeight] as? NSNumber)?.intValue,
-                  let pixels = PictureFormat.sourcePixels(width: width, height: height, limit: limits.maxSourcePixels) else { continue }
+                let width = (properties[kCGImagePropertyPixelWidth] as? NSNumber)?.intValue,
+                let height = (properties[kCGImagePropertyPixelHeight] as? NSNumber)?.intValue,
+                let pixels = PictureFormat.sourcePixels(width: width, height: height, limit: limits.maxSourcePixels)
+            else { continue }
             sizes.append((index, pixels))
         }
         guard let pick = sizes.max(by: { $0.pixels < $1.pixels }) else { return nil }
-        let thumbnail = [kCGImageSourceCreateThumbnailFromImageAlways: true,
-                         kCGImageSourceCreateThumbnailWithTransform: true,
-                         kCGImageSourceShouldCacheImmediately: true,
-                         kCGImageSourceThumbnailMaxPixelSize: maxSide] as CFDictionary
+        let thumbnail =
+            [
+                kCGImageSourceCreateThumbnailFromImageAlways: true,
+                kCGImageSourceCreateThumbnailWithTransform: true,
+                kCGImageSourceShouldCacheImmediately: true,
+                kCGImageSourceThumbnailMaxPixelSize: maxSide,
+            ] as CFDictionary
         guard let image = CGImageSourceCreateThumbnailAtIndex(source, pick.index, thumbnail) else { return nil }
         let width = min(image.width, maxSide), height = min(image.height, maxSide)
         return pixels(width: width, height: height, pointWidth: Double(width), pointHeight: Double(height), isVector: false, limits: limits) { context in
@@ -48,9 +53,10 @@ enum PictureReader {
     private static func readSVG(_ data: Data, maxSide: Int) -> DecodedPicture? {
         guard SVGBudget.allows(data), HelperMemory.isWithinBudget() else { return nil }
         guard let image = NSImage(data: data), !image.representations.isEmpty,
-              // Only AppKit's SVG reader: whatever else NSImage could make of the bytes isn't drawn.
-              image.representations.allSatisfy({ String(describing: type(of: $0)).localizedCaseInsensitiveContains("svg") }),
-              HelperMemory.isWithinBudget() else { return nil }
+            // Only AppKit's SVG reader: whatever else NSImage could make of the bytes isn't drawn.
+            image.representations.allSatisfy({ String(describing: type(of: $0)).localizedCaseInsensitiveContains("svg") }),
+            HelperMemory.isWithinBudget()
+        else { return nil }
         let size = image.size
         guard PictureFormat.declaredSizeIsSane(width: size.width, height: size.height) else { return nil }
         let scale = Double(maxSide) / max(size.width, size.height)
@@ -66,19 +72,24 @@ enum PictureReader {
     }
 
     /// Draws into a fresh RGBA bitmap and hands its bytes back.
-    private static func pixels(width: Int, height: Int, pointWidth: Double, pointHeight: Double, isVector: Bool,
-                               limits: PictureLimits = .icon, draw: (CGContext) -> Void) -> DecodedPicture? {
+    private static func pixels(
+        width: Int, height: Int, pointWidth: Double, pointHeight: Double, isVector: Bool,
+        limits: PictureLimits = .icon, draw: (CGContext) -> Void
+    ) -> DecodedPicture? {
         let bytes = width * height * 4
         // Bitmaps are bounded by their pixel limits; a large backup background is more than this budget.
         guard !isVector || HelperMemory.isWithinBudget(needed: bytes),
-              let space = CGColorSpace(name: CGColorSpace.sRGB),
-              let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4, space: space,
-                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+            let space = CGColorSpace(name: CGColorSpace.sRGB),
+            let context = CGContext(
+                data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4, space: space,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        else { return nil }
         context.interpolationQuality = .high
         draw(context)
         guard !isVector || HelperMemory.isWithinBudget(), let base = context.data else { return nil }
-        let picture = DecodedPicture(pixels: Data(bytes: base, count: bytes), width: width, height: height,
-                                     pointWidth: pointWidth, pointHeight: pointHeight, isVector: isVector)
+        let picture = DecodedPicture(
+            pixels: Data(bytes: base, count: bytes), width: width, height: height,
+            pointWidth: pointWidth, pointHeight: pointHeight, isVector: isVector)
         return picture.isWellFormed(limits) ? picture : nil
     }
 }

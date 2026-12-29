@@ -53,14 +53,18 @@ nonisolated enum CLIParser {
         var json = false
         var onlyWords = false
         // Options that take a value, by every name they go by.
-        let valued: [String: String] = ["--tab": "tab", "-t": "tab", "--max": "max", "--depth": "depth", "--ref": "ref",
-                                        "--output": "output", "-o": "output", "--text": "text", "--gone": "gone",
-                                        "--selector": "selector", "--selector-gone": "selector-gone", "--timeout": "timeout",
-                                        "--to": "to", "--reason": "reason", "--mod": "mod"]
-        let switches: [String: String] = ["--json": "json", "--background": "background", "-b": "background",
-                                          "--interactive": "interactive", "-i": "interactive", "--submit": "submit",
-                                          "--append": "append", "--load": "load", "--help": "help", "-h": "help",
-                                          "--version": "version"]
+        let valued: [String: String] = [
+            "--tab": "tab", "-t": "tab", "--max": "max", "--depth": "depth", "--ref": "ref",
+            "--output": "output", "-o": "output", "--text": "text", "--gone": "gone",
+            "--selector": "selector", "--selector-gone": "selector-gone", "--timeout": "timeout",
+            "--to": "to", "--reason": "reason", "--mod": "mod",
+        ]
+        let switches: [String: String] = [
+            "--json": "json", "--background": "background", "-b": "background",
+            "--interactive": "interactive", "-i": "interactive", "--submit": "submit",
+            "--append": "append", "--load": "load", "--help": "help", "-h": "help",
+            "--version": "version",
+        ]
         var index = 0
         while index < arguments.count {
             let word = arguments[index]
@@ -77,12 +81,16 @@ nonisolated enum CLIParser {
             }
             if let key = valued[name] {
                 let value: String
-                if let inline { value = inline } else {
+                if let inline {
+                    value = inline
+                } else {
                     guard index < arguments.count else { throw CLIUsageError("\(name) needs a value.") }
                     value = arguments[index]
                     index += 1
                 }
-                if key == "mod" { modifiers.append(contentsOf: value.split(separator: ",").map { $0.lowercased() }) } else {
+                if key == "mod" {
+                    modifiers.append(contentsOf: value.split(separator: ",").map { $0.lowercased() })
+                } else {
                     guard options[key] == nil else { throw CLIUsageError("\(name) was given twice.") }
                     options[key] = value
                 }
@@ -188,8 +196,10 @@ nonisolated enum CLIParser {
         case "wait":
             tool = "wait_for"
             if !rest.isEmpty, options["text"] == nil { options["text"] = rest.removeFirst() }
-            let kinds: [(option: String, argument: String)] = [("text", "text"), ("gone", "text_gone"), ("selector", "selector"),
-                                                               ("selector-gone", "selector_gone")]
+            let kinds: [(option: String, argument: String)] = [
+                ("text", "text"), ("gone", "text_gone"), ("selector", "selector"),
+                ("selector-gone", "selector_gone"),
+            ]
             for kind in kinds { if let value = options[kind.option] { args[kind.argument] = .string(value) } }
             if flags.contains("load") { args["load"] = true }
             let given = kinds.filter { options[$0.option] != nil }.count + (flags.contains("load") ? 1 : 0)
@@ -206,10 +216,12 @@ nonisolated enum CLIParser {
             tool = "upload_file"
             guard !rest.isEmpty else { throw CLIUsageError("zigzag upload needs the files to upload. Run zigzag help.") }
             // Full paths, as the server takes them; ~/ it reads itself.
-            args["paths"] = .array(rest.map { path in
-                path.hasPrefix("/") || path.hasPrefix("~/") ? .string(path)
-                    : .string(URL(fileURLWithPath: path, relativeTo: URL(fileURLWithPath: workingDirectory, isDirectory: true)).standardizedFileURL.path)
-            })
+            args["paths"] = .array(
+                rest.map { path in
+                    path.hasPrefix("/") || path.hasPrefix("~/")
+                        ? .string(path)
+                        : .string(URL(fileURLWithPath: path, relativeTo: URL(fileURLWithPath: workingDirectory, isDirectory: true)).standardizedFileURL.path)
+                })
             rest = []
             if let to = options["to"] { args.merge(target(to), uniquingKeysWith: { $1 }) }
             allowed.insert("to")

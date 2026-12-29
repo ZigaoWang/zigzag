@@ -43,9 +43,11 @@ import WebKit
         let tiff = root.appendingPathComponent("scripts/dmg-background.tiff")
         guard let out = CGImageDestinationCreateWithURL(tiff as CFURL, UTType.tiff.identifier as CFString, 2, nil) else { fatalError() }
         for (width, height, dpi) in [(640, 400, 72), (1280, 800, 144)] {
-            let props: [CFString: Any] = [kCGImagePropertyDPIWidth: dpi, kCGImagePropertyDPIHeight: dpi,
-                                          kCGImageDestinationLossyCompressionQuality: 0.88,
-                                          kCGImagePropertyTIFFDictionary: [kCGImagePropertyTIFFCompression: 7]]
+            let props: [CFString: Any] = [
+                kCGImagePropertyDPIWidth: dpi, kCGImagePropertyDPIHeight: dpi,
+                kCGImageDestinationLossyCompressionQuality: 0.88,
+                kCGImagePropertyTIFFDictionary: [kCGImagePropertyTIFFCompression: 7],
+            ]
             CGImageDestinationAddImage(out, scaled(snapshot, width: width, height: height), props as CFDictionary)
         }
         guard CGImageDestinationFinalize(out) else { fatalError("couldn't write \(tiff.path)") }
@@ -54,8 +56,9 @@ import WebKit
     }
 
     private func scaled(_ image: CGImage, width: Int, height: Int) -> CGImage {
-        let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
-                                space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+        let context = CGContext(
+            data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
         context.interpolationQuality = .high
         context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
         return context.makeImage()!

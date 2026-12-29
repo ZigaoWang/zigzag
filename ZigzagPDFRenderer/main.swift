@@ -25,13 +25,14 @@ final class Renderer: NSObject, PDFRendering, @unchecked Sendable {
             sizes = []
             pictures.clear()
             #if DEBUG
-            // Tests only: a PDF that brings the helper down, and one that keeps it busy, to see each fail alone.
-            if data.starts(with: Data("%PDF-ZIGZAG-TEST-CRASH".utf8)) { exit(1) }
-            if data.starts(with: Data("%PDF-ZIGZAG-TEST-SLOW".utf8)) { Thread.sleep(forTimeInterval: 4) }
+                // Tests only: a PDF that brings the helper down, and one that keeps it busy, to see each fail alone.
+                if data.starts(with: Data("%PDF-ZIGZAG-TEST-CRASH".utf8)) { exit(1) }
+                if data.starts(with: Data("%PDF-ZIGZAG-TEST-SLOW".utf8)) { Thread.sleep(forTimeInterval: 4) }
             #endif
             guard data.count <= PDFLimits.maxInputBytes, Self.looksLikePDF(data),
-                  let document = PDFDocument(data: data), !document.isLocked,
-                  (1...PDFLimits.maxPages).contains(document.pageCount) else { reply(nil); return }
+                let document = PDFDocument(data: data), !document.isLocked,
+                (1...PDFLimits.maxPages).contains(document.pageCount)
+            else { reply(nil); return }
             var sizes: [CGSize] = []
             sizes.reserveCapacity(document.pageCount)
             for index in 0..<document.pageCount {
@@ -53,25 +54,32 @@ final class Renderer: NSObject, PDFRendering, @unchecked Sendable {
             }
             let title = (document.documentAttributes?[PDFDocumentAttribute.titleAttribute] as? String)
                 .map(PDFLimits.clippedTitle)
-            reply(RemotePDFInfo(pageCount: sizes.count, sizes: packed, title: title, outline: outline(of: document),
-                                allowsCopying: document.allowsCopying))
+            reply(
+                RemotePDFInfo(
+                    pageCount: sizes.count, sizes: packed, title: title, outline: outline(of: document),
+                    allowsCopying: document.allowsCopying))
         }
     }
 
-    func render(page index: Int, x: Double, y: Double, width: Double, height: Double, scale: Double, dark: Bool, pictures look: Int,
-                reply: @escaping @Sendable (RemotePDFTile?, Bool) -> Void) {
+    func render(
+        page index: Int, x: Double, y: Double, width: Double, height: Double, scale: Double, dark: Bool, pictures look: Int,
+        reply: @escaping @Sendable (RemotePDFTile?, Bool) -> Void
+    ) {
         run(PDFLimits.renderTime) { [self] in
             guard let document else { reply(nil, false); return }
             guard sizes.indices.contains(index), let page = document.page(at: index),
-                  [x, y, width, height, scale].allSatisfy(\.isFinite), scale > 0, scale <= PDFLimits.maxScale else { reply(nil, true); return }
+                [x, y, width, height, scale].allSatisfy(\.isFinite), scale > 0, scale <= PDFLimits.maxScale
+            else { reply(nil, true); return }
             let size = sizes[index]
             let rect = CGRect(x: x, y: y, width: width, height: height).intersection(CGRect(origin: .zero, size: size))
             let pixelWidth = Int((rect.width * scale - 0.01).rounded(.up)), pixelHeight = Int((rect.height * scale - 0.01).rounded(.up))
             guard !rect.isNull, (1...PDFLimits.maxTileSide).contains(pixelWidth), (1...PDFLimits.maxTileSide).contains(pixelHeight),
-                  pixelWidth * pixelHeight <= PDFLimits.maxTilePixels,
-                  let space = CGColorSpace(name: CGColorSpace.sRGB),
-                  let context = CGContext(data: nil, width: pixelWidth, height: pixelHeight, bitsPerComponent: 8, bytesPerRow: pixelWidth * 4,
-                                          space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { reply(nil, true); return }
+                pixelWidth * pixelHeight <= PDFLimits.maxTilePixels,
+                let space = CGColorSpace(name: CGColorSpace.sRGB),
+                let context = CGContext(
+                    data: nil, width: pixelWidth, height: pixelHeight, bitsPerComponent: 8, bytesPerRow: pixelWidth * 4,
+                    space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+            else { reply(nil, true); return }
             context.interpolationQuality = .high
             // The page's shown space has y going up from its bottom: the rect's bottom edge is at the bitmap's.
             context.scaleBy(x: scale, y: scale)
@@ -110,7 +118,9 @@ final class Renderer: NSObject, PDFRendering, @unchecked Sendable {
                 // Asked as a selection of that one unit: `characterBounds(at:)` counts without the line breaks the
                 // page's string has, and drifts a character further each line.
                 let character = (string as NSString).character(at: unit)
-                let box = character == 10 || character == 13 ? .null
+                let box =
+                    character == 10 || character == 13
+                    ? .null
                     : page.selection(for: NSRange(location: unit, length: 1))?.bounds(for: page) ?? .null
                 let rect = box.isNull || box.isInfinite || box.width <= 0 || box.height <= 0 ? .zero : shown(box)
                 for value in [rect.minX, rect.minY, rect.width, rect.height] {
@@ -123,12 +133,17 @@ final class Renderer: NSObject, PDFRendering, @unchecked Sendable {
                 let rect = shown(annotation.bounds)
                 guard rect.width.isFinite, rect.height.isFinite, rect.width > 0, rect.height > 0 else { continue }
                 if let url = annotation.url ?? (annotation.action as? PDFActionURL)?.url {
-                    links.append(RemoteLink(x: rect.minX, y: rect.minY, width: rect.width, height: rect.height,
-                                            url: String(url.absoluteString.prefix(8192)), page: -1, pageY: .nan))
+                    links.append(
+                        RemoteLink(
+                            x: rect.minX, y: rect.minY, width: rect.width, height: rect.height,
+                            url: String(url.absoluteString.prefix(8192)), page: -1, pageY: .nan))
                 } else if let destination = annotation.destination ?? (annotation.action as? PDFActionGoTo)?.destination,
-                          let place = place(of: destination, in: document) {
-                    links.append(RemoteLink(x: rect.minX, y: rect.minY, width: rect.width, height: rect.height,
-                                            url: nil, page: place.page, pageY: place.y))
+                    let place = place(of: destination, in: document)
+                {
+                    links.append(
+                        RemoteLink(
+                            x: rect.minX, y: rect.minY, width: rect.width, height: rect.height,
+                            url: nil, page: place.page, pageY: place.y))
                 }
             }
             let text = RemotePageText(string: string, boxes: boxes, links: links)
@@ -141,9 +156,13 @@ final class Renderer: NSObject, PDFRendering, @unchecked Sendable {
             guard let document else { reply(nil, false); return }
             guard first >= 0, (1...PDFLimits.stringsBatch).contains(count), first <= sizes.count - count else { reply(nil, true); return }
             var budget = PDFLimits.TextBudget(limit: min(left, PDFLimits.maxDocumentText))
-            guard let strings = PDFLimits.documentStrings(count: count, budget: &budget, page: { index in
-                document.page(at: first + index).map(Self.string(of:)) ?? ""
-            }) else { reply(RemotePDFStrings.tooMuch, true); return }
+            guard
+                let strings = PDFLimits.documentStrings(
+                    count: count, budget: &budget,
+                    page: { index in
+                        document.page(at: first + index).map(Self.string(of:)) ?? ""
+                    })
+            else { reply(RemotePDFStrings.tooMuch, true); return }
             reply(RemotePDFStrings(strings), true)
         }
     }
@@ -253,8 +272,10 @@ final class Renderer: NSObject, PDFRendering, @unchecked Sendable {
                 guard entries.count < PDFLimits.maxOutline, let child = item.child(at: i) else { return }
                 let destination = child.destination ?? (child.action as? PDFActionGoTo)?.destination
                 let place = destination.flatMap { self.place(of: $0, in: document) }
-                entries.append(RemoteOutlineEntry(title: PDFLimits.clippedTitle(child.label ?? ""), level: level,
-                                                  page: place?.page ?? -1, y: place?.y ?? .nan))
+                entries.append(
+                    RemoteOutlineEntry(
+                        title: PDFLimits.clippedTitle(child.label ?? ""), level: level,
+                        page: place?.page ?? -1, y: place?.y ?? .nan))
                 add(child, level: level + 1)
             }
         }
@@ -313,7 +334,7 @@ nonisolated enum PictureAreas {
 
     private static func isDelimiter(_ byte: UInt8) -> Bool {
         switch byte {
-        case 40, 41, 60, 62, 91, 93, 123, 125, 47, 37: return true // ( ) < > [ ] { } / %
+        case 40, 41, 60, 62, 91, 93, 123, 125, 47, 37: return true  // ( ) < > [ ] { } / %
         default: return false
         }
     }
@@ -414,8 +435,9 @@ nonisolated enum PictureAreas {
                 var subtype: UnsafePointer<CChar>?
                 let object = name.withCString { CGPDFContentStreamGetResource(content, "XObject", $0) }
                 guard let object, CGPDFObjectGetValue(object, .stream, &stream), let stream,
-                      let dictionary = CGPDFStreamGetDictionary(stream),
-                      CGPDFDictionaryGetName(dictionary, "Subtype", &subtype), let subtype else { return }
+                    let dictionary = CGPDFStreamGetDictionary(stream),
+                    CGPDFDictionaryGetName(dictionary, "Subtype", &subtype), let subtype
+                else { return }
                 switch String(cString: subtype) {
                 case "Image":
                     if !PictureAreas.isMask(dictionary, keys: ["ImageMask"]) { add() }
@@ -457,7 +479,8 @@ nonisolated enum PictureAreas {
             guard shape.allSatisfy({ $0.x.isFinite && $0.y.isFinite }) else { return }
             let seen = Renderer.bounds(of: shape).intersection(page)
             guard !seen.isNull, seen.width * seen.height >= 1,
-                  seen.width * seen.height <= PictureAreas.pagePart * page.width * page.height else { return }
+                seen.width * seen.height <= PictureAreas.pagePart * page.width * page.height
+            else { return }
             // All one way round, so overlapping pictures add up under the nonzero rule instead of cutting holes.
             if transform.a * transform.d - transform.b * transform.c < 0 { shape.reverse() }
             shapes.append(shape)
@@ -532,7 +555,8 @@ nonisolated enum PictureAreas {
                     return .name(readName())
                 }
                 if byte == UInt8(ascii: ")") || byte == UInt8(ascii: "]") || byte == UInt8(ascii: ">")
-                    || byte == UInt8(ascii: "{") || byte == UInt8(ascii: "}") {
+                    || byte == UInt8(ascii: "{") || byte == UInt8(ascii: "}")
+                {
                     index += 1
                     return .other
                 }
@@ -586,7 +610,8 @@ nonisolated enum PictureAreas {
                     let byte = bytes[index]
                     if PictureAreas.isWhitespace(byte) || PictureAreas.isDelimiter(byte) { break }
                     if byte == UInt8(ascii: "#"), index + 2 < bytes.count,
-                       let high = PictureAreas.hexValue(bytes[index + 1]), let low = PictureAreas.hexValue(bytes[index + 2]) {
+                        let high = PictureAreas.hexValue(bytes[index + 1]), let low = PictureAreas.hexValue(bytes[index + 2])
+                    {
                         decoded.append(high << 4 | low)
                         index += 3
                     } else {
@@ -684,7 +709,8 @@ nonisolated enum PictureAreas {
                         skipHexString()
                     }
                 } else if byte == UInt8(ascii: "]") || byte == UInt8(ascii: ")") || byte == UInt8(ascii: ">")
-                    || byte == UInt8(ascii: "{") || byte == UInt8(ascii: "}") {
+                    || byte == UInt8(ascii: "{") || byte == UInt8(ascii: "}")
+                {
                     index += 1
                 } else {
                     let start = index
@@ -724,7 +750,8 @@ nonisolated enum PictureAreas {
 
             private mutating func scanInlineImage(mask: Bool) -> Bool {
                 if index + 1 < bytes.count, bytes[index] == UInt8(ascii: "E"), bytes[index + 1] == UInt8(ascii: "I"),
-                   index + 2 == bytes.count || PictureAreas.isWhitespace(bytes[index + 2]) || PictureAreas.isDelimiter(bytes[index + 2]) {
+                    index + 2 == bytes.count || PictureAreas.isWhitespace(bytes[index + 2]) || PictureAreas.isDelimiter(bytes[index + 2])
+                {
                     index += 2
                     if !mask { scan.add() }
                     return true
@@ -735,8 +762,9 @@ nonisolated enum PictureAreas {
                     if (steps & 0xFF) == 0 && scan.isDone { index = bytes.count; return false }
                     steps += 1
                     if PictureAreas.isWhitespace(bytes[i]),
-                       bytes[i + 1] == UInt8(ascii: "E"), bytes[i + 2] == UInt8(ascii: "I"),
-                       i + 3 == bytes.count || PictureAreas.isWhitespace(bytes[i + 3]) || PictureAreas.isDelimiter(bytes[i + 3]) {
+                        bytes[i + 1] == UInt8(ascii: "E"), bytes[i + 2] == UInt8(ascii: "I"),
+                        i + 3 == bytes.count || PictureAreas.isWhitespace(bytes[i + 3]) || PictureAreas.isDelimiter(bytes[i + 3])
+                    {
                         index = i + 3
                         if !mask { scan.add() }
                         return true
@@ -749,7 +777,6 @@ nonisolated enum PictureAreas {
         }
     }
 }
-
 
 final class Flag: @unchecked Sendable {
     private let lock = NSLock()

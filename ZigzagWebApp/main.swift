@@ -22,7 +22,8 @@ final class Launcher: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Zigzag quitting or crashing takes the app's window with it: the app goes too.
-        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didTerminateApplicationNotification, object: nil, queue: .main) { [weak self] note in
+        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didTerminateApplicationNotification, object: nil, queue: .main) {
+            [weak self] note in
             let quit = (note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?.bundleIdentifier
             MainActor.assumeIsolated {
                 guard let self, let quit, quit == self.hostID else { return }
@@ -56,8 +57,9 @@ final class Launcher: NSObject, NSApplicationDelegate {
 
     private func isFromHost(_ event: NSAppleEventDescriptor?) -> Bool {
         guard let pid = event?.attributeDescriptor(forKeyword: AEKeyword(keySenderPIDAttr))?.int32Value,
-              let sender = NSRunningApplication(processIdentifier: pid), sender.bundleIdentifier == hostID,
-              let bundle = sender.bundleURL else { return false }
+            let sender = NSRunningApplication(processIdentifier: pid), sender.bundleIdentifier == hostID,
+            let bundle = sender.bundleURL
+        else { return false }
         return isTrustedHost(bundle)
     }
 
@@ -66,7 +68,8 @@ final class Launcher: NSObject, NSApplicationDelegate {
     private var hostURL: URL? {
         if let url = runningHost?.bundleURL, isTrustedHost(url) { return url }
         if let path = info["ZigzagHostPath"] as? String, let bundle = Bundle(path: path), bundle.bundleIdentifier == hostID,
-           isTrustedHost(bundle.bundleURL) {
+            isTrustedHost(bundle.bundleURL)
+        {
             return bundle.bundleURL
         }
         if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: hostID), isTrustedHost(url) { return url }
@@ -99,8 +102,11 @@ final class Launcher: NSObject, NSApplicationDelegate {
         // Only the app in front can step aside, so this counts once this app is active: opened from Finder, the Dock
         // or Spotlight it becomes so a moment after launching, and asks again then (`applicationDidBecomeActive`).
         if action == .open, NSApp.isActive {
-            if let running = running ?? runningHost { NSApp.yieldActivation(to: running) }
-            else { NSApp.yieldActivation(toApplicationWithBundleIdentifier: hostID) }
+            if let running = running ?? runningHost {
+                NSApp.yieldActivation(to: running)
+            } else {
+                NSApp.yieldActivation(toApplicationWithBundleIdentifier: hostID)
+            }
         }
         if action == .close, runningHost == nil { return }
         NSWorkspace.shared.open([link], withApplicationAt: host, configuration: configuration) { _, error in

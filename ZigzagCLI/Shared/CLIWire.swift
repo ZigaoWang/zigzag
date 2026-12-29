@@ -20,19 +20,25 @@ nonisolated enum CLIWire {
         let helpers = url.deletingLastPathComponent()
         let contents = helpers.deletingLastPathComponent()
         guard helpers.lastPathComponent == "Helpers", contents.lastPathComponent == "Contents",
-              contents.deletingLastPathComponent().pathExtension == "app" else { return nil }
+            contents.deletingLastPathComponent().pathExtension == "app"
+        else { return nil }
         return contents.deletingLastPathComponent()
     }
 
     /// One tools/call, as an HTTP request.
     static func request(tool: String, arguments: [String: JSON], version: String) -> Data {
-        let meta: JSON = ["io.modelcontextprotocol/protocolVersion": .string(protocolVersion),
-                          "io.modelcontextprotocol/clientInfo": ["name": "zigzag", "version": .string(version)],
-                          "io.modelcontextprotocol/clientCapabilities": [:]]
-        let body: JSON = ["jsonrpc": "2.0", "id": 1, "method": "tools/call",
-                          "params": ["name": .string(tool), "arguments": .object(arguments), "_meta": meta]]
+        let meta: JSON = [
+            "io.modelcontextprotocol/protocolVersion": .string(protocolVersion),
+            "io.modelcontextprotocol/clientInfo": ["name": "zigzag", "version": .string(version)],
+            "io.modelcontextprotocol/clientCapabilities": [:],
+        ]
+        let body: JSON = [
+            "jsonrpc": "2.0", "id": 1, "method": "tools/call",
+            "params": ["name": .string(tool), "arguments": .object(arguments), "_meta": meta],
+        ]
         let bytes = body.data
-        let head = "POST /mcp HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nAccept: application/json\r\n"
+        let head =
+            "POST /mcp HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nAccept: application/json\r\n"
             + "MCP-Protocol-Version: \(protocolVersion)\r\nMcp-Method: tools/call\r\nMcp-Name: \(tool)\r\n"
             + "Content-Length: \(bytes.count)\r\nConnection: close\r\n\r\n"
         return Data(head.utf8) + bytes
@@ -61,7 +67,8 @@ nonisolated enum CLIWire {
             guard let colon = line.firstIndex(of: ":") else { return .invalid }
             if line[..<colon].lowercased() == "content-length" {
                 guard let value = Int(line[line.index(after: colon)...].trimmingCharacters(in: .whitespaces)), value >= 0,
-                      value <= maxAnswerBytes else { return .invalid }
+                    value <= maxAnswerBytes
+                else { return .invalid }
                 length = value
             }
         }
