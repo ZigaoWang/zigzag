@@ -299,6 +299,26 @@ struct LiveBlockTests {
         #expect(try await poll("window.peer.signalingState", in: webView, until: "closed") == "closed")
     }
 
+    @Test func aPrivatePopupKeepsItsPasswordProfileWhenItsOpenerMoves() throws {
+        let library = Library.shared, before = library.snapshot
+        defer { library.restore(before) }
+        let original = library.addProfile(name: "Work").id
+        let space = library.addSpace(profile: original).id
+        let opener = Tab(url: nil, spaceID: space)
+        defer { opener.close() }
+        let configuration = WKWebViewConfiguration()
+        configuration.websiteDataStore = .nonPersistent()
+        opener.privateStore = configuration.websiteDataStore
+        try #require(opener.profile.id == original)
+        let popup = PopupWindowController.asking(configuration: configuration, features: WKWindowFeatures(),
+                                                 parent: nil, opener: opener)
+        defer { popup.close() }
+        try #require(popup.isPrivate && popup.passwordProfile.id == original)
+        opener.setSpace(library.addSpace(profile: Profile.defaultID).id)
+        try #require(opener.profile.id == Profile.defaultID)
+        #expect(popup.passwordProfile.id == original)
+    }
+
     @Test(arguments: [false, true])
     func aLivePopUpKeepsItsOriginalPermissionsAfterItsOpenerLeaves(closed: Bool) async throws {
         guard WebRTCProtection.isAvailable, !WebRTCProtection.isOn else { return }

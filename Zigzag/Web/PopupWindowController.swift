@@ -1302,8 +1302,9 @@ extension PopupWindowController: NSMenuItemValidation {
 extension PopupWindowController: PageOverlay, PageOwner {
     var promptOverlay: NSView { overlay }
     var promptToastPlace: (over: NSView, area: NSRect) { (overlay, overlay.bounds) }
-    /// The one its page was made in; in a private window, the opener's, whose choices count there too.
-    var passwordProfile: Profile { profile ?? opener?.profile ?? Profiles.shared.default }
+    /// Private popups share a temporary store. Keep the opening profile's password
+    /// settings even if the opener changes spaces or closes.
+    var passwordProfile: Profile { profile ?? Profiles.shared.profile(answerProfile) }
     var passwordPage: WKWebView? { webView }
     var passwordPageURL: URL? { shownURL }
     func observePasswordPageURL(_ body: @escaping @MainActor () -> Void) -> SignalToken {
