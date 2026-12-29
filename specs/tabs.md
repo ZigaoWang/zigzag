@@ -900,6 +900,8 @@
   Test: SharedTabsTests.aTabAnotherWindowShowsCantBeSuspendedHere
 - Suspend Page on a running tab → it sleeps now, and you move to its opener or a neighbor.
   Test: SidebarRowMenuTests.theTabYoureOnGoesOutOfSightAsItSleeps
+- While busy tabs wait to sleep, a visit, playback, a new favorite or a change of page or process keeps that tab awake. Show Tab points to a tab that actually slept.
+  Test: TabSleepTests.busyTabsAreCheckedAgainWhenTheirTurnToSleepComes
 - A busy tab holding a file you picked → only pointed out, never said to be asleep while it isn't.
   Test: TabSleepTests.aBusyTabKeptAwakeIsOnlyPointedOut
 - A tab out of sight that shares its process with a page you can see in a Zigzag Mini or an installed app's window → not blamed for that page's work, nor put to sleep for it.
