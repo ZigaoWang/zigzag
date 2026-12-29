@@ -2067,6 +2067,28 @@ import WebKit
         }
     }
 
+    @Test func anImmediateRetryAfterStopGetsItsOwnFormQuestion() async throws {
+        try await inWindow(["/plain"]) { controller, tabs in
+            let page = try #require(tabs[0].webView)
+            let window = try #require(controller.window)
+            let first = Task { await PageDialogs.sendFormAgain(page, window: window) }
+            try #require(await until { asking(controller) })
+            PageDialogs.loadStopped(page)
+            #expect(!asking(controller))
+
+            // Retry on the same turn, before the cancelled question can finish unwinding.
+            let answer = Task {
+                let appeared = await until { asking(controller) }
+                if appeared { PageDialogSheet.debugConfirm() }
+                return appeared
+            }
+            let retry = await PageDialogs.sendFormAgain(page, window: window)
+            #expect(await first.value == nil)
+            #expect(await answer.value)
+            #expect(retry == true)
+        }
+    }
+
     @Test func stopOrGoingElsewhereTakesTheQuestionAway() async throws {
         try await afterAForm { controller, tab, _, forms in
             tab.reload()
