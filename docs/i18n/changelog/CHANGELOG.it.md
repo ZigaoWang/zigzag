@@ -893,8 +893,9 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Quando scrivi un messaggio, Zigzag non cerca più i banner dei cookie su tutta la pagina a ogni modifica.
 - Nelle conversazioni lunghe la digitazione è più fluida mentre Zigzag cerca i banner dei cookie.
 - I menu nelle altre finestre non intercettano più i tasti Invio ed Esc.
-- Se torni a una scheda o questa riproduce audio poco prima della sospensione, Zigzag la mantiene attiva.
+- Se torni a una scheda o questa riproduce audio poco prima della sospensione, Zigzag la mantiene attiva. Lo stesso vale se la aggiungi ai preferiti, consenti le notifiche o chiedi a Zigzag di mantenere attivo il sito.
 - Se tutti i video di un feed sono in pausa, Zigzag non li controlla più uno per uno a ogni scorrimento. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- Quando passi da un video all’altro in un feed, Zigzag non cerca più due volte i video in ogni lettore. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - Se scegli di scaricare un file in Zigzag, la stessa regola di download non te lo chiederà di nuovo per quel file.
 - Se un’estensione avvia il download prima che il file appena creato sia disponibile, Zigzag riprova una volta.
 - Le estensioni possono riattivarsi subito se l’orologio del Mac viene spostato indietro.

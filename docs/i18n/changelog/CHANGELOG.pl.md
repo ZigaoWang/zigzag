@@ -893,8 +893,9 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Podczas pisania wiadomości Zigzag nie przeszukuje już ponownie całej strony w poszukiwaniu banerów dotyczących plików cookie.
 - W długich rozmowach wpisywanie tekstu rzadziej się zacina, gdy Zigzag szuka banerów dotyczących plików cookie.
 - Menu w innym oknie nie przechwytuje już klawiszy Return i Esc.
-- Jeśli wrócisz do karty tuż przed jej uśpieniem lub karta odtworzy dźwięk, Zigzag pozostawi ją aktywną.
+- Jeśli wrócisz do karty tuż przed jej uśpieniem lub karta odtworzy dźwięk, Zigzag pozostawi ją aktywną. Tak samo będzie, jeśli dodasz ją do ulubionych, zezwolisz na powiadomienia lub wyłączysz usypianie tej witryny.
 - Gdy wszystkie filmy w kanale są wstrzymane, Zigzag nie sprawdza już każdego z osobna przy każdym przewinięciu. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- Przy przechodzeniu między filmami na stronie Zigzag nie szuka już filmów dwa razy w każdym odtwarzaczu. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - Jeśli wybierzesz pobranie pliku w Zigzag, ta sama reguła pobierania nie zapyta ponownie o ten plik.
 - Jeśli rozszerzenie rozpocznie pobieranie, zanim utworzony przez nie plik będzie dostępny, Zigzag ponowi próbę jeden raz.
 - Po cofnięciu zegara na Macu rozszerzenia mogą od razu wznowić działanie.

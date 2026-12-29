@@ -894,8 +894,9 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Typing in a message editor no longer makes Zigzag scan the whole page again for cookie banners.
 - Typing in a long conversation is less likely to pause while Zigzag checks for cookie banners.
 - A menu in another window no longer takes your Return or Escape key.
-- A tab that’s about to go to sleep stays awake if you visit it or it plays sound.
+- A tab that’s about to go to sleep stays awake if you visit it or it plays sound. This also applies if you add it to Favorites, allow notifications or tell Zigzag to keep the site awake.
 - When all videos in a feed are paused, Zigzag no longer checks each one every time you scroll. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- Switching between clips in a feed takes less work because Zigzag skips a second search for videos inside each player. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - Once you choose to download a file in Zigzag, the same rule won’t ask again.
 - Zigzag retries once if an extension starts a download before the file it just created is available.
 - Extensions can wake up immediately after you set your Mac’s clock back.

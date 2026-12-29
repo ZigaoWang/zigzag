@@ -893,8 +893,9 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Beim Tippen in einem Nachrichtenfeld durchsucht Zigzag nicht mehr die ganze Seite erneut nach Cookie-Bannern.
 - Beim Tippen in langen Chats kommt es seltener zu Verzögerungen, wenn Zigzag nach Cookie-Bannern sucht.
 - Ein Menü in einem anderen Fenster fängt die Eingabe- oder Esc-Taste nicht mehr ab.
-- Wenn du zu einem Tab zurückkehrst oder er Ton abspielt, bevor er in den Ruhezustand wechselt, bleibt er aktiv.
+- Wenn du zu einem Tab zurückkehrst oder er Ton abspielt, bevor er in den Ruhezustand wechselt, bleibt er aktiv. Das gilt auch, wenn du ihn zu den Favoriten hinzufügst, Mitteilungen erlaubst oder die Website aktiv hältst.
 - Sind alle Videos in einem Feed pausiert, prüft Zigzag beim Scrollen nicht mehr jedes einzelne. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- Beim Wechsel zwischen Clips in einem Feed sucht Zigzag nicht mehr zweimal in jedem Player nach Videos. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - Wenn du eine Datei in Zigzag herunterladen möchtest, fragt dieselbe Downloadregel für diese Datei nicht noch einmal nach.
 - Startet eine Erweiterung einen Download, bevor die gerade erstellte Datei verfügbar ist, versucht es Zigzag ein zweites Mal.
 - Wenn die Uhr deines Mac zurückgestellt wird, können Erweiterungen sofort wieder aktiv werden.

@@ -893,8 +893,9 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Ao digitar uma mensagem, o Zigzag não volta a procurar avisos de cookies na página inteira.
 - Em conversas longas, a digitação trava com menos frequência enquanto o Zigzag procura avisos de cookies.
 - Um menu em outra janela não intercepta mais as teclas Return e Esc.
-- Se você voltar a uma aba ou ela reproduzir áudio pouco antes da suspensão, o Zigzag a manterá ativa.
+- Se você voltar a uma aba ou ela reproduzir áudio pouco antes da suspensão, o Zigzag a manterá ativa. Isso também vale se você adicionar a aba aos favoritos, permitir notificações ou pedir ao Zigzag que mantenha o site ativo.
 - Se todos os vídeos de um feed estiverem pausados, o Zigzag não verificará mais cada um deles a cada rolagem. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- Ao trocar de vídeo em um feed, o Zigzag não procura mais vídeos duas vezes em cada player. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - Se você optar por baixar um arquivo no Zigzag, a mesma regra de download não voltará a perguntar sobre esse arquivo.
 - Se uma extensão iniciar um download antes que o arquivo recém-criado esteja disponível, o Zigzag tentará mais uma vez.
 - As extensões podem voltar a funcionar imediatamente se o relógio do Mac for atrasado.

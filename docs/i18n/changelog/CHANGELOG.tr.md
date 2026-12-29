@@ -893,8 +893,9 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Mesaj yazarken Zigzag artık çerez bildirimleri için tüm sayfayı yeniden taramıyor.
 - Zigzag çerez bildirimlerini ararken uzun sohbetlerde yazı yazma sırasında yaşanan takılmalar azaldı.
 - Başka bir penceredeki menü artık Return veya Esc tuşlarını yakalamıyor.
-- Bir sekme uykuya geçmek üzereyken sekmeye dönerseniz veya sekmede ses çalarsa Zigzag sekmeyi etkin tutar.
+- Bir sekme uykuya geçmek üzereyken sekmeye dönerseniz veya sekmede ses çalarsa Zigzag sekmeyi etkin tutar. Sekmeyi favorilere eklerseniz, bildirimlere izin verirseniz veya Zigzag’dan siteyi etkin tutmasını isterseniz de sekme açık kalır.
 - Akıştaki tüm videolar duraklatıldığında Zigzag artık her kaydırmada videoları tek tek kontrol etmiyor. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- Akışta bir videodan diğerine geçtiğinizde Zigzag artık her oynatıcıda iki kez video aramıyor. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - Bir dosyayı Zigzag’da indirmeyi seçerseniz aynı indirme kuralı o dosya için tekrar sormaz.
 - Bir uzantı yeni oluşturduğu dosya henüz hazır olmadan indirme işlemini başlatırsa Zigzag bir kez daha dener.
 - Mac’inizin saati geri alındığında uzantılar hemen yeniden çalışabilir.
