@@ -165,7 +165,7 @@ final class MiniPlayer {
         if PictureInPicture.followsTabs {
             var shows = false
             for tab in before where !shown.contains(tab.id) && tab.id != model.tab {
-                leftAt[tab.id] = Date()
+                leftAt[tab.id] = .now()
                 guard !shows else { continue }
                 // Another video is in the player: it gives way only once you've stayed away from this tab.
                 if model.tab != nil {
@@ -308,7 +308,7 @@ final class MiniPlayer {
     /// The second looks waiting on tabs' videos, by tab: called off as a page goes or the player finishes.
     private var secondLooks: [UUID: SecondLook] = [:]
     /// When the tabs of the last switch were left, for `stayDelay`.
-    private var leftAt: [UUID: Date] = [:]
+    private var leftAt: [UUID: DispatchTime] = [:]
     #if DEBUG
     /// Scripted checks: a page slow to answer.
     static var debugSecondLookDelay: TimeInterval = 0
@@ -578,6 +578,8 @@ final class MiniPlayer {
     #endif
 
     private func start(_ tab: Tab) {
+        // Discovery may have needed a second look. Count from the start of card setup.
+        let previewDeadline = DispatchTime.now() + Self.stillWait
         #if DEBUG
         let began = CACurrentMediaTime(), cpu = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)
         defer {
@@ -670,14 +672,17 @@ final class MiniPlayer {
             debugStillTook = nil
             #endif
             takeStill(in: webView, for: card)
-            DispatchQueue.main.asyncAfter(deadline: .now() + Self.stillWait) { [weak self, weak card] in
-                // A still that came while the main thread was busy is taken in first, half a frame on.
-                DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(8)) { if let card { self?.reveal(card) } }
+            // Give WebKit at least one frame even if layout took the whole wait.
+            // A queued snapshot gets one turn before the placeholder appears.
+            let deadline = max(previewDeadline, .now() + .milliseconds(16))
+            DispatchQueue.main.asyncAfter(deadline: deadline) { [weak self, weak card] in
+                DispatchQueue.main.async { [weak self, weak card] in
+                    if let card { self?.reveal(card) }
+                }
             }
             // Asked for from its row, its page comes at once; otherwise once you've stayed away.
-            let away = leftAt[tab.id].map { Date().timeIntervalSince($0) } ?? Self.stayDelay
-            let wait = chosen == tab.id ? 0 : max(0, Self.stayDelay - away)
-            if wait == 0 {
+            let takeDeadline = leftAt[tab.id].map { $0 + Self.stayDelay } ?? .now()
+            if chosen == tab.id || takeDeadline <= .now() {
                 take()
             } else {
                 let work = DispatchWorkItem { [weak self, weak card, weak tab] in
@@ -690,7 +695,7 @@ final class MiniPlayer {
                     self.take()
                 }
                 takeWait = work
-                DispatchQueue.main.asyncAfter(deadline: .now() + wait, execute: work)
+                DispatchQueue.main.asyncAfter(deadline: takeDeadline, execute: work)
             }
         }
         controller.miniPlayerChanged()
