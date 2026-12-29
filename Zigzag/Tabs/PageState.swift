@@ -429,6 +429,8 @@ enum RestoredRoutes {
         else setTimeout(() => { w.at = location.href; });
       });
       addEventListener('popstate', () => {
+        // A second history step can arrive before the first has drawn anything.
+        w.step?.stop?.();
         const page = (url) => url.split('#')[0];
         const step = w.step = { drawn: w.told === location.href || page(w.at) === page(location.href) };
         w.at = location.href;
@@ -438,6 +440,10 @@ enum RestoredRoutes {
         const sought = e => { if (e.isTrusted && e.target instanceof HTMLMediaElement) drawn(); };
         const drawn = () => {
           step.drawn = true;
+          step.stop?.();
+        };
+        step.stop = () => {
+          step.stop = null;
           observer.disconnect();
           removeEventListener('scroll', drawn, true);
           removeEventListener('seeking', sought, true);
@@ -457,10 +463,23 @@ enum RestoredRoutes {
     if (!w) return false;
     const pause = (ms) => new Promise((done) => setTimeout(done, ms));
     // WebKit reports the step before the page's popstate.
-    if (w.at !== location.href) await Promise.race([new Promise((done) => addEventListener('popstate', done, { once: true })), pause(wait)]);
+    if (w.at !== location.href) {
+      const address = location.href;
+      const arrived = await new Promise((done) => {
+        const finish = (event) => {
+          clearTimeout(timer);
+          removeEventListener('popstate', finish);
+          done(!!event);
+        };
+        const timer = setTimeout(finish, wait);
+        addEventListener('popstate', finish);
+      });
+      if (!arrived || w.at !== address || location.href !== address) return false;
+    }
     const step = w.step;
     if (!step) return false;
     if (!step.drawn) await pause(wait);
+    step.stop?.();
     return w.step === step && !step.drawn;
     """
 }

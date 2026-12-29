@@ -862,6 +862,38 @@ import WebKit
         #expect(restored.webView?.url == page)
     }
 
+    /// Late scrolls and mutations must not reach a previous step or a check that already timed out.
+    @Test func restoredRoutesOnlyWatchTheCurrentStep() async throws {
+        let webView = WKWebView()
+        webView.loadHTMLString("<body></body>", baseURL: nil)
+        try #require(await until { !webView.isLoading })
+        let result = try await webView.callAsyncJavaScript("""
+        const events = new EventTarget();
+        const addEventListener = events.addEventListener.bind(events);
+        const removeEventListener = events.removeEventListener.bind(events);
+        const navigation = new EventTarget(), window = { navigation }, location = { href: '/start' };
+        \(RestoredRoutes.watch)
+        const missed = async (wait) => { \(RestoredRoutes.missed) };
+        const visit = (path) => {
+          location.href = path;
+          events.dispatchEvent(new Event('popstate'));
+          return window.__zigzagSteps.step;
+        };
+        const first = visit('/first');
+        const second = visit('/second');
+        events.dispatchEvent(new Event('scroll'));
+        const third = visit('/third');
+        const timedOut = await missed(0);
+        // WebKit reported a step but no matching popstate arrived.
+        location.href = '/fourth';
+        const stale = await missed(0);
+        document.body.append('late');
+        await Promise.resolve();
+        return [first.drawn, second.drawn, third.drawn, timedOut, stale];
+        """, arguments: [:], in: nil, contentWorld: .defaultClient)
+        #expect(result as? [Bool] == [false, true, false, true, false])
+    }
+
     /// #611: WebKit doesn't tell a restored page of Back and Forward to the entries from before, so a site that draws
     /// its routes from the Navigation API (reddit) kept the old route up until reloaded. The route loads then, by
     /// button, menu and swipe; a page that draws routes from popstate, and a step to a heading, load nothing.
