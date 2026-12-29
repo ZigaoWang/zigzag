@@ -904,6 +904,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Si bloqueas WebRTC mientras hay una solicitud de permiso abierta, pulsar Permitir en esa solicitud ya no anula el bloqueo.
 - Al bloquear WebRTC, también se desactiva en las ventanas emergentes abiertas aunque ya hayas cerrado la pestaña que las abrió.
 - Si una extensión no se inicia, Zigzag vuelve a intentarlo una vez cuando su panel lateral la necesita. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
+- Tras reactivar una pestaña, al avanzar o retroceder a un capítulo de un vídeo o pódcast, Zigzag ya no recarga la página si el reproductor salta a ese capítulo.
 
 ## [1.0.1] - 2026-12-20
 

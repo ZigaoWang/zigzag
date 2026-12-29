@@ -904,6 +904,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Als je WebRTC blokkeert terwijl er nog een toestemmingsverzoek openstaat, heft een klik op Sta toe in dat verzoek de blokkering niet meer op.
 - WebRTC wordt nu ook geblokkeerd in openstaande pop-ups als het tabblad dat ze opende al gesloten is.
 - Als een extensie niet start, probeert Zigzag het nog één keer wanneer het zijpaneel de extensie nodig heeft. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
+- Als een tabblad weer actief wordt en je met Vorige of Volgende naar een hoofdstuk in een video of podcast springt, laadt Zigzag de pagina niet meer opnieuw zodra de speler dat hoofdstuk bereikt.
 
 ## [1.0.1] - 2026-12-20
 

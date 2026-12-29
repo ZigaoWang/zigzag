@@ -904,6 +904,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Wenn du WebRTC blockierst, während eine Anfrage noch offen ist, hebt „Erlauben“ in dieser Anfrage die Sperre nicht mehr auf.
 - Wenn du WebRTC blockierst, wird es auch in offenen Pop-ups deaktiviert, selbst wenn der ursprüngliche Tab schon geschlossen ist.
 - Startet eine Erweiterung nicht, versucht Zigzag es noch einmal, sobald ihre Seitenleiste sie braucht. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
+- Wenn du nach dem Aufwecken eines Tabs zu einem Kapitel in einem Video oder Podcast vor- oder zurückgehst, lädt Zigzag die Seite nicht mehr neu, sobald der Player zum Kapitel springt.
 
 ## [1.0.1] - 2026-12-20
 

@@ -904,6 +904,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - İzin isteği açıkken WebRTC’yi engellerseniz bu istekte İzin Ver’e tıklamak artık engeli kaldırmaz.
 - WebRTC engeli artık açılır pencereleri açan sekmeyi kapatmış olsanız bile bu pencerelerde geçerli.
 - Bir uzantı başlatılamazsa Zigzag, yan panel uzantıya ihtiyaç duyduğunda bir kez daha dener. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
+- Sekme uyandıktan sonra Geri veya İleri ile bir video ya da podcast bölümüne geçtiğinizde oynatıcı o bölüme atladıysa Zigzag artık sayfayı yeniden yüklemiyor.
 
 ## [1.0.1] - 2026-12-20
 

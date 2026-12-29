@@ -904,6 +904,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Si vous bloquez WebRTC alors qu’une demande d’autorisation est ouverte, cliquer sur Autoriser dans cette demande ne lève plus le blocage.
 - Le blocage de WebRTC s’applique aussi aux fenêtres contextuelles ouvertes, même si vous avez fermé l’onglet qui les a ouvertes.
 - Si une extension ne démarre pas, Zigzag réessaie une fois lorsque son panneau latéral en a besoin. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
+- Quand un onglet sort de veille, les boutons Précédent et Suivant ne rechargent plus la page si le lecteur passe au chapitre demandé d’une vidéo ou d’un podcast.
 
 ## [1.0.1] - 2026-12-20
 

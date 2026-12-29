@@ -905,6 +905,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - If you block WebRTC while a permission prompt is open, clicking Allow on that earlier prompt no longer undoes the block.
 - Blocking WebRTC now turns it off in open pop-ups even after the tab that opened them has closed.
 - If an extension fails to start, Zigzag tries once more when its side panel needs it. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
+- After a tab wakes up, going back or forward to a chapter in a video or podcast no longer reloads the page when the player jumps to that chapter.
 
 ## [1.0.1] - 2026-12-20
 

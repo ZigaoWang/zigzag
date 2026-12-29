@@ -904,6 +904,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Se você bloquear o WebRTC enquanto um pedido de permissão estiver aberto, clicar em Permitir nesse pedido não desfaz mais o bloqueio.
 - O bloqueio do WebRTC agora também vale para pop-ups abertos, mesmo depois de fechar a aba que os abriu.
 - Se uma extensão não iniciar, o Zigzag tenta mais uma vez quando o painel lateral precisar dela. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
+- Depois que uma aba é reativada, os botões Voltar e Avançar não recarregam mais a página se o player já tiver ido para o capítulo escolhido do vídeo ou podcast.
 
 ## [1.0.1] - 2026-12-20
 

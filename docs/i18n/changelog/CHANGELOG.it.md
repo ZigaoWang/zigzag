@@ -904,6 +904,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Se blocchi WebRTC mentre è aperta una richiesta di autorizzazione, fare clic su Consenti in quella richiesta non annulla più il blocco.
 - Il blocco di WebRTC ora si applica anche ai popup aperti, anche se hai già chiuso la scheda che li ha aperti.
 - Se un’estensione non si avvia, Zigzag riprova una volta quando il pannello laterale ne ha bisogno. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
+- Quando una scheda si riattiva, i pulsanti Indietro e Avanti non ricaricano più la pagina se il lettore passa al capitolo richiesto di un video o di un podcast.
 
 ## [1.0.1] - 2026-12-20
 
