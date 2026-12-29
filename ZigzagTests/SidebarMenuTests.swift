@@ -118,6 +118,28 @@ struct SidebarMenuTests {
         #expect(keyed.frame.width > plainWidth)
     }
 
+    @Test func aMenuCannotTakeEscapeOrConfirmFromAnotherWindow() throws {
+        let (window, anchor) = host()
+        let (other, _) = host()
+        other.isReleasedWhenClosed = false
+        other.setFrameOrigin(NSPoint(x: -6000, y: 200))
+        other.orderBack(nil)
+        defer { other.close() }
+        let escape = key(53, "\u{1b}", in: other)
+        let confirm = key(36, "\r", in: other)
+        try #require(escape.window === other && confirm.window === other)
+        var picked: String?
+        let menu = try #require(MenuPanel.show(entries { picked = $0 }, from: anchor))
+        defer { menu.close(animated: false) }
+        try #require(menu.handleKey(key(125, in: window)))
+        #expect(!menu.handleKey(confirm))
+        #expect(!menu.handleKey(escape))
+        #expect(picked == nil)
+        #expect(MenuPanel.current === menu)
+        #expect(menu.handleKey(key(53, in: window)))
+        #expect(MenuPanel.current == nil)
+    }
+
     @Test func arrowsMoveReturnPicksEscapeCloses() throws {
         let (window, anchor) = host()
         var picked: String?

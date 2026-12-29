@@ -196,7 +196,12 @@ struct SpaceSwipeGrowthTests {
         #expect(late.layers <= early.layers + 8, "layers \(early.layers) → \(late.layers)")
         #expect(late.listRows <= early.listRows + 4, "rows \(early.listRows) → \(late.listRows)")
         #expect(late.pictures <= early.pictures + 1, "pictures \(early.pictures) → \(late.pictures)")
-        #expect(late.timers <= early.timers + 2, "timers \(early.timers) → \(late.timers)")
+        // Run loop timers include short-lived work across the process. Compare both the floor
+        // and peak over five landings on Home, with the same sequence of swipe directions.
+        let earlyTimers = stride(from: 4, to: 14, by: 2).map { censuses[$0].timers }
+        let lateTimers = stride(from: 40, to: 50, by: 2).map { censuses[$0].timers }
+        #expect(lateTimers.min()! <= earlyTimers.min()! + 2, "timer floor: \(earlyTimers) → \(lateTimers)")
+        #expect(lateTimers.max()! <= earlyTimers.max()! + 2, "timer peak: \(earlyTimers) → \(lateTimers)")
         #expect(late.observers <= early.observers + 2, "run loop observers \(early.observers) → \(late.observers)")
         #expect(late.notes <= early.notes + 4, "notification observers \(early.notes) → \(late.notes)")
         #expect(late.animations <= early.animations + 4, "animations \(early.animations) → \(late.animations)")

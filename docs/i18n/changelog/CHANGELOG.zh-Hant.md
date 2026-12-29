@@ -11,6 +11,8 @@
 
 ### 修正
 - 所有個人資料都已重新開啟跨網站追蹤防護。你可以在「網站設定」中選擇允許內嵌式登入，或阻擋這個網站的所有第三方 Cookie。感謝 [Lakeland97](https://github.com/Lakeland97)。([#801](https://github.com/ZigaoWang/zigzag/issues/801))
+- 在很長的對話中打字時，Zigzag 檢查 Cookie 橫幅造成的延遲減少了。
+- 按下 Return 或 Esc 時，其他視窗開啟的選單不會再跟著反應。
 - 分頁即將進入睡眠時，如果你切回分頁或分頁播放了聲音，Zigzag 就會讓它保持啟用。
 - 動態消息裡的影片都暫停時，Zigzag 不再每次捲動都逐一檢查影片。 ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - 選擇在 Zigzag 下載檔案後，同一條下載規則不會再針對這個檔案詢問第二次。

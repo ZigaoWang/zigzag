@@ -14,6 +14,8 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 
 ### 修复
 - 所有个人资料都重新开启了跨网站跟踪防护。你可以在“网站设置”里选择允许嵌入式登录，或阻止这个网站的所有第三方 Cookie。感谢 [Lakeland97](https://github.com/Lakeland97)。([#801](https://github.com/ZigaoWang/zigzag/issues/801))
+- 在很长的对话里打字时，Zigzag 检查 Cookie 横幅引起的卡顿减少了。
+- 按回车或 Esc 时，其他窗口打开的菜单不会再跟着响应。
 - 标签页即将休眠时，如果你切回该标签页或它播放了声音，Zigzag 会取消这次休眠。
 - 信息流里的视频都暂停时，Zigzag 不再每次滚动都逐个检查视频。 ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - 选择在 Zigzag 中下载文件后，同一条下载规则不会重复询问。

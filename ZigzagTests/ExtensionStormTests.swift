@@ -235,6 +235,22 @@ struct ExtensionStormTests {
         #expect(number(context, "told.length") == 2)
     }
 
+    @Test func aClockCorrectionDoesNotSuppressBackgroundWakes() throws {
+        let context = try wakeWorld()
+        context.evaluateScript("""
+        t = 3600000;
+        runtime.sendMessage('first'); advance(\(BackgroundWake.wait));
+        t -= 3600000;
+        runtime.sendMessage('after correction'); advance(\(BackgroundWake.wait));
+        """)
+        #expect(number(context, "told.length") == 2)
+        context.evaluateScript("runtime.sendMessage('within gap'); advance(\(BackgroundWake.wait))")
+        #expect(number(context, "told.length") == 2)
+        let now = Date()
+        #expect(BackgroundWake.due(last: now.addingTimeInterval(3600), now: now))
+        #expect(!BackgroundWake.due(last: now, now: now.addingTimeInterval(1)))
+    }
+
     @Test func answeredMessagesPassThroughUntouched() async throws {
         let context = try wakeWorld()
         // A promise answer, and a callback answer, both in time.

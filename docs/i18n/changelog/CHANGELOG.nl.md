@@ -6,6 +6,8 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ### Opgelost
 - Preventie van cross-sitetracking staat weer aan voor alle profielen. In Website-instellingen kun je per website ingesloten aanmelding toestaan of alle cookies van derden blokkeren. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#801](https://github.com/ZigaoWang/zigzag/issues/801))
+- In lange gesprekken hapert het typen minder vaak terwijl Zigzag naar cookiebanners zoekt.
+- Een menu in een ander venster vangt de Return- of Esc-toets niet meer af.
 - Als je teruggaat naar een tabblad of het geluid afspeelt vlak voordat het in de slaapstand gaat, houdt Zigzag het actief.
 - Als alle video’s in een feed op pauze staan, controleert Zigzag ze niet meer één voor één bij elke scrollbeweging. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - Als je ervoor kiest een bestand in Zigzag te downloaden, vraagt dezelfde downloadregel dat niet opnieuw voor dat bestand.

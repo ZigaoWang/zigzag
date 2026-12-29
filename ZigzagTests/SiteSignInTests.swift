@@ -511,14 +511,16 @@ struct SiteSignInTests {
     /// Several links opened behind the page you're on, all to the site that asks: whichever tab you go to asks.
     @Test func tabsAtTheBackEachAskOnceShown() async throws {
         try await Self.sideBySide { window, tabs in
-            let first = try #require(tabs[0].webView), second = try #require(tabs[1].webView)
-            for page in [first, second] { page.removeFromSuperview() }
-            let answers = [first, second].map { signIn(on: $0, in: window) }
-            #expect(try await Self.until { PageDialogSheet.isUp(on: first) })
-            window.contentView?.addSubview(second)
-            try #require(try await Self.until { PageDialogSheet.isUp(on: second) }, "waits on a question out of sight")
+            let pages = try tabs.map { try #require($0.webView) }
+            for page in pages { page.removeFromSuperview() }
+            let answers = pages.map { signIn(on: $0, in: window) }
+            // Either challenge can arrive first. Bring the waiting tab forward.
+            try #require(try await Self.until { pages.contains { PageDialogSheet.isUp(on: $0) } })
+            let waiting = try #require(pages.first { !PageDialogSheet.isUp(on: $0) })
+            window.contentView?.addSubview(waiting)
+            try #require(try await Self.until { PageDialogSheet.isUp(on: waiting) }, "waits on a question out of sight")
             #expect(PageDialogSheet.isShowing(in: window))
-            try Self.press("Sign In", on: second, filling: ["me", "secret"])
+            try Self.press("Sign In", on: waiting, filling: ["me", "secret"])
             for answer in answers { #expect(await answer.value == .useCredential) }
         }
     }

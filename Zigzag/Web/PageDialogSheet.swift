@@ -468,6 +468,20 @@ final class PageDialogSheet: NSView {
     }
     #endif
 
+    /// A viewer can receive Escape before the sheet's local monitor. Only take it
+    /// when the keyboard is in the covered viewer and nothing else is in front.
+    static func takesViewerEscape(_ event: NSEvent) -> Bool {
+        guard event.type == .keyDown, event.keyCode == 53, !open.isEmpty,
+              event.modifierFlags.intersection([.command, .control, .option, .shift]).isEmpty,
+              let window = event.window, let controller = window.windowController as? BrowserWindowController,
+              let responder = window.firstResponder as? NSView,
+              let sheet = open.reversed().compactMap(\.sheet).first(where: { $0.isUp && $0.window === window }),
+              let viewer = sheet.pageTab?.pageCover, sheet.superview === viewer,
+              responder.isDescendant(of: viewer), !sheet.hasKeyboard,
+              !controller.escIsForWhatsInFront else { return false }
+        return sheet.handle(event, in: window) == nil
+    }
+
     /// A page dialog (alert, sign-in) shows over `window` or over its front page.
     static func isShowing(in window: NSWindow?) -> Bool {
         guard let window else { return false }

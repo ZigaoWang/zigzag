@@ -530,13 +530,13 @@ struct WebAppTests {
         defer { WebAppStore.shared.remove(app.id) }
         WebAppWindowController.show(app)
         let before = try #require(WebAppWindowController.controller(for: app.id))
-        #expect(await until { before.tab.webView?.title == "played" })
+        try #require(await until { before.tab.webView?.title == "played" }, "Initial playback: \(before.tab.webView?.title ?? "no title")")
         _ = try await before.tab.webView?.evaluateJavaScript("document.getElementById('a').pause()")
         let saved = before.savedForRelaunch
         before.window?.close()
 
         let after = try #require(WebAppWindowController.reopen(saved))
-        #expect(await until { after.tab.webView?.title == "blocked" }, "\(after.tab.webView?.title ?? "")")
+        try #require(await until { after.tab.webView?.title == "blocked" }, "\(after.tab.webView?.title ?? "")")
         // Loading it yourself plays as before.
         after.tab.reload()
         #expect(await until { after.tab.webView?.title == "played" }, "\(after.tab.webView?.title ?? "")")

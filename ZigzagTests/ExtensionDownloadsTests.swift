@@ -102,6 +102,7 @@ struct ExtensionDownloadsTests {
     } else {
       url = URL.createObjectURL(new Blob([bytes], { type: 'text/html' }));
     }
+    if (kind === 'missing') url += '-missing';
     const answers = await Promise.all(names.map(filename =>
       chrome.runtime.sendMessage({ save: { url, filename, saveAs, conflictAction } })));
     return JSON.stringify(answers);
@@ -212,6 +213,30 @@ struct ExtensionDownloadsTests {
         let late = try await save("blob", size: 1000, names: ["SingleFile/late.html"], from: offscreen)
         #expect(late.first?.state == "complete")
         #expect(try Data(contentsOf: work.downloads.appendingPathComponent("late.html")) == Self.expected(1000))
+    }
+
+    @Test(arguments: [false, true])
+    func aMissingBlobRetriesOnceOnTheSameRowUnlessCancelled(cancel: Bool) async throws {
+        let work = try await Workspace()
+        defer { work.cleanUp() }
+        let offscreen = try await work.start()
+        let manager = DownloadManager.shared
+        let before = Set(manager.items.map(\.id))
+        var retries: [UUID] = []
+        manager.debugRetryingBlob = { item in
+            retries.append(item.id)
+            if cancel { manager.cancel(item) }
+        }
+        defer { manager.debugRetryingBlob = nil }
+
+        let answer = try await save("missing", size: 100, names: ["missing.html"], from: offscreen)
+        #expect(answer.first?.state == "interrupted")
+        let added = manager.items.filter { !before.contains($0.id) }
+        let item = try #require(added.first)
+        #expect(added.count == 1)
+        #expect(retries == [item.id])
+        #expect(item.state == (cancel ? .cancelled : .failed))
+        #expect(try FileManager.default.contentsOfDirectory(atPath: work.downloads.path).isEmpty)
     }
 
     /// Its first listener reaches Zigzag after its download() would have finished, as on a busy Mac: the download waits
