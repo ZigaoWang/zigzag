@@ -347,6 +347,8 @@
   Test: CrossSiteCookiesTests.perSiteChoicesBlockAndAllowRealFrameCookies
   Test: CrossSiteCookiesTests.moreSpecificAllowBeneathStrictParentWorks
   Test: CrossSiteCookiesTests.strictRulesCarryAllowExceptionsAndScriptReadsPolicies
+- A trailing dot on a DNS name keeps the same cookie choice. Hosts with underscores follow the same rules as other sites, including more specific exceptions.
+  Test: CrossSiteCookiesTests.cookieRulesUseTheSameHostSpellingAsSiteControls
 - If WebKit cannot prepare a cookie rule, Zigzag stops loads that need the missing change and retries on the next navigation. Existing rules keep working for other sites.
   Test: CrossSiteCookiesTests.failedCookieRulesKeepWorkingSitesAndRetryOnNavigation
   Test: CrossSiteCookiesTests.aFailedReplacementKeepsTheLastWorkingRules

@@ -277,6 +277,15 @@ enum SiteCookiePolicy {
 
     // MARK: Strict rules and script
 
+    /// SiteIdentity stores DNS names without their final dot. WebKit matches the full URL,
+    /// where the dot can still precede a port or path. IPv6 keeps its bracketed spelling.
+    static func topURL(for site: String) -> String? {
+        if site.contains(":") { return PageImages.topURL(for: site) }
+        guard !site.isEmpty, site.allSatisfy({ $0.isASCII && ($0.isLowercase || $0.isNumber || "._-".contains($0)) }) else { return nil }
+        let escaped = site.replacingOccurrences(of: ".", with: "\\.")
+        return #"^https?://([^/]*\.)?\#(escaped)\.?[:/]"#
+    }
+
     /// JSON for the content blocker's cookie rules: third-party cookies are blocked under each strict site, with a
     /// more specific allow exception after it as `ignore-previous-rules`, and any stricter site beneath that exception
     /// after the exception so it still blocks. Separate rules are needed because WebKit rejects a trigger carrying both
@@ -288,7 +297,7 @@ enum SiteCookiePolicy {
             return depthA == depthB ? a < b : depthA < depthB
         }
         for site in ordered {
-            guard let choice = choices[site], let top = PageImages.topURL(for: site) else { continue }
+            guard let choice = choices[site], let top = topURL(for: site) else { continue }
             switch choice {
             case .blockThirdParty:
                 rules.append([
@@ -324,13 +333,14 @@ enum SiteCookiePolicy {
         \(scriptMarker)
         (() => {
           const policies = \(list);
+          const host = name => name.toLowerCase().replace(/^\\[|\\]$|\\.$/g, '');
           const ancestors = location.ancestorOrigins;
           if (!ancestors || !ancestors.length) return;
           let topHost;
           try {
             const top = new URL(ancestors[ancestors.length - 1]);
             if (top.protocol !== 'http:' && top.protocol !== 'https:') return;
-            topHost = top.hostname.toLowerCase().replace(/^\\[|\\]$/g, '');
+            topHost = host(top.hostname);
           } catch (e) { return; }
           if (!topHost) return;
           const covers = (host, site) => host === site || host.endsWith('.' + site);
@@ -340,7 +350,7 @@ enum SiteCookiePolicy {
             if (!active || policy.site.length > active.site.length) active = policy;
           }
           if (!active || active.choice !== 'block') return;
-          const ownHost = location.hostname.toLowerCase().replace(/^\\[|\\]$/g, '');
+          const ownHost = host(location.hostname);
           if (covers(ownHost, active.scope)) return;
           \(PageGuard.nativeLook)
           const getter = function () { return ''; };

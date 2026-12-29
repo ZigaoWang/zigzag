@@ -389,6 +389,47 @@ extension CrossSiteCookiesTests {
         #expect(!SiteCookiePolicy.set(.allowSignIn, forSite: "", in: work))
     }
 
+    @Test func cookieRulesUseTheSameHostSpellingAsSiteControls() async throws {
+        let choices: [String: SiteCookiePolicy.Choice] = ["example.com": .blockThirdParty, "sign_in.example.com": .allowSignIn]
+        let json = try #require(SiteCookiePolicy.rulesJSON(for: choices))
+        let rules = try #require(try JSONSerialization.jsonObject(with: Data(json.utf8)) as? [[String: [String: Any]]])
+        func action(for url: String) -> String? {
+            rules.last { rule in
+                let patterns = rule["trigger"]?["if-top-url"] as? [String] ?? []
+                return patterns.contains { url.range(of: $0, options: .regularExpression) != nil }
+            }?["action"]?["type"] as? String
+        }
+        #expect(action(for: "https://example.com./") == "block-cookies")
+        #expect(action(for: "https://app.example.com.:443/") == "block-cookies")
+        #expect(action(for: "https://sign_in.example.com/") == "ignore-previous-rules")
+        #expect(action(for: "https://sign_in.example.com./") == "ignore-previous-rules")
+        #expect(action(for: "https://notexample.com./") == nil)
+        #expect(action(for: "https://example.com.other.test/") == nil)
+
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("CrossSiteCookiesTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let store = try #require(WKContentRuleListStore(url: folder))
+        _ = try await store.compileContentRuleList(forIdentifier: "cookie-hosts", encodedContentRuleList: json)
+
+        // Run the installed guard against a fresh frame document for each pair, without touching a real cookie jar.
+        let script = try #require(SiteCookiePolicy.scriptSource(for: choices))
+        let configuration = WKWebViewConfiguration()
+        configuration.websiteDataStore = .nonPersistent()
+        let view = WKWebView(frame: .zero, configuration: configuration)
+        let result = try await view.callAsyncJavaScript("""
+        function read(topHost, hostname) {
+          const location = { ancestorOrigins: ['https://' + topHost], hostname };
+          class Document { get cookie() { return 'visible'; } }
+          const document = new Document();
+          \(script)
+          return document.cookie;
+        }
+        return [read('app.example.com.', 'other.test'), read('example.com', 'example.com.'),
+                read('sign_in.example.com.', 'other.test'), read('notexample.com.', 'other.test')];
+        """, contentWorld: .page)
+        #expect(result as? [String] == ["", "visible", "visible", "visible"])
+    }
+
     @Test func strictRulesCarryAllowExceptionsAndScriptReadsPolicies() async throws {
         let choices: [String: SiteCookiePolicy.Choice] = [
             "example.com": .blockThirdParty,
@@ -399,10 +440,10 @@ extension CrossSiteCookiesTests {
         let json = try #require(SiteCookiePolicy.rulesJSON(for: choices))
         let rules = try #require(try JSONSerialization.jsonObject(with: Data(json.utf8)) as? [[String: Any]])
         #expect(rules.count == 4)
-        let examplePattern = try #require(PageImages.topURL(for: "example.com"))
-        let appPattern = try #require(PageImages.topURL(for: "app.example.com"))
-        let innerPattern = try #require(PageImages.topURL(for: "inner.app.example.com"))
-        let teamsPattern = try #require(PageImages.topURL(for: "teams.microsoft.com"))
+        let examplePattern = try #require(SiteCookiePolicy.topURL(for: "example.com"))
+        let appPattern = try #require(SiteCookiePolicy.topURL(for: "app.example.com"))
+        let innerPattern = try #require(SiteCookiePolicy.topURL(for: "inner.app.example.com"))
+        let teamsPattern = try #require(SiteCookiePolicy.topURL(for: "teams.microsoft.com"))
         func rule(_ pattern: String) throws -> [String: Any] {
             try #require(rules.first { ($0["trigger"] as? [String: Any])?["if-top-url"] as? [String] == [pattern] })
         }
