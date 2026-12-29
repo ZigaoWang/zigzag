@@ -247,6 +247,8 @@
 - In split view → each page's bar or strip goes with that page's own scroll, the others stay.
   Test: TopBarTests.aSplitScrollHidesOnlyItsOwnBar
   Test: TopBarTests.splitAutohideMovesOnlyItsOwnPane
+- Swap panes while the full-screen title bar is down → when it slides away, neither page inherits the other page’s hidden bar.
+  Test: TopBarTests.swappingPanesDuringATitlebarRevealDoesNotHideTheOtherPagesBar
 
 ## The window buttons
 - Sidebar docked on the left → they stay in its top row while the bar goes and comes back.

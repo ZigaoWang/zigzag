@@ -2055,6 +2055,29 @@ struct TopBarTests {
         #expect(root.autohideOffset(at: 0) == (moved ? 0 : travel))
     }
 
+    @Test func swappingPanesDuringATitlebarRevealDoesNotHideTheOtherPagesBar() throws {
+        let before = Library.shared.snapshot
+        let place = BrowserRootView.addressBarPlace
+        defer { Library.shared.restore(before); BrowserRootView.addressBarPlace = place }
+        BrowserRootView.addressBarPlace = .autohide
+        let (controller, manager, tab) = autohideWindow("titlebar-swap")
+        defer { controller.window?.close(); manager.invalidate() }
+        let other = Tab(url: URL(string: "https://example.com/other")!, title: "B", spaceID: tab.spaceID)
+        manager.adopt([other], in: tab.spaceID)
+        manager.makeSplit(tab, with: other)
+        manager.select(tab)
+        let root = controller.root
+        try #require(controller.paneIndex(of: tab) == 0 && root.autohidePaneCount == 2)
+        root.setAutohideOffset(root.autohideTravel(at: 0), at: 0)
+        try #require(root.autohideOffset(at: 0) > 0)
+        controller.fullScreenTitlebarVisibilityChanged(true)
+        try #require(root.autohideOffset(at: 0) == 0)
+        manager.swapSplit(for: tab)
+        try #require(controller.paneIndex(of: other) == 0)
+        controller.fullScreenTitlebarVisibilityChanged(false)
+        #expect(root.autohideOffset(at: 0) == 0)
+    }
+
     @Test func partiallyHiddenBarsSettleWhenTheFullScreenTitlebarLeaves() {
         let before = Library.shared.snapshot
         defer { Library.shared.restore(before) }

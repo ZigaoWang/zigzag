@@ -2839,6 +2839,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         if layout != shownPaneLayout {
             shownPaneLayout = layout
             autohidePanes.removeAll()
+            // A pane index can now belong to a different page, even if the split has the same shape.
+            titlebarRevealedBars.removeAll()
             syncScrollReports()
             // Watch every real page, including ones temporarily out of sight during New Split View.
             let watched: [Tab] = layout.isEmpty ? [] : tab.map { tabManager.panes(of: $0) } ?? []
