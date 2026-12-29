@@ -43,7 +43,7 @@ python3 scripts/check-strings.py --notes "$PLANNED" || { echo "Some strings or n
 
 # The ad blocking scriptlets a release accepts are pinned by hash in the app: one older than Ghostery's newest keeps
 # working, but misses its fixes. Pinning is a code change, so it's for before the release, not here.
-scripts/pin-scriptlets.sh --check || echo "Warning: the pinned scriptlets aren't the newest. Run scripts/pin-scriptlets.sh, commit, then release."
+scripts/pin-scriptlets.sh --check || echo "Warning: couldn't confirm that the pinned scriptlets are current. See the check above."
 
 # Ad blocking's lists reach people only with a release, so old ones miss new ads and the lists' own fixes for sites.
 scripts/update_blocklists.sh --check || echo "Warning: the ad blocking lists are over two weeks old. Run scripts/update_blocklists.sh, commit, then release."

@@ -7,13 +7,6 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 ### Nouveautés
 - Avec Aide › Démarrer l’enregistrement de diagnostic (10 secondes), vous pouvez enregistrer brièvement l’activité de Zigzag au moment où un problème survient. Le fichier reste sur votre Mac tant que vous ne le partagez pas. Pour le joindre à votre rapport, faites-le glisser du Finder vers votre e-mail ou votre ticket GitHub. Merci à [Lakeland97](https://github.com/Lakeland97). ([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
 
-### Corrections
-- Si vous revenez sur un onglet ou qu’il émet un son juste avant sa mise en veille, Zigzag le garde actif.
-- Si toutes les vidéos d’un fil sont en pause, Zigzag ne les vérifie plus une par une à chaque défilement. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
-- Si vous choisissez de télécharger un fichier dans Zigzag, la même règle de téléchargement ne vous le demandera plus pour ce fichier.
-- Si une extension lance un téléchargement avant que le fichier qu’elle vient de créer soit disponible, Zigzag fait une seconde tentative.
-- Les extensions peuvent se réactiver immédiatement si l’horloge de votre Mac est retardée.
-
 ## [1.1.0] - 2026-12-18
 
 ### Nouveautés
@@ -901,6 +894,15 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Si une app web restaurée ne démarre pas en arrière-plan, sa fenêtre passe au premier plan dès que vous la rouvrez.
 - Quand un clip déjà détecté émet du son, Zigzag ne parcourt plus toute la page à la recherche d’autres sources audio. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - Lorsque vous rédigez un message, Zigzag ne parcourt plus toute la page à la recherche de bandeaux de cookies.
+- La saisie dans les longues conversations est plus fluide lorsque Zigzag recherche des bandeaux de cookies.
+- Un menu dans une autre fenêtre n’intercepte plus les touches Retour et Échap.
+- Si vous revenez sur un onglet ou qu’il émet un son juste avant sa mise en veille, Zigzag le garde actif.
+- Si toutes les vidéos d’un fil sont en pause, Zigzag ne les vérifie plus une par une à chaque défilement. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- Si vous choisissez de télécharger un fichier dans Zigzag, la même règle de téléchargement ne vous le demandera plus pour ce fichier.
+- Si une extension lance un téléchargement avant que le fichier qu’elle vient de créer soit disponible, Zigzag fait une seconde tentative.
+- Les extensions peuvent se réactiver immédiatement si l’horloge de votre Mac est retardée.
+- Échap ferme la demande de confirmation sans quitter le PDF ni le mode Lecture.
+- Si vous arrêtez le rechargement et réessayez aussitôt, Zigzag vous redemande confirmation avant de renvoyer le formulaire.
 
 ## [1.0.1] - 2026-12-20
 

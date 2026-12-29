@@ -216,6 +216,34 @@ struct TabSleepTests {
         return TabSleep.queue.pending.contains(tab.id)
     }
 
+    @Test func aQueuedSleepRespectsAVisitOrPlaybackSinceTheIdleCheck() async throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let manager = TabManager(spaceID: Library.shared.spaces[0].id)
+        defer { manager.invalidate() }
+        let front = manager.newTab(url: nil)
+        let visited = manager.newTab(url: nil, select: false)
+        let heard = manager.newTab(url: nil, select: false)
+        let idle = manager.newTab(url: nil, select: false)
+        let visitedPage = visited.ensureWebView(), heardPage = heard.ensureWebView()
+        idle.ensureWebView()
+        for (index, tab) in [visited, heard, idle].enumerated() {
+            tab.lastActivated = Date().addingTimeInterval(-Double(123 - index) * minute)
+        }
+        manager.sleepIdleTabs()
+        try #require([visited, heard, idle].allSatisfy { TabSleep.queue.pending.contains($0.id) })
+
+        // Both are back in the background and silent by the time the queue starts.
+        manager.select(visited)
+        manager.select(front)
+        heard.debugShowSound(playing: true, muted: false)
+        heard.debugShowSound(playing: false, muted: false)
+        for _ in 0..<200 where !idle.isSuspended { try await Task.sleep(for: .milliseconds(20)) }
+        try #require(idle.isSuspended)
+        #expect(visited.webView === visitedPage)
+        #expect(heard.webView === heardPage)
+    }
+
     enum Leaving: CaseIterable { case toATab, toASpace, dragToASpace, separating }
 
     /// Leaves the split `tab` is in; `other` is a tab outside it.

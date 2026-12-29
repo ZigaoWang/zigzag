@@ -17,7 +17,12 @@ base=https://cdn.ghostery.com/adblocker/resources/ublock-resources-json
 work=$(mktemp -d)
 trap 'rm -rf $work' EXIT
 
-curl -fsSL -o $work/metadata.json $base/metadata.json
+# A stalled CDN must not hold up a release. A failed download leaves the pins unchanged.
+download() {
+  curl -fsSL --connect-timeout 10 --max-time 30 -o "$1" "$2"
+}
+
+download $work/metadata.json $base/metadata.json
 revision=$(python3 -I -c "
 import json, re, sys
 revisions = json.load(open(sys.argv[1])).get('revisions') or []
@@ -25,7 +30,7 @@ latest = revisions[-1] if revisions else ''
 if not re.fullmatch(r'[0-9a-f]{64}', latest): sys.exit('The index names no revision')
 print(latest)" $work/metadata.json)
 
-curl -fsSL -o $work/list.txt $base/$revision/list.txt
+download $work/list.txt $base/$revision/list.txt
 actual=$(shasum -a 256 $work/list.txt | cut -d' ' -f1)
 [[ $actual == $revision ]] || { echo "The scriptlets at $revision hash to $actual, not their name: not pinned" >&2; exit 1; }
 count=$(python3 -I -c "import json, sys; print(len(json.load(open(sys.argv[1]))['scriptlets']))" $work/list.txt)
