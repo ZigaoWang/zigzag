@@ -7004,6 +7004,9 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                 let choice = control.crossSiteCookieChoice(in: controlContext)
                 let detail = SiteCookiePolicy.detail(for: choice)
                 add(title, detail) { [weak self] in
+                    guard WebKitPrivateAPI.supportsCookieExceptions else {
+                        return [makeRow(title, control: NSView()) { control.clear(in: controlContext) }]
+                    }
                     let choices = SiteCookiePolicy.choices
                     let dropdown = DropdownButton()
                     let menu = SiteCookiePolicy.menu(forSite: controlContext.site, in: controlContext.profileID)

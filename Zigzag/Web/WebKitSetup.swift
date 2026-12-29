@@ -208,6 +208,7 @@ enum WebKitSetup {
             typealias SetEnabled = @convention(c) (AnyObject, Selector, Bool) -> Void
             unsafeBitCast(store.method(for: statistics), to: SetEnabled.self)(store, statistics, true)
         }
+        guard WebKitPrivateAPI.supportsCookieExceptions else { return }
         // Third-party cookies wait for the site's first user interaction; WebKit's per-site list decides after.
         let blocking = NSSelectorFromString("_setThirdPartyCookieBlockingMode:onlyOnSitesWithoutUserInteraction:completionHandler:")
         if store.responds(to: blocking) {

@@ -89,7 +89,7 @@ enum SiteControl: String, CaseIterable {
             case .userAgent:
                 return page.siteChoices && page.isWeb && page.userAgent
             case .crossSiteCookies:
-                return page.isWeb && !page.isPrivate
+                return page.isWeb && !page.isPrivate && WebKitPrivateAPI.supportsCookieExceptions
             case .adBlocking:
                 return page.isWeb && page.adBlocking && !page.isPrivate
             case .cookieBanners:

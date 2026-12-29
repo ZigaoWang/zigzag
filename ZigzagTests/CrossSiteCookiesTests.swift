@@ -318,6 +318,19 @@ extension CrossSiteCookiesTests {
         #expect(SiteCookiePolicy.cleaned("example.com.") == "example.com")
     }
 
+    @Test(arguments: ["_scheduleCookieBlockingUpdate:", "_setPrevalentDomain:completionHandler:",
+                      "_logUserInteraction:completionHandler:"])
+    func missingCookieExceptionAPIKeepsWebKitDefaults(selector: String) throws {
+        let store = WKWebsiteDataStore.nonPersistent()
+        let original = try #require(thirdPartyCookieBlocking(store))
+        WebKitPrivateAPI.$debugUnavailable.withValue([selector]) {
+            WebKitSetup.scopeCrossSiteCookies(in: store)
+            #expect(thirdPartyCookieBlocking(store) == original)
+            #expect(trackingPreventionIsOn(store) == true)
+            #expect(!SiteControl.crossSiteCookies.isAvailable(in: .page(.init())))
+        }
+    }
+
     @Test func loggingStillCompletesWithoutTheWebKitSelector() {
         let store = WKWebsiteDataStore.nonPersistent()
         var done = false

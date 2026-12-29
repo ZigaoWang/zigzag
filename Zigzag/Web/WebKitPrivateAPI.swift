@@ -279,11 +279,22 @@ nonisolated enum WebKitPrivateAPI {
 
     // MARK: Tracking prevention
 
+    /// Revocation must reach the network process even when it removes the last interaction.
+    /// Leave WebKit's default cookie policy intact if any part of that round trip is unavailable.
+    static var supportsCookieExceptions: Bool {
+        answers(WKWebsiteDataStore.self, "_setResourceLoadStatisticsEnabled:") &&
+        answers(WKWebsiteDataStore.self, "_setThirdPartyCookieBlockingMode:onlyOnSitesWithoutUserInteraction:completionHandler:") &&
+        answers(WKHTTPCookieStore.self, "_setCookieAcceptPolicy:completionHandler:") &&
+        answers(WKWebsiteDataStore.self, "_logUserInteraction:completionHandler:") &&
+        answers(WKWebsiteDataStore.self, "_scheduleCookieBlockingUpdate:") &&
+        answers(WKWebsiteDataStore.self, "_setPrevalentDomain:completionHandler:")
+    }
+
     /// Tells WebKit a site was used as the first party, as clicking in its pages does. Its tracking prevention then
     /// lets third-party cookies through on that site as its own list decides. A no-op where WebKit doesn't answer the
     /// selector; `completion` runs once WebKit has applied it.
     static func logUserInteraction(for url: URL, in store: WKWebsiteDataStore, completion: @escaping () -> Void = {}) {
-        guard answers(store, "_logUserInteraction:completionHandler:") else { completion(); return }
+        guard supportsCookieExceptions, answers(store, "_logUserInteraction:completionHandler:") else { completion(); return }
         let selector = NSSelectorFromString("_logUserInteraction:completionHandler:")
         typealias Log = @convention(c) (AnyObject, Selector, NSURL, @escaping @convention(block) () -> Void) -> Void
         unsafeBitCast(store.method(for: selector), to: Log.self)(store, selector, url as NSURL, completion)
