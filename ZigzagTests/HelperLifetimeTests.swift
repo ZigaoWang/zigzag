@@ -29,6 +29,21 @@ struct HelperLifetimeTests {
         throw CancellationError()
     }
 
+    @Test func removingAStoreBeforeOpeningAnyPageDoesNotCrash() async throws {
+        let client = Process()
+        client.executableURL = try #require(Bundle.main.executableURL)
+        client.environment = ["ZIGZAG_HELPER_PROBE": "remove-store", "HOME": NSHomeDirectory(), "PATH": "/usr/bin:/bin"]
+        try client.run()
+        defer { if client.isRunning { client.terminate() } }
+        let deadline = ContinuousClock.now + .seconds(15)
+        while client.isRunning && ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        try #require(!client.isRunning)
+        #expect(client.terminationReason == .exit)
+        #expect(client.terminationStatus == 0)
+    }
+
     @Test(arguments: ["picture", "pdf", "pdf-own"])
     func aHelperEndsWhenItsAppIsKilled(kind: String) async throws {
         let (client, helper) = try probe(kind)

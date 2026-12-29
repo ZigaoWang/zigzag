@@ -241,6 +241,15 @@ final class Profiles {
         await Self.erase(id)
     }
 
+    // A pending removal can be the first store operation at launch. WebKit needs its
+    // run loop initialized, but opening the store being removed would keep it in use.
+    private static let prepareForRemoval: Void = { _ = WKWebsiteDataStore.nonPersistent() }()
+
+    static func removeWebsiteDataStore(_ id: UUID) async throws {
+        _ = prepareForRemoval
+        try await WKWebsiteDataStore.remove(forIdentifier: id)
+    }
+
     /// Takes a profile's bookmarks out of the file all profiles share, has WebKit remove its store, then removes what
     /// WebKit leaves of its extensions' storage. Only then is the removal done; if the file can't be written or WebKit
     /// won't yet, it stays written down for the next start.
@@ -248,7 +257,7 @@ final class Profiles {
         guard id != Profile.defaultID else { return }
         let bookmarksGone = await BookmarkStore.shared.forget(id)
         do {
-            try await WKWebsiteDataStore.remove(forIdentifier: id)
+            try await Profiles.removeWebsiteDataStore(id)
         } catch {
             // The store was never made (a profile no page was opened in) or is in use until Zigzag quits.
             guard !FileManager.default.fileExists(atPath: ExtensionStore.websiteData(ofStore: id).deletingLastPathComponent().path) else { return }
@@ -287,8 +296,6 @@ enum TestStores {
         let temporary = fm.temporaryDirectory
         let names = ((try? fm.contentsOfDirectory(atPath: temporary.path)) ?? []).filter { $0.hasPrefix(prefix) && DevDefaults.isGone($0.dropFirst(prefix.count)) }
         guard !names.isEmpty else { return }
-        // Removing a store before WebKit has started crashes in WebKit.
-        _ = WKWebsiteDataStore.nonPersistent()
         for name in names {
             let file = temporary.appendingPathComponent(name)
             let ids = Set(((try? String(contentsOf: file, encoding: .utf8)) ?? "").split(separator: "\n").compactMap { UUID(uuidString: String($0)) })
@@ -315,7 +322,7 @@ enum TestStores {
         let fm = FileManager.default
         try? fm.removeItem(at: ExtensionStore.extensionData(ofController: id))
         do {
-            try await WKWebsiteDataStore.remove(forIdentifier: id)
+            try await Profiles.removeWebsiteDataStore(id)
             return true
         } catch {
             // Never made on disk, or another run removed it first.

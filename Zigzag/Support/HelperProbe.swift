@@ -3,12 +3,20 @@ import Foundation
 
 /// Tests only: started with `ZIGZAG_HELPER_PROBE` set to `picture`, `pdf` or `pdf-own`, this process is a bare client
 /// of that helper instead of the app. It prints `helper <pid>` once the helper answers, then waits to be killed
-/// (HelperLifetimeTests).
+/// (HelperLifetimeTests). The store probe runs before anything else can start WebKit.
 nonisolated enum HelperProbe {
     static func runIfAsked(environment: [String: String] = ProcessInfo.processInfo.environment) {
         guard let kind = environment["ZIGZAG_HELPER_PROBE"] else { return }
         setvbuf(stdout, nil, _IOLBF, 0)
         switch kind {
+        case "remove-store":
+            Task { @MainActor in
+                // A fresh ID has no data. Some versions of WebKit report that as an error.
+                try? await Profiles.removeWebsiteDataStore(UUID())
+                exit(0)
+            }
+            RunLoop.main.run()
+            exit(2)
         case "picture":
             nonisolated(unsafe) let connection = NSXPCConnection(serviceName: PictureService.name)
             connection.remoteObjectInterface = PictureService.interface()
