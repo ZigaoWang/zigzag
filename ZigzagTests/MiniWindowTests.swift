@@ -2206,8 +2206,13 @@ struct MiniFromPageTests {
                 #expect(abs(startY - 500) < 5, "initial page scroll \(startY)")
                 #expect(try await webView.evaluateJavaScript("document.querySelector('#panel').scrollTop") as? Double == 0)
                 // Wheel down over the panel scrolls the panel, not the document.
-                for _ in 0..<8 { try send(-60) }
-                try await Task.sleep(for: .milliseconds(400))
+                // Give WebKit a turn between deltas, as it gets during a wheel gesture.
+                let deadline = ContinuousClock.now + .milliseconds(400)
+                for _ in 0..<8 {
+                    try send(-60)
+                    try await Task.sleep(for: .milliseconds(16))
+                }
+                try await Task.sleep(until: deadline, clock: .continuous)
                 let inner = try await webView.evaluateJavaScript("document.querySelector('#panel').scrollTop") as? Double ?? 0
                 #expect(inner > 100, "the inner scroller should have scrolled, got \(inner)")
                 #expect(abs((try await scrollY(of: webView)) - startY) < 2, "the document moved under the section")
