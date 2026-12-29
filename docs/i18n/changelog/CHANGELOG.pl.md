@@ -4,6 +4,9 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ## [Unreleased]
 
+### Naprawiono
+- Na pełnym ekranie przyciski okna pojawiają się nad paskiem lub stroną bez szarego tła. Automatycznie ukrywany pasek adresu pojawia się i znika razem z nimi. ([#1083](https://github.com/ZigaoWang/zigzag/issues/1083))
+
 ## [1.1.0] - 2026-12-18
 
 ### Nowe

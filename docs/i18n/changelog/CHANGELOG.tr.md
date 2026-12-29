@@ -4,6 +4,9 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ## [Unreleased]
 
+### Düzeltmeler
+- Tam ekranda pencere düğmeleri gri şerit olmadan çubuğun veya sayfanın üzerinde görünür. Otomatik gizlenen adres çubuğu da düğmelerle birlikte görünür ve kaybolur. ([#1083](https://github.com/ZigaoWang/zigzag/issues/1083))
+
 ## [1.1.0] - 2026-12-18
 
 ### Yeni Özellikler
