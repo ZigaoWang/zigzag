@@ -833,9 +833,13 @@ import Testing
         let strip = try #require(controller.root.paneCards.first { $0.header.tab === right }).header
         let event = try #require(NSEvent.mouseEvent(with: .leftMouseUp, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0,
                                                     context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+        // Calling onClick directly bypasses the disabled button. Wait for the same history
+        // entry and enabled control a person would use, including just after going back.
+        try #require(await until { strip.back.isEnabled && right.webView?.backForwardList.backItem?.url == rightFirst })
         strip.back.onClick?(event)
         #expect(await settled(right, at: rightFirst))
         #expect(left.webView?.url == leftSecond)
+        try #require(await until { strip.forward.isEnabled && right.webView?.backForwardList.forwardItem?.url == rightSecond })
         strip.forward.onClick?(event)
         #expect(await settled(right, at: rightSecond))
         #expect(left.webView?.url == leftSecond)
