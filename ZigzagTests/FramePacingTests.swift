@@ -605,6 +605,39 @@ struct FramePacingTests {
         """
     }
 
+    @Test(arguments: [true, false]) func hidingWhileWaitingForTheRateReply(hidden: Bool) throws {
+        let context = try #require(JSContext())
+        context.evaluateScript("""
+        var window = this, top = this, handlers = {}, frame, timer, reply, stillCount = 0;
+        var document = {readyState: 'complete', hidden: false}, performance = {now: () => 1};
+        var __zigzagMedia = {played: true};
+        function addEventListener(type, handler) { handlers[type] = handler; }
+        function removeEventListener(type) { delete handlers[type]; }
+        function requestAnimationFrame(f) { frame = f; }
+        function setTimeout(f) { timer = f; }
+        function clearTimeout() { timer = null; }
+        var webkit = {messageHandlers: {\(FramePacing.messageName): {postMessage(body) {
+            return {then(f) {
+                if (body.still) { stillCount++; reply = f; }
+                else f(body.gaps ? 'settle' : true);
+            }};
+        }}}};
+        """)
+        context.evaluateScript(FramePacing.script.source)
+        context.evaluateScript("""
+        handlers.scroll();
+        frame(20);
+        frame(1020);
+        timer();
+        document.hidden = \(hidden);
+        reply('wait');
+        if (timer) { timer(); reply('wait'); }
+        """)
+        try #require(context.exception == nil)
+        #expect(context.evaluateScript("stillCount").toInt32() == (hidden ? 2 : 1))
+        #expect(context.evaluateScript("timer === null").toBool())
+    }
+
     /// A feed has already reported playback, then removed the clip. Press and settle without
     /// asking about playback again or walking the whole document to find that clip (#1019).
     @Test(arguments: [true, false]) func aKnownPlayerNeedsNoFurtherSearch(played: Bool) throws {

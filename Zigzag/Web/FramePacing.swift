@@ -377,11 +377,14 @@ enum FramePacing {
           if (down) { still = setTimeout(stilled, \(stillFor)); return; }
           // Waits for the field to lose focus, the page to be hidden, or the next scroll or click.
           if (typing()) return;
+          const wasHidden = document.hidden;
           stop();
           post({ still: true, playing: playing() }).then((more) => {
             if (more !== true && more !== 'wait') return;
             done = false; settling = more === 'wait';
             listen(true);
+            // A hide during the round trip had no listener. Retry once for that transition.
+            if (settling && !wasHidden && document.hidden) left();
           }, () => {});
         };
         const settle = () => { settling = true; gaps = []; answers = []; clearTimeout(still); still = setTimeout(stilled, \(stillFor)); };
