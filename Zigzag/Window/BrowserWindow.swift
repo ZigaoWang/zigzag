@@ -633,12 +633,24 @@ final class BrowserWindow: NSWindow {
         titleBarMouseDown(event, clicks: 2)
     }
 
+    /// The full-screen title bar slides in its own window. Its local frame near y = 0
+    /// isn't a strip along the bottom of the browser window.
+    func titlebarContains(_ point: NSPoint, container: NSView) -> Bool {
+        container.window === self && container.convert(container.bounds, to: nil).contains(point)
+    }
+
+    private func hitsTrafficLight(_ point: NSPoint, padding: CGFloat = 0) -> Bool {
+        for button in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
+            guard let b = standardWindowButton(button), b.window === self, !b.isHidden else { continue }
+            if b.convert(b.bounds, to: nil).insetBy(dx: -padding, dy: -padding).contains(point) { return true }
+        }
+        return false
+    }
+
     /// Whether `point` is on the title bar strip, off the window's own buttons and ours.
     func isOnEmptyTitlebar(_ point: NSPoint) -> Bool {
-        guard let container = standardWindowButton(.closeButton)?.superview?.superview, container.frame.contains(point) else { return false }
-        for button in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
-            if let b = standardWindowButton(button), !b.isHidden, b.convert(b.bounds, to: nil).insetBy(dx: -4, dy: -4).contains(point) { return false }
-        }
+        guard let container = standardWindowButton(.closeButton)?.superview?.superview,
+              titlebarContains(point, container: container), !hitsTrafficLight(point, padding: 4) else { return false }
         return control(at: point) == nil && TouchTargets.point(for: point, in: self) == nil
     }
 
@@ -698,11 +710,8 @@ final class BrowserWindow: NSWindow {
         // The title bar is as wide as the folded column; the controls beside the lights in it widened, and in a bar for a
         // page's tools, lie in the same band, where AppKit takes a press as a window move before any view sees it: routed
         // here too (#1010).
-        guard container.frame.contains(point) || Self.isBesideTheLights(hit) else { return nil }
-        // The system buttons keep their own behavior.
-        for button in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
-            if let b = standardWindowButton(button), !b.isHidden, b.convert(b.bounds, to: nil).contains(point) { return nil }
-        }
+        guard titlebarContains(point, container: container) || Self.isBesideTheLights(hit) else { return nil }
+        guard !hitsTrafficLight(point) else { return nil }
         var view = hit
         while let current = view, current !== content {
             // The sidebar's edge too, which reaches up under the title bar (#737).

@@ -5,6 +5,23 @@ import Testing
 /// Traffic light placement, and that it survives AppKit's title bar relayouts.
 @MainActor
 struct TrafficLightTests {
+    @Test func aSeparateTitlebarIsNotAtTheBottomOfTheBrowser() throws {
+        let window = BrowserWindow(contentRect: NSRect(x: 0, y: 0, width: 800, height: 600))
+        let strip = NSRect(x: 0, y: 0, width: 800, height: 30)
+        let panel = NSWindow(contentRect: strip, styleMask: .borderless, backing: .buffered, defer: true)
+        panel.isReleasedWhenClosed = false
+        defer { panel.close() }
+        let bar = NSView(frame: strip)
+        let point = NSPoint(x: 400, y: 15)
+        try #require(panel.contentView).addSubview(bar)
+        #expect(!window.titlebarContains(point, container: bar))
+        try #require(window.contentView).addSubview(bar)
+        #expect(window.titlebarContains(point, container: bar))
+        bar.setFrameOrigin(NSPoint(x: 0, y: 570))
+        #expect(!window.titlebarContains(point, container: bar))
+        #expect(window.titlebarContains(NSPoint(x: 400, y: 585), container: bar))
+    }
+
     @Test func titlebarFollowsItsWindowEvenWhenAppKitKeepsTheView() {
         let first = NSWindow(contentRect: .zero, styleMask: .borderless, backing: .buffered, defer: true)
         let second = NSWindow(contentRect: .zero, styleMask: .borderless, backing: .buffered, defer: true)
