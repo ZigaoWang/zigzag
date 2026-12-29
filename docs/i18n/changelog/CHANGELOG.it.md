@@ -6,6 +6,8 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ### Correzioni
 - A tutto schermo, i pulsanti della finestra compaiono sopra la barra o la pagina senza la fascia grigia. Se la barra degli indirizzi si nasconde automaticamente, appare e scompare insieme ai pulsanti. ([#1083](https://github.com/ZigaoWang/zigzag/issues/1083))
+- Nelle conversazioni lunghe la digitazione è più fluida mentre Zigzag cerca i banner dei cookie.
+- I menu nelle altre finestre non intercettano più i tasti Invio ed Esc.
 - Se torni a una scheda o questa riproduce audio poco prima della sospensione, Zigzag la mantiene attiva.
 - Se tutti i video di un feed sono in pausa, Zigzag non li controlla più uno per uno a ogni scorrimento. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - Se scegli di scaricare un file in Zigzag, la stessa regola di download non te lo chiederà di nuovo per quel file.

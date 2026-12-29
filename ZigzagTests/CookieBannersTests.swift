@@ -351,6 +351,33 @@ struct CookieBannersTests {
         let source = CookieBanners.source(engine: engine)
         #expect(source.components(separatedBy: "await waitForQuiet();").count == 2)
         #expect(source.components(separatedBy: "const mutationObserver = waitForBannerChange();").count == 2)
+        #expect(source.components(separatedBy: "await detectBanners(ruleGroup, runDetectCmp);").count == 2)
+    }
+
+    @Test func typingYieldsBetweenChecksAndStillWaitsForEveryRule() async throws {
+        let view = await page("<!doctype html><body></body>", at: "https://editor.test", attachEngine: false)
+        let checks = try await view.callAsyncJavaScript("""
+            let lastInput = -Infinity;
+            \(CookieBanners.bannerDetection)
+            const rules = Array.from({length: 17}, (_, i) => i);
+            const seen = [];
+            const quiet = detectBanners(rules, i => seen.push(i));
+            const immediate = seen.length === rules.length;
+            await quiet;
+            seen.length = 0;
+            let release;
+            const slow = new Promise(resolve => { release = resolve; });
+            lastInput = performance.now();
+            const pending = detectBanners(rules, i => {
+              seen.push(i);
+              if (i === 16) release(0);
+              return i === 0 ? slow : i;
+            });
+            const yielded = seen.length > 0 && seen.length < rules.length;
+            const result = await Promise.race([pending, new Promise(resolve => setTimeout(() => resolve([]), 2000))]);
+            return [immediate, yielded, seen.join() === rules.join(), result.join() === rules.join()];
+            """, arguments: [:], in: nil, contentWorld: CookieBanners.world) as? [Bool]
+        #expect(checks == [true, true, true, true])
     }
 
     @Test func editingAndComposingWaitForAChangeOutsideTheEditor() async throws {

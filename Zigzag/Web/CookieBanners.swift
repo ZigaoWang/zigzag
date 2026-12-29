@@ -189,6 +189,32 @@ enum CookieBanners {
     });
     """
 
+    static let bannerDetection = """
+    // A retry can reach its deadline while typing continues. Give WebKit a turn
+    // between small groups of rules, without waiting for slow rules one at a time.
+    const detectBanners = async (rules, detect) => {
+      if (rules.length <= 8 || performance.now() - lastInput >= \(stillMS)) return Promise.all(rules.map(detect));
+      // A timer between batches can cost a second per batch in a background tab.
+      const {port1, port2} = new MessageChannel();
+      const pending = [];
+      try {
+        for (let i = 0; i < rules.length; i++) {
+          if (i && i % 8 === 0) {
+            await new Promise(resolve => {
+              port1.onmessage = resolve;
+              port2.postMessage(null);
+            });
+          }
+          pending.push(detect(rules[i]));
+        }
+      } finally {
+        port1.close();
+        port2.close();
+      }
+      return Promise.all(pending);
+    };
+    """
+
     /// Zigzag's side of the script: the two globals Autoconsent talks through (window.autoconsentSendMessage, which
     /// posts to Zigzag and hands its answer back to window.autoconsentReceiveMessage), set in Zigzag's own world, then
     /// Autoconsent itself, as it comes. Only in web pages' frames.
@@ -202,6 +228,7 @@ enum CookieBanners {
         let scheduled = engine
             .replacingOccurrences(of: detection, with: "const mutationObserver = waitForBannerChange();")
             .replacingOccurrences(of: retry, with: "await waitForQuiet(); " + retry)
+            .replacingOccurrences(of: "await Promise.all(ruleGroup.map(runDetectCmp));", with: "await detectBanners(ruleGroup, runDetectCmp);")
         return scriptMark + """
         (function () {
           'use strict';
@@ -210,13 +237,16 @@ enum CookieBanners {
           if (!handler) return;
           const heard = new Set(\(heard));
           \(bannerChange)
-          let lastActivity = -Infinity;
+          let lastActivity = -Infinity, lastInput = -Infinity;
           const activity = event => {
-            if (event.isTrusted) lastActivity = performance.now();
+            if (!event.isTrusted) return;
+            lastActivity = performance.now();
+            if (event.type === 'input') lastInput = lastActivity;
           };
           for (const type of ['scroll', 'input']) {
             addEventListener(type, activity, { capture: true, passive: true });
           }
+          \(bannerDetection)
           const waitForQuiet = async () => {
             const deadline = performance.now() + \(longestWaitMS);
             for (;;) {

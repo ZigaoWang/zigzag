@@ -679,6 +679,29 @@ struct PageDownloadsTests {
         }
     }
 
+    /// The tab's decline flag can be gone by the time WebKit hands over the download. The link
+    /// alone keeps its own rule from asking again, while a different file rule can still take it.
+    @Test func aDownloadRemembersWhichRuleAlreadyAskedAboutTheLink() async throws {
+        let setup = try await Setup()
+        defer { setup.end() }
+        let rule = attachmentRule(setup)
+        try await with(rule, in: setup) { handedOff in
+            let page = try await setup.tab().ensureWebView()
+            func start(_ name: String, askedRule: UUID) {
+                let link = PageLink(site: SiteOrigin.of(setup.site), wasClicked: true, askedRule: askedRule)
+                let address = setup.site.appending(path: "attachment/" + name)
+                page.startDownload(using: URLRequest(url: address)) {
+                    DownloadManager.shared.track($0, window: nil, link: link)
+                }
+            }
+            start("kept.docx", askedRule: rule.id)
+            #expect(try await setup.saved("kept.docx") == "attachment kept.docx")
+            #expect(handedOff().isEmpty)
+            start("other.docx", askedRule: UUID())
+            #expect(try await theHandoff(handedOff)?.filename == "other.docx")
+        }
+    }
+
     /// A search result's new tab brings the results back first; the rule already asked about the link still isn't asked
     /// about its file.
     @Test func aResultsNewTabKeepsWhatWasAskedAboutItsLink() async throws {

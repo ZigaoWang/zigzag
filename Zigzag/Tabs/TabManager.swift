@@ -3946,10 +3946,11 @@ final class TabManager {
             let shielded = tab.isFavorite || KeepAwake.isOn(for: tab.url)
             let reason = unseen > (after.idle ?? .infinity) && !shielded ? after.reason
                 : memory != .normal ? TabSleep.memoryReason : "more than \(TabSleep.crowd) tabs awake"
-            // A few at a time; one you've gone back to meanwhile stays awake.
+            // A visit or playback can start and finish while queued or while WebKit takes the snapshot.
+            let seen = tab.lastSeen
             TabSleep.queue.add(tab.id) { [weak tab] in
                 guard let tab, Self.mayStillSleep(tab) else { return }
-                tab.suspend(because: reason)
+                tab.suspend(because: reason, chosen: false, refused: nil, stillEligible: { $0.lastSeen == seen })
             }
         }
         // Each space keeps the page it shows out of the archive, as before.

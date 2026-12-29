@@ -6,6 +6,8 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ### Düzeltmeler
 - Tam ekranda pencere düğmeleri gri şerit olmadan çubuğun veya sayfanın üzerinde görünür. Otomatik gizlenen adres çubuğu da düğmelerle birlikte görünür ve kaybolur. ([#1083](https://github.com/ZigaoWang/zigzag/issues/1083))
+- Zigzag çerez bildirimlerini ararken uzun sohbetlerde yazı yazma sırasında yaşanan takılmalar azaldı.
+- Başka bir penceredeki menü artık Return veya Esc tuşlarını yakalamıyor.
 - Bir sekme uykuya geçmek üzereyken sekmeye dönerseniz veya sekmede ses çalarsa Zigzag sekmeyi etkin tutar.
 - Akıştaki tüm videolar duraklatıldığında Zigzag artık her kaydırmada videoları tek tek kontrol etmiyor. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - Bir dosyayı Zigzag’da indirmeyi seçerseniz aynı indirme kuralı o dosya için tekrar sormaz.

@@ -170,7 +170,8 @@ final class BridgeDownloads: BridgeNamespace {
         // Tracked in the handler: a blob answers at once, and WebKit drops a download with no delegate yet.
         let item: DownloadItem = await withCheckedContinuation { done in
             webView.startDownload(using: request) {
-                let item = manager.track($0, window: window, saveTo: destination, replacing: replacing, profile: profile)
+                let item = manager.track($0, window: window, saveTo: destination, replacing: replacing,
+                                         extensionBlob: scheme == "blob", profile: profile)
                 // Noted before it can finish: only a finished download makes its file the extension's.
                 self.startedBy[item.id] = extensionID
                 done.resume(returning: item)

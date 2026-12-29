@@ -6,6 +6,8 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ### Opgelost
 - In volledig scherm zweven de vensterknoppen boven de balk of de pagina zonder grijze strook. De automatisch verborgen adresbalk verschijnt en verdwijnt samen met de knoppen. ([#1083](https://github.com/ZigaoWang/zigzag/issues/1083))
+- In lange gesprekken hapert het typen minder vaak terwijl Zigzag naar cookiebanners zoekt.
+- Een menu in een ander venster vangt de Return- of Esc-toets niet meer af.
 - Als je teruggaat naar een tabblad of het geluid afspeelt vlak voordat het in de slaapstand gaat, houdt Zigzag het actief.
 - Als alle video’s in een feed op pauze staan, controleert Zigzag ze niet meer één voor één bij elke scrollbeweging. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - Als je ervoor kiest een bestand in Zigzag te downloaden, vraagt dezelfde downloadregel dat niet opnieuw voor dat bestand.

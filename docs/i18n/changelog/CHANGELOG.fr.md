@@ -6,6 +6,8 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ### Corrections
 - En plein écran, les boutons de la fenêtre flottent au-dessus de la barre ou de la page sans bande grise. Si la barre d’adresse est masquée automatiquement, elle apparaît et disparaît avec eux. ([#1083](https://github.com/ZigaoWang/zigzag/issues/1083))
+- La saisie dans les longues conversations est plus fluide lorsque Zigzag recherche des bandeaux de cookies.
+- Un menu dans une autre fenêtre n’intercepte plus les touches Retour et Échap.
 - Si vous revenez sur un onglet ou qu’il émet un son juste avant sa mise en veille, Zigzag le garde actif.
 - Si toutes les vidéos d’un fil sont en pause, Zigzag ne les vérifie plus une par une à chaque défilement. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - Si vous choisissez de télécharger un fichier dans Zigzag, la même règle de téléchargement ne vous le demandera plus pour ce fichier.
