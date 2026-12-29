@@ -247,10 +247,11 @@ final class WebRTCProtection: NSObject, WKScriptMessageHandler {
 
     /// Takes WebRTC away from a page open now, in every frame: the calls up close and new ones are refused, and the
     /// page's documents still to load get none (`apply`). A page that never had it is left alone.
-    static func block(_ webView: WKWebView, in tab: Tab?) {
+    static func block(_ webView: WKWebView) {
         guard isAvailable else { return }
         PageGuard.run(.blockWebRTC, in: webView)
-        apply(to: webView, for: webView.url, in: tab)
+        // The caller already matched the page and profile. A popup can outlive its opener.
+        WebKitSetup.setIfAvailable(false, key: preferenceKey, in: webView.configuration.preferences)
     }
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
@@ -320,7 +321,9 @@ final class WebRTCProtection: NSObject, WKScriptMessageHandler {
                                                 actions: [.deny, .allow],
                                                 canRemember: !isEmbedded,
                                                 rememberTitle: String(localized: "Remember for this site", comment: "Checkbox on the question to use WebRTC for calls on a site: keeps the answer for the site, so it isn't asked again."))
-        guard !tab.isClosed, tab.profile.id == profile else { return nil }
+        // A newer choice in Settings or Site Controls takes precedence over this outstanding question.
+        guard !tab.isClosed, tab.profile.id == profile,
+              SitePermissions.webRTC(origin: origin, profile: profile) == nil, tab.webRTCHere[origin] == nil else { return nil }
         switch answer?.action {
         case "allow":
             // Remembered for the site; otherwise for this tab, since the page needs a reload to get it.

@@ -233,7 +233,10 @@ struct ExtensionSecurityTests {
         #expect(menu.items.isEmpty)
     }
 
-    @Test func extensionReloadsNameOnlyTheShownSitesHost() async throws {
+    enum ExtensionNavigation: CaseIterable { case reload, samePage, differentQuery, fragment }
+
+    @Test(arguments: ExtensionNavigation.allCases)
+    func extensionReloadsNameOnlyTheShownSitesHost(_ navigation: ExtensionNavigation) async throws {
         let context = try await Self.context()
         let server = try LocalPageServer { _, _ in .html("<title>Video</title>") }
         let base = try await server.start()
@@ -256,10 +259,19 @@ struct ExtensionSecurityTests {
             let start = Date()
             defer { Diagnostics.forget(since: start) }
             var answered = false
-            tab.reload(fromOrigin: privately, for: context) { error in answered = error == nil }
+            if navigation == .reload {
+                tab.reload(fromOrigin: privately, for: context) { error in answered = error == nil }
+            } else {
+                let target = switch navigation {
+                case .differentQuery: url.appending(queryItems: [URLQueryItem(name: "next", value: "1")])
+                case .fragment: try #require(URL(string: "#time", relativeTo: url)?.absoluteURL)
+                default: url
+                }
+                tab.loadURL(target, for: context) { error in answered = error == nil }
+            }
             #expect(answered)
             let events = Diagnostics.events.filter { $0.date >= start && $0.kind == "Extension requested reload" }
-            if hidden || privately {
+            if hidden || privately || navigation == .differentQuery || navigation == .fragment {
                 #expect(events.isEmpty)
             } else {
                 #expect(events.count == 1)

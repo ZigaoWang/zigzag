@@ -189,7 +189,7 @@ struct LivePermissionsTests {
         """) as? String
         #expect(before == "true:stable")
 
-        WebRTCProtection.block(webView, in: tab)
+        WebRTCProtection.block(webView)
         var after = ""
         for _ in 0..<40 {
             try await Task.sleep(for: .milliseconds(50))
@@ -424,6 +424,7 @@ struct LiveBlockTests {
         #expect(try await poll("!!document.getElementById('ready')", in: webView, until: "1") == "1")
         _ = try await webView.evaluateJavaScript("window.peer = new RTCPeerConnection(); 1")
         LivePermissions.apply(.webRTC, origin: site, allowed: false, to: [LivePermissions.Page(webView: webView, opener: nil)])
+        #expect(webView.configuration.preferences.value(forKey: "peerConnectionEnabled") as? Bool == false)
         #expect(try await poll("window.peer.signalingState", in: webView, until: "closed") == "closed")
     }
 
