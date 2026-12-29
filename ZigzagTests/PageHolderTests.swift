@@ -241,12 +241,16 @@ struct PageHolderTests {
         SnapshotReply.debugLast = nil
         var done = 0
         tab.captureSnapshotOutOfSight(in: host, size: host.bounds.size) { done += 1 }
+        try #require(page.window === window)
         try await wait("the picture is asked for") { SnapshotReply.debugLast != nil }
         let reply = try #require(SnapshotReply.debugLast)
-        // WebKit's own answer may already have come while waiting; what counts is that this call touches nothing.
+        // WebKit can release the page before the image finishes processing. The extra reply
+        // must leave both the attachment and the completion count unchanged on this turn.
         let before = done
+        let attachedTo = page.window
         reply(nil, nil)
-        #expect(done == before && (done == 1 || page.window != nil))
+        #expect(done == before)
+        #expect(page.window === attachedTo)
         tab.close()
         try await wait("the picture is let go of") { done == 1 }
         #expect(page.window == nil)
