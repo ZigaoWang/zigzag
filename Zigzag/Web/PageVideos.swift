@@ -48,8 +48,8 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
       const engage = (e) => { if (e.target && e.target.tagName === 'VIDEO') noteStart(e.target); };
       // When each video began playing with its sound on, in ms since 1970; gone once it pauses or goes quiet.
       const heard = new WeakMap();
-      const hearing = (v) => {
-        if (!v.paused && !v.ended && v.readyState >= 2 && !v.muted && v.volume > 0) { if (!heard.has(v)) heard.set(v, Date.now()); }
+      const hearing = (v, audible) => {
+        if (audible && v.readyState >= 2) { if (!heard.has(v)) heard.set(v, Date.now()); }
         else heard.delete(v);
         return heard.get(v) || 0;
       };
@@ -61,23 +61,37 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
       // whether there was a playing video to reposition, even if the feed just removed it.
       let hasPlayingVideo = false;
       const describe = (media, players) => {
+        // Only the document's own media count for sound. WebKit handles shadow roots.
+        const direct = [];
+        let sound = false;
+        for (const m of media) {
+          if (m.localName === 'video') direct.push(m);
+          else if (!sound && loud(m)) sound = true;
+        }
         list = trees().flatMap((r) => r === document
-          ? media.filter((m) => m.localName === 'video')
+          ? direct
           : players?.get(r) ?? Array.from(r.querySelectorAll('video')));
+        // Sample playback once per clip for sound, player selection and the card (#1019).
+        const all = list.map((v, i) => {
+          const active = !v.paused && !v.ended;
+          const audible = loud(v, active);
+          if (i < direct.length && audible) sound = true;
+          return { v, i, active, a: hearing(v, audible) };
+        });
         // A feed may keep hundreds: told of are the first 12, up to 12 that play, heard ones first, and the card's.
-        const all = list.map((v, i) => ({ v, i, a: hearing(v) }));
-        const playing = all.filter(({ v }) => !v.paused && !v.ended).sort((x, y) => !!y.a - !!x.a).slice(0, 12);
+        const playing = all.filter((x) => x.active).sort((x, y) => !!y.a - !!x.a).slice(0, 12);
         hasPlayingVideo = playing.length > 0;
-        return all.filter((x) => x.i < 12 || playing.includes(x) || (isolated && isolated.target === x.v)).map(({ v, i, a }) => {
+        const videos = all.filter((x) => x.i < 12 || playing.includes(x) || (isolated && isolated.target === x.v)).map(({ v, i, a, active }) => {
           const r = v.getBoundingClientRect();
           return { i, x: r.left, y: r.top, w: r.width, h: r.height, vw: v.videoWidth, vh: v.videoHeight,
-                   playing: !v.paused && !v.ended && v.readyState >= 2, ended: v.ended, muted: v.muted || v.volume === 0,
+                   playing: active && v.readyState >= 2, ended: v.ended, muted: v.muted || v.volume === 0,
                    loop: v.loop, autoplay: v.autoplay, controls: v.controls, user: started.has(v), a, au: voiced(v), link: inLink(v), nopip: !!v.disablePictureInPicture, drm: !!(v.mediaKeys || v.webkitKeys), fit: getComputedStyle(v).objectFit || 'contain',
                    t: v.currentTime || 0, d: isFinite(v.duration) ? v.duration : -1 };
         });
+        return { videos, sound };
       };
       // A video or audio on the page playing with its sound on.
-      const loud = (m) => !m.paused && !m.ended && !m.muted && m.volume > 0;
+      const loud = (m, active = !m.paused && !m.ended) => active && !m.muted && m.volume > 0;
       // The watch's ticks run only while a video plays on a page that's seen: paused or out of sight, events say it all.
       const tick = () => {
         const on = watching && document.visibilityState === 'visible' && hasPlayingVideo;
@@ -96,12 +110,10 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
           players = new Map();
           findPlayers(media, players);
         }
-        const videos = describe(media, players);
+        const { videos, sound } = describe(media, players);
         tick();
         const pip = !!document.pictureInPictureElement || list.some((v) => v.webkitPresentationMode === 'picture-in-picture');
         const fs = !!(document.fullscreenElement || document.webkitFullscreenElement);
-        // The document's own: a shadow root's is left to WebKit's word, as one not found yet would be.
-        const sound = media.some(loud);
         // Nothing to say on a page with no video or sound, however it resizes.
         const key = videos.length === 0 && !pip && !fs && !sound ? '[]'
           : JSON.stringify(videos.map((v) => [v.i, v.x | 0, v.y | 0, v.w | 0, v.h | 0, v.vw, v.vh, v.playing, v.ended, v.muted, v.user, v.au])) + pip + fs + sound + innerWidth + 'x' + innerHeight;
