@@ -26,7 +26,11 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
       // The videos you started or changed the sound of yourself: one that plays or changes volume within a second of
       // your own press on it, or a key while it's in view (not typing in a field). A press elsewhere on the page, a
       // finger scrolling a feed or a click through a link to another page doesn't start the video that plays next.
-      const started = new WeakSet();
+      const started = new WeakMap();
+      const sourceOf = v => {
+        const src = v.currentSrc;
+        return src && src.length <= 8192 && /^https?:[/][/]/.test(src) ? src : null;
+      };
       let pressed = null;
       const press = (e) => {
         if (!e.isTrusted) return;
@@ -39,11 +43,11 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
       addEventListener('keydown', press, true);
       const noteStart = (v) => {
         // Skip the layout read on repeat plays and volume changes once the press counted (#1019).
-        if (!pressed || started.has(v) || performance.now() - pressed.at >= 1000) return;
+        if (!pressed || performance.now() - pressed.at >= 1000 || (started.has(v) && started.get(v) === sourceOf(v))) return;
         const r = v.getBoundingClientRect();
         const hit = pressed.key ? r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth
           : pressed.x >= r.left - 24 && pressed.x <= r.right + 24 && pressed.y >= r.top - 24 && pressed.y <= r.bottom + 24;
-        if (hit) started.add(v);
+        if (hit) started.set(v, sourceOf(v));
       };
       const engage = (e) => { if (e.target && e.target.tagName === 'VIDEO') noteStart(e.target); };
       // When each video began playing with its sound on, in ms since 1970; gone once it pauses or goes quiet.
@@ -81,6 +85,7 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
         // A feed may keep hundreds: told of are the first 12, up to 12 that play, heard ones first, and the card's.
         const playing = all.filter((x) => x.active).sort((x, y) => !!y.a - !!x.a).slice(0, 12);
         hasPlayingVideo = playing.length > 0;
+        if (checkpoint && (list.length !== 1 || list[0] !== checkpoint.video)) clearPlace();
         const videos = all.filter((x) => x.i < 12 || playing.includes(x) || (isolated && isolated.target === x.v)).map(({ v, i, a, active }) => {
           const r = v.getBoundingClientRect();
           return { i, x: r.left, y: r.top, w: r.width, h: r.height, vw: v.videoWidth, vh: v.videoHeight,
@@ -181,6 +186,7 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
       addEventListener('pagehide', (event) => {
         if (!event.isTrusted) return;
         away = true;
+        checkpoint = null;
         clearTimeout(timer);
         timer = 0;
         tick();
@@ -247,7 +253,41 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
         isolated = { target, marked, styles, controls };
         return true;
       };
+      // Only keep a place for a single video the user started. Never rescan a feed
+      // or wake the mini player on timeupdate. The page and source stay in memory.
+      let checkpoint = null;
+      const clearPlace = () => {
+        if (checkpoint) post({ id, place: false });
+        checkpoint = null;
+      };
+      const eligible = v => !v.loop && !v.srcObject && !v.mediaKeys && !v.webkitKeys &&
+        Number.isFinite(v.duration) && v.duration > 0 && /^https?:[/][/]/.test(v.currentSrc);
+      if (main) {
+        document.addEventListener('timeupdate', ({ target: v }) => {
+          if (away || list.length !== 1 || list[0] !== v || !started.has(v)) return;
+          const now = performance.now();
+          if (checkpoint && now - checkpoint.at < 5000) return;
+          if (v.paused || v.ended || v.seeking || !eligible(v) || v.currentTime < 5 ||
+              v.duration - v.currentTime < 5 || started.get(v) !== v.currentSrc ||
+              location.href.length > 8192 || !/^https?:[/][/]/.test(location.href)) return clearPlace();
+          checkpoint = { at: now, video: v };
+          post({ id, place: true, page: location.href, source: v.currentSrc, time: v.currentTime, duration: v.duration });
+        }, true);
+        for (const event of ['pause', 'ended', 'emptied', 'seeking', 'loadstart']) {
+          document.addEventListener(event, e => { if (checkpoint?.video === e.target) clearPlace(); }, true);
+        }
+      }
       window.__zigzagVideos = {
+        // Once, when the automatic reload finishes. Leave late players and a site's own resume alone.
+        restorePlace(page, source, time, duration) {
+          if (!main || away || pressed || location.href !== page) return;
+          const videos = document.querySelectorAll('video');
+          if (videos.length !== 1) return;
+          const v = videos[0];
+          if (!eligible(v) || v.currentSrc !== source || v.duration !== duration || v.seeking ||
+              v.currentTime !== 0 || v.ended || v.readyState < 1) return;
+          try { v.currentTime = time; } catch {}
+        },
         report: () => { report(true); return true; },
         look: () => {
           const media = readMedia(), players = new Map();
@@ -332,7 +372,28 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
         var playsSound: Bool
     }
 
+    struct PlaybackPlace {
+        let page: String
+        let source: String
+        let time: Double
+        let duration: Double
+
+        @MainActor func restore(in webView: WKWebView) {
+            guard webView.url?.absoluteString == page else { return }
+            webView.runOwnScript("window.__zigzagVideos?.restorePlace(page, source, time, duration)",
+                                 asFunction: true, arguments: ["page": page, "source": source, "time": time, "duration": duration])
+        }
+    }
+
+    func playbackPlace(in webView: WKWebView) -> PlaybackPlace? {
+        guard let entry = entries[ObjectIdentifier(webView)], entry.webView === webView,
+              let place = entry.place, place.page == webView.url?.absoluteString else { return nil }
+        return place
+    }
+
     private struct Entry {
+        var place: PlaybackPlace?
+        var mainID: String?
         weak var webView: WKWebView?
         var frames: [String: Frame] = [:]
         /// When it last said anything.
@@ -404,7 +465,7 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
         for frame in CaptureSound.shared.playingFrames(in: webView) { webView.runOwnScript(source, in: frame) }
     }
 
-    /// The page's process ended: its frames never say they're gone.
+    /// A closed page or a process that stopped may never say its frames are gone.
     func forget(_ webView: WKWebView) {
         guard entries.removeValue(forKey: ObjectIdentifier(webView)) != nil else { return }
         reported.send(webView)
@@ -418,6 +479,22 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
         let key = ObjectIdentifier(webView)
         var entry = entries[key].flatMap { $0.webView === webView ? $0 : nil } ?? Entry(webView: webView)
         let isMain = message.frameInfo.isMainFrame
+        if let save = body["place"] as? Bool {
+            guard isMain, id == entry.mainID else { return }
+            entry.place = nil
+            if save, let page = body["page"] as? String, page.utf8.count <= 8192, page == webView.url?.absoluteString,
+               let source = body["source"] as? String, source.utf8.count <= 8192,
+               let time = body["time"] as? Double, let duration = body["duration"] as? Double,
+               duration.isFinite, time >= 5, duration - time >= 5 {
+                entry.place = PlaybackPlace(page: page, source: source, time: time, duration: duration)
+            }
+            entries[key] = entry
+            return
+        }
+        if isMain {
+            if entry.mainID != id || body["gone"] as? Bool == true { entry.place = nil }
+            entry.mainID = body["gone"] as? Bool == true ? nil : id
+        }
         if body["gone"] as? Bool == true {
             // A page going away takes its frames with it.
             if isMain { entry.frames = [:] } else { entry.frames[id] = nil }

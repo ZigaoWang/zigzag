@@ -936,6 +936,9 @@
   Test: WokenPageTests.whatYouSentAsYouLeftNoLongerKeepsTheTabAwake
 - A page too busy to answer as you leave it, with a page of another site here before it does → the answer isn't taken for that page's.
   Test: WokenPageTests.aLateAnswerIsntTakenForTheNextPages
+- WebKit stops a visible page while a video you started is playing → on the automatic reload, if the same single video is ready and still at the beginning, seek to its last known position without starting it. Leave streams, changed sources, a player already in use and ordinary reloads alone. Keep the position in memory only (#1021).
+  Test: WokenPageTests.aVisibleStoppedPageGetsItsVideoPositionBackOnlyOnce
+  Test: MiniPlayerPageTests.onlyASingleUserStartedVideoSavesItsPlace
 - Go to a tab whose page stopped out of sight and has been loaded again since (Reload Page) → its page is there as it is, not loaded once more; one still on its way comes with that load.
   Test: WokenPageTests.aStoppedPageLoadedAgainIsntReloadedAsYouGoToIt
   Test: WokenPageTests.aStoppedPageOnItsWayAgainIsAskedForOnce

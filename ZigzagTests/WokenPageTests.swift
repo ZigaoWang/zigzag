@@ -229,6 +229,50 @@ struct WokenPageTests {
         tab.webViewWebContentProcessDidTerminate(page)
     }
 
+    /// Exercise the real message handler and reload with a deterministic media clock.
+    @Test func aVisibleStoppedPageGetsItsVideoPositionBackOnlyOnce() async throws {
+        let html = Self.longPage + "<video></video>"
+        try await leaving(typing: false, page: { _ in .html(html) }) { manager, tab, _ in
+            manager.select(tab)
+            let page = try #require(tab.webView)
+            try #require(await until { page.window != nil && !page.isLoading && tab.pageShows })
+            _ = try await page.evaluateJavaScript("window.__zigzagVideos.report()", in: nil, in: .defaultClient)
+            try #require(await until { PageVideos.shared.frames(in: page).contains { $0.isMain } })
+            let frame = try #require(PageVideos.shared.frames(in: page).first { $0.isMain })
+            let controller = page.configuration.userContentController
+            let clock = WKUserScript(source: """
+            Object.defineProperties(document.querySelector('video'), {
+              currentSrc: {value: 'https://example.org/movie'}, duration: {value: 120},
+              readyState: {value: 4}, currentTime: {value: 0, writable: true}
+            });
+            """, injectionTime: .atDocumentEnd, forMainFrameOnly: true, in: .defaultClient)
+            controller.addUserScript(clock)
+            defer { OwnScripts.remove(from: controller) { $0 === clock } }
+            _ = try await page.callAsyncJavaScript("""
+            window.webkit.messageHandlers.\(PageVideos.messageName).postMessage({
+              id, place: true, page: location.href, source: 'https://example.org/movie', time: 31, duration: 120
+            });
+            """, arguments: ["id": frame.id], in: nil, contentWorld: .defaultClient)
+            try #require(await until { PageVideos.shared.playbackPlace(in: page)?.time == 31 })
+            tab.webViewWebContentProcessDidTerminate(page)
+            @MainActor func position() async throws -> Double? {
+                try await page.callAsyncJavaScript("return document.querySelector('video').currentTime",
+                                                   arguments: [:], in: nil, contentWorld: .defaultClient) as? Double
+            }
+            for _ in 0..<100 {
+                if (try? await position()) == 31 { break }
+                try await Task.sleep(for: .milliseconds(50))
+            }
+            let restored = try await position()
+            #expect(restored == 31)
+            #expect(PageVideos.shared.playbackPlace(in: page) == nil)
+            page.reload()
+            try #require(await until { !page.isLoading && tab.pageShows })
+            let reloaded = try await position()
+            #expect(reloaded == 0)
+        }
+    }
+
     /// Left again before its page has come back, a tab keeps where you were and what you'd typed until it has (#1057).
     @Test(arguments: ["sleep", "stop"])
     func leavingBeforeThePageIsBackKeepsWhereYouWere(how: String) async throws {

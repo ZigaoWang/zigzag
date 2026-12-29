@@ -532,6 +532,7 @@ final class Tab: NSObject {
     private var reloadWhenShown = false
     /// Why its page last stopped, until it has loaded again and that's been said.
     private var stoppedFor: PageStop?
+    private var videoReload: (navigation: WKNavigation, place: PageVideos.PlaybackPlace)?
     /// Where you were on the page and what you'd typed, read as you left it; it stays while the tab is out of sight.
     /// A sleeping tab's also holds its page's sessionStorage, which is also kept for the next launch (`SavedSessionStorage`).
     private(set) var pageState: PageState? {
@@ -1457,6 +1458,8 @@ final class Tab: NSObject {
         }
         videosToken = nil
         captureSoundTokens = []
+        videoReload = nil
+        PageVideos.shared.forget(webView)
         playsOnlyItsCapture = false
         videosReported.cancel()
         sound = PageSound()
@@ -4097,6 +4100,7 @@ extension Tab: WKNavigationDelegate {
     }
 
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+        if videoReload?.navigation !== navigation { videoReload = nil }
         DebugRecording.record(.loadStarted, site: webView.url?.host(), isPrivate: isPrivate)
         if let navigation {
             ErrorPage.cancelAlternate(in: webView)
@@ -4359,6 +4363,10 @@ extension Tab: WKNavigationDelegate {
         refreshFavicon()
         offerUserAgentIfRefused(webView)
         restorePageState(in: webView)
+        if let reload = videoReload, reload.navigation === navigation {
+            videoReload = nil
+            if webView === self.webView, !showsErrorDocument { reload.place.restore(in: webView) }
+        }
         // A page has loaded: whatever woke it, the sessionStorage script has had its chance.
         dropSessionScript(from: webView)
         // A tab without a picture yet gets one once its page has drawn.
@@ -4428,6 +4436,7 @@ extension Tab: WKNavigationDelegate {
     /// A failure after the page started showing (a stalled image, a dropped connection near the end) leaves the
     /// page as it is: you may be reading it. Only a page that never arrived gets the error page.
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+        if videoReload?.navigation === navigation { videoReload = nil }
         recordLoadFailure(error as NSError, in: webView)
         loadTimings.failed(navigation, error: error as NSError)
         // Not the end of a restored page cut short to be asked for again.
@@ -4436,6 +4445,7 @@ extension Tab: WKNavigationDelegate {
     }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        if videoReload?.navigation === navigation { videoReload = nil }
         recordLoadFailure(error as NSError, in: webView)
         loadTimings.failed(navigation, error: error as NSError)
         if navigation == nil { ErrorPage.cancelAlternate(in: webView) }
@@ -4566,6 +4576,8 @@ extension Tab: WKNavigationDelegate {
     }
 
     private func pageStopped(_ webView: WKWebView, reason: Int?) {
+        videoReload = nil
+        let place = PageVideos.shared.playbackPlace(in: webView)
         PageVideos.shared.forget(webView)
         // Its process ended while asked: the close is called off, and the page loads again as after any crash.
         leaving.callOff()
@@ -4603,7 +4615,11 @@ extension Tab: WKNavigationDelegate {
         }
         pageHolder?.coverStopped(self)
         // Crashed before anything loaded: load its address, since there's nothing to reload.
-        if webView.url == nil, let url { loadOwn(url, in: webView) } else { webView.reload() }
+        if webView.url == nil, let url {
+            loadOwn(url, in: webView)
+        } else if let navigation = webView.reload(), let place {
+            videoReload = (navigation, place)
+        }
     }
 
     /// Shown again after its page stopped while out of sight.
