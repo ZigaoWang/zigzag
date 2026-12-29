@@ -33,6 +33,9 @@ jobs:
           sudo xcode-select -s /Applications/Xcode_27.2.app
           xcodebuild -version
 
+      - name: Check Swift formatting
+        run: scripts/check-swift-format.sh
+
       - name: Sign ad hoc, without a team or profile
         run: scripts/ci-prepare.sh
 
