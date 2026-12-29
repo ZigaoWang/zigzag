@@ -339,6 +339,37 @@ struct HistoryPageTests {
         #expect(Set(listed).count == 700)
     }
 
+    @Test func historyRowsKeepTheirContentsCentered() async throws {
+        let (webView, window, _) = try await load()
+        defer { window.orderOut(nil) }
+        try await wait(webView, for: "document.querySelector('.head img')?.naturalWidth > 0 && document.querySelector('.row .dot')")
+        for width in [988, 520] {
+            window.setContentSize(NSSize(width: width, height: 600))
+            try await wait(webView, for: "innerWidth === \(width)")
+            for expanded in [false, true] {
+                if expanded { _ = try await run(webView, "document.querySelector('.head').click()") }
+                try await wait(webView, for: "document.querySelectorAll('#list .row').length === \(expanded ? 7 : 4)")
+                let issues = try await run(webView, """
+                const issues = [];
+                const rows = [...document.querySelectorAll('#list .row')];
+                for (const row of rows) {
+                  const box = row.getBoundingClientRect();
+                  if (box.height !== rows[0].getBoundingClientRect().height) issues.push('uneven row height');
+                  for (const part of row.querySelectorAll('.chevron, img, .dot, .title, .where, time, .remove')) {
+                    const r = part.getBoundingClientRect();
+                    if (r.width && Math.abs(r.top + r.height / 2 - box.top - box.height / 2) > 1)
+                      issues.push([row.className, part.tagName, r.top - box.top + r.height / 2, box.height / 2].join(' '));
+                  }
+                }
+                return issues;
+                """) as? [String]
+                let offsets = try #require(issues)
+                #expect(offsets.isEmpty, "width \(width), expanded \(expanded): \(offsets)")
+            }
+            _ = try await run(webView, "document.querySelector('.head').click()")
+        }
+    }
+
     /// The stack of three folds; the two GitHub pages, too few to stack, are rows.
     @Test func runsOfTwoAreRowsAndThreeStack() async throws {
         let (webView, window, _) = try await load()
@@ -556,7 +587,7 @@ struct HistoryPageTests {
         window.appearance = NSAppearance(named: .aqua)
         try await wait(webView, for: "\(icons).every((i) => !i.currentSrc.includes('dark'))")
         let side = Int(Tokens.Metric.favicon)
-        #expect(try await run(webView, "const [i] = \(icons); const r = i.getBoundingClientRect(); return [r.width, r.height, getComputedStyle(i).gridColumnStart].join()") as? String == "\(side),\(side),2")
+        #expect(try await run(webView, "const [i] = \(icons); const r = i.getBoundingClientRect(); return [r.width, r.height, getComputedStyle(i.parentElement).gridColumnStart].join()") as? String == "\(side),\(side),2")
     }
 
     /// A search for a long address that matches nothing says so in a block as wide as the other pages' (#1057).

@@ -554,7 +554,10 @@ body.none .clear { margin-right: 0; }
 .rows { border-radius: var(--radius-row); }
 .all-selected .rows { background: color-mix(in srgb, var(--accent) var(--selection), transparent); }
 .all-selected .row:hover, .all-selected .row.selected { background: none; }
-.row img, .row .dot { grid-column: 2; width: var(--favicon); height: var(--favicon); border-radius: var(--radius-small); }
+/* Keep the picture itself in the icon column. With display: contents, WebKit can put a
+   stack's chevron on a separate grid row above the image and title. */
+.row picture, .row .dot { display: block; grid-column: 2; width: var(--favicon); height: var(--favicon); }
+.row img { display: block; width: 100%; height: 100%; border-radius: var(--radius-small); }
 .row .dot { background: var(--muted); -webkit-mask: url(data:image/png;base64,%GLOBE%) center / 17px no-repeat; }
 /* One-color icons (GitHub, ChatGPT) come drawn in the page's own ink, so no icon needs a tile. */
 .row .title { grid-column: 3; font-size: var(--row-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
