@@ -688,12 +688,14 @@ extension SidebarCardDragTests {
             let g = try #require(Library.shared.addBookmark(url: URL(string: "https://example.com/g-tile")!, title: "G", to: space))
             let manager = TabManager(spaceID: space)
             defer { manager.invalidate() }
-            let controller = window(manager)
+            // Drag routing uses the frontmost browser at the screen point.
+            let controller = crossWindow(manager, at: 0)
             defer { controller.window?.close() }
             controller.reloadPinnedTiles()
             controller.sidebar.layoutSubtreeIfNeeded()
             let tile = try #require(controller.sidebar.pinnedTiles.tile(for: g.id))
             let point = middleOf(tile, in: try #require(controller.window))
+            try #require(SidebarListView.list(at: point)?.0 === controller)
             let grid = controller.sidebar.favorites
             _ = grid.onDragMove?(favorite, point)
             #expect(controller.sidebar.pinnedTiles.splitTarget?.id == g.id, "the tile offers the split")
