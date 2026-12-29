@@ -891,7 +891,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Jeśli przywrócona aplikacja internetowa nie uruchomi się w tle, jej okno pojawi się na pierwszym planie już przy pierwszej próbie ponownego otwarcia.
 - Gdy wykryty wcześniej klip odtwarza dźwięk, Zigzag nie przeszukuje ponownie całej strony w poszukiwaniu źródeł dźwięku. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - Podczas pisania wiadomości Zigzag nie przeszukuje już ponownie całej strony w poszukiwaniu banerów dotyczących plików cookie.
-- W długich rozmowach wpisywanie tekstu rzadziej się zacina, gdy Zigzag szuka banerów dotyczących plików cookie.
+- W długich rozmowach pierwsza litera po przerwie w pisaniu pojawia się szybciej, gdy Zigzag sprawdza obecność banerów dotyczących plików cookie.
 - Menu w innym oknie nie przechwytuje już klawiszy Return i Esc.
 - Jeśli wrócisz do karty tuż przed jej uśpieniem lub karta odtworzy dźwięk, Zigzag pozostawi ją aktywną. Tak samo będzie, jeśli dodasz ją do ulubionych, zezwolisz na powiadomienia lub wyłączysz usypianie tej witryny.
 - Gdy wszystkie filmy w kanale są wstrzymane, Zigzag nie sprawdza już każdego z osobna przy każdym przewinięciu. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
@@ -903,6 +903,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Jeśli zatrzymasz odświeżanie i od razu spróbujesz ponownie, Zigzag jeszcze raz zapyta o zgodę na ponowne wysłanie formularza.
 - Jeśli zablokujesz WebRTC, gdy okno prośby o zgodę jest otwarte, kliknięcie „Zezwól” w tym oknie nie cofnie już blokady.
 - Blokada WebRTC działa teraz również w otwartych oknach podręcznych, nawet po zamknięciu karty, która je otworzyła.
+- Wyskakujące okna zachowują uprawnienia pierwotnego profilu, gdy przeniesiesz kartę, która je otworzyła, do innego profilu.
 - Jeśli rozszerzenie się nie uruchomi, Zigzag spróbuje jeszcze raz, gdy będzie potrzebne w panelu bocznym. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 - Po wybudzeniu karty przyciski Wstecz i Dalej nie przeładowują już strony, gdy odtwarzacz przechodzi do wybranego rozdziału filmu lub podcastu.
 

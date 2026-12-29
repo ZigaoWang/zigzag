@@ -891,7 +891,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Startet eine wiederhergestellte Web-App nicht im Hintergrund, kommt ihr Fenster beim nächsten Öffnen gleich nach vorn.
 - Spielt ein bereits erkannter Clip Ton ab, durchsucht Zigzag die Seite nicht erneut nach Tonquellen. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - Beim Tippen in einem Nachrichtenfeld durchsucht Zigzag nicht mehr die ganze Seite erneut nach Cookie-Bannern.
-- Beim Tippen in langen Chats kommt es seltener zu Verzögerungen, wenn Zigzag nach Cookie-Bannern sucht.
+- Wenn du in einem langen Chat nach einer Pause weitertippst, erscheint der erste Buchstabe bei der Suche nach Cookie-Bannern seltener verzögert.
 - Ein Menü in einem anderen Fenster fängt die Eingabe- oder Esc-Taste nicht mehr ab.
 - Wenn du zu einem Tab zurückkehrst oder er Ton abspielt, bevor er in den Ruhezustand wechselt, bleibt er aktiv. Das gilt auch, wenn du ihn zu den Favoriten hinzufügst, Mitteilungen erlaubst oder die Website aktiv hältst.
 - Sind alle Videos in einem Feed pausiert, prüft Zigzag beim Scrollen nicht mehr jedes einzelne. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
@@ -903,6 +903,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Wenn du das Neuladen stoppst und sofort erneut versuchst, fragt Zigzag wieder nach, bevor es das Formular erneut sendet.
 - Wenn du WebRTC blockierst, während eine Anfrage noch offen ist, hebt „Erlauben“ in dieser Anfrage die Sperre nicht mehr auf.
 - Wenn du WebRTC blockierst, wird es auch in offenen Pop-ups deaktiviert, selbst wenn der ursprüngliche Tab schon geschlossen ist.
+- Pop-ups behalten die Berechtigungen ihres ursprünglichen Profils, wenn du den Tab, der sie geöffnet hat, in ein anderes Profil verschiebst.
 - Startet eine Erweiterung nicht, versucht Zigzag es noch einmal, sobald ihre Seitenleiste sie braucht. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 - Wenn du nach dem Aufwecken eines Tabs zu einem Kapitel in einem Video oder Podcast vor- oder zurückgehst, lädt Zigzag die Seite nicht mehr neu, sobald der Player zum Kapitel springt.
 

@@ -891,7 +891,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Als een herstelde webapp niet op de achtergrond start, komt het venster meteen naar voren zodra je de app weer opent.
 - Als een eerder gevonden fragment geluid afspeelt, zoekt Zigzag niet opnieuw op de hele pagina naar audiobronnen. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - Als je een bericht typt, doorzoekt Zigzag niet meer de hele pagina opnieuw op cookiebanners.
-- In lange gesprekken hapert het typen minder vaak terwijl Zigzag naar cookiebanners zoekt.
+- Als je in een lang gesprek na een pauze verder typt, verschijnt de eerste letter sneller terwijl Zigzag naar cookiebanners zoekt.
 - Een menu in een ander venster vangt de Return- of Esc-toets niet meer af.
 - Als je teruggaat naar een tabblad of het geluid afspeelt vlak voordat het in de slaapstand gaat, houdt Zigzag het actief. Dit geldt ook als je het tabblad aan je favorieten toevoegt, meldingen toestaat of Zigzag vraagt de site actief te houden.
 - Als alle video’s in een feed op pauze staan, controleert Zigzag ze niet meer één voor één bij elke scrollbeweging. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
@@ -903,6 +903,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Als je het herladen stopt en meteen opnieuw probeert, vraagt Zigzag opnieuw om bevestiging voordat het formulier nogmaals wordt verstuurd.
 - Als je WebRTC blokkeert terwijl er nog een toestemmingsverzoek openstaat, heft een klik op Sta toe in dat verzoek de blokkering niet meer op.
 - WebRTC wordt nu ook geblokkeerd in openstaande pop-ups als het tabblad dat ze opende al gesloten is.
+- Pop-ups behouden de rechten van het oorspronkelijke profiel als je het tabblad dat ze opende naar een ander profiel verplaatst.
 - Als een extensie niet start, probeert Zigzag het nog één keer wanneer het zijpaneel de extensie nodig heeft. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 - Als een tabblad weer actief wordt en je met Vorige of Volgende naar een hoofdstuk in een video of podcast springt, laadt Zigzag de pagina niet meer opnieuw zodra de speler dat hoofdstuk bereikt.
 

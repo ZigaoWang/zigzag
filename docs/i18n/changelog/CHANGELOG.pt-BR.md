@@ -891,7 +891,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Se um app da web restaurado não iniciar em segundo plano, a janela dele vem para a frente assim que você o abre de novo.
 - Quando um clipe já detectado reproduz som, o Zigzag não procura fontes de áudio na página inteira outra vez. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - Ao digitar uma mensagem, o Zigzag não volta a procurar avisos de cookies na página inteira.
-- Em conversas longas, a digitação trava com menos frequência enquanto o Zigzag procura avisos de cookies.
+- Em conversas longas, a primeira letra após uma pausa aparece mais rápido enquanto o Zigzag procura avisos de cookies.
 - Um menu em outra janela não intercepta mais as teclas Return e Esc.
 - Se você voltar a uma aba ou ela reproduzir áudio pouco antes da suspensão, o Zigzag a manterá ativa. Isso também vale se você adicionar a aba aos favoritos, permitir notificações ou pedir ao Zigzag que mantenha o site ativo.
 - Se todos os vídeos de um feed estiverem pausados, o Zigzag não verificará mais cada um deles a cada rolagem. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
@@ -903,6 +903,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Se você interromper o recarregamento e tentar de novo logo em seguida, o Zigzag pedirá confirmação novamente antes de reenviar o formulário.
 - Se você bloquear o WebRTC enquanto um pedido de permissão estiver aberto, clicar em Permitir nesse pedido não desfaz mais o bloqueio.
 - O bloqueio do WebRTC agora também vale para pop-ups abertos, mesmo depois de fechar a aba que os abriu.
+- Os pop-ups mantêm as permissões do perfil original quando você move a aba que os abriu para outro perfil.
 - Se uma extensão não iniciar, o Zigzag tenta mais uma vez quando o painel lateral precisar dela. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 - Depois que uma aba é reativada, os botões Voltar e Avançar não recarregam mais a página se o player já tiver ido para o capítulo escolhido do vídeo ou podcast.
 

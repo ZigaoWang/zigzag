@@ -891,7 +891,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Si una app web restaurada no se inicia en segundo plano, su ventana pasa al frente la primera vez que vuelves a abrirla.
 - Si ya se oye un clip que Zigzag ha detectado, no se vuelve a buscar audio en toda la página. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - Al escribir un mensaje, Zigzag ya no vuelve a buscar avisos de cookies en toda la página.
-- Al escribir en conversaciones largas hay menos pausas mientras Zigzag busca avisos de cookies.
+- En conversaciones largas, la primera letra tras una pausa tarda menos en aparecer mientras Zigzag busca avisos de cookies.
 - Los menús de otras ventanas ya no interceptan las teclas Retorno y Esc.
 - Si vuelves a una pestaña o esta reproduce sonido justo antes de suspenderse, Zigzag la mantiene activa. Lo mismo ocurre si la añades a Favoritos, permites las notificaciones o le indicas a Zigzag que mantenga el sitio activo.
 - Si todos los vídeos de un feed están en pausa, Zigzag ya no comprueba cada uno cada vez que te desplazas. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
@@ -903,6 +903,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Si detienes una recarga y vuelves a intentarlo de inmediato, Zigzag vuelve a preguntar antes de reenviar el formulario.
 - Si bloqueas WebRTC mientras hay una solicitud de permiso abierta, pulsar Permitir en esa solicitud ya no anula el bloqueo.
 - Al bloquear WebRTC, también se desactiva en las ventanas emergentes abiertas aunque ya hayas cerrado la pestaña que las abrió.
+- Las ventanas emergentes conservan los permisos del perfil original si mueves la pestaña que las abrió a otro perfil.
 - Si una extensión no se inicia, Zigzag vuelve a intentarlo una vez cuando su panel lateral la necesita. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 - Tras reactivar una pestaña, al avanzar o retroceder a un capítulo de un vídeo o pódcast, Zigzag ya no recarga la página si el reproductor salta a ese capítulo.
 

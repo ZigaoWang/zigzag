@@ -892,7 +892,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - If a restored web app fails to start in the background, opening it again brings its window forward on the first try.
 - Zigzag skips a second scan of the page for audio when a clip it already found is playing sound. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - Typing in a message editor no longer makes Zigzag scan the whole page again for cookie banners.
-- Typing in a long conversation is less likely to pause while Zigzag checks for cookie banners.
+- In long conversations, the first letter after a pause is less likely to lag while Zigzag checks for cookie banners.
 - A menu in another window no longer takes your Return or Escape key.
 - A tab that’s about to go to sleep stays awake if you visit it or it plays sound. This also applies if you add it to Favorites, allow notifications or tell Zigzag to keep the site awake.
 - When all videos in a feed are paused, Zigzag no longer checks each one every time you scroll. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
@@ -904,6 +904,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - If you stop a reload and immediately try again, Zigzag asks again before resending the form.
 - If you block WebRTC while a permission prompt is open, clicking Allow on that earlier prompt no longer undoes the block.
 - Blocking WebRTC now turns it off in open pop-ups even after the tab that opened them has closed.
+- Pop-ups keep their original profile’s permissions when you move the tab that opened them to another profile.
 - If an extension fails to start, Zigzag tries once more when its side panel needs it. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 - After a tab wakes up, going back or forward to a chapter in a video or podcast no longer reloads the page when the player jumps to that chapter.
 

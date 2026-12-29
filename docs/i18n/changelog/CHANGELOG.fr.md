@@ -891,7 +891,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Si une app web restaurée ne démarre pas en arrière-plan, sa fenêtre passe au premier plan dès que vous la rouvrez.
 - Quand un clip déjà détecté émet du son, Zigzag ne parcourt plus toute la page à la recherche d’autres sources audio. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - Lorsque vous rédigez un message, Zigzag ne parcourt plus toute la page à la recherche de bandeaux de cookies.
-- La saisie dans les longues conversations est plus fluide lorsque Zigzag recherche des bandeaux de cookies.
+- Dans les longues conversations, la première lettre après une pause apparaît plus vite pendant la recherche de bannières de cookies.
 - Un menu dans une autre fenêtre n’intercepte plus les touches Retour et Échap.
 - Si vous revenez sur un onglet ou qu’il émet un son juste avant sa mise en veille, Zigzag le garde actif. C’est aussi le cas si vous l’ajoutez aux favoris, autorisez les notifications ou demandez à Zigzag de maintenir le site actif.
 - Si toutes les vidéos d’un fil sont en pause, Zigzag ne les vérifie plus une par une à chaque défilement. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
@@ -903,6 +903,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Si vous arrêtez le rechargement et réessayez aussitôt, Zigzag vous redemande confirmation avant de renvoyer le formulaire.
 - Si vous bloquez WebRTC alors qu’une demande d’autorisation est ouverte, cliquer sur Autoriser dans cette demande ne lève plus le blocage.
 - Le blocage de WebRTC s’applique aussi aux fenêtres contextuelles ouvertes, même si vous avez fermé l’onglet qui les a ouvertes.
+- Les fenêtres contextuelles conservent les autorisations du profil d’origine si vous déplacez l’onglet qui les a ouvertes vers un autre profil.
 - Si une extension ne démarre pas, Zigzag réessaie une fois lorsque son panneau latéral en a besoin. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 - Quand un onglet sort de veille, les boutons Précédent et Suivant ne rechargent plus la page si le lecteur passe au chapitre demandé d’une vidéo ou d’un podcast.
 

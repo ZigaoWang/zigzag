@@ -891,7 +891,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Geri yüklenen bir web uygulaması arka planda başlatılamazsa uygulamayı yeniden açtığınızda penceresi ilk denemede öne gelir.
 - Daha önce algılanan bir klipten ses geliyorsa Zigzag ses kaynağını bulmak için tüm sayfayı yeniden taramaz. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - Mesaj yazarken Zigzag artık çerez bildirimleri için tüm sayfayı yeniden taramıyor.
-- Zigzag çerez bildirimlerini ararken uzun sohbetlerde yazı yazma sırasında yaşanan takılmalar azaldı.
+- Uzun sohbetlerde yazmaya ara verip devam ettiğinizde Zigzag çerez bildirimlerini ararken ilk harf daha hızlı görünüyor.
 - Başka bir penceredeki menü artık Return veya Esc tuşlarını yakalamıyor.
 - Bir sekme uykuya geçmek üzereyken sekmeye dönerseniz veya sekmede ses çalarsa Zigzag sekmeyi etkin tutar. Sekmeyi favorilere eklerseniz, bildirimlere izin verirseniz veya Zigzag’dan siteyi etkin tutmasını isterseniz de sekme açık kalır.
 - Akıştaki tüm videolar duraklatıldığında Zigzag artık her kaydırmada videoları tek tek kontrol etmiyor. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
@@ -903,6 +903,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Yeniden yüklemeyi durdurup hemen tekrar denerseniz Zigzag formu yeniden göndermeden önce tekrar onay ister.
 - İzin isteği açıkken WebRTC’yi engellerseniz bu istekte İzin Ver’e tıklamak artık engeli kaldırmaz.
 - WebRTC engeli artık açılır pencereleri açan sekmeyi kapatmış olsanız bile bu pencerelerde geçerli.
+- Bir sekmeyi başka bir profile taşıdığınızda o sekmenin açtığı pencereler ilk profilin izinlerini korur.
 - Bir uzantı başlatılamazsa Zigzag, yan panel uzantıya ihtiyaç duyduğunda bir kez daha dener. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 - Sekme uyandıktan sonra Geri veya İleri ile bir video ya da podcast bölümüne geçtiğinizde oynatıcı o bölüme atladıysa Zigzag artık sayfayı yeniden yüklemiyor.
 
