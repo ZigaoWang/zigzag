@@ -2455,6 +2455,7 @@ extension Tab: WKWebExtensionTab {
             return
         }
         profile.extensions.noteTabLoad(context.uniqueIdentifier)
+        noteExtensionReload(destination: url)
         load(url)
         completionHandler(nil)
     }
@@ -2469,14 +2470,18 @@ extension Tab: WKWebExtensionTab {
     }
 
     func reload(fromOrigin: Bool, for context: WKWebExtensionContext, completionHandler: @escaping ((any Error)?) -> Void) {
-        // A reload while watching a page can look like a WebKit restart (#1021). Skip background
-        // refreshes and extension pages, whose host is the extension's ID.
-        if !isPrivate, !isHeldOutOfSight, let webView, webView.window != nil, let page = webView.url,
-           ["http", "https"].contains(page.scheme?.lowercased()), let host = page.host() {
-            Diagnostics.note("Extension requested reload", site: host, keepingLast: 12)
-        }
+        noteExtensionReload()
         fromOrigin ? reloadFromOrigin() : reload()
         completionHandler(nil)
+    }
+
+    // Both tabs.reload and tabs.update with the current URL can restart a video (#1021).
+    // Exclude background tabs and extension pages, whose host is the extension's ID.
+    private func noteExtensionReload(destination: URL? = nil) {
+        guard !isPrivate, !isHeldOutOfSight, let webView, webView.window != nil, let page = webView.url,
+              ["http", "https"].contains(page.scheme?.lowercased()), let host = page.host() else { return }
+        if let destination, !Self.sameAddress(page, destination) { return }
+        Diagnostics.note("Extension requested reload", site: host, keepingLast: 12)
     }
 
     func goBack(for context: WKWebExtensionContext, completionHandler: @escaping ((any Error)?) -> Void) {
