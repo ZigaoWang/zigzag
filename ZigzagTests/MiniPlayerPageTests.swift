@@ -71,6 +71,26 @@ struct MiniPlayerPageTests {
         try await script("return getComputedStyle(document.querySelector('\(selector)'), '\(pseudo)' || null).visibility", in: webView) as? String ?? ""
     }
 
+    @Test func reattachingAPlayerReportsEachSeekOnce() async throws {
+        let page = await load("<div id='player'></div>")
+        let seeks = try await script("""
+        const player = document.getElementById('player');
+        const video = document.createElement('video');
+        player.attachShadow({ mode: 'open' }).append(video);
+        let seeks = 0;
+        window.__zigzagSteps = { step: { sought: e => { if (e.target === video) seeks++; } } };
+        for (let i = 0; i < 3; i++) {
+          window.__zigzagVideos.look();
+          video.dispatchEvent(new Event('seeking'));
+          player.remove();
+          window.__zigzagVideos.report();
+          document.body.append(player);
+        }
+        return seeks;
+        """, in: page) as? Int
+        #expect(seeks == 3)
+    }
+
     @Test func forgettingOnePageLeavesOtherVideoReportsAlone() async throws {
         let receiver = PageVideos()
         let first = await load("<video></video>")
