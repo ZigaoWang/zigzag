@@ -13,6 +13,8 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Once you choose to download a file in Zigzag, the same rule won’t ask again.
 - Zigzag retries once if an extension starts a download before the file it just created is available.
 - Extensions can wake up immediately after you set your Mac’s clock back.
+- Escape dismisses the confirmation over a PDF or Reader without closing the viewer.
+- If you stop a reload and immediately try again, Zigzag asks again before resending the form.
 
 ## [1.1.0] - 2026-12-18
 

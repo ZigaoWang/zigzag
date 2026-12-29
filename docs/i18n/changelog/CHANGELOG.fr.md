@@ -12,6 +12,8 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Si vous choisissez de télécharger un fichier dans Zigzag, la même règle de téléchargement ne vous le demandera plus pour ce fichier.
 - Si une extension lance un téléchargement avant que le fichier qu’elle vient de créer soit disponible, Zigzag fait une seconde tentative.
 - Les extensions peuvent se réactiver immédiatement si l’horloge de votre Mac est retardée.
+- Échap ferme la demande de confirmation sans quitter le PDF ni le mode Lecture.
+- Si vous arrêtez le rechargement et réessayez aussitôt, Zigzag vous redemande confirmation avant de renvoyer le formulaire.
 
 ## [1.1.0] - 2026-12-18
 

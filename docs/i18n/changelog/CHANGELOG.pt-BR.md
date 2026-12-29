@@ -12,6 +12,8 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Se você optar por baixar um arquivo no Zigzag, a mesma regra de download não voltará a perguntar sobre esse arquivo.
 - Se uma extensão iniciar um download antes que o arquivo recém-criado esteja disponível, o Zigzag tentará mais uma vez.
 - As extensões podem voltar a funcionar imediatamente se o relógio do Mac for atrasado.
+- Esc fecha a confirmação sem sair do PDF ou do modo de leitura.
+- Se você interromper o recarregamento e tentar de novo logo em seguida, o Zigzag pedirá confirmação novamente antes de reenviar o formulário.
 
 ## [1.1.0] - 2026-12-18
 

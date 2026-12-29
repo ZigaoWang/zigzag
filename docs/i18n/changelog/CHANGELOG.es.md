@@ -12,6 +12,8 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Si eliges descargar un archivo en Zigzag, la misma regla de descarga no volverá a preguntarte por ese archivo.
 - Si una extensión inicia una descarga antes de que esté disponible el archivo que acaba de crear, Zigzag vuelve a intentarlo una vez.
 - Las extensiones pueden volver a activarse de inmediato si se atrasa el reloj del Mac.
+- Esc cierra la confirmación sobre un PDF o en el lector sin salir de la vista.
+- Si detienes una recarga y vuelves a intentarlo de inmediato, Zigzag vuelve a preguntar antes de reenviar el formulario.
 
 ## [1.1.0] - 2026-12-18
 

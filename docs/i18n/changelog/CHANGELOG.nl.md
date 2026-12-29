@@ -12,6 +12,8 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Als je ervoor kiest een bestand in Zigzag te downloaden, vraagt dezelfde downloadregel dat niet opnieuw voor dat bestand.
 - Als een extensie een download start voordat het zojuist aangemaakte bestand beschikbaar is, probeert Zigzag het nog één keer.
 - Extensies kunnen meteen weer actief worden als de klok van je Mac wordt teruggezet.
+- Esc sluit de bevestigingsvraag zonder de pdf of de leesweergave te sluiten.
+- Als je het herladen stopt en meteen opnieuw probeert, vraagt Zigzag opnieuw om bevestiging voordat het formulier nogmaals wordt verstuurd.
 
 ## [1.1.0] - 2026-12-18
 

@@ -12,6 +12,8 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Wenn du eine Datei in Zigzag herunterladen möchtest, fragt dieselbe Downloadregel für diese Datei nicht noch einmal nach.
 - Startet eine Erweiterung einen Download, bevor die gerade erstellte Datei verfügbar ist, versucht es Zigzag ein zweites Mal.
 - Wenn die Uhr deines Mac zurückgestellt wird, können Erweiterungen sofort wieder aktiv werden.
+- Esc schließt die Rückfrage über einem PDF oder im Lesemodus. Die Ansicht bleibt offen.
+- Wenn du das Neuladen stoppst und sofort erneut versuchst, fragt Zigzag wieder nach, bevor es das Formular erneut sendet.
 
 ## [1.1.0] - 2026-12-18
 

@@ -12,6 +12,8 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Se scegli di scaricare un file in Zigzag, la stessa regola di download non te lo chiederà di nuovo per quel file.
 - Se un’estensione avvia il download prima che il file appena creato sia disponibile, Zigzag riprova una volta.
 - Le estensioni possono riattivarsi subito se l’orologio del Mac viene spostato indietro.
+- Esc chiude la richiesta di conferma senza uscire dal PDF o dalla modalità di lettura.
+- Se interrompi il caricamento e riprovi subito, Zigzag chiede di nuovo conferma prima di reinviare il modulo.
 
 ## [1.1.0] - 2026-12-18
 

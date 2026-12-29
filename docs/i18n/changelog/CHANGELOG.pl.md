@@ -12,6 +12,8 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Jeśli wybierzesz pobranie pliku w Zigzag, ta sama reguła pobierania nie zapyta ponownie o ten plik.
 - Jeśli rozszerzenie rozpocznie pobieranie, zanim utworzony przez nie plik będzie dostępny, Zigzag ponowi próbę jeden raz.
 - Po cofnięciu zegara na Macu rozszerzenia mogą od razu wznowić działanie.
+- Esc zamyka pytanie o potwierdzenie bez zamykania pliku PDF ani trybu czytania.
+- Jeśli zatrzymasz odświeżanie i od razu spróbujesz ponownie, Zigzag jeszcze raz zapyta o zgodę na ponowne wysłanie formularza.
 
 ## [1.1.0] - 2026-12-18
 
