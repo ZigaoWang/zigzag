@@ -61,6 +61,26 @@ struct SitePanelTests {
         #expect(rows(0, 200) == [])
     }
 
+    @Test func theCookieScopeFitsAboveItsMenu() throws {
+        let scope = SiteCookiePolicy.Choice.allowSignIn.detail
+        let row = PanelRow.choice("Cookies", options: ["Block", "Allow"], selected: 1,
+                                  status: { $0 == 1 ? scope : "Blocked" }) { _ in }
+        let note = try #require(row.subviews.compactMap { $0 as? Label }.first { $0.stringValue == scope })
+        for width: CGFloat in [240, 200, 268] {
+            row.frame.size = NSSize(width: width, height: row.height(for: width))
+            row.layoutSubtreeIfNeeded()
+            #expect(note.frame.height > note.lineHeight)
+            #expect(note.cell?.wraps == true)
+            #expect(note.frame.maxY < row.debugControl.frame.minY)
+            #expect(row.debugControl.frame.maxY <= row.bounds.maxY)
+        }
+        row.debugChoose(0)
+        row.frame.size.height = row.height(for: row.bounds.width)
+        row.layoutSubtreeIfNeeded()
+        #expect(note.frame.height == note.lineHeight)
+        #expect(note.usesSingleLineMode)
+    }
+
     /// The panel's margins count from a row's ink: a dropdown's box, or the caps and baseline of its words.
     @Test func rowSlackCountsFromTheInk() {
         let dropdown = PanelRow.choice("Open in", options: ["Any Space"], selected: 0) { _ in }
@@ -256,9 +276,16 @@ struct SitePanelLayoutTests {
             }
             let inherited = "\(title): Use setting from example.com (\(SiteCookiePolicy.Choice.blockThirdParty.detail))"
             #expect(row() == inherited)
+            let originalHeight = panel.frame.height
             panel.debugChooseRow("1 \(title)")
             #expect(SiteCookiePolicy.choice(for: url) == .allowSignIn)
+            panel.layoutSubtreeIfNeeded()
+            let scroll = try #require(panel.debugState["scroll"] as? [String: CGFloat])
+            let body = try #require(scroll["body"])
+            let viewport = try #require(scroll["viewport"])
+            #expect(body <= viewport)
             panel.debugChooseRow("0 \(title)")
+            #expect(panel.frame.height == originalHeight)
             #expect(SiteCookiePolicy.choice(forSite: "layout-384.example.com") == nil)
             #expect(SiteCookiePolicy.choice(for: url) == .blockThirdParty)
             #expect(row() == inherited)

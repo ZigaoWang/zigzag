@@ -1457,8 +1457,9 @@ final class SitePanel: FloatingPanelView {
                                             options: menu.titles,
                                             selected: menu.selected,
                                             actions: [ask],
-                                            status: { index in SiteCookiePolicy.detail(for: choices[index] ?? menu.fallback) }) { index in
+                                            status: { index in SiteCookiePolicy.detail(for: choices[index] ?? menu.fallback) }) { [weak self] index in
                     control.write(.crossSiteCookies(choices[index]), in: context, tab: tab)
+                    self?.rebuildRows()
                 })
             case .fullScreenFills:
                 // Full screen in the page's own area instead of the whole screen (#168), for this site alone.
@@ -2237,8 +2238,12 @@ final class PanelRow: NSView {
     private let title: Label
     private let control: NSView
     private let value: Label?
-    /// The words' height: the title, and the line under it when there is one.
-    var contentHeight: CGFloat { title.lineHeight + (value.flatMap { $0.isHidden ? nil : $0.lineHeight } ?? 0) }
+    private func noteHeight(for width: CGFloat) -> CGFloat {
+        guard let value, !value.isHidden else { return 0 }
+        let frameWidth = width + Label.inset * 2
+        value.fitLines(frameWidth)
+        return value.height(forWidth: frameWidth)
+    }
     /// From the row's top to its first ink: the caps of its name, or a control's box.
     var topSlack: CGFloat { min(textInk.top, controlSlack) }
     /// From the row's last ink to its bottom: the baseline of its words, or a control's box.
@@ -2249,7 +2254,7 @@ final class PanelRow: NSView {
 
     /// Its height at `width`: one line of the panel, or more with its control under its name.
     func height(for width: CGFloat) -> CGFloat {
-        isStacked(width) ? textTop + contentHeight + Tokens.Space.x2 + wantedSize.height + textTop : Self.height
+        isStacked(width) ? textTop + title.lineHeight + noteHeight(for: width) + Tokens.Space.x2 + wantedSize.height + textTop : Self.height
     }
 
     /// Where its words start: their ink, caps to the last baseline, centered in a row's height.
@@ -2376,6 +2381,7 @@ final class PanelRow: NSView {
         dropdown.selectedIndex = selected
         dropdown.setAccessibilityLabel(title)
         let row = PanelRow(title, control: dropdown, value: status.map { $0(selected) ?? "" })
+        row.value?.wrapWhenLong()
         row.value?.isHidden = row.value?.stringValue.isEmpty ?? true
         dropdown.onSelect = { [weak row] index in
             chose(index)
@@ -2474,11 +2480,12 @@ final class PanelRow: NSView {
             title.lineBreakMode = .byTruncatingTail
             title.cell?.wraps = false
             title.frame = NSRect(x: x, y: textTop, width: bounds.width + Label.inset * 2, height: title.lineHeight)
+            let noteHeight = noteHeight(for: bounds.width)
             if let value, !value.isHidden {
-                value.frame = NSRect(x: x, y: title.frame.maxY, width: bounds.width + Label.inset * 2, height: value.lineHeight)
+                value.frame = NSRect(x: x, y: title.frame.maxY, width: title.frame.width, height: noteHeight)
             }
             let lead = (control as? DropdownButton)?.look == .quiet ? DropdownButton.textInset : 0
-            control.frame = NSRect(x: -lead, y: textTop + contentHeight + Tokens.Space.x2, width: min(wanted.width, bounds.width + lead), height: wanted.height)
+            control.frame = NSRect(x: -lead, y: title.frame.maxY + noteHeight + Tokens.Space.x2, width: min(wanted.width, bounds.width + lead), height: wanted.height)
             return
         }
         // Shorter titles keep only their own width, so they never squeeze the control.
@@ -2500,6 +2507,7 @@ final class PanelRow: NSView {
             return
         }
         title.frame = NSRect(x: x, y: textTop, width: right, height: title.lineHeight)
+        value.fitLines(right)
         value.frame = NSRect(x: x, y: title.frame.maxY, width: right, height: value.lineHeight)
     }
 }
