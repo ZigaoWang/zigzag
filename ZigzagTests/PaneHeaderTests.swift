@@ -71,7 +71,7 @@ import Testing
     }
 
     /// Up where a title bar would be, the window server starts moving the window on a press before the app sees it.
-    /// A strip on the page keeps its whole area out of that, after it moves too; a strip up in the bar, and the rest
+    /// A strip on the page keeps its whole area out of that, after it moves too; a strip with no pane to drag, and the rest
     /// of the band, still move the window (#160).
     @Test func aStripOnThePageNeverMovesTheWindow() {
         let window = BrowserWindow(contentRect: NSRect(x: 0, y: 0, width: 800, height: 500))
@@ -103,6 +103,43 @@ import Testing
 
         header.isInBar = true
         #expect(moves(100, top) == true)
+        let page = Tab(url: URL(string: "https://example.com"), spaceID: UUID())
+        header.show(page)
+        header.onDrag = { _, _, _ in true }
+        header.frame = NSRect(x: 20, y: 500 - TopBarView.height, width: 480, height: TopBarView.height)
+        header.layoutSubtreeIfNeeded()
+        #expect(moves(100, top) == false)
+        // The outer edge belongs to window resizing. Just inside it the window can still move.
+        #expect(moves(100, 493) == true)
+    }
+
+    @Test func draggingALiftedStripMovesItsPaneBelowTheWindowMargin() throws {
+        let window = BrowserWindow(contentRect: NSRect(x: 0, y: 0, width: 800, height: 500))
+        window.alphaValue = 0
+        window.orderFrontRegardless()
+        defer { window.orderOut(nil); window.close() }
+        let header = PaneHeaderView(frame: NSRect(x: 100, y: 500 - TopBarView.height, width: 600, height: TopBarView.height))
+        let page = Tab(url: nil, spaceID: UUID())
+        header.isInBar = true
+        header.show(page)
+        var lifted: Tab?
+        header.onDrag = { tab, _, _ in lifted = tab; return true }
+        var windowDrags = 0
+        window.debugDrag = { _ in windowDrags += 1 }
+        window.contentView?.addSubview(header)
+        header.layoutSubtreeIfNeeded()
+        func event(_ type: NSEvent.EventType, _ y: CGFloat) throws -> NSEvent {
+            try #require(NSEvent.mouseEvent(with: type, location: NSPoint(x: 400, y: y), modifierFlags: [],
+                                            timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+                                            context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+        }
+        let press = try event(.leftMouseDown, 478)
+        try #require(window.debugTitlebarTarget(at: press.locationInWindow) === header)
+        NSApp.postEvent(try event(.leftMouseDragged, 460), atStart: true)
+        window.sendEvent(press)
+        #expect(lifted === page && windowDrags == 0)
+        header.mouseDown(with: try event(.leftMouseDown, 493))
+        #expect(windowDrags == 1)
     }
 
     /// Up in the bar on the window's frame the strip keeps the bar's ink; over its card's top, its page's.

@@ -653,6 +653,33 @@ struct TopBarTests {
         }
     }
 
+    @Test func allFourPaneStripsCanLiftTheirPage() {
+        for borderless in [false, true] {
+            withBorderless(borderless) {
+                let (root, _) = splitRoot()
+                root.thirdCard.showsHeader = true
+                root.fourthCard.showsHeader = true
+                root.setTiles(TileShape(regions: [.topLeft, .topRight, .bottomLeft, .bottomRight]), animated: false)
+                root.layoutSubtreeIfNeeded()
+                let tab = Tab(url: URL(string: "https://example.com"), spaceID: UUID())
+                for (index, card) in root.paneCards.enumerated() {
+                    let strip = card.header
+                    strip.show(tab)
+                    strip.onDrag = { _, _, _ in true }
+                    strip.layoutSubtreeIfNeeded()
+                    #expect(strip.isInBar == (index < 2))
+                    let point = NSPoint(x: strip.bounds.midX, y: strip.bounds.maxY - 2)
+                    #expect(strip.takesTouchDrag(at: point))
+                    #expect(!strip.windowGuard.isHidden && strip.windowGuard.frame.contains(point))
+                    #expect(!strip.takesTouchDrag(at: NSPoint(x: strip.back.frame.midX, y: strip.back.frame.midY)))
+                    if strip.isInBar {
+                        #expect(!strip.takesTouchDrag(at: NSPoint(x: point.x, y: 2)))
+                    }
+                }
+            }
+        }
+    }
+
     @Test func framedTheTopRowOfFourJoinsTheBar() {
         withBorderless(false) {
             let (root, _) = splitRoot()

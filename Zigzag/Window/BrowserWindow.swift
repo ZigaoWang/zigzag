@@ -716,6 +716,7 @@ final class BrowserWindow: NSWindow {
         while let current = view, current !== content {
             // The sidebar's edge too, which reaches up under the title bar (#737).
             if current is InteractiveView || current is ResizeHandle { return current }
+            if let strip = current as? PaneHeaderView, strip.isInBar, strip.takesPanePress(at: strip.convert(point, from: nil)) { return strip }
             view = current.superview
         }
         return nil

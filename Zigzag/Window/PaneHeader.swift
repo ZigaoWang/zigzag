@@ -67,12 +67,12 @@ final class PaneHeaderView: NSView {
     /// A grid's line is parted: show the reset button that makes the grid even again.
     var resetsLayout = false { didSet { if resetsLayout != oldValue { needsLayout = true } } }
     /// Up in the bar above the page (`TopBarView.strips`) instead of on the pane's card: the bar's height, on the
-    /// window's frame, no hairline, and like the bar it moves the window and zooms it on a double-click.
+    /// window's frame, no hairline, with the upper margin left for moving the window.
     var isInBar = false {
         didSet {
             guard isInBar != oldValue else { return }
             line.isHidden = isInBar
-            windowGuard.isHidden = isInBar
+            windowGuard.isHidden = isInBar && onDrag == nil
             refreshInk()
             needsLayout = true
         }
@@ -132,18 +132,34 @@ final class PaneHeaderView: NSView {
     }
 
     nonisolated override var isFlipped: Bool { true }
-    override var mouseDownCanMoveWindow: Bool { isInBar }
+    override var mouseDownCanMoveWindow: Bool { isInBar && onDrag == nil }
+
+    /// The top margin stays part of the title bar. The rest of the strip, including the
+    /// space below a wide address field, can lift the pane just like the rows below (#1088).
+    private var paneDragArea: NSRect {
+        guard isInBar else { return bounds }
+        let margin = max(0, (bounds.height - Tokens.Pane.button) / 2)
+        return bounds.divided(atDistance: margin, from: .minYEdge).remainder
+    }
+
+    func takesPanePress(at point: NSPoint) -> Bool {
+        tab != nil && onDrag != nil && paneDragArea.contains(point)
+    }
 
     /// Pressed on the strip (not its buttons or address) and moved past `dragThreshold`: the pane is picked up, to be
     /// put somewhere else in its group (#160). Called with the press and the move that got past it.
     /// Returns whether it was picked up.
-    var onDrag: ((Tab, _ press: NSEvent, _ moved: NSEvent) -> Bool)?
+    var onDrag: ((Tab, _ press: NSEvent, _ moved: NSEvent) -> Bool)? {
+        didSet { if isInBar { windowGuard.isHidden = onDrag == nil } }
+    }
     /// How far the pointer goes before a press is a drag, so a click stays a click.
     static let dragThreshold: CGFloat = 4
 
     override func mouseDown(with event: NSEvent) {
-        // Up in the bar, the strip is the bar's: it moves the window, as the rest of the bar does.
-        if isInBar { window?.titleBarMouseDown(event); return }
+        if isInBar, !takesPanePress(at: convert(event.locationInWindow, from: nil)) || event.clickCount == 2 {
+            window?.titleBarMouseDown(event)
+            return
+        }
         guard let window, let tab, let onDrag else { super.mouseDown(with: event); return }
         let start = event.locationInWindow
         var moved: NSEvent?
@@ -174,9 +190,9 @@ final class PaneHeaderView: NSView {
     }
 
     /// Whether a finger at `point` (own coordinates) drags the pane: on the strip itself, not a button or the address,
-    /// and not while the strip is the window's bar.
+    /// and below the title bar's drag margin.
     func takesTouchDrag(at point: NSPoint) -> Bool {
-        guard !isInBar, tab != nil, onDrag != nil, bounds.contains(point), !fingerTakesSidebarButton(at: point), let superview else { return false }
+        guard takesPanePress(at: point), !fingerTakesSidebarButton(at: point), let superview else { return false }
         var view = hitTest(convert(point, to: superview))
         while let current = view, current !== self {
             if current is InteractiveView { return false }
@@ -461,7 +477,7 @@ final class PaneHeaderView: NSView {
                                        fitting: address.fittingWidth, overCard: overCard, wide: isInBar && AddressOptions.isWide, midY: y + b / 2)
         address.isHidden = address.text.isEmpty || !Self.pillFits(address.frame)
         line.frame = NSRect(x: 0, y: bounds.height - Tokens.Metric.hairline, width: bounds.width, height: Tokens.Metric.hairline)
-        windowGuard.frame = bounds
+        windowGuard.frame = paneDragArea
     }
 }
 

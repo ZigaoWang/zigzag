@@ -220,6 +220,9 @@
   Test: PaneMoveTests.aPaneZoomsAndGoesBack
 - A zoomed pane whose page fills it (a video's full screen), Esc → the page leaves full screen; Esc again puts the pane back.
   Test: SplitCloseTests.escEndsFullScreenBeforeAnEnlargedPageGoesBack
+- Drag the empty part of a split strip in the top bar, including below its address → pick up that pane just as in the bottom row. The margin above the buttons still moves the window.
+  Test: TopBarTests.allFourPaneStripsCanLiftTheirPage
+  Test: PaneHeaderTests.draggingALiftedStripMovesItsPaneBelowTheWindowMargin
 - Drag a pane's strip with a finger → it moves or leaves the split as with the mouse, with the same preview naming it.
   Test: SplitDragTests.aFingerDragsAPaneByItsStripAsTheMouseDoes
 - An http page in a pane → its strip's address shows the not-secure mark, as the sidebar's does.
