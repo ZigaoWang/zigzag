@@ -1191,7 +1191,7 @@ final class FavoriteTile: InteractiveView {
     private func refreshAudio() {
         var sounds = false
         for (part, page) in livePages.enumerated() {
-            let shows = page.map { $0.isPlayingAudio || $0.isMuted } ?? false
+            let shows = page?.showsSpeaker == true
             guard shows || speakers[part]?.isHidden == false else { continue }
             sounds = true
             let button = speakers[part] ?? makeSpeaker(forPart: part)

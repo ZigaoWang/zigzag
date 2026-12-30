@@ -569,7 +569,9 @@ struct NowPlayingCaptureTests {
             try await Task.sleep(for: .seconds(2))
             #expect(!tab.soundsForNowPlaying, "\(name)")
             #expect(!NowPlayingChoice.isSounding(playing: tab.soundsForNowPlaying, pausedFromCard: false, inMiniPlayer: false))
-            // The row's speaker keeps WebKit's word: a page playing its microphone back can be muted there.
+            #expect(!tab.showsSpeaker)
+            #expect(TabRowView.soundWords(for: tab, page: nil) == nil)
+            // Keep WebKit's activity signal for tab lifecycle decisions.
             #expect(tab.isPlayingAudio == (webView.value(forKey: "_isPlayingAudio") as? Bool ?? false), "\(name)")
         }
     }
@@ -594,6 +596,13 @@ struct NowPlayingCaptureTests {
             #expect(tab.isPlayingAudio)
             #expect(tab.playsOnlyItsCapture)
             #expect(!tab.soundsForNowPlaying)
+            let row = TabRowView(frame: NSRect(x: 0, y: 0, width: 240, height: Tokens.Sidebar.rowHeight))
+            row.configure(tab: tab)
+            #expect(!row.showsAudio)
+            #expect(TabRowView.captureMark(for: tab) == .microphone)
+            tab.setMuted(true)
+            #expect(row.showsAudio)
+            #expect(TabRowView.soundWords(for: tab, page: nil) != nil)
         }
     }
 
@@ -602,6 +611,7 @@ struct NowPlayingCaptureTests {
         try await page(running: Self.sound[name]!) { tab, _ in
             for _ in 0..<100 where !tab.soundsForNowPlaying { try await Task.sleep(for: .milliseconds(50)) }
             #expect(tab.soundsForNowPlaying, "\(name)")
+            #expect(tab.showsSpeaker)
             // And it stays.
             try await Task.sleep(for: .seconds(1))
             #expect(tab.soundsForNowPlaying, "\(name)")

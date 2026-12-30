@@ -1224,7 +1224,7 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
             return page.map { String(localized: "\($0) muted", comment: "Spoken by VoiceOver after a tab row's name, for one page of a split: that page's title, then that it's muted.") }
                 ?? String(localized: "muted", comment: "Spoken by VoiceOver after a tab row's name: the tab is muted.")
         }
-        guard tab?.isPlayingAudio == true else { return nil }
+        guard tab?.soundsForNowPlaying == true else { return nil }
         return page.map { String(localized: "\($0) playing audio", comment: "Spoken by VoiceOver after a tab row's name, for one page of a split: that page's title, then that it plays sound.") }
             ?? String(localized: "playing audio", comment: "Spoken by VoiceOver after a tab row's name: the tab plays sound.")
     }
@@ -1400,8 +1400,8 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
         }
     }
 
-    var showsAudio: Bool { tab?.isPlayingAudio == true || tab?.isMuted == true }
-    var partnerShowsAudio: Bool { partner?.isPlayingAudio == true || partner?.isMuted == true }
+    var showsAudio: Bool { tab?.showsSpeaker == true }
+    var partnerShowsAudio: Bool { partner?.showsSpeaker == true }
 
     /// The gap between two of a row's buttons side by side.
     private static let buttonGap: CGFloat = 2
@@ -1557,7 +1557,7 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
         partnerAudioButton.isHidden = !isSplit || !partnerShowsAudio || renameField != nil
         for (i, views) in (extraViews ?? []).enumerated() {
             let page = extraPages.indices.contains(i) ? extraPages[i] : nil
-            views.audio.isHidden = page.map { !($0.isPlayingAudio || $0.isMuted) } ?? true || renameField != nil
+            views.audio.isHidden = page?.showsSpeaker != true || renameField != nil
         }
         // Quiet at rest as a folder's is, clear under the pointer or while the tabs are folded away.
         if nestedTabs != nil { nestedButton.alphaValue = isHovered || nestedTabs == .collapsed ? 1 : 0.6 }

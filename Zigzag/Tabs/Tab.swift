@@ -609,10 +609,12 @@ final class Tab: NSObject {
     private var sound = PageSound()
     private var captureSoundTokens: [SignalToken] = []
     /// All the page plays is its own camera or microphone (`CaptureSound`): no Now Playing card, and its video
-    /// doesn't follow into the mini player. Its row's speaker stays, so a page playing its microphone back can be muted.
+    /// doesn't follow into the mini player.
     private(set) var playsOnlyItsCapture = false
     /// Gets a Now Playing card for its sound: it plays sound that isn't only its own capture.
     var soundsForNowPlaying: Bool { isPlayingAudio && !playsOnlyItsCapture }
+    /// Capture alone has its own indicator. Always leave a muted tab's unmute button available.
+    var showsSpeaker: Bool { isMuted || soundsForNowPlaying }
     private var soundWait: DispatchWorkItem?
     private let videosReported = Coalescer()
 

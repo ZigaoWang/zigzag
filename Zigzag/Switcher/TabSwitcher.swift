@@ -420,7 +420,7 @@ final class TabThumbnailView: InteractiveView {
 
     /// The page with sound on (or muted), the first one's before its split partner's.
     private var audioTab: Tab? {
-        pages.first { $0.isPlayingAudio || $0.isMuted }
+        pages.first { $0.showsSpeaker }
     }
 
     private func refreshAudio() {
