@@ -171,6 +171,8 @@
 - Tabs label, New Tab row (specs/tabs.md), Address shows, Address bar width and Star in the address (specs/address-bar.md) → each starts as Zigzag has always been, changes every window at once, turns up in Find a setting, and travels with Settings in iCloud sync and backups.
   Test: AddressOptionsTests.theChoicesTravelAndStartAsTheyWere
   Test: TabListOptionsTests.theChoicesTravelAndStartOn
+- Top bar size Standard or Compact (specs/address-bar.md) → changes every window at once, the Settings control follows changes from elsewhere, and the choice travels with Settings in iCloud sync and backups.
+  Test: SettingsPageTests.topBarSizeSettingFollowsAndTravels
 - Search on the empty page (specs/tabs.md) → off until turned on, turns up in Find a setting, and travels with Settings in iCloud sync and backups.
   Test: EmptyPageSearchTests.theChoiceTravelsAndStartsOff
 - When the sidebar is closed → Hide it or Fold it to icons: what ⌃S, View › Hide Sidebar and the sidebar's toggle close

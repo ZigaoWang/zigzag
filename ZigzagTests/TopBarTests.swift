@@ -19,6 +19,63 @@ struct TopBarTests {
         #expect(frames.address.height == Tokens.Sidebar.addressHeight)
     }
 
+    /// Settings › Appearance › Top bar size (#495): Compact follows the controls through the bar, the sidebar's
+    /// top row, split strips, Autohide and the bookmarks row, and still fits the address at every sidebar size.
+    @Test func compactTopBarCentersItsControlsAndEveryRowFollows() throws {
+        let key = TopBarView.sizeKey, saved = UserDefaults.standard.object(forKey: key)
+        defer {
+            if let saved { UserDefaults.standard.set(saved, forKey: key) } else { UserDefaults.standard.removeObject(forKey: key) }
+            NotificationCenter.default.post(name: TopBarView.sizeChanged, object: nil)
+        }
+        // The sidebar's top row, its toggle and the page under the bar keep the bar's middle line.
+        let sidebar = SidebarView()
+        let root = BrowserRootView(sidebar: sidebar)
+        root.frame = window
+        sidebar.holdsAddress = false
+        root.topBar.hold(buttons: sidebar.addressButtons, address: sidebar.address)
+        root.showsTopBar = true
+        root.barHoldsAddress = true
+        root.layoutSubtreeIfNeeded()
+        let standard = TopBarView.height
+        #expect(root.topBar.frame.height == standard)
+        TopBarView.size = .compact
+        #expect(TopBarView.isCompact && UserDefaults.standard.string(forKey: key) == TopBarSize.compact.rawValue)
+        let height = TopBarView.height
+        #expect(height < Tokens.Sidebar.lightsCenter * 2 || (NSScreen.screens.map(\.safeAreaInsets.top).max() ?? 0) > 0)
+        #expect(height >= Tokens.Sidebar.addressHeight && height >= Tokens.Sidebar.button)
+        let frames = TopBarView.frames(width: 1000, buttons: 3, sidebarButton: true, trafficLightsWidth: 52, trailingInset: inset)
+        #expect(frames.address.height <= height)
+        for rect in frames.buttons + [frames.address] + [frames.sidebarButton].compactMap({ $0 }) { #expect(rect.midY == TopBarView.midY) }
+        // The open window follows at once: its bar, page, sidebar row and toggle.
+        #expect(root.topBar.frame.height == height && root.cardFrame.minY == root.topBar.frame.maxY)
+        let line = root.topBar.frame.minY + TopBarView.midY
+        let toggle = sidebar.sidebarButton.convert(sidebar.sidebarButton.bounds, to: root)
+        #expect(abs(toggle.midY - line) <= 0.5 && abs(sidebar.trafficLightCenterY - line) <= 0.5)
+        // A split's strips in the bar are the bar's height, with their controls on its line.
+        let strips = TopBarView.stripFrames(panes: [0...499, 500...999], trafficLightsWidth: 0, leadingInset: 0, inset: 0)
+        #expect(strips.allSatisfy { $0.frame.height == height && $0.frame.midY == TopBarView.midY })
+        // Autohide travels the whole bar, and the bookmarks row keeps its gaps around the shorter bar.
+        #expect(root.autohideTravel(at: 0) == root.topBarFrame.maxY)
+        root.showsBookmarksBar = true
+        root.layoutSubtreeIfNeeded()
+        #expect(root.bookmarksBar.frame.height == BookmarksBarView.heightUnderBar)
+        #expect(BookmarksBarView.heightUnderBar == BookmarksBarView.chipHeight + BookmarksBarView.rowGap)
+        // At a tall Sidebar size the address grows too, and either size of bar makes room for it.
+        let defaults = UserDefaults.standard
+        let savedSize = defaults.object(forKey: "SidebarSize"), savedPercent = defaults.object(forKey: "SidebarSizePercent")
+        defer {
+            Tokens.Sidebar.size = .medium
+            Tokens.Sidebar.customScale = 1
+            if let savedSize { defaults.set(savedSize, forKey: "SidebarSize") } else { defaults.removeObject(forKey: "SidebarSize") }
+            if let savedPercent { defaults.set(savedPercent, forKey: "SidebarSizePercent") } else { defaults.removeObject(forKey: "SidebarSizePercent") }
+            NotificationCenter.default.post(name: Tokens.Sidebar.sizeChanged, object: nil)
+        }
+        Tokens.Sidebar.size = .custom
+        Tokens.Sidebar.customScale = 1.5
+        #expect(TopBarView.height >= Tokens.Sidebar.addressHeight)
+        #expect(TopBarView.compactHeight >= Tokens.Sidebar.addressHeight)
+    }
+
     @Test func buttonsThenTheAddressToThePagesEdge() {
         let frames = TopBarView.frames(width: 1000, buttons: 3, trafficLightsWidth: 0, trailingInset: inset)
         #expect(frames.buttons.count == 3)

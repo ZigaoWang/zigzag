@@ -92,12 +92,12 @@ final class BookmarksBarView: NSView {
     static let chipHeight: CGFloat = Tokens.Sidebar.button
     /// Every row above the page keeps this from the next: the toolbar's buttons from the bar's edges, the chips from
     /// the toolbar's buttons and from the page.
-    static let rowGap: CGFloat = (TopBarView.height - chipHeight) / 2
+    static var rowGap: CGFloat { (TopBarView.height - chipHeight) / 2 }
     /// With nothing above it: its chips on the sidebar's top row's line (midway to the address), and the page
     /// starting where the sidebar's address does.
     static let heightAlone: CGFloat = Tokens.Sidebar.addressTop
     /// Under the bar above the page: a second row of buttons, `rowGap` under the bar's and above the page.
-    static let heightUnderBar: CGFloat = chipHeight + rowGap
+    static var heightUnderBar: CGFloat { chipHeight + rowGap }
     static let chipMaxWidth: CGFloat = 160
     /// Between two chips: the gap between two of the sidebar's rows.
     static let chipGap: CGFloat = Tokens.Sidebar.rowGap
@@ -118,7 +118,7 @@ final class BookmarksBarView: NSView {
     /// Where the » ends, from the bar's trailing edge: where the row above's last button ends.
     var trailingInset: CGFloat = Tokens.Sidebar.edge { didSet { if trailingInset != oldValue { needsLayout = true } } }
     /// The chips' middle line, from the bar's top.
-    var rowCenter: CGFloat = TopBarView.height / 2 { didSet { if rowCenter != oldValue { needsLayout = true } } }
+    var rowCenter: CGFloat = TopBarView.midY { didSet { if rowCenter != oldValue { needsLayout = true } } }
     /// The page's own color under it, when the bar above the page and this row are the top of the page's card;
     /// nil on the window's frame. Ink and washes follow it, as the bar's own buttons do.
     var ground: NSColor? {

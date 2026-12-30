@@ -2039,11 +2039,14 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private var sidebarAppearanceToken: SignalToken?
     private lazy var borderlessToggle = Toggle()
     private lazy var addressPlaceMenu = DropdownButton()
+    private lazy var topBarSize = DropdownButton()
     private lazy var addressWidth = DropdownButton()
     private lazy var addressShows = DropdownButton()
     private lazy var addressStar = DropdownButton()
     private var addressWidthRow: FormRow?
+    private var topBarSizeRow: FormRow?
     private var addressPlaceToken: NSObjectProtocol?
+    private var topBarSizeToken: NSObjectProtocol?
     private lazy var sidebarSide = DropdownButton()
     /// When the sidebar is closed (#1028): Hide it or Fold it to icons, in this order.
     private lazy var sidebarClosed = DropdownButton()
@@ -2067,6 +2070,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     var debugEdgeSidebarOnlyOnItsSpaceToggle: Toggle { edgeSidebarOnlyOnItsSpaceToggle }
     var debugEdgeSidebarOnlyOnItsSpaceRow: FormRow? { edgeSidebarOnlyOnItsSpaceRow }
     var debugBookmarksBarSwitch: Toggle { bookmarksBarToggle }
+    var debugTopBarSize: DropdownButton { topBarSize }
     var debugMiniPlayerPlace: DropdownButton { miniPlayerPlace }
     var debugSleepAfter: DropdownButton { sleepAfter }
     var debugMotionRow: (toggle: Toggle, note: String)? { motionRow.map { (motionToggle, $0.detailText) } }
@@ -2244,6 +2248,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     isolated deinit {
         sideToken.map(NotificationCenter.default.removeObserver)
         addressPlaceToken.map(NotificationCenter.default.removeObserver)
+        topBarSizeToken.map(NotificationCenter.default.removeObserver)
         closedToken.map(NotificationCenter.default.removeObserver)
         bookmarksBarToken.map(NotificationCenter.default.removeObserver)
         miniPlayerPlaceToken.map(NotificationCenter.default.removeObserver)
@@ -2549,6 +2554,27 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                                  control: addressPlaceMenu)
         addressRow.keywords = String(localized: "toolbar top bar url location", comment: "Words that find the Address bar above the page setting with Find a setting in Settings. Not shown.")
         addressLookGroup.add(addressRow)
+        topBarSize.options = TopBarSize.allCases.map { size in
+            switch size {
+            case .standard: DropdownButton.Option(title: String(localized: "Standard", comment: "A choice for “Top bar size” in Settings › Appearance: the bar's usual height."))
+            case .compact: DropdownButton.Option(title: String(localized: "Compact", comment: "A choice for “Top bar size” in Settings › Appearance: a shorter bar with its controls closer to the top."))
+            }
+        }
+        topBarSize.selectedIndex = TopBarSize.allCases.firstIndex(of: TopBarView.size) ?? 0
+        topBarSize.onSelect = { index in
+            guard TopBarSize.allCases.indices.contains(index) else { return }
+            TopBarView.size = TopBarSize.allCases[index]
+        }
+        topBarSizeToken = NotificationCenter.default.addObserver(forName: TopBarView.sizeChanged, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.refreshTopBarSize() }
+        }
+        let sizeRow = FormRow(title: String(localized: "Top bar size", comment: "A setting in Settings › Appearance: how tall the bar above the page is, Standard or Compact."),
+                              detail: String(localized: "Compact makes the bar shorter and brings its buttons and address closer to the top of the window.", comment: "Explanation under “Top bar size” in Settings › Appearance."),
+                              control: topBarSize)
+        sizeRow.keywords = String(localized: "toolbar height smaller narrow dense compact top bar window", comment: "Words that find the Top bar size setting with Find a setting in Settings. Not shown.")
+        topBarSizeRow = sizeRow
+        sizeRow.isAvailable = BrowserRootView.addressBarPlace != .off
+        addressLookGroup.add(sizeRow)
         addressWidth.options = [
             DropdownButton.Option(title: String(localized: "Standard", comment: "A choice for “Address bar width” in Settings › Appearance: the address's usual width.")),
             DropdownButton.Option(title: String(localized: "Wide", comment: "A choice for “Address bar width” in Settings › Appearance: the address fills the room in its bar.")),
@@ -2565,6 +2591,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         addressPlaceToken = NotificationCenter.default.addObserver(forName: BrowserRootView.addressPlaceChanged, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
                 self?.addressPlaceMenu.selectedIndex = BrowserRootView.addressBarPlace.menuIndex
+                self?.refreshTopBarSize()
                 self?.refreshAddressWidth()
             }
         }
@@ -6139,6 +6166,16 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         needsLayout = true
     }
 
+    /// Top bar size is for the bar above the page: not there with the address in the sidebar.
+    private func refreshTopBarSize() {
+        topBarSize.selectedIndex = TopBarSize.allCases.firstIndex(of: TopBarView.size) ?? 0
+        let shown = BrowserRootView.addressBarPlace != .off
+        guard let topBarSizeRow, topBarSizeRow.isAvailable != shown else { return }
+        topBarSizeRow.isAvailable = shown
+        laidOutWidth = -1
+        needsLayout = true
+    }
+
     /// Address bar width is for the bar above the page: not there with the address in the sidebar.
     private func refreshAddressWidth() {
         let shown = BrowserRootView.addressBarPlace != .off
@@ -6256,12 +6293,14 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             sidebarAppearance.selectedIndex = SidebarAppearance.current.menuIndex
             borderlessToggle.isOn = BrowserRootView.isBorderless
             addressPlaceMenu.selectedIndex = BrowserRootView.addressBarPlace.menuIndex
+            topBarSize.selectedIndex = TopBarSize.allCases.firstIndex(of: TopBarView.size) ?? 0
             linkStatusToggle.isOn = LinkStatusController.showsOnHover
             refreshBookmarksBar()
             emptySearchToggle.isOn = EmptyPageOptions.showsSearch
             addressShows.selectedIndex = AddressOptions.showsFull ? 1 : 0
             addressWidth.selectedIndex = AddressOptions.isWide ? 1 : 0
             addressStar.selectedIndex = AddressOptions.starOnHover ? 1 : 0
+            refreshTopBarSize()
             refreshAddressWidth()
             refreshMotion()
             dockIconToggle.isOn = AppIconTint.isOn

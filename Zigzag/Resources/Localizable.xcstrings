@@ -13505,6 +13505,12 @@
         }
       }
     },
+    "Compact" : {
+      "comment" : "A choice for “Top bar size” in Settings › Appearance: a shorter bar with its controls closer to the top."
+    },
+    "Compact makes the bar shorter and brings its buttons and address closer to the top of the window." : {
+      "comment" : "Explanation under “Top bar size” in Settings › Appearance."
+    },
     "Compatibility mode" : {
       "comment" : "Row in the site panel's This Site group and in Settings › Privacy › Sites: for a site that doesn't work right, turns off extensions, ad blocking, cookie banners and zapped elements on it, keeping those choices for later.",
       "localizations" : {
@@ -237298,6 +237304,9 @@
         }
       }
     },
+    "toolbar height smaller narrow dense compact top bar window" : {
+      "comment" : "Words that find the Top bar size setting with Find a setting in Settings. Not shown."
+    },
     "toolbar top bar tools buttons copy link console inspect dark light page size reload developer bar" : {
       "comment" : "Words that find the Tools above the page setting with Find a setting in Settings. Not shown.",
       "localizations" : {
@@ -238044,6 +238053,9 @@
           }
         }
       }
+    },
+    "Top bar size" : {
+      "comment" : "A setting in Settings › Appearance: how tall the bar above the page is, Standard or Compact."
     },
     "Top of Pinned" : {
       "comment" : "Choice in the sheet that pins a page: among the space's pinned pages, in no folder.",

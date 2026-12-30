@@ -1889,6 +1889,7 @@ final class BrowserRootView: SpaceFrameView {
     private var borderlessToken: NSObjectProtocol?
     private var shortFloatingToken: NSObjectProtocol?
     private var sidebarSizeToken: NSObjectProtocol?
+    private var topBarSizeToken: NSObjectProtocol?
     /// Testing: keeps the floating sidebar open.
     var holdReveal = false
     /// Also keeps it open: a panel that came out of it (the site panel, downloads, the space editor) is still showing.
@@ -2030,6 +2031,19 @@ final class BrowserRootView: SpaceFrameView {
         // Settings › Sidebar › Sidebar size: folded, the column takes its new width and the page starts there.
         sidebarSizeToken = NotificationCenter.default.addObserver(forName: Tokens.Sidebar.sizeChanged, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.needsLayout = true }
+        }
+        // Settings › Appearance › Top bar size: the bar, the page, the sidebar's top row and the bookmarks row follow.
+        topBarSizeToken = NotificationCenter.default.addObserver(forName: TopBarView.sizeChanged, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                // A bar part way out or put away stays within the new travel.
+                if self.barOffset > self.maxBarOffset { self.barOffset = self.maxBarOffset }
+                for index in self.paneBarOffsets.indices where self.paneBarOffsets[index] > self.autohideTravel(at: index) {
+                    self.paneBarOffsets[index] = self.autohideTravel(at: index)
+                }
+                self.needsLayout = true
+                self.layoutSubtreeIfNeeded()
+            }
         }
         for name in [NSMenu.didBeginTrackingNotification, NSMenu.didEndTrackingNotification] {
             menuTrackingTokens.append(NotificationCenter.default.addObserver(forName: name, object: nil, queue: nil) { [weak self] note in
@@ -2776,7 +2790,7 @@ final class BrowserRootView: SpaceFrameView {
     /// Where the traffic lights start in the bar, from its leading edge (the window's). Framed, the bar is the top of
     /// the page's card, so they keep as far from the card's leading edge as from its top (#727).
     static func barLightsX(cardLead: CGFloat, lightHeight: CGFloat) -> CGFloat {
-        cardLead > 0 ? round(cardLead + Tokens.Sidebar.lightsCenter - lightHeight / 2) : WindowChromeMetrics.defaultLightsX
+        cardLead > 0 ? round(cardLead + TopBarView.midY - lightHeight / 2) : WindowChromeMetrics.defaultLightsX
     }
 
     /// The same for this window now; full screen keeps AppKit's place for them.
@@ -4351,6 +4365,7 @@ final class BrowserRootView: SpaceFrameView {
         if let borderlessToken { NotificationCenter.default.removeObserver(borderlessToken) }
         if let shortFloatingToken { NotificationCenter.default.removeObserver(shortFloatingToken) }
         if let sidebarSizeToken { NotificationCenter.default.removeObserver(sidebarSizeToken) }
+        if let topBarSizeToken { NotificationCenter.default.removeObserver(topBarSizeToken) }
         menuTrackingTokens.forEach(NotificationCenter.default.removeObserver)
         if let touchListener { TouchPress.stopListening(touchListener) }
         grabberHideWork?.cancel()

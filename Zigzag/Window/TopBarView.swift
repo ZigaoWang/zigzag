@@ -8,9 +8,38 @@ import AppKit
 ///
 /// Pages can add tools at the trailing end (`accessory`), after the address. With the address in the sidebar, the bar
 /// holds only those.
+/// The bar's height, from Settings › Appearance › Top bar size (#495). Standard is Zigzag's usual 44pt line; Compact
+/// brings it down to the controls' own height, while still fitting the address at every Sidebar size and clearing a
+/// notched display's top.
+enum TopBarSize: String, CaseIterable {
+    case standard, compact
+}
+
 final class TopBarView: NSView {
-    /// Twice the traffic lights' center line: the lights, the sidebar's toggle and everything here sit on one line.
-    static let height: CGFloat = Tokens.Sidebar.lightsCenter * 2
+    /// Settings › Appearance › Top bar size (#495). Standard until changed.
+    static let sizeKey = "TopBarSize"
+    static let sizeChanged = Notification.Name("TopBarSizeChanged")
+    static var size: TopBarSize {
+        get { UserDefaults.standard.string(forKey: sizeKey).flatMap(TopBarSize.init(rawValue:)) ?? .standard }
+        set {
+            guard newValue != size else { return }
+            UserDefaults.standard.set(newValue.rawValue, forKey: sizeKey)
+            NotificationCenter.default.post(name: sizeChanged, object: nil)
+        }
+    }
+    static var isCompact: Bool { size == .compact }
+
+    /// Standard is the traffic lights' line; Compact fits the bar's controls and address with a little air above and
+    /// below, growing with the address when Settings › Sidebar › Sidebar size makes it taller.
+    static var standardHeight: CGFloat { max(Tokens.Sidebar.lightsCenter * 2, Tokens.Sidebar.addressHeight + 6) }
+    static var compactHeight: CGFloat {
+        let notch = NSScreen.screens.map(\.safeAreaInsets.top).max() ?? 0
+        return max(36, Tokens.Sidebar.addressHeight + 4, notch)
+    }
+    /// The bar's height now: the lights, the sidebar's toggle and everything here sit on its middle line.
+    static var height: CGFloat { isCompact ? compactHeight : standardHeight }
+    /// The bar's middle line, from its top: where its controls and a split pane's lifted strip center.
+    static var midY: CGFloat { height / 2 }
 
     /// The chrome metrics for this bar's lights: `lightsX` where they start from its leading edge, and the measured
     /// `trafficLightsWidth` they take there (0 while they're elsewhere or in full screen's own title bar).
@@ -251,7 +280,7 @@ final class TopBarView: NSView {
     static func frames(width: CGFloat, buttons: Int, sidebarButton: Bool = false, onRight: Bool = false, trafficLightsWidth: CGFloat,
                        lightsX: CGFloat = Tokens.Sidebar.lightsX, leadingInset: CGFloat = Tokens.Sidebar.edge, trailingInset: CGFloat, accessory: CGFloat = 0,
                        addressWidth: CGFloat? = nil, pill: CGFloat? = nil, pillCenter: CGFloat? = nil, onCard: Bool = false, wide: Bool = false) -> Frames {
-        let mid = height / 2, b = Tokens.Sidebar.button
+        let mid = Self.midY, b = Tokens.Sidebar.button
         let leads = sidebarButton && !onRight
         var x = leadX(sidebarButton: leads, trafficLightsWidth: trafficLightsWidth, lightsX: lightsX, leadingInset: leadingInset)
         func next() -> NSRect {
@@ -281,7 +310,7 @@ final class TopBarView: NSView {
     /// (`SidebarView.topRowFrames`), so it stays put as the sidebar comes and goes, framed or not.
     private static func trailingToggle(width: CGFloat) -> NSRect {
         let b = Tokens.Sidebar.button
-        return NSRect(x: width - Tokens.Sidebar.edge - b, y: height / 2 - b / 2, width: b, height: b)
+        return NSRect(x: width - Tokens.Sidebar.edge - b, y: Self.midY - b / 2, width: b, height: b)
     }
 
     /// Where the first control goes: its glyph `Sidebar.lightsGap` after the traffic lights, or `leadingInset` in.

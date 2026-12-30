@@ -145,7 +145,7 @@ struct SettingsPageTests {
             return all(SettingsView(pane: pane)).compactMap { ($0 as? FormRow)?.debugTitle }
         }
         let look = ["Sidebar appearance", "Borderless page", "Bookmarks bar", "Show bookmark icons only", "Search on the empty page", "Dock icon follows the space", "Reduce motion",
-                    "Address bar above the page", "Address bar width", "Address shows", "Star in the address",
+                    "Address bar above the page", "Top bar size", "Address bar width", "Address shows", "Star in the address",
                     "Page zoom", "Dark pages", "Pure black backgrounds", "Pictures in dark PDFs", "Show link address on hover"]
         let sidebar = ["Sidebar position", "When the sidebar is closed", "Sidebar size", "Shorter floating sidebar",
                        "Space names", "Large space names", "Tabs label", "New Tab row", "Favorites per row", "Pinned tabs as tiles", "Double-click the sidebar for a new tab",
@@ -155,7 +155,7 @@ struct SettingsPageTests {
         let settings = SettingsView(pane: .general)
         #expect(SettingsPane.allCases.filter { [.appearance, .sidebar].contains($0) }.allSatisfy { settings.debugHeadings(of: $0).allSatisfy { $0 != nil } })
         // Rows that show only with another setting on are found only then.
-        for title in look + sidebar where !["Show bookmark icons only", "Address bar width", "Pure black backgrounds", "Only on its window’s Space"].contains(title) {
+        for title in look + sidebar where !["Show bookmark icons only", "Top bar size", "Address bar width", "Pure black backgrounds", "Only on its window’s Space"].contains(title) {
             settings.debugFind(title)
             #expect(settings.debugFound.contains(title), "\(title)")
         }
@@ -163,6 +163,33 @@ struct SettingsPageTests {
         #expect(settings.debugFound.contains("Sidebar position") && settings.debugFound.contains("Borderless page"))
         settings.debugFind("sidebar")
         #expect(settings.debugFound.contains("Favorites per row"))
+    }
+
+    /// Settings › Appearance's Top bar size row (#495): changes every open window at once, shows what changed
+    /// elsewhere, persists, and travels with Settings in sync and backups.
+    @Test func topBarSizeSettingFollowsAndTravels() throws {
+        let defaults = UserDefaults.standard
+        let sizeKey = TopBarView.sizeKey
+        let savedSize = defaults.object(forKey: sizeKey)
+        let savedPlace = BrowserRootView.addressBarPlace
+        defer {
+            if let savedSize { defaults.set(savedSize, forKey: sizeKey) } else { defaults.removeObject(forKey: sizeKey) }
+            NotificationCenter.default.post(name: TopBarView.sizeChanged, object: nil)
+            BrowserRootView.addressBarPlace = savedPlace
+        }
+        BrowserRootView.addressBarPlace = .always
+        let settings = SettingsView(pane: .appearance)
+        let size = settings.debugTopBarSize
+        #expect(size.options.map(\.title) == ["Standard", "Compact"])
+        size.selectedIndex = 1
+        size.onSelect?(1)
+        #expect(TopBarView.size == .compact && defaults.string(forKey: sizeKey) == TopBarSize.compact.rawValue)
+
+        // Changed from another window, sync or a backup-restored file: the control follows.
+        TopBarView.size = .standard
+        #expect(size.selectedIndex == 0)
+        // The key travels with Settings in iCloud sync and backups.
+        #expect(ZigzagBackup.settingKeys.contains(sizeKey) && SyncPreferences.owner(sizeKey).carried)
     }
 
     @Test func sidebarAppearanceUpdatesAnOpenWindow() throws {
