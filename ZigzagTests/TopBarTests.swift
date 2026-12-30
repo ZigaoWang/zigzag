@@ -36,8 +36,10 @@ struct TopBarTests {
         root.showsTopBar = true
         root.barHoldsAddress = true
         root.layoutSubtreeIfNeeded()
-        let standard = TopBarView.height
-        #expect(root.topBar.frame.height == standard)
+        UserDefaults.standard.set("standard", forKey: key)
+        #expect(TopBarView.size == .full)
+        let full = TopBarView.height
+        #expect(root.topBar.frame.height == full)
         TopBarView.size = .compact
         #expect(TopBarView.isCompact && UserDefaults.standard.string(forKey: key) == TopBarSize.compact.rawValue)
         let height = TopBarView.height

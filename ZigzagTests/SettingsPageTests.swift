@@ -180,13 +180,13 @@ struct SettingsPageTests {
         BrowserRootView.addressBarPlace = .always
         let settings = SettingsView(pane: .appearance)
         let size = settings.debugTopBarSize
-        #expect(size.options.map(\.title) == ["Standard", "Compact"])
+        #expect(size.options.map(\.title) == ["Full", "Compact"])
         size.selectedIndex = 1
         size.onSelect?(1)
         #expect(TopBarView.size == .compact && defaults.string(forKey: sizeKey) == TopBarSize.compact.rawValue)
 
         // Changed from another window, sync or a backup-restored file: the control follows.
-        TopBarView.size = .standard
+        TopBarView.size = .full
         #expect(size.selectedIndex == 0)
         // The key travels with Settings in iCloud sync and backups.
         #expect(ZigzagBackup.settingKeys.contains(sizeKey) && SyncPreferences.owner(sizeKey).carried)

@@ -8,19 +8,19 @@ import AppKit
 ///
 /// Pages can add tools at the trailing end (`accessory`), after the address. With the address in the sidebar, the bar
 /// holds only those.
-/// The bar's height, from Settings › Appearance › Top bar size (#495). Standard is Zigzag's usual 44pt line; Compact
+/// The bar's height, from Settings › Appearance › Top bar size (#495). Full is Zigzag's usual 44pt line; Compact
 /// brings it down to the controls' own height, while still fitting the address at every Sidebar size and clearing a
 /// notched display's top.
 enum TopBarSize: String, CaseIterable {
-    case standard, compact
+    case full, compact
 }
 
 final class TopBarView: NSView {
-    /// Settings › Appearance › Top bar size (#495). Standard until changed.
+    /// Settings › Appearance › Top bar size (#495). Full until changed.
     static let sizeKey = "TopBarSize"
     static let sizeChanged = Notification.Name("TopBarSizeChanged")
     static var size: TopBarSize {
-        get { UserDefaults.standard.string(forKey: sizeKey).flatMap(TopBarSize.init(rawValue:)) ?? .standard }
+        get { UserDefaults.standard.string(forKey: sizeKey).flatMap(TopBarSize.init(rawValue:)) ?? .full }
         set {
             guard newValue != size else { return }
             UserDefaults.standard.set(newValue.rawValue, forKey: sizeKey)
@@ -29,15 +29,15 @@ final class TopBarView: NSView {
     }
     static var isCompact: Bool { size == .compact }
 
-    /// Standard is the traffic lights' line; Compact fits the bar's controls and address with a little air above and
+    /// Full is the traffic lights' line; Compact fits the bar's controls and address with a little air above and
     /// below, growing with the address when Settings › Sidebar › Sidebar size makes it taller.
-    static var standardHeight: CGFloat { max(Tokens.Sidebar.lightsCenter * 2, Tokens.Sidebar.addressHeight + 6) }
+    static var fullHeight: CGFloat { max(Tokens.Sidebar.lightsCenter * 2, Tokens.Sidebar.addressHeight + 6) }
     static var compactHeight: CGFloat {
         let notch = NSScreen.screens.map(\.safeAreaInsets.top).max() ?? 0
         return max(36, Tokens.Sidebar.addressHeight + 4, notch)
     }
     /// The bar's height now: the lights, the sidebar's toggle and everything here sit on its middle line.
-    static var height: CGFloat { isCompact ? compactHeight : standardHeight }
+    static var height: CGFloat { isCompact ? compactHeight : fullHeight }
     /// The bar's middle line, from its top: where its controls and a split pane's lifted strip center.
     static var midY: CGFloat { height / 2 }
 

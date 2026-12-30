@@ -5225,6 +5225,9 @@
         }
       }
     },
+    "Full" : {
+      "comment" : "A choice for “Top bar size” in Settings › Appearance: the bar's usual height."
+    },
     "Full address" : {
       "comment" : "A choice for “Address shows” in Settings › Appearance: the website and the rest of the page's address.",
       "localizations" : {
@@ -238055,7 +238058,7 @@
       }
     },
     "Top bar size" : {
-      "comment" : "A setting in Settings › Appearance: how tall the bar above the page is, Standard or Compact."
+      "comment" : "A setting in Settings › Appearance: how tall the bar above the page is, Compact or Full."
     },
     "Top of Pinned" : {
       "comment" : "Choice in the sheet that pins a page: among the space's pinned pages, in no folder.",

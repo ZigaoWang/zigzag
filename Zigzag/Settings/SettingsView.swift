@@ -2556,7 +2556,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         addressLookGroup.add(addressRow)
         topBarSize.options = TopBarSize.allCases.map { size in
             switch size {
-            case .standard: DropdownButton.Option(title: String(localized: "Standard", comment: "A choice for “Top bar size” in Settings › Appearance: the bar's usual height."))
+            case .full: DropdownButton.Option(title: String(localized: "Full", comment: "A choice for “Top bar size” in Settings › Appearance: the bar's usual height."))
             case .compact: DropdownButton.Option(title: String(localized: "Compact", comment: "A choice for “Top bar size” in Settings › Appearance: a shorter bar with its controls closer to the top."))
             }
         }
@@ -2568,7 +2568,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         topBarSizeToken = NotificationCenter.default.addObserver(forName: TopBarView.sizeChanged, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.refreshTopBarSize() }
         }
-        let sizeRow = FormRow(title: String(localized: "Top bar size", comment: "A setting in Settings › Appearance: how tall the bar above the page is, Standard or Compact."),
+        let sizeRow = FormRow(title: String(localized: "Top bar size", comment: "A setting in Settings › Appearance: how tall the bar above the page is, Compact or Full."),
                               detail: String(localized: "Compact makes the bar shorter and brings its buttons and address closer to the top of the window.", comment: "Explanation under “Top bar size” in Settings › Appearance."),
                               control: topBarSize)
         sizeRow.keywords = String(localized: "toolbar height smaller narrow dense compact top bar window", comment: "Words that find the Top bar size setting with Find a setting in Settings. Not shown.")
