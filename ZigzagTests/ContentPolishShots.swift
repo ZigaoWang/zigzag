@@ -168,23 +168,31 @@ struct ContentPolishShots {
     /// top and bottom, read across its middle.
     private static func measureClose(_ close: CardCloseButton) throws -> (scale: Int, disc: NSRect, ink: NSRect, ring: [String]) {
         close.layoutSubtreeIfNeeded()
+        try #require(!close.isHidden, "The close button must still be visible when captured")
         let rep = try #require(close.bitmapImageRepForCachingDisplay(in: close.bounds))
         close.cacheDisplay(in: close.bounds, to: rep)
         let w = rep.pixelsWide, h = rep.pixelsHigh
+        try #require(close.bounds.width >= 1 && CGFloat(w) >= close.bounds.width)
         let scale = w / Int(close.bounds.width)
         func px(_ x: Int, _ y: Int) -> (l: Int, a: Int) {
-            let c = rep.colorAt(x: x, y: y)?.usingColorSpace(.deviceRGB) ?? .clear
+            guard let c = rep.colorAt(x: x, y: y)?.usingColorSpace(.deviceRGB) else {
+                Issue.record("Unreadable close button pixel at (\(x), \(y))")
+                return (0, 0)
+            }
             return (Int((c.redComponent * 0.3 + c.greenComponent * 0.59 + c.blueComponent * 0.11) * 255), Int(c.alphaComponent * 255))
         }
         // The disc: pixels at least half opaque; the shadow never is.
         var disc = (x0: w, y0: h, x1: -1, y1: -1)
         for y in 0..<h { for x in 0..<w where px(x, y).a >= 128 { disc = (min(disc.x0, x), min(disc.y0, y), max(disc.x1, x), max(disc.y1, y)) } }
+        // An empty capture leaves the bounds inverted. Fail the measurement before sampling outside the bitmap.
+        let ringRoom = 3 * scale
+        try #require(disc.x1 - disc.x0 >= 2 * ringRoom && disc.y1 - disc.y0 >= 2 * ringRoom, "Missing or incomplete close button disc")
         let midX = (disc.x0 + disc.x1) / 2, midY = (disc.y0 + disc.y1) / 2
         // The fill beside the ×, and its ink where the strokes cross.
         let fill = px(disc.x0 + 5 * scale, midY), center = px(midX, midY)
         // The ink: inside the ring, pixels at least half way from the fill to the ink.
         var ink = (x0: w, y0: h, x1: -1, y1: -1)
-        let ringRoom = 3 * scale
+        try #require(center.l != fill.l, "Missing close glyph")
         for y in (disc.y0 + ringRoom)...(disc.y1 - ringRoom) {
             for x in (disc.x0 + ringRoom)...(disc.x1 - ringRoom) where abs(px(x, y).l - fill.l) * 2 >= abs(center.l - fill.l) {
                 ink = (min(ink.x0, x), min(ink.y0, y), max(ink.x1, x), max(ink.y1, y))
@@ -221,6 +229,7 @@ struct ContentPolishShots {
                 let size = NSSize(width: CGFloat(states.count) * (width + gap) + gap, height: CGFloat(tabs.count) * (height + gap) + gap)
                 let (window, host) = Self.host(size, dark: dark)
                 defer { window.close() }
+                var hoverStates: [(TabThumbnailView, InteractiveView, String)] = []
                 for (row, tab) in tabs.enumerated() {
                     for (col, state) in states.enumerated() {
                         let card = TabThumbnailView()
@@ -233,12 +242,9 @@ struct ContentPolishShots {
                         card.layoutSubtreeIfNeeded()
                         card.isFocused = state == "focused"
                         card.isCurrent = state == "current"
-                        card.isHovered = true
                         let close = try #require(Self.all(card).compactMap { $0 as? InteractiveView }.first { $0.accessibilityLabel() == "Close Tab" })
-                        #expect(!close.isHidden, "the × shows on a hovered card")
+                        hoverStates.append((card, close, state))
                         #expect(close.accessibilityRole() == .button)
-                        close.isHovered = state == "close-hover" || state == "close-pressed"
-                        close.isPressed = state == "close-pressed"
                         #if DEBUG
                         // The keyboard's ring goes round the whole card, name included, on its corners.
                         #expect(card.debugRingShown == (state == "focused"))
@@ -254,6 +260,15 @@ struct ContentPolishShots {
                     }
                 }
                 Self.pump(0.3)
+                // The run loop can refresh hover from the real pointer outside this offscreen window.
+                // Set the pictured states immediately before capturing them.
+                for (card, close, state) in hoverStates {
+                    card.isHovered = true
+                    #expect(!close.isHidden, "the × shows on a hovered card")
+                    close.isHovered = state == "close-hover" || state == "close-pressed"
+                    close.isPressed = state == "close-pressed"
+                    close.layoutSubtreeIfNeeded()
+                }
                 try Self.save(host, "overview-close-\(Int(width))", dark: dark)
                 #if DEBUG
                 // The resting × on the first card, measured in its own pixels and against the picture's corner.
