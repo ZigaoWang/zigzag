@@ -1678,6 +1678,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate, AsksToLe
             self?.paint(animated: true)
             self?.refreshStrip()
         })
+        tokens.append(SidebarAppearance.changed.observe { [weak self] in self?.paint(animated: true) })
         // A shortcut changed in Settings: the button says the new one.
         tokens.append(Shortcuts.changed.observe { [weak self] in self?.refreshStrip() })
         paint(animated: false)

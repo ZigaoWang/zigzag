@@ -594,7 +594,7 @@ struct ZigzagBackup {
         // Look
         "borderlessPage", "addressBarPlace", "addressAbovePage", "sidebarOnRight", "sidebarDoubleClickNewTab", "SidebarSize", "SidebarSizePercent",
         "LargeSpaceNames", "FavoritesPerRow", "PinnedTabsAsTiles", "ShortFloatingSidebar", "SidebarClosedForm", "ShowBookmarksBar", "ShowLinkAddressOnHover", "DefaultZoom", "ReduceMotion",
-        "DarkPages", "DarkPagesPureBlack", "PDFDarkPictures", "EdgeSidebar", "EdgeSidebarOnlyOnItsSpace", "DockIconFollowsSpace",
+        "DarkPages", "DarkPagesPureBlack", "PDFDarkPictures", "EdgeSidebar", "EdgeSidebarOnlyOnItsSpace", "DockIconFollowsSpace", SidebarAppearance.key,
         SpaceHeaderView.shownKey, TabListOptions.labelKey, TabListOptions.newTabKey, AddressOptions.fullKey, AddressOptions.wideKey, AddressOptions.starKey,
         EmptyPageOptions.searchKey,
         // Tabs and windows

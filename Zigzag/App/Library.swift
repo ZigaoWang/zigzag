@@ -444,15 +444,34 @@ struct SpaceInfo: Identifiable, Equatable {
         appearance = other.appearance
     }
 
+    /// Leave the editor's swatches and saved shades alone. In a shared mode the two ends
+    /// of a custom gradient each keep their own position on a narrower shade slider.
+    private func frameShade(hue: Double, tint: Double, depth: Double?) -> NSColor {
+        let day = depth.map { $0 * 0.3 } ?? min(dayDepth ?? 0.14, 0.2)
+        let night = depth.map { 0.86 + $0 * 0.14 } ?? max(nightDepth ?? 0.94, 0.94)
+        return Tokens.Color.dynamic(light: SpaceColor.paint(hue: hue, depth: day, tint: tint),
+                                    dark: SpaceColor.paint(hue: hue, depth: night, tint: tint))
+    }
+
+    var frameBackground: NSColor {
+        SidebarAppearance.current == .perSpace ? background : frameShade(hue: baseHue, tint: tintAmount, depth: brightness)
+    }
+    var frameBackground2: NSColor? {
+        guard SidebarAppearance.current != .perSpace else { return background2 }
+        return hue2.map { frameShade(hue: $0, tint: tintAmount2, depth: brightness2 ?? brightness) }
+    }
+
     /// The frame as the window lays it down: the color, thinned when see-through so the desktop shows under it.
     /// Over glass the color leans toward the space's strong version (its dot's) the more shows through, so a thin
     /// wash still reads as the space's color instead of gray.
     var frameColor: NSColor {
+        let background = frameBackground
         guard isSeeThrough else { return background }
         if clearTint == true { return Self.covering(background, by: coverage, deep: Tokens.Frame.clearNightCover) }
         return Self.covering(Self.richer(background, toward: swatch, by: isNeutral ? 0 : 0.6 * seeThrough), by: coverage)
     }
     var frameColor2: NSColor? {
+        let background2 = frameBackground2
         guard isSeeThrough else { return background2 }
         if clearTint == true { return background2.map { Self.covering($0, by: coverage, deep: Tokens.Frame.clearNightCover) } }
         return background2.map { Self.covering($0, by: coverage) }
@@ -495,10 +514,23 @@ struct SpaceInfo: Identifiable, Equatable {
         }
     }
 
-    /// The light or dark a window takes for this space: `readableAppearance`, or the Mac's own when it follows the Mac.
+    /// Nil lets AppKit follow the Mac as it changes, including while a space is open.
+    var frameAppearance: NSAppearance.Name? {
+        switch SidebarAppearance.current {
+        case .perSpace:
+            switch readableAppearance {
+            case "light": .aqua
+            case "dark": .darkAqua
+            default: nil
+            }
+        case .system: nil
+        case .light: .aqua
+        case .dark: .darkAqua
+        }
+    }
+
     var windowAppearance: NSAppearance {
-        let mode = readableAppearance
-        return (mode == "light" ? NSAppearance(named: .aqua) : mode == "dark" ? NSAppearance(named: .darkAqua) : nil) ?? NSApp.effectiveAppearance
+        frameAppearance.flatMap(NSAppearance.init(named:)) ?? NSApp.effectiveAppearance
     }
 
     /// `color` as this space's own window shows it, fixed, so a blend with another space never resolves it in that

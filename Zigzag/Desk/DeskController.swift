@@ -129,10 +129,7 @@ final class DeskFrameView: NSView {
     /// The same choices `BrowserWindowController.render` makes for the frame.
     func paint(_ space: SpaceInfo, isPrivate: Bool) {
         painted = (space, isPrivate)
-        let clear = !isPrivate && space.isSeeThrough && !NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency
-        let reduced = space.isSeeThrough && !clear
-        let color = isPrivate ? SpaceColor.graphite.background : reduced ? space.background : space.frameColor
-        let end = isPrivate ? nil : reduced ? space.background2 : space.frameColor2
+        let (color, end, clear) = SpaceFrameView.frameColors(of: space, isPrivate: isPrivate)
         glass.isHidden = !clear
         glass.frame = bounds
         // Clear glass, as the window has it: Liquid Glass tinted with the space's color, the grain inside it.

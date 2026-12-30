@@ -1449,6 +1449,7 @@ enum SyncedPreferenceEffects {
             EdgeSidebar.shared.setOn(EdgeSidebar.isOn)
             EdgeSidebar.shared.setOnlyOnItsSpace(EdgeSidebar.isOnlyOnItsSpace)
         },
+        Effect(keys: [SidebarAppearance.key]) { _, _ in SidebarAppearance.reload() },
         Effect(keys: [AppIconTint.defaultsKey]) { _, _ in AppIconTint.shared.refresh() },
         Effect(keys: ["WindowsShareTabs"]) { _, _ in WindowManager.shared.tabSharingChanged() },
         Effect(keys: ["FullScreenFills", "FullScreenPageSites", "FullScreenScreenSites"]) { _, _ in PageFullScreen.changed.send() },

@@ -383,6 +383,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             self?.layoutTrafficLights()
             self?.updateReaderButton()
         })
+        tokens.append(SidebarAppearance.changed.observe { [weak self] in self?.applySpaceColor(animated: true) })
         // Reduce Transparency turned on or off while Zigzag is open: the window follows at once.
         NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(displayOptionsChanged),
                                                           name: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil)

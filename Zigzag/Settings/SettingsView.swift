@@ -2035,6 +2035,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     /// Floating or in the sidebar: the mini player's dock button, its row's and a drop choose the same (#711).
     private lazy var miniPlayerPlace = DropdownButton()
     private lazy var suggestionsToggle = Toggle()
+    private lazy var sidebarAppearance = DropdownButton()
+    private var sidebarAppearanceToken: SignalToken?
     private lazy var borderlessToggle = Toggle()
     private lazy var addressPlaceMenu = DropdownButton()
     private lazy var addressWidth = DropdownButton()
@@ -2474,6 +2476,21 @@ final class SettingsView: NSView, NSTextFieldDelegate {
 
     /// Appearance.
     private func buildAppearance() {
+        sidebarAppearance.options = SidebarAppearance.allCases.map { mode in
+            switch mode {
+            case .perSpace: DropdownButton.Option(title: String(localized: "Per Space", comment: "Sidebar appearance choice that keeps each space’s own shade."))
+            case .system: DropdownButton.Option(title: String(localized: "System", comment: "Sidebar appearance follows the Mac."))
+            case .light: DropdownButton.Option(title: String(localized: "Light", comment: "Light sidebar appearance."))
+            case .dark: DropdownButton.Option(title: String(localized: "Dark", comment: "Dark sidebar appearance."))
+            }
+        }
+        sidebarAppearance.selectedIndex = SidebarAppearance.current.menuIndex
+        sidebarAppearance.onSelect = { index in SidebarAppearance.choose(SidebarAppearance.allCases[index]) }
+        sidebarAppearanceToken = SidebarAppearance.changed.observe { [weak self] in self?.sidebarAppearance.selectedIndex = SidebarAppearance.current.menuIndex }
+        windowLookGroup.add(FormRow(title: String(localized: "Sidebar appearance", comment: "A setting in Settings › Appearance."),
+                                    detail: String(localized: "System follows your Mac’s light or dark appearance. Per Space uses the shade saved in each space.", comment: "Explanation under Sidebar appearance in Settings."),
+                                    control: sidebarAppearance))
+
         borderlessToggle.onChange = { on in BrowserRootView.isBorderless = on }
         windowLookGroup.add(FormRow(title: String(localized: "Borderless page", comment: "A setting in Settings › Appearance."),
                                     detail: String(localized: "The page meets the window’s edges instead of floating inside it. Hold ⌥⌘ and drag anywhere on the page to move the window.", comment: "Explanation under “Borderless page” in Settings › Appearance. ⌥⌘ are the Option and Command keys."),
@@ -6218,6 +6235,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             for (source, toggle) in sourceToggles { toggle.isOn = sources[source] }
         }
         if isBuilt(.appearance) {
+            sidebarAppearance.selectedIndex = SidebarAppearance.current.menuIndex
             borderlessToggle.isOn = BrowserRootView.isBorderless
             addressPlaceMenu.selectedIndex = BrowserRootView.addressBarPlace.menuIndex
             linkStatusToggle.isOn = LinkStatusController.showsOnHover

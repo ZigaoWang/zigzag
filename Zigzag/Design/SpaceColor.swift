@@ -1,5 +1,32 @@
 import AppKit
 
+/// A single appearance for all spaces, or each space's own choice. Only the frame changes,
+/// never the shades saved in Edit Space or the appearance a website sees.
+enum SidebarAppearance: String, CaseIterable {
+    case perSpace, system, light, dark
+
+    static let key = "SidebarAppearance"
+    static let changed = Signal<Void>()
+    private(set) static var current = saved
+
+    private static var saved: Self { Self(rawValue: UserDefaults.standard.string(forKey: key) ?? "") ?? .perSpace }
+
+    static func choose(_ choice: Self) {
+        UserDefaults.standard.set(choice.rawValue, forKey: key)
+        reload()
+    }
+
+    static func reload() {
+        let choice = saved
+        guard current != choice else { return }
+        current = choice
+        changed.send()
+        Brand.libraryChanged()
+    }
+
+    var menuIndex: Int { Self.allCases.firstIndex(of: self) ?? 0 }
+}
+
 /// The curated set of space tints. One color per space colors the whole window frame.
 /// Light values are pale enough for dark text, dark values deep enough for light text.
 enum SpaceColor: String, CaseIterable {

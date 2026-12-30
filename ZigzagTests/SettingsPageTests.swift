@@ -144,7 +144,7 @@ struct SettingsPageTests {
             func all(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(all) }
             return all(SettingsView(pane: pane)).compactMap { ($0 as? FormRow)?.debugTitle }
         }
-        let look = ["Borderless page", "Bookmarks bar", "Search on the empty page", "Dock icon follows the space", "Reduce motion",
+        let look = ["Sidebar appearance", "Borderless page", "Bookmarks bar", "Search on the empty page", "Dock icon follows the space", "Reduce motion",
                     "Address bar above the page", "Address bar width", "Address shows", "Star in the address",
                     "Page zoom", "Dark pages", "Pure black backgrounds", "Pictures in dark PDFs", "Show link address on hover"]
         let sidebar = ["Sidebar position", "When the sidebar is closed", "Sidebar size", "Shorter floating sidebar",
@@ -163,6 +163,42 @@ struct SettingsPageTests {
         #expect(settings.debugFound.contains("Sidebar position") && settings.debugFound.contains("Borderless page"))
         settings.debugFind("sidebar")
         #expect(settings.debugFound.contains("Favorites per row"))
+    }
+
+    @Test func sidebarAppearanceUpdatesAnOpenWindow() throws {
+        let defaults = UserDefaults.standard, key = SidebarAppearance.key
+        let saved = defaults.object(forKey: key)
+        defer { defaults.set(saved, forKey: key); SidebarAppearance.reload() }
+        SidebarAppearance.choose(.light)
+        let manager = TabManager(spaceID: Library.shared.spaces[0].id)
+        defer { manager.invalidate() }
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 900, height: 600))
+        defer { controller.window?.close() }
+        let privateManager = TabManager(spaceID: manager.currentSpaceID, isPrivate: true)
+        defer { privateManager.invalidate() }
+        let privateWindow = BrowserWindowController(tabManager: privateManager, frame: nil)
+        defer { privateWindow.window?.close() }
+        let configuration = WKWebViewConfiguration()
+        configuration.websiteDataStore = .nonPersistent()
+        let webView = WKWebView(frame: .zero, configuration: configuration)
+        controller.window?.contentView?.addSubview(webView)
+        DarkPages.attach(to: webView)
+        let pageAppearance = try #require(webView.appearance?.name)
+        let settings = SettingsView(pane: .appearance)
+        func all(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(all) }
+        let row = try #require(all(settings).compactMap { $0 as? FormRow }.first { $0.debugTitle == "Sidebar appearance" })
+        let menu = try #require(row.control as? DropdownButton)
+        #expect(menu.selectedIndex == SidebarAppearance.light.menuIndex)
+        #expect(controller.window?.appearance?.name == .aqua)
+        #expect(privateWindow.window?.appearance?.name == .darkAqua)
+        menu.onSelect?(SidebarAppearance.dark.menuIndex)
+        #expect(controller.window?.appearance?.name == .darkAqua)
+        defaults.set("system", forKey: key)
+        SidebarAppearance.reload()
+        #expect(menu.selectedIndex == SidebarAppearance.system.menuIndex)
+        #expect(controller.window?.appearance == nil)
+        #expect(privateWindow.window?.appearance?.name == .darkAqua)
+        #expect(webView.appearance?.name == pageAppearance)
     }
 
     /// Settings › Network (#996): the mode, and with Manual the server's rows, lined up with the rows' controls.

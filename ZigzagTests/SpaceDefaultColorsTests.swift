@@ -239,6 +239,43 @@ struct SpacePaletteTests {
         #expect(fresh(.red).tintAmount > 1.3)
     }
 
+    @Test func sidebarAppearanceCanFollowTheMacWithoutChangingSavedShades() throws {
+        let defaults = UserDefaults.standard, key = SidebarAppearance.key
+        let saved = defaults.object(forKey: key)
+        defer { defaults.set(saved, forKey: key); SidebarAppearance.reload() }
+        defaults.removeObject(forKey: key)
+        SidebarAppearance.reload()
+        #expect(SidebarAppearance.current == .perSpace)
+        let coral = SpaceInfo(name: "Day", color: .coral).withDefaultColors(.coral)
+        let smoke = SpaceInfo(name: "Night", color: .smoke).withDefaultColors(.smoke)
+        var fixed = SpaceInfo(name: "Gradient", color: .fern)
+        fixed.hue = 0.3
+        fixed.hue2 = 0.6
+        fixed.brightness = 0.1
+        fixed.brightness2 = 0.3
+        #expect(coral.frameAppearance == .aqua && smoke.frameAppearance == .darkAqua)
+        let gradient = try #require(fixed.frameColor2)
+        SidebarAppearance.choose(.system)
+        for space in [coral, smoke, fixed, SpaceLook.black.space] {
+            #expect(space.frameAppearance == nil)
+            for color in [space.frameBackground, space.frameBackground2].compactMap({ $0 }) {
+                #expect(Brand.relativeLuminance(resolved(color, dark: false)) > 0.4)
+                #expect(Brand.relativeLuminance(resolved(color, dark: true)) < 0.1)
+            }
+        }
+        #expect(fixed.readableAppearance == "light")
+        #expect(coral.hasDefaultColors(.coral) && smoke.hasDefaultColors(.smoke))
+        SidebarAppearance.choose(.light)
+        #expect(smoke.frameAppearance == .aqua)
+        SidebarAppearance.choose(.dark)
+        #expect(coral.frameAppearance == .darkAqua && fixed.frameAppearance == .darkAqua)
+        #expect(defaults.string(forKey: key) == SidebarAppearance.dark.rawValue)
+        #expect(SyncPreferences.keys.contains(key) && ZigzagBackup.settingKeys.contains(key))
+        SidebarAppearance.choose(.perSpace)
+        #expect(coral.frameAppearance == .aqua && smoke.frameAppearance == .darkAqua)
+        #expect(fixed.frameColor2 == gradient)
+    }
+
     /// The 0.9.4 betas' palette names read as the colors that took their place.
     @Test func theBetasPaletteNamesReadAsTheNewColors() throws {
         for (old, new) in ["lagoon": SpaceColor.slate, "sunset": .coral, "dusk": .navy, "citrus": .citron, "midnight": .navy,

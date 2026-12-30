@@ -644,8 +644,8 @@ final class LookSwatch: InteractiveView {
                 // A designed look (a gradient, smoke) shows its real frame colors.
                 let glass = look.seeThrough > 0
                 // Glass shows its color as the window does, a gradient top to bottom; the checkerboard shows through.
-                let start = glass ? space.background : space.isNeutral || look.curated == nil ? space.frameColor : space.swatch
-                let end = glass ? space.background2 ?? start : space.frameColor2 ?? start
+                let start = glass || space.isNeutral || look.curated == nil ? space.background : space.swatch
+                let end = space.background2 ?? start
                 let alpha = glass ? 0.8 : 1
                 fill.colors = [start, end].map { $0.withAlphaComponent(alpha).cgColor }
                 grain.frame = fill.bounds

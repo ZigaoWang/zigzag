@@ -296,8 +296,8 @@ enum Brand {
         static let navy = Theme(hue: nil)
 
         static func of(_ space: SpaceInfo?) -> Theme {
-            let grounds = space.map { $0.isSeeThrough ? [] : [$0.background] + ($0.background2.map { [$0] } ?? []) } ?? []
-            let frameTint = space?.background
+            let frameTint = space?.frameBackground
+            let grounds = space.map { $0.isSeeThrough ? [] : [frameTint, $0.frameBackground2].compactMap { $0 } } ?? []
             let glassSpace = space.flatMap { $0.isSeeThrough ? $0 : nil }
             // Drawn mostly toward the wheel's middle, a space reads as gray: its hue would be a color it doesn't show.
             guard let space, !space.isNeutral, space.tintAmount >= 0.3 else {

@@ -100,8 +100,7 @@ final class MiniQuickOpen: NSWindowController, NSWindowDelegate {
         let top = area.maxY - max(Tokens.Space.x12, floor(area.height * 0.18))
         let size = Self.size
         window.setFrame(NSRect(x: round(area.midX - size.width / 2), y: top + Self.barTop - size.height, width: size.width, height: size.height), display: false)
-        let mode = Self.space.readableAppearance
-        window.appearance = (mode == "light" ? NSAppearance.Name.aqua : mode == "dark" ? .darkAqua : nil).flatMap(NSAppearance.init(named:))
+        window.appearance = Self.space.frameAppearance.flatMap(NSAppearance.init(named:))
         bar.showsDesktop = true
         // Called up while another app is in front (the Dock's menu): Zigzag comes forward first, and the window it
         // last had in front takes the keys back as it does, which mustn't count as clicking away.

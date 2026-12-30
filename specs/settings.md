@@ -144,6 +144,9 @@
   Test: LanguageChoiceTests.cancelKeepsTheLanguageAndLaterSavesItForNextTime
 
 ## Appearance
+- Sidebar appearance defaults to Per Space. System follows the Mac and Light or Dark applies to all spaces. The saved colors and shades return when you switch back to Per Space. Private windows stay dark.
+  Test: SpacePaletteTests.sidebarAppearanceCanFollowTheMacWithoutChangingSavedShades
+  Test: SettingsPageTests.sidebarAppearanceUpdatesAnOpenWindow
 - Show link address on hover, on by default → pointing at a link shows where it goes in the page's bottom-left corner: in browser windows, Zigzag Mini, web apps and the tab overview.
   Test: AppearanceSwitchesTests.theLinkAddressShowsUntilTurnedOff
 - The link address never takes a click meant for the link under it → the pill is not part of hit testing, so the press reaches the page and the link opens, and hovering that link still reports it, in every window that shows the pill.

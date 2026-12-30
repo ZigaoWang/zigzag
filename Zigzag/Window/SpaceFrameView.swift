@@ -11,8 +11,7 @@ class SpaceFrameView: ColorView {
         // The glass's light or dark as it shows now, before the window takes the space's.
         let shownLook = shownGlassLook
         if !isPrivate {
-            let mode = space.readableAppearance
-            let name: NSAppearance.Name? = mode == "light" ? .aqua : mode == "dark" ? .darkAqua : nil
+            let name = space.frameAppearance
             if window?.appearance?.name != name {
                 // Light to dark and back cross-fades with the color, rather than snapping.
                 if animated, crossFadesMode, !Tokens.Motion.reduceMotion, let frameLayer = window?.contentView?.superview?.layer {
@@ -77,8 +76,8 @@ class SpaceFrameView: ColorView {
         let clear = !isPrivate && space.isSeeThrough && !NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency
         // Solid, the space's own color at full strength; see-through, thinned over the frosting.
         let reduced = space.isSeeThrough && !clear
-        let color = isPrivate ? SpaceColor.graphite.background : reduced ? space.background : space.frameColor
-        let end = isPrivate ? nil : reduced ? space.background2 : space.frameColor2
+        let color = isPrivate ? SpaceColor.graphite.background : reduced ? space.frameBackground : space.frameColor
+        let end = isPrivate ? nil : reduced ? space.frameBackground2 : space.frameColor2
         return (color, end, clear)
     }
 
