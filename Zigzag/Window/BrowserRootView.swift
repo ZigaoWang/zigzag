@@ -1651,8 +1651,14 @@ final class BrowserRootView: SpaceFrameView {
     /// In a split, each pane's own offset, in the panes' order.
     private(set) var paneBarOffsets: [CGFloat] = []
     var autohidePaneCount: Int { max(1, tiles?.regions.count ?? 1) }
-    /// The bar's whole travel: until its bottom edge leaves the window's top.
-    var maxBarOffset: CGFloat { showsTopBar ? topBarFrame.maxY : 0 }
+    /// How much further than the bar the Bookmarks Bar's row travels when it is under the bar (#1100).
+    private var bookmarksRowTravel: CGFloat {
+        guard bookmarksBarShown, showsTopBar else { return 0 }
+        bookmarksBar.topBarHeight = topBarGeometry.height
+        return bookmarksBar.heightUnderBarForBar
+    }
+    /// The bar's whole travel: until its bottom edge leaves the window's top, and the Bookmarks Bar's row with it (#1100).
+    var maxBarOffset: CGFloat { showsTopBar ? topBarFrame.maxY + bookmarksRowTravel : 0 }
     /// Autohide has the bar fully away; in a split, every pane's.
     var barPutAway: Bool {
         guard showsTopBar else { return false }
@@ -2901,12 +2907,15 @@ final class BrowserRootView: SpaceFrameView {
         bookmarksBar.slide(from: old, curve: curve)
     }
 
-    /// The Bookmarks Bar's row: across the page's width, from the window's top (or the bar's foot) to the page.
+    /// The Bookmarks Bar's row: across the page's width, from the window's top (or the bar's foot) to the page. Under
+    /// the bar it rides with it, past the page's top and out of the window (#1100).
     var bookmarksBarFrame: NSRect {
         let page = pageAreaFrame
-        let height = bookmarksBar.heightUnderBarForBar
-        let top = isImmersive || !showsTopBar ? bounds.minY : page.minY - height
-        return NSRect(x: page.minX, y: top, width: page.width, height: max(0, page.minY - top))
+        if isImmersive || !showsTopBar {
+            return NSRect(x: page.minX, y: bounds.minY, width: page.width, height: max(0, page.minY - bounds.minY))
+        }
+        return NSRect(x: page.minX, y: topBarFrame.maxY - barOffset, width: page.width,
+                      height: bookmarksBar.heightUnderBarForBar)
     }
 
     /// Where the pages go: under the bar, or up into its room as Autohide takes it out (#359).
@@ -2925,16 +2934,18 @@ final class BrowserRootView: SpaceFrameView {
             area = bounds.insetBy(dx: inset, dy: inset)
         }
         area = mirrored(area, in: bounds, if: onRight)
+        // The bar and the Bookmarks Bar's row leave the page's room on the same offset, and the page keeps the frame's
+        // inset at the end of it (#1100).
+        let row = bookmarks ? bookmarksHeight : 0
         if topBar {
-            let top = max(area.minY, bounds.minY + barInset + barHeight - barOffset)
+            let top = max(area.minY, bounds.minY + barInset + barHeight + row - barOffset)
+            area.size.height = max(0, area.maxY - top)
+            area.origin.y = top
+        } else if bookmarks {
+            let top = bounds.minY + BookmarksBarView.heightAlone
             area.size.height = max(0, area.maxY - top)
             area.origin.y = top
         }
-        guard bookmarks else { return area }
-        // The Bookmarks Bar's row takes the top: on the traffic lights' line by itself, or a row under the bar.
-        let top = topBar ? area.minY + bookmarksHeight : bounds.minY + BookmarksBarView.heightAlone
-        area.size.height = max(0, area.maxY - top)
-        area.origin.y = top
         return area
     }
 
@@ -3700,8 +3711,8 @@ final class BrowserRootView: SpaceFrameView {
     /// A framed bar keeps moving past the card's top. Only the part within the card changes
     /// the page's room (`pageArea`, `paneCardLayout`).
     func pageRise(from old: CGFloat, to new: CGFloat) -> CGFloat {
-        let height = topBarGeometry.height
-        let change = min(new, height) - min(old, height)
+        let rise = topBarGeometry.height + bookmarksRowTravel
+        let change = min(new, rise) - min(old, rise)
         return tiles == nil ? card.pageRise(forRoomChange: change) : change
     }
 
