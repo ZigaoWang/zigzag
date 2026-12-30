@@ -1634,6 +1634,8 @@ final class BrowserRootView: SpaceFrameView {
     }
     /// How far Autohide has moved the bar up with the page: 0 there, `maxBarOffset` away (#359).
     private(set) var barOffset: CGFloat = 0
+    /// The travel `barOffset` was last laid out in, so a fully hidden bar can follow a new travel.
+    private var lastBarTravel: CGFloat?
     /// How far below its place the bar is, going down with a page pulled past its top (#1059). Only it and the
     /// Bookmarks Bar move: the page's own pull is what it goes with.
     var barBounce: CGFloat = 0 {
@@ -2035,14 +2037,9 @@ final class BrowserRootView: SpaceFrameView {
         // Settings › Appearance › Top bar size: the bar, the page, the sidebar's top row and the bookmarks row follow.
         topBarSizeToken = NotificationCenter.default.addObserver(forName: TopBarView.sizeChanged, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
-                guard let self else { return }
-                // A bar part way out or put away stays within the new travel.
-                if self.barOffset > self.maxBarOffset { self.barOffset = self.maxBarOffset }
-                for index in self.paneBarOffsets.indices where self.paneBarOffsets[index] > self.autohideTravel(at: index) {
-                    self.paneBarOffsets[index] = self.autohideTravel(at: index)
-                }
-                self.needsLayout = true
-                self.layoutSubtreeIfNeeded()
+                // The bar, its pages and every pane's Autohide offset follow the new travel in layout.
+                self?.needsLayout = true
+                self?.layoutSubtreeIfNeeded()
             }
         }
         for name in [NSMenu.didBeginTrackingNotification, NSMenu.didEndTrackingNotification] {
@@ -3518,6 +3515,7 @@ final class BrowserRootView: SpaceFrameView {
 
     override func layout() {
         super.layout()
+        reconcileAutohide()
         placeStrips(animated: false)
         layoutCards()
         layoutTopBar()
@@ -3662,6 +3660,27 @@ final class BrowserRootView: SpaceFrameView {
         // A shared bookmarks row cannot follow one strip without moving the neighboring pane.
         // Keep the strips above it in place, so neither page can slide underneath the bookmarks.
         return bookmarksBarShown ? 0 : topBarFrame.maxY
+    }
+
+    /// Keeps the bar's offset against the travel it was set in when that travel changes: a bar fully away stays
+    /// fully away (Top bar size, the Sidebar's scale, a display's notch, the window's chrome), and one part way
+    /// out stays where the page left it, pulled in if the travel shrank.
+    private func reconcileAutohide() {
+        let travel = maxBarOffset
+        if let lastBarTravel, abs(travel - lastBarTravel) > 0.01 {
+            barOffset = Self.offsetKept(barOffset, from: lastBarTravel, to: travel)
+        } else {
+            barOffset = min(barOffset, travel)
+        }
+        lastBarTravel = travel
+    }
+
+    /// An offset kept against `travel` when its bar's travel was `before`: fully away stays fully away, anything
+    /// else is pulled in.
+    private static func offsetKept(_ offset: CGFloat, from before: CGFloat, to travel: CGFloat) -> CGFloat {
+        guard offset > 0 else { return 0 }
+        guard before > 0, offset >= before - 0.5 else { return min(offset, travel) }
+        return travel
     }
 
     /// A framed bar keeps moving past the card's top. Only the part within the card changes
