@@ -515,6 +515,8 @@
 - Use Look Up on an HTTP or HTTPS link → a preview opens beside the link by default. Text lookups still use the system dictionary. If WebKit cannot provide the preview hooks, its usual behavior remains available.
   Test: WebKitPrivateAPITests.onlyWebLinkLookupsArePreviewed
   Test: WebKitPrivateAPITests.previewRequiresIndicatorCleanup
+- Force click a link to preview it → releasing the trackpad leaves the original page in place, even on a site that follows links with its own script (#1086). The next click works as usual.
+  Test: InPageMiniHostTests.lookingUpALinkDoesNotAlsoFollowIt
 - Settings › Zigzag Mini → choose a popover, an in-page Mini or a separate window. Each remembers whether a click opens a tab or interacts with the page. Shift-click keeps its own setting.
   Test: InPageMiniPolicyTests.lookUpRemembersClicksSeparatelyFromShiftClick
   Test: InPageMiniHostTests.onlyClickToOpenMovesTheLivePage

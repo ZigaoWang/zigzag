@@ -274,8 +274,18 @@ enum PageScripts {
       const tell = (url, e) => {
         try { window.webkit.messageHandlers.zigzagLinkClick.postMessage({ url: url.href, shift: e.shiftKey, alt: e.altKey }); } catch (error) {}
       };
+      // A completed Look Up owns the click ending this press (#1086). Keep mouseup for the page,
+      // but stop both native navigation and routers that use pushState. A fresh press always wins.
+      let previewed = false;
+      window.zigzagLinkPreviewOpened = () => { previewed = true; };
       addEventListener('click', (e) => {
         if (!e.isTrusted || e.button !== 0 || e.ctrlKey) return;
+        if (previewed && e.detail > 0) {
+          previewed = false;
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          return;
+        }
         const url = target(e);
         if (!url) return;
         if (e.metaKey) { e.stopImmediatePropagation(); return; }
@@ -283,7 +293,9 @@ enum PageScripts {
       }, true);
       const restored = new WeakMap();
       addEventListener('mousedown', (e) => {
-        if (!e.isTrusted || !(e.button === 1 || (e.button === 0 && e.metaKey))) return;
+        if (!e.isTrusted) return;
+        if (e.button === 0) previewed = false;
+        if (!(e.button === 1 || (e.button === 0 && e.metaKey))) return;
         const link = e.composedPath().find((n) => n instanceof Element && n.localName === 'a' && n.hasAttribute('data-zigzag-href'));
         if (!link || !link.isConnected) return;
         const href = link.getAttribute('data-zigzag-href');

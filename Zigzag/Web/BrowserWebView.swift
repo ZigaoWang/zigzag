@@ -41,12 +41,13 @@ final class BrowserWebView: WKWebView, PageUndo {
                   self.owner === owner, owner.webView === self, self.linkPopup == nil else { return }
             if let mini {
                 guard mini.window === window, mini.tab === owner, !mini.isLeavingDock else { return }
-                if mini.previewActivation != nil {
-                    owner.load(url, by: .page)
-                    return
-                }
             } else {
                 guard browser?.window === window, browser?.inPageMini.canPreview(from: owner) == true else { return }
+            }
+            self.runOwnScript("window.zigzagLinkPreviewOpened?.()")
+            if mini?.previewActivation != nil {
+                owner.load(url, by: .page)
+                return
             }
             switch mode {
             case .popover:

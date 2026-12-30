@@ -2242,3 +2242,47 @@ extension InPageMiniHostTests {
         }
     }
 }
+
+extension InPageMiniHostTests {
+    /// A page that routes clicks itself, like Shorts (#1086), must see the release but not a second activation.
+    @Test func lookingUpALinkDoesNotAlsoFollowIt() async throws {
+        let server = try LocalPageServer { _, _ in
+            .html("""
+            <title>feed</title><a style="position:fixed;inset:0" href="/shorts/1">Video</a>
+            <script>
+              window.releases = 0;
+              addEventListener('mouseup', () => { releases++; document.title = 'up' + releases; });
+              addEventListener('click', e => { e.preventDefault(); history.pushState({}, '', '/shorts/1'); });
+            </script>
+            """)
+        }
+        defer { server.stop() }
+        let source = try await server.start(), link = source.appendingPathComponent("shorts/1")
+        try await inWindowAsync { browser, tab in
+            let mini = MiniWindowController.open(fromPage: source, configuration: nil, opener: tab, in: browser, by: .page)
+            defer { mini.window?.close() }
+            let page = try #require(mini.tab.webView)
+            let window = try #require(page.window)
+            #expect(await until { page.title == "feed" && !page.isLoading })
+            let point = page.convert(NSPoint(x: 50, y: 100), to: nil)
+            func mouse(_ type: NSEvent.EventType) throws -> NSEvent {
+                try #require(NSEvent.mouseEvent(with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+            }
+            page.mouseDown(with: try mouse(.leftMouseDown))
+            let preview = try #require(page.linkPreview(for: link, anchor: .zero))
+            preview.recognizerDidCompleteAnimation(NSObject())
+            let host = try #require(page.linkPopup)
+            page.mouseUp(with: try mouse(.leftMouseUp))
+            #expect(await until { page.title == "up1" })
+            #expect(try await page.evaluateJavaScript("location.pathname") as? String == "/")
+            host.dismiss()
+            #expect(await until { page.linkPopup == nil })
+            page.mouseDown(with: try mouse(.leftMouseDown))
+            let cancelled = try #require(page.linkPreview(for: link, anchor: .zero))
+            cancelled.recognizerDidCancelAnimation(NSObject())
+            page.mouseUp(with: try mouse(.leftMouseUp))
+            #expect(await until { page.title == "up2" && page.url == link })
+        }
+    }
+}
