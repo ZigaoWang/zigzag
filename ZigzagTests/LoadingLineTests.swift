@@ -6,11 +6,16 @@ import Testing
 @MainActor
 @Suite(.serialized)
 struct LoadingLineTests {
-    /// The line, on a card, on a Mac where motion isn't reduced, so nothing is left out for accessibility.
-    private func line(_ body: (PageCardView) async throws -> Void) async rethrows {
+    /// Exercise both motion settings independently of the Mac running the test.
+    private func line(reduceMotion: Bool = false, _ body: (PageCardView) async throws -> Void) async rethrows {
         let saved = Tokens.Motion.debugReduceMotion
-        Tokens.Motion.debugReduceMotion = false
-        defer { Tokens.Motion.debugReduceMotion = saved }
+        let animations = Tokens.Motion.debugAnimationsOn
+        Tokens.Motion.debugReduceMotion = reduceMotion
+        Tokens.Motion.debugAnimationsOn = !reduceMotion
+        defer {
+            Tokens.Motion.debugReduceMotion = saved
+            Tokens.Motion.debugAnimationsOn = animations
+        }
         try await body(PageCardView(frame: NSRect(x: 0, y: 0, width: 800, height: 600)))
     }
 
@@ -64,14 +69,15 @@ struct LoadingLineTests {
     }
 
     /// The breath runs only while its window can be seen, and picks up again when it can.
-    @Test func anUnseenLineDoesntBreathe() async throws {
-        try await line { card in
+    @Test(arguments: [false, true])
+    func anUnseenLineDoesntBreathe(reduceMotion: Bool) async throws {
+        try await line(reduceMotion: reduceMotion) { card in
             card.debugCanBeSeen = false
             card.debugShowLoading(true, progress: 0.1)
             for _ in 0..<200 where !card.debugIsWaiting { try await Task.sleep(for: .milliseconds(20)) }
             #expect(card.debugIsWaiting && !card.debugBreathes)
             card.debugCanBeSeen = true
-            #expect(card.debugBreathes)
+            #expect(card.debugBreathes == !reduceMotion)
             card.debugCanBeSeen = false
             #expect(card.debugIsWaiting && !card.debugBreathes)
             card.debugCanBeSeen = true
