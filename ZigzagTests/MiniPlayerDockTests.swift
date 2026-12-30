@@ -49,7 +49,9 @@ struct MiniPlayerDockTests {
         defer { session.close() }
         let other = session.manager.newTab(url: URL(string: "about:blank")!, spaceID: Library.shared.spaces[0].id, select: false)
         session.manager.select(session.tab)
+        // Let startup styles settle before tests measure the page, then check playback before switching.
         try await Task.sleep(for: .milliseconds(500))
+        try await wait("the page reports a playing video") { PageVideos.shared.playing(in: session.webView, any: true) != nil }
         try await body(session, session.controller.miniPlayer, other)
     }
 

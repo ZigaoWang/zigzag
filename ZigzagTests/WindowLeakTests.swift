@@ -212,7 +212,7 @@ struct WindowLeakTests {
         let session = try await LongVideoSessionTests.Session()
         let other = session.manager.newTab(url: URL(string: "about:blank")!, spaceID: Library.shared.spaces[0].id, select: false)
         session.manager.select(session.tab)
-        try await Task.sleep(for: .milliseconds(500))
+        #expect(await until(4) { PageVideos.shared.playing(in: session.webView, any: true) != nil })
         session.manager.select(other)
         let player = session.controller.miniPlayer
         #expect(await until(4) { player.holds(session.tab) && player.debugShowsLive })
