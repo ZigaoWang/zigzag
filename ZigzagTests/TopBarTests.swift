@@ -210,7 +210,8 @@ struct TopBarTests {
         #expect(root.topBar.frame.height == barHeight)
         let top = root.topBar
         #expect(top.hitTest(NSPoint(x: top.frame.midX, y: top.frame.minY + 1)) === top)
-        #expect(top.hitTest(NSPoint(x: top.frame.midX, y: top.frame.maxY - 1)) === top)
+        #expect(top.hitTest(NSPoint(x: top.frame.midX, y: top.frame.maxY - 1)) === top.grip)
+        #expect(top.hitTest(NSPoint(x: top.frame.midX + TopBarGripView.hitWidth / 2 + 1, y: top.frame.maxY - 1)) === top)
 
         let (split, _) = splitRoot()
         let strip = split.card.header
@@ -218,6 +219,57 @@ struct TopBarTests {
         #expect(split.topBarGeometry.height == barHeight)
         #expect(strip.isInBar && strip.frame.height == barHeight && strip.mouseDownCanMoveWindow)
         #expect(strip.hitTest(NSPoint(x: strip.frame.midX, y: strip.frame.minY + 1)) === strip)
+    }
+
+    @Test func topBarSizeSnapsAtTheMidpointAndClamps() {
+        let geometry = TopBarView.geometry(size: .full, screenInset: 0, chromeInset: 0)
+        #expect(geometry.height(for: .full) == geometry.fullHeight)
+        #expect(geometry.height(for: .compact) == geometry.compactHeight)
+        #expect(geometry.with(height: 0).height == geometry.compactHeight)
+        #expect(geometry.with(height: 10_000).height == geometry.fullHeight)
+        let mid = (geometry.fullHeight + geometry.compactHeight) / 2
+        #expect(TopBarSize.nearest(to: mid, in: geometry) == .full)
+        #expect(TopBarSize.nearest(to: mid - 0.5, in: geometry) == .compact)
+        #expect(TopBarSize.nearest(to: mid + 0.5, in: geometry) == .full)
+        #expect(TopBarSize.nearest(to: geometry.compactHeight, in: geometry) == .compact)
+        #expect(TopBarSize.nearest(to: geometry.fullHeight, in: geometry) == .full)
+    }
+
+    @Test func topBarGripSitsInsideTheBottomMargin() {
+        let saved = TopBarView.size
+        defer { TopBarView.size = saved }
+        for size in TopBarSize.allCases {
+            TopBarView.size = size
+            let height = TopBarView.geometry(size: size, screenInset: 0, chromeInset: 0).height
+            let bar = TopBarView(frame: NSRect(x: 0, y: 0, width: 1000, height: height))
+            let sidebar = SidebarView()
+            sidebar.holdsAddress = false
+            bar.hold(buttons: sidebar.addressButtons, address: sidebar.address)
+            bar.layoutSubtreeIfNeeded()
+            let grip = bar.grip
+            #expect(abs(grip.frame.midX - 500) < 0.5)
+            #expect(grip.frame.maxY == height)
+            #expect(grip.frame.minY >= sidebar.address.frame.maxY)
+            for button in sidebar.addressButtons { #expect(grip.frame.minY >= button.frame.maxY) }
+            #expect(!grip.isHidden)
+            let hitPoint = bar.convert(NSPoint(x: grip.frame.midX, y: grip.frame.midY), to: nil)
+            #expect(bar.hitTest(hitPoint) === grip)
+        }
+        // A tall Sidebar size leaves only a 2 pt strip, still inside the margin.
+        #expect(TopBarGripView.stripHeight(barHeight: Tokens.Sidebar.addressHeight + 4) == 2)
+    }
+
+    @Test func topBarGripStaysOnTopInSplitView() {
+        let (root, _) = splitRoot()
+        root.layoutSubtreeIfNeeded()
+        let grip = root.topBar.grip
+        for strip in [root.card.header, root.secondCard.header] {
+            let gripIndex = root.topBar.subviews.firstIndex(of: grip)
+            let stripIndex = root.topBar.subviews.firstIndex(of: strip)
+            #expect(gripIndex != nil && stripIndex != nil && gripIndex! > stripIndex!)
+        }
+        let point = root.topBar.convert(NSPoint(x: grip.frame.midX, y: grip.frame.midY), to: nil)
+        #expect(root.hitTest(point) === grip)
     }
 
     @Test func buttonsThenTheAddressToThePagesEdge() {
@@ -688,6 +740,18 @@ struct TopBarTests {
         // With the sidebar shown there's nothing at the row's leading end: the first starts at its pane, framed.
         let framed = TopBarView.stripFrames(panes: [0...500, 508...1032], trafficLightsWidth: 0, leadingInset: 0, inset: 0)
         #expect(framed[0].frame.minX == 0 && framed[1].frame.minX == 508 && framed[1].frame.maxX == 1032)
+    }
+
+    private func gripRoot(width: CGFloat = 1280) -> (BrowserRootView, SidebarView) {
+        let sidebar = SidebarView()
+        let root = BrowserRootView(sidebar: sidebar)
+        root.frame = NSRect(x: 0, y: 0, width: width, height: 800)
+        sidebar.holdsAddress = false
+        root.topBar.hold(buttons: sidebar.addressButtons, address: sidebar.address)
+        root.showsTopBar = true
+        root.barHoldsAddress = true
+        root.layoutSubtreeIfNeeded()
+        return (root, sidebar)
     }
 
     private func splitRoot(vertical: Bool = false) -> (BrowserRootView, SidebarView) {
