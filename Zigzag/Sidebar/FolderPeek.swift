@@ -14,35 +14,108 @@ enum FolderPeek {
     /// With more pages than this, the panel has a filter.
     static let filterThreshold = 8
 
+    /// One space's pinned rows as a folder's panel reads them: the sidebar's number line, every folder open and nothing
+    /// tucked, and each pinned split's other pages under the page whose row carries it. Rebuilt only when the library
+    /// changes.
+    private struct Prepared {
+        let line: PinnedLine
+        let folders: [UUID: BookmarkFolder]
+        let riders: [UUID: [UUID]]
+    }
+
+    private struct CacheKey: Hashable {
+        let space: UUID
+        let isPrivate: Bool
+    }
+
+    /// Kept while `Library.changeGeneration` stays the same, so resting on folder after folder does not rebuild the
+    /// whole space's line or look each of its pages up across the library again.
+    private static var cacheGeneration: UInt64?
+    private static var preparedSpaces: [CacheKey: Prepared] = [:]
+    private static var pageByID: [UUID: Bookmark] = [:]
+
+    #if DEBUG
+    /// How many times a space's line was built for the panel; tests read it to see one build serve many hovers.
+    private(set) static var debugPreparedBuilds = 0
+    #endif
+
     /// The folder's rows as the window's sidebar would show them with every folder open.
     static func entries(of folderID: UUID, isPrivate: Bool) -> [Entry] {
         let library = Library.shared
-        guard let space = library.spaceID(ofFolder: folderID) else { return [] }
-        let pins = library.pins(in: space, isPrivate: isPrivate)
+        guard let space = library.spaceID(ofFolder: folderID), let prepared = prepared(for: space, isPrivate: isPrivate, of: library) else { return [] }
+        let line = prepared.line
+        // The sidebar's line reaches the folder from the top without a loop; one it doesn't reach has no row to show.
+        var walking: Set<UUID> = []
+        var at: UUID? = folderID
+        while let id = at {
+            guard walking.insert(id).inserted, let folder = prepared.folders[id] else { return [] }
+            at = folder.parentID
+        }
+        var result: [Entry] = []
+        // A stack of levels, not recursion: folders thousands deep would run out of stack (#941).
+        var levels: [(items: [SidebarItem], next: Int, depth: Int, folder: UUID?)] = [(line.children(of: folderID), 0, 0, nil)]
+        while let top = levels.indices.last {
+            guard levels[top].next < levels[top].items.count else {
+                if let done = levels.removeLast().folder { walking.remove(done) }
+                continue
+            }
+            let item = levels[top].items[levels[top].next], depth = levels[top].depth
+            levels[top].next += 1
+            switch item {
+            case .folder(let id):
+                guard let folder = prepared.folders[id], walking.insert(id).inserted else { continue }
+                result.append(.folder(folder, depth: depth))
+                levels.append((line.children(of: id), 0, depth + 1, id))
+            case .bookmark(let id):
+                for pageID in [id] + (prepared.riders[id] ?? []) {
+                    if let page = pageByID[pageID] { result.append(.page(page, depth: depth)) }
+                }
+            default:
+                break
+            }
+        }
+        return result
+    }
+
+    /// The space's prepared line and the library's pages by id, rebuilt only when the library changed since they were
+    /// made.
+    private static func prepared(for spaceID: UUID, isPrivate: Bool, of library: Library) -> Prepared? {
+        if cacheGeneration != library.changeGeneration {
+            cacheGeneration = library.changeGeneration
+            preparedSpaces = [:]
+            pageByID = pageIndex(of: library)
+        }
+        let key = CacheKey(space: spaceID, isPrivate: isPrivate)
+        if let ready = preparedSpaces[key] { return ready }
+        let pins = library.pins(in: spaceID, isPrivate: isPrivate)
         // A pinned split's other pages ride in its first page's row; here each has a line, right under it.
-        let riders = Dictionary(library.pinnedSplits(in: space).map { ($0.left, Array($0.riders)) }, uniquingKeysWith: { a, _ in a })
+        let riders = Dictionary(library.pinnedSplits(in: spaceID).map { ($0.left, Array($0.riders)) }, uniquingKeysWith: { a, _ in a })
         let folders = pins.folders.map { folder -> BookmarkFolder in
             var open = folder
             open.isOpen = true
             open.tucked = nil
             return open
         }
-        let pinned = PinnedRows.of(bookmarks: pins.pages.map(\.id), folders: folders, riders: Set(riders.values.joined()),
-                                   current: nil, isOpen: { _ in false })
-        guard let start = pinned.rows.firstIndex(of: .folder(folderID)) else { return [] }
-        let base = (pinned.depth[.folder(folderID)] ?? 0) + 1
-        let byID = Dictionary(folders.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
-        var result: [Entry] = []
-        for row in pinned.rows[(start + 1)...] {
-            guard let depth = pinned.depth[row], depth >= base else { break }
-            switch row {
-            case .folder(let id): if let folder = byID[id] { result.append(.folder(folder, depth: depth - base)) }
-            case .bookmark(let id):
-                result += ([id] + (riders[id] ?? [])).compactMap(library.bookmark).map { .page($0, depth: depth - base) }
-            default: break
-            }
+        let ready = Prepared(
+            line: PinnedLine(pages: pins.pages.map(\.id), folders: folders, riders: Set(riders.values.joined())),
+            folders: Dictionary(folders.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a }),
+            riders: riders)
+        preparedSpaces[key] = ready
+        #if DEBUG
+        debugPreparedBuilds += 1
+        #endif
+        return ready
+    }
+
+    /// Every page in the library by id, as `Library.bookmark(_:)` finds it: a favorite first, then each space's pages.
+    private static func pageIndex(of library: Library) -> [UUID: Bookmark] {
+        var index: [UUID: Bookmark] = [:]
+        index.reserveCapacity(library.favorites.count + library.spaces.reduce(0) { $0 + $1.bookmarks.count })
+        for favorite in library.favorites where index[favorite.id] == nil { index[favorite.id] = favorite }
+        for space in library.spaces {
+            for page in space.bookmarks where index[page.id] == nil { index[page.id] = page }
         }
-        return result
+        return index
     }
 
     /// The pages with every word typed in their name or address, as one flat list; all of `entries` for nothing typed.

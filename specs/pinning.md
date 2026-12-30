@@ -186,6 +186,9 @@
   Test: FolderPeekTests.voiceOverKeepsEveryLargeFolderLine
   Test: FolderPeekTests.previewRowShowsItsIconWhenFetchArrives
   Test: FolderPeekTests.previewRowsReleaseFaviconObserversWhenFilteredOut
+- Rest the pointer across several shut folders in a library with thousands of pinned pages → each folder's panel lists its pages in the sidebar's order, nested folders and splits whole, and the space's rows are prepared once per change to the library rather than once per hover, so crossing folders stays responsive.
+  Test: FolderPeekTests.preparedEntriesKeepNestedFoldersAndSplitsInOrder
+  Test: FolderPeekTests.aBigFolderPreviewKeepsSidebarOrderAcrossNestedRowsAndSplits
 
 ## Nesting
 - Nothing pinned yet, or only as tiles, and a tab or a tile carried above New Tab → the line shows under the space's name, where the first row would be, and it's pinned there.

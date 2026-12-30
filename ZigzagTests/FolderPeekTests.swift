@@ -146,6 +146,99 @@ struct FolderPeekTests {
         }
     }
 
+    /// A panel's rows come off a per-space line prepared once per library change: nested folders, a split's riders and
+    /// the folder's own pages stay in the sidebar's order, and a change to the library rebuilds them.
+    @Test func preparedEntriesKeepNestedFoldersAndSplitsInOrder() async throws {
+        try await inWindow(pages: 0) { _, _, _ in
+            let pages = try ["A", "B", "C", "D", "E", "F"].enumerated().map { i, name in
+                try #require(Library.shared.addBookmark(url: URL(string: "http://127.0.0.1:9/prepared/\(i)")!, title: name, to: space))
+            }
+            let ids = pages.map(\.id)
+            let layout = try #require(TabManager.SplitPair(ids: Array(ids[1...3]), shape: TileShape(regions: [.left, .topRight, .bottomRight])))
+            Library.shared.addPinnedSplits([PinnedSplit(layout: layout)], in: space)
+            let outer = try #require(Library.shared.addFolder(named: "Outer", with: Array(ids[0...3]), in: space))
+            let inner = try #require(Library.shared.addFolder(named: "Inner", with: [ids[4]], in: space, parent: .some(outer.id)))
+            let deep = try #require(Library.shared.addFolder(named: "Deep", with: [ids[5]], in: space, parent: .some(inner.id)))
+            Library.shared.setFolderOpen(outer.id, false)
+            func opened(_ folder: BookmarkFolder) -> BookmarkFolder {
+                var open = folder
+                open.isOpen = true
+                open.tucked = nil
+                return open
+            }
+            let expected: [FolderPeek.Entry] = [
+                .page(pages[0], depth: 0), .page(pages[1], depth: 0), .page(pages[2], depth: 0), .page(pages[3], depth: 0),
+                .folder(opened(inner), depth: 0), .page(pages[4], depth: 1), .folder(opened(deep), depth: 1), .page(pages[5], depth: 2),
+            ]
+            let builds = FolderPeek.debugPreparedBuilds
+            #expect(FolderPeek.entries(of: outer.id, isPrivate: false) == expected)
+            #expect(FolderPeek.debugPreparedBuilds == builds + 1)
+            // Another folder in the same space reads off the same prepared line.
+            #expect(FolderPeek.entries(of: inner.id, isPrivate: false)
+                    == [.page(pages[4], depth: 0), .folder(opened(deep), depth: 0), .page(pages[5], depth: 1)])
+            #expect(FolderPeek.debugPreparedBuilds == builds + 1)
+            // A private window's line is prepared on its own, even with no live folder to leave out.
+            #expect(FolderPeek.entries(of: outer.id, isPrivate: true) == expected)
+            #expect(FolderPeek.debugPreparedBuilds == builds + 2)
+            // A rename, a page added and a page removed each rebuild the line on the next hover.
+            Library.shared.renameFolder(inner.id, to: "Renamed")
+            let renamed = try #require(Library.shared.folder(inner.id))
+            #expect(FolderPeek.entries(of: outer.id, isPrivate: false).contains(.folder(opened(renamed), depth: 0)))
+            #expect(FolderPeek.debugPreparedBuilds == builds + 3)
+            let added = try #require(Library.shared.addBookmark(url: URL(string: "http://127.0.0.1:9/prepared/g")!, title: "G", to: space))
+            Library.shared.setFolder(of: added.id, to: outer.id)
+            #expect(FolderPeek.entries(of: outer.id, isPrivate: false).compactMap(\.page?.id)
+                    == [ids[0], ids[1], ids[2], ids[3], added.id, ids[4], ids[5]])
+            #expect(FolderPeek.debugPreparedBuilds == builds + 4)
+            Library.shared.removeBookmark(added.id)
+            #expect(FolderPeek.entries(of: outer.id, isPrivate: false).compactMap(\.page?.id) == ids)
+            #expect(FolderPeek.debugPreparedBuilds == builds + 5)
+        }
+    }
+
+    /// A big folder with a split and a nested folder lists every row in the sidebar's order, and a nested folder
+    /// reads off the same prepared line.
+    @Test func aBigFolderPreviewKeepsSidebarOrderAcrossNestedRowsAndSplits() async throws {
+        try await inWindow(pages: 0) { _, _, _ in
+            var pages: [Bookmark] = []
+            Library.shared.together {
+                for i in 0..<200 {
+                    if let page = Library.shared.addBookmark(url: URL(string: "http://127.0.13.\(i / 250).\(i % 250 + 1):9/big/\(i)")!,
+                                                             title: "Page \(i)", to: space) {
+                        pages.append(page)
+                    }
+                }
+            }
+            try #require(pages.count == 200)
+            let ids = pages.map(\.id)
+            let layout = try #require(TabManager.SplitPair(ids: Array(ids[20...22]), shape: TileShape(regions: [.left, .topRight, .bottomRight])))
+            Library.shared.addPinnedSplits([PinnedSplit(layout: layout)], in: space)
+            let big = try #require(Library.shared.addFolder(named: "Big", with: Array(ids[0...189]), in: space))
+            let nested = try #require(Library.shared.addFolder(named: "Nested", with: Array(ids[190...199]), in: space, parent: .some(big.id)))
+            Library.shared.setFolderOpen(big.id, false)
+            var opened = nested
+            opened.isOpen = true
+            opened.tucked = nil
+            let builds = FolderPeek.debugPreparedBuilds
+            let clock = ContinuousClock()
+            var entries: [FolderPeek.Entry] = []
+            let cold = clock.measure { entries = FolderPeek.entries(of: big.id, isPrivate: false) }
+            #expect(entries.count == 201)
+            #expect(Array(entries.prefix(190)) == pages[0...189].map { FolderPeek.Entry.page($0, depth: 0) })
+            #expect(entries[190] == .folder(opened, depth: 0))
+            #expect(Array(entries.suffix(10)) == pages[190...199].map { FolderPeek.Entry.page($0, depth: 1) })
+            #expect(FolderPeek.debugPreparedBuilds == builds + 1)
+            let warm = clock.measure { entries = FolderPeek.entries(of: big.id, isPrivate: false) }
+            #expect(entries.compactMap(\.page?.id) == ids)
+            #expect(FolderPeek.entries(of: nested.id, isPrivate: false) == pages[190...199].map { FolderPeek.Entry.page($0, depth: 0) })
+            #expect(FolderPeek.debugPreparedBuilds == builds + 1)
+            print("FolderPeekTests 200 pages prepared: cold \(cold), warm \(warm)")
+            // Loose, for a Mac busy with other builds: only a runaway cost fails.
+            #expect(cold < .milliseconds(500))
+            #expect(warm < .milliseconds(500))
+        }
+    }
+
     @Test func leavingBeforeTheDelayShowsNothing() async throws {
         try await inWindow { controller, folder, _ in
             let peek = controller.folderPeek
