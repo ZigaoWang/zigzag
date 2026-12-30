@@ -437,7 +437,11 @@ enum RestoredRoutes {
         w.told = null;
         if (step.drawn) return;
         // Chapter links can move a player without changing the document or scrolling.
-        step.sought = e => { if (e.isTrusted && e.target instanceof HTMLMediaElement) drawn(); };
+        step.sought = e => {
+          // A same-origin frame's player belongs to that frame's own realm.
+          const view = e.target.ownerDocument?.defaultView;
+          if (e.isTrusted && view && e.target instanceof view.HTMLMediaElement) drawn();
+        };
         const drawn = () => {
           step.drawn = true;
           step.stop?.();

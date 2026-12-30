@@ -897,10 +897,22 @@ import WebKit
     /// #611: WebKit doesn't tell a restored page of Back and Forward to the entries from before, so a site that draws
     /// its routes from the Navigation API (reddit) kept the old route up until reloaded. The route loads then, by
     /// button, menu and swipe; a page that draws routes from popstate, and a step to a heading, load nothing.
-    @Test(arguments: ["button", "menu", "swipe", "relaunch", "pushed", "popstate", "seek", "shadowSeek", "heading"])
+    @Test(arguments: ["button", "menu", "swipe", "relaunch", "pushed", "popstate", "seek", "shadowSeek", "frameSeek", "heading"])
     func backInARestoredTabLoadsARouteThePageNeverDraws(way: String) async throws {
         let router: String
         switch way {
+        case "frameSeek":
+            // The page can step through its own history without a click. Only its embedded player changes.
+            router = """
+            const frame = document.createElement('iframe');
+            frame.srcdoc = '<audio preload="auto" src="data:audio/wav;base64,\(Self.silentWAV().base64EncodedString())"></audio>';
+            document.body.append(frame);
+            addEventListener('popstate', () => {
+              const player = frame.contentDocument.querySelector('audio');
+              player.addEventListener('seeked', () => { window.drawn = location.pathname.slice(1); }, { once: true });
+              player.currentTime = location.pathname === '/r1' ? 0.1 : 0.3;
+            });
+            """
         case "seek", "shadowSeek":
             // A chapter link can move the playhead without redrawing anything on the page.
             router = """
@@ -922,7 +934,7 @@ import WebKit
             navigation.addEventListener('navigate', (e) => { if (e.canIntercept && !e.hashChange) e.intercept({ handler: async () => draw() }); });
             """
         }
-        let handled = way == "popstate" || way == "seek" || way == "shadowSeek"
+        let handled = way == "popstate" || way == "seek" || way == "shadowSeek" || way == "frameSeek"
         let html = """
         <body style='margin:0'><h1 id='app'></h1><script>
         const draw = () => { document.title = window.drawn = document.getElementById('app').textContent = location.pathname.slice(1); };
@@ -1006,7 +1018,11 @@ import WebKit
             return
         }
         for (direction, route) in [(-1, "r1"), (1, "r2")] {
-            try step(direction)
+            if way == "frameSeek" {
+                _ = try await web.evaluateJavaScript(direction < 0 ? "history.back(); ''" : "history.forward(); ''")
+            } else {
+                try step(direction)
+            }
             if way == "swipe" {
                 #expect(await until { web.swipeNavigator.isCarryingOn })
                 #expect(await until(10) { !web.swipeNavigator.isCarryingOn })
