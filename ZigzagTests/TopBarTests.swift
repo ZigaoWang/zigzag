@@ -75,7 +75,54 @@ struct TopBarTests {
         Tokens.Sidebar.size = .custom
         Tokens.Sidebar.customScale = 1.5
         #expect(TopBarView.height >= Tokens.Sidebar.addressHeight)
+        #expect(TopBarView.fullHeight >= Tokens.Sidebar.addressHeight)
         #expect(TopBarView.compactHeight >= Tokens.Sidebar.addressHeight)
+    }
+
+    /// #495's Compact height measures its own window's display and chrome, not every screen attached to the Mac, and
+    /// leaves a draggable strip with a wide address and split panes.
+    @Test func topBarGeometryFollowsWindowChromeAndLeavesGrabRoom() throws {
+        let key = TopBarView.sizeKey, saved = UserDefaults.standard.object(forKey: key)
+        defer {
+            if let saved { UserDefaults.standard.set(saved, forKey: key) } else { UserDefaults.standard.removeObject(forKey: key) }
+            NotificationCenter.default.post(name: TopBarView.sizeChanged, object: nil)
+        }
+        UserDefaults.standard.removeObject(forKey: key)
+        TopBarView.size = .compact
+        let bare = TopBarView.geometry(size: .compact, screenInset: 0, chromeInset: 0)
+        let notch = TopBarView.geometry(size: .compact, screenInset: 38, chromeInset: 0)
+        let chrome = TopBarView.geometry(size: .compact, screenInset: 0, chromeInset: 40)
+        #expect(bare.height == max(36, Tokens.Sidebar.addressHeight + 4))
+        #expect(notch.height == max(bare.height, 38))
+        #expect(chrome.height == max(bare.height, 40))
+        #expect(bare.midY == bare.height / 2)
+        let full = TopBarView.geometry(size: .full, screenInset: 38, chromeInset: 40)
+        #expect(full.height == max(Tokens.Sidebar.lightsCenter * 2, Tokens.Sidebar.addressHeight + 6, 40))
+        #expect(TopBarView.geometry(for: nil).height == bare.height)
+
+        let wide = AddressOptions.isWide
+        defer { AddressOptions.isWide = wide }
+        AddressOptions.isWide = true
+        let sidebar = SidebarView()
+        let root = BrowserRootView(sidebar: sidebar)
+        root.frame = window
+        sidebar.holdsAddress = false
+        root.topBar.hold(buttons: sidebar.addressButtons, address: sidebar.address)
+        root.showsTopBar = true
+        root.barHoldsAddress = true
+        root.layoutSubtreeIfNeeded()
+        let barHeight = root.topBarGeometry.height
+        #expect(root.topBar.frame.height == barHeight)
+        let top = root.topBar
+        #expect(top.hitTest(NSPoint(x: top.frame.midX, y: top.frame.minY + 1)) === top)
+        #expect(top.hitTest(NSPoint(x: top.frame.midX, y: top.frame.maxY - 1)) === top)
+
+        let (split, _) = splitRoot()
+        let strip = split.card.header
+        split.layoutSubtreeIfNeeded()
+        #expect(split.topBarGeometry.height == barHeight)
+        #expect(strip.isInBar && strip.frame.height == barHeight && strip.mouseDownCanMoveWindow)
+        #expect(strip.hitTest(NSPoint(x: strip.frame.midX, y: strip.frame.minY + 1)) === strip)
     }
 
     @Test func buttonsThenTheAddressToThePagesEdge() {

@@ -107,6 +107,14 @@ final class BookmarksBarView: NSView {
     static let titleTrailing: CGFloat = Tokens.Space.x2
 
     weak var controller: BrowserWindowController?
+    /// The top bar height of this window; set by the window so this row's gaps follow that window's bar.
+    var topBarHeight: CGFloat = TopBarView.height {
+        didSet { if topBarHeight != oldValue { needsLayout = true } }
+    }
+    /// The row gap for this window's top bar.
+    var rowGapForBar: CGFloat { (topBarHeight - Self.chipHeight) / 2 }
+    /// This row's height under this window's top bar.
+    var heightUnderBarForBar: CGFloat { Self.chipHeight + rowGapForBar }
     private(set) var chips: [BookmarkChip] = []
     let overflow = IconButton(symbol: "chevron.right.2", size: Tokens.Sidebar.button, symbolSize: Tokens.Sidebar.glyph, toolTip: String(localized: "More Bookmarks", comment: "Tooltip of the » button at the end of the bookmarks bar: the bookmarks that don't fit."))
     private let empty = Label(String(localized: "Bookmarks you put in the Bookmarks Bar show here.", comment: "In the bookmarks bar while it has nothing in it."), font: Tokens.Font.detail(), color: Tokens.Color.textSecondary)

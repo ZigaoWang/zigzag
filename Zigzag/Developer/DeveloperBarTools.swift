@@ -419,7 +419,7 @@ final class DeveloperBarTools: NSView, TopBarAccessory {
 
     private func currentLayout(width: CGFloat) -> Layout {
         let readout = sizeReadout.size == nil ? nil : (named: sizeReadout.width(withName: true), bare: sizeReadout.width(withName: false))
-        return Self.layout(width: width, height: bounds.height > 0 ? bounds.height : TopBarView.height, address: showsAddress, readout: readout)
+        return Self.layout(width: width, height: bounds.height > 0 ? bounds.height : TopBarView.geometry(for: window).height, address: showsAddress, readout: readout)
     }
 
     func width(fitting room: CGFloat) -> CGFloat { currentLayout(width: room).width }
