@@ -2059,6 +2059,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private lazy var linkStatusToggle = Toggle()
     private lazy var shortFloatingToggle = Toggle()
     private lazy var bookmarksBarToggle = Toggle()
+    private lazy var bookmarkIconsToggle = Toggle()
+    private var bookmarkIconsRow: FormRow?
     #if DEBUG
     var debugEdgeSidebarToggle: Toggle { edgeSidebarToggle }
     var debugSpaceNamesToggle: Toggle { spaceNamesToggle }
@@ -2498,13 +2500,19 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         bookmarksBarToggle.onChange = { on in BookmarksBar.isShown = on }
         // The Bookmarks menu turns it on and off too, with Settings open.
         bookmarksBarToken = NotificationCenter.default.addObserver(forName: BookmarksBar.shownChanged, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.bookmarksBarToggle.isOn = BookmarksBar.isShown }
+            MainActor.assumeIsolated { self?.refreshBookmarksBar() }
         }
         let bookmarksRow = FormRow(title: String(localized: "Bookmarks bar", comment: "A setting in Settings › Appearance: the row of bookmarks over the page."),
                                    detail: String(localized: "Shows the bookmarks in your Bookmarks Bar in a row over the page. Bookmarks › Show Bookmarks Bar does the same.", comment: "Explanation under “Bookmarks bar” in Settings › Appearance."),
                                    control: bookmarksBarToggle)
         bookmarksRow.keywords = String(localized: "bookmarks bar toolbar favorites row saved", comment: "Words that find the Bookmarks bar setting with Find a setting in Settings. Not shown.") + " 书签栏"
         windowLookGroup.add(bookmarksRow)
+        bookmarkIconsToggle.onChange = { BookmarksBar.iconsOnly = $0 }
+        let iconsRow = FormRow(title: String(localized: "Show bookmark icons only", comment: "A setting in Appearance that hides bookmark names on the bar. Folder names stay visible."),
+                               control: bookmarkIconsToggle)
+        bookmarkIconsRow = iconsRow
+        windowLookGroup.add(iconsRow)
+        refreshBookmarksBar()
         emptySearchToggle.onChange = { on in EmptyPageOptions.showsSearch = on }
         let emptySearchRow = FormRow(title: String(localized: "Search on the empty page", comment: "A setting in Settings › Appearance: a search field and the favorites on the page a space shows when no tab is open."),
                                      detail: String(localized: "With no tab open, the page has a search field and your favorites.", comment: "Explanation under “Search on the empty page” in Settings › Appearance."),
@@ -6121,6 +6129,16 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         needsLayout = true
     }
 
+    private func refreshBookmarksBar() {
+        let shown = BookmarksBar.isShown
+        bookmarksBarToggle.isOn = shown
+        bookmarkIconsToggle.isOn = BookmarksBar.iconsOnly
+        guard let bookmarkIconsRow, bookmarkIconsRow.isAvailable != shown else { return }
+        bookmarkIconsRow.isAvailable = shown
+        laidOutWidth = -1
+        needsLayout = true
+    }
+
     /// Address bar width is for the bar above the page: not there with the address in the sidebar.
     private func refreshAddressWidth() {
         let shown = BrowserRootView.addressBarPlace != .off
@@ -6239,7 +6257,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             borderlessToggle.isOn = BrowserRootView.isBorderless
             addressPlaceMenu.selectedIndex = BrowserRootView.addressBarPlace.menuIndex
             linkStatusToggle.isOn = LinkStatusController.showsOnHover
-            bookmarksBarToggle.isOn = BookmarksBar.isShown
+            refreshBookmarksBar()
             emptySearchToggle.isOn = EmptyPageOptions.showsSearch
             addressShows.selectedIndex = AddressOptions.showsFull ? 1 : 0
             addressWidth.selectedIndex = AddressOptions.isWide ? 1 : 0

@@ -90,6 +90,8 @@ bookmarks and folders in your order.
   Test: BookmarksPageTests.thePageRunsUnderItsPolicy
 
 ## The bookmarks bar
+- Settings › Appearance › Show bookmark icons only, available with the bar on → each bookmark takes one icon’s width in every window. Tooltips, VoiceOver and the manager keep the names. Folders keep their labels. Turn it off to show names again.
+  Test: BookmarksBarTests.iconsOnlyKeepsNamesInEveryWindow
 - Bookmarks › Show Bookmarks Bar (⇧⌘B) or Settings › Appearance › Bookmarks bar → a row with the Bookmarks Bar's bookmarks and folders over the page and across its width, under the bar above the page when that's on. Off until turned on, and the choice is kept.
   Test: BookmarksBarTests.theBarIsOffUntilTurnedOnAndSitsOverThePage
 - The Bookmarks menu or ⇧⌘B with Settings open → its Bookmarks bar switch follows at once.

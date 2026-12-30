@@ -5,6 +5,16 @@ enum BookmarksBar {
     static let key = "ShowBookmarksBar"
     static let shownChanged = Notification.Name("BookmarksBarShownChanged")
 
+    static let iconsOnlyKey = "BookmarksBarIconsOnly"
+    static var iconsOnly: Bool {
+        get { UserDefaults.standard.bool(forKey: iconsOnlyKey) }
+        set {
+            guard newValue != iconsOnly else { return }
+            UserDefaults.standard.set(newValue, forKey: iconsOnlyKey)
+            NotificationCenter.default.post(name: shownChanged, object: nil)
+        }
+    }
+
     static var isShown: Bool {
         get { UserDefaults.standard.bool(forKey: key) }
         set {
@@ -159,6 +169,13 @@ final class BookmarksBarView: NSView {
 
     required init?(coder: NSCoder) { fatalError() }
 
+    private var iconsOnly = BookmarksBar.iconsOnly {
+        didSet {
+            guard oldValue != iconsOnly else { return }
+            refreshIcons()
+            needsLayout = true
+        }
+    }
     private var shownObserver: NSObjectProtocol?
 
     /// Takes its window: the profile its space is in, shown or hidden as Bookmarks › Show Bookmarks Bar says.
@@ -169,8 +186,11 @@ final class BookmarksBarView: NSView {
             // Its space can move to another profile too.
             if change == .space || controller.bookmarkProfile != self.profile { self.reload() }
         })
-        shownObserver = NotificationCenter.default.addObserver(forName: BookmarksBar.shownChanged, object: nil, queue: .main) { [weak controller] _ in
-            MainActor.assumeIsolated { controller?.root.showsBookmarksBar = BookmarksBar.isShown }
+        shownObserver = NotificationCenter.default.addObserver(forName: BookmarksBar.shownChanged, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.iconsOnly = BookmarksBar.iconsOnly
+                self?.controller?.root.showsBookmarksBar = BookmarksBar.isShown
+            }
         }
         controller.root.showsBookmarksBar = BookmarksBar.isShown
         reload()
@@ -197,7 +217,7 @@ final class BookmarksBarView: NSView {
         let made = items.map { item -> BookmarkChip in
             let chip = old[item.id] ?? BookmarkChip(itemID: item.id)
             chip.ground = ground
-            chip.show(item)
+            chip.show(item, iconsOnly: iconsOnly)
             return chip
         }
         for chip in chips where !made.contains(where: { $0 === chip }) { chip.removeFromSuperview() }
@@ -215,7 +235,7 @@ final class BookmarksBarView: NSView {
     var showsEmptyLine: Bool { !empty.isHidden }
 
     private func refreshIcons() {
-        for (chip, item) in zip(chips, items) { chip.show(item) }
+        for (chip, item) in zip(chips, items) { chip.show(item, iconsOnly: iconsOnly) }
     }
 
     private func refreshInk() {
@@ -556,9 +576,9 @@ final class BookmarkChip: InteractiveView {
 
     required init?(coder: NSCoder) { fatalError() }
 
-    func show(_ item: BookmarkItem) {
+    func show(_ item: BookmarkItem, iconsOnly: Bool) {
         isFolder = item.isFolder
-        isIconOnly = !item.isFolder && item.title.isEmpty
+        isIconOnly = !item.isFolder && (iconsOnly || item.title.isEmpty)
         let name = item.title.isEmpty ? item.url.map(CommandRanker.displayURL) ?? "" : item.title
         title.stringValue = isIconOnly ? "" : name
         title.isHidden = isIconOnly

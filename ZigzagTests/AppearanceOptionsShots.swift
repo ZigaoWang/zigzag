@@ -138,7 +138,7 @@ struct AppearanceOptionsShots {
     @Test func settingsRows() throws {
         for (pane, place) in [(SettingsPane.appearance, "always"), (.appearance, "off"), (.sidebar, "always")] {
             for dark in [false, true] {
-                try AddressOptionsTests.with(["addressBarPlace": place]) {
+                try AddressOptionsTests.with(["addressBarPlace": place, BookmarksBar.key: place == "always", BookmarksBar.iconsOnlyKey: dark]) {
                     let look = NSApp.appearance
                     NSApp.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
                     defer { NSApp.appearance = look }

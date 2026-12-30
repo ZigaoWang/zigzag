@@ -83,6 +83,53 @@ struct BookmarksBarTests {
         #expect(bar.chips.isEmpty)
     }
 
+    @Test func iconsOnlyKeepsNamesInEveryWindow() async throws {
+        await BookmarkStoreTests.loaded()
+        let restore = Self.showing(false)
+        let defaults = UserDefaults.standard, saved = defaults.object(forKey: BookmarksBar.iconsOnlyKey)
+        defer { defaults.set(saved, forKey: BookmarksBar.iconsOnlyKey); restore() }
+        BookmarksBar.iconsOnly = false
+        let settings = SettingsView(pane: .appearance)
+        func all(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(all) }
+        let row = try #require(all(settings).compactMap { $0 as? FormRow }.first { $0.debugTitle == "Show bookmark icons only" })
+        let toggle = try #require(row.control as? Toggle)
+        #expect(!row.isAvailable)
+        BookmarksBar.isShown = true
+        #expect(row.isAvailable && !toggle.isOn)
+        let (first, done) = BookmarkStoreTests.window()
+        defer { done() }
+        let (second, finish) = BookmarkStoreTests.window()
+        defer { finish() }
+        Self.fill(first, 2) { $0 == 0 ? "Example" : "" }
+        BookmarkStore.shared.update(first.bookmarkProfile) { tree in
+            tree.add(.folder("Work"), to: tree.bar)
+        }
+        first.root.layoutSubtreeIfNeeded()
+        second.root.layoutSubtreeIfNeeded()
+        let bars = [first.root.bookmarksBar, second.root.bookmarksBar]
+        let original = bars.map { $0.chips.map(\.itemID) }
+        toggle.onChange?(true)
+        #expect(toggle.isOn && defaults.bool(forKey: BookmarksBar.iconsOnlyKey))
+        for bar in bars {
+            bar.layoutSubtreeIfNeeded()
+            try #require(bar.chips.count == 3)
+            let chip = bar.chips[0]
+            #expect(!chip.isHidden && chip.isIconOnly && chip.frame.width == BookmarksBarView.chipHeight)
+            #expect(chip.toolTip == "Example" && chip.accessibilityLabel() == "Example")
+            #expect(!bar.chips[2].isIconOnly)
+        }
+        let tree = BookmarkStore.shared.tree(first.bookmarkProfile)
+        #expect(tree.children(of: tree.bar).first?.title == "Example")
+        BookmarksBar.iconsOnly = false
+        #expect(!toggle.isOn)
+        for bar in bars {
+            bar.layoutSubtreeIfNeeded()
+            #expect(!bar.chips[0].isIconOnly && bar.chips[0].frame.width > bar.chips[0].frame.height)
+            #expect(bar.chips[1].isIconOnly)
+        }
+        #expect(bars.map { $0.chips.map(\.itemID) } == original)
+    }
+
     /// A bookmark without a name: just its icon, as Chrome, Firefox and Zen show one (#630).
     @Test func aBookmarkWithoutANameIsJustItsIcon() async throws {
         await BookmarkStoreTests.loaded()
@@ -246,7 +293,13 @@ struct BookmarksBarTests {
         #expect(bar.overflow.frame.maxX <= bar.bounds.width)
     }
 
-    @Test func dropsReorderAndBookmark() async throws {
+    @Test(arguments: [false, true]) func dropsReorderAndBookmark(iconsOnly: Bool) async throws {
+        let saved = UserDefaults.standard.object(forKey: BookmarksBar.iconsOnlyKey)
+        defer {
+            UserDefaults.standard.set(saved, forKey: BookmarksBar.iconsOnlyKey)
+            NotificationCenter.default.post(name: BookmarksBar.shownChanged, object: nil)
+        }
+        BookmarksBar.iconsOnly = iconsOnly
         await BookmarkStoreTests.loaded()
         let restore = Self.showing(true)
         defer { restore() }

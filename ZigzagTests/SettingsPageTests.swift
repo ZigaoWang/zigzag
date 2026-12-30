@@ -144,7 +144,7 @@ struct SettingsPageTests {
             func all(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(all) }
             return all(SettingsView(pane: pane)).compactMap { ($0 as? FormRow)?.debugTitle }
         }
-        let look = ["Sidebar appearance", "Borderless page", "Bookmarks bar", "Search on the empty page", "Dock icon follows the space", "Reduce motion",
+        let look = ["Sidebar appearance", "Borderless page", "Bookmarks bar", "Show bookmark icons only", "Search on the empty page", "Dock icon follows the space", "Reduce motion",
                     "Address bar above the page", "Address bar width", "Address shows", "Star in the address",
                     "Page zoom", "Dark pages", "Pure black backgrounds", "Pictures in dark PDFs", "Show link address on hover"]
         let sidebar = ["Sidebar position", "When the sidebar is closed", "Sidebar size", "Shorter floating sidebar",
@@ -155,7 +155,7 @@ struct SettingsPageTests {
         let settings = SettingsView(pane: .general)
         #expect(SettingsPane.allCases.filter { [.appearance, .sidebar].contains($0) }.allSatisfy { settings.debugHeadings(of: $0).allSatisfy { $0 != nil } })
         // Rows that show only with another setting on are found only then.
-        for title in look + sidebar where !["Address bar width", "Pure black backgrounds", "Only on its window’s Space"].contains(title) {
+        for title in look + sidebar where !["Show bookmark icons only", "Address bar width", "Pure black backgrounds", "Only on its window’s Space"].contains(title) {
             settings.debugFind(title)
             #expect(settings.debugFound.contains(title), "\(title)")
         }

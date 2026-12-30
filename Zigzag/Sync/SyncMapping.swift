@@ -55,7 +55,7 @@ enum SyncPreferences {
         // Appearance and sidebar
         "borderlessPage", "addressBarPlace", "addressAbovePage", "sidebarOnRight", "sidebarDoubleClickNewTab", "LargeSpaceNames",
         "FavoritesPerRow", "PinnedTabsAsTiles", "ShortFloatingSidebar", "SidebarClosedForm", "ShowLinkAddressOnHover", "DefaultZoom", "ReduceMotion", "DarkPages",
-        "DarkPagesPureBlack", "PDFDarkPictures", "EdgeSidebar", "EdgeSidebarOnlyOnItsSpace", "ShowBookmarksBar",
+        "DarkPagesPureBlack", "PDFDarkPictures", "EdgeSidebar", "EdgeSidebarOnlyOnItsSpace", "ShowBookmarksBar", BookmarksBar.iconsOnlyKey,
         "DockIconFollowsSpace", SidebarAppearance.key, SpaceHeaderView.shownKey, TabListOptions.labelKey, TabListOptions.newTabKey,
         AddressOptions.fullKey, AddressOptions.wideKey, AddressOptions.starKey, EmptyPageOptions.searchKey,
         // Tabs and windows
