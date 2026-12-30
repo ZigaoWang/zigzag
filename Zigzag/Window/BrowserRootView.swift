@@ -1609,7 +1609,17 @@ final class BrowserRootView: SpaceFrameView {
     var showsBookmarksBar = false {
         didSet {
             guard oldValue != showsBookmarksBar else { return }
+            let wasAway = showsTopBar && tiles == nil
+                && barOffset >= topBarFrame.maxY + (oldValue ? BookmarksBarView.heightUnderBar : 0) - 0.5
             refreshBookmarksBar()
+            guard showsTopBar, tiles == nil else { return }
+            // The row and the bar are one: turning the row on or off while the bar is away keeps both away (#1100).
+            if wasAway || barOffset > maxBarOffset {
+                barOffset = maxBarOffset
+                needsLayout = true
+                refreshGlassFrame()
+                refreshGlassOcclusion()
+            }
         }
     }
     /// Shown, except while a page takes The Whole Screen.
@@ -3744,12 +3754,12 @@ final class BrowserRootView: SpaceFrameView {
         return targets.firstIndex { $0.contains(point) }
     }
 
-    /// Whether `point` is in the band at the window's top that a pane's Autohide bar has left.
+    /// Whether `point` is in the band at the window's top that a pane's Autohide bar, and its Bookmarks Bar row, left.
     func isWhereBarWent(_ point: NSPoint) -> Bool {
         guard showsTopBar, let index = paneIndex(at: point) else { return false }
-        let offset = autohideOffset(at: index)
-        guard offset > 0.5, autohideTravel(at: index) == topBarFrame.maxY else { return false }
-        return point.y >= topBarFrame.maxY - offset && point.y < topBarFrame.maxY
+        let offset = autohideOffset(at: index), travel = autohideTravel(at: index)
+        guard offset > 0.5, travel == maxBarOffset else { return false }
+        return point.y >= travel - offset && point.y < travel
     }
 
     /// Whether the pointer is on what shows of one pane's own bar, wherever Autohide has it: its strip in the row, or

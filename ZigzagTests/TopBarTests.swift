@@ -2056,6 +2056,48 @@ struct TopBarTests {
         #expect(root.cardFrame == shown)
     }
 
+    /// Turning the Bookmarks Bar on while the bar is away keeps both away; turning it off leaves the bar away (#1100).
+    @Test func showingTheBookmarksRowWhileTheBarIsAwayKeepsBothAway() {
+        withBorderless(false) {
+            let before = Library.shared.snapshot
+            defer { Library.shared.restore(before) }
+            let (controller, manager, _) = autohideWindow("row-toggle-away")
+            defer { controller.window?.close(); manager.invalidate() }
+            let root = controller.root
+            root.setBarOffset(root.autohideTravel(at: 0), animated: false)
+            root.layoutSubtreeIfNeeded()
+            #expect(root.barPutAway)
+            root.showsBookmarksBar = true
+            root.layoutSubtreeIfNeeded()
+            #expect(root.barPutAway)
+            #expect(root.barOffset == root.maxBarOffset)
+            #expect(root.bookmarksBar.frame.maxY <= root.bounds.minY + 0.5)
+            #expect(root.cardFrame.minY == Tokens.Metric.cardInset)
+            root.showsBookmarksBar = false
+            root.layoutSubtreeIfNeeded()
+            #expect(root.barPutAway)
+            #expect(root.barOffset == root.maxBarOffset)
+            #expect(root.topBar.frame.maxY <= root.bounds.minY + 0.5)
+        }
+    }
+
+    /// A finger where the bar and the Bookmarks Bar's row went brings them back (#1100).
+    @Test func aFingerWhereTheBarAndRowWentBringsItBack() {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let (controller, manager, _) = autohideWindow("row-touch-reveal")
+        defer { controller.window?.close(); manager.invalidate() }
+        let root = controller.root
+        root.showsBookmarksBar = true
+        root.layoutSubtreeIfNeeded()
+        let travel = root.autohideTravel(at: 0)
+        root.setBarOffset(travel, animated: false)
+        let whereRowWas = NSPoint(x: 450, y: travel - 4)
+        #expect(root.isWhereBarWent(whereRowWas))
+        root.fingerLanded(at: whereRowWas)
+        #expect(root.barOffset == 0)
+    }
+
     /// A bar that slides on its own gives its page the new size once: every size is a layout of the website (#1059).
     @Test func aSlidingBarSizesItsPageOnce() throws {
         let before = Library.shared.snapshot
