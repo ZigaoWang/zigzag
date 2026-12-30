@@ -1636,6 +1636,8 @@ final class BrowserRootView: SpaceFrameView {
     private(set) var barOffset: CGFloat = 0
     /// The travel `barOffset` was last laid out in, so a fully hidden bar can follow a new travel.
     private var lastBarTravel: CGFloat?
+    /// The same for each pane's own bar in a split.
+    private var lastPaneTravels: [CGFloat] = []
     /// How far below its place the bar is, going down with a page pulled past its top (#1059). Only it and the
     /// Bookmarks Bar move: the page's own pull is what it goes with.
     var barBounce: CGFloat = 0 {
@@ -3662,9 +3664,9 @@ final class BrowserRootView: SpaceFrameView {
         return bookmarksBarShown ? 0 : topBarFrame.maxY
     }
 
-    /// Keeps the bar's offset against the travel it was set in when that travel changes: a bar fully away stays
-    /// fully away (Top bar size, the Sidebar's scale, a display's notch, the window's chrome), and one part way
-    /// out stays where the page left it, pulled in if the travel shrank.
+    /// Keeps Autohide's offsets against the travel they were set in when that travel changes: a bar fully away
+    /// stays fully away (Top bar size, the Sidebar's scale, a display's notch, the window's chrome), and one
+    /// part way out stays where the page left it, pulled in if the travel shrank. Every split pane's bar does.
     private func reconcileAutohide() {
         let travel = maxBarOffset
         if let lastBarTravel, abs(travel - lastBarTravel) > 0.01 {
@@ -3673,6 +3675,17 @@ final class BrowserRootView: SpaceFrameView {
             barOffset = min(barOffset, travel)
         }
         lastBarTravel = travel
+
+        ensurePaneBarOffsets()
+        let travels = (0..<autohidePaneCount).map { autohideTravel(at: $0) }
+        if lastPaneTravels.count == travels.count {
+            for index in travels.indices {
+                paneBarOffsets[index] = abs(travels[index] - lastPaneTravels[index]) > 0.01
+                    ? Self.offsetKept(paneBarOffsets[index], from: lastPaneTravels[index], to: travels[index])
+                    : min(paneBarOffsets[index], travels[index])
+            }
+        }
+        lastPaneTravels = travels
     }
 
     /// An offset kept against `travel` when its bar's travel was `before`: fully away stays fully away, anything

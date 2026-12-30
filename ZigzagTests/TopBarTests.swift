@@ -992,6 +992,60 @@ struct TopBarTests {
         }
     }
 
+    /// The owner's review asked for individual split panes: growing the bar moves a fully hidden pane's strip to
+    /// the new travel while the visible pane stays, and shrinking keeps every hidden pane fully away.
+    @Test func eachSplitPanesHiddenBarStaysHiddenWhenTheTravelGrows() throws {
+        try withTopBarSize(.compact) {
+            let (root, _) = splitRoot()
+            root.autohidesBar = true
+            root.barHoldsAddress = true
+            root.layoutSubtreeIfNeeded()
+            let compact = root.autohideTravel(at: 0)
+            root.setAutohideOffset(compact, at: 0)
+            root.layoutSubtreeIfNeeded()
+            #expect(root.autohideOffset(at: 0) == compact && root.autohideOffset(at: 1) == 0)
+
+            TopBarView.size = .full
+            root.layoutSubtreeIfNeeded()
+            let full = root.autohideTravel(at: 0)
+            try #require(full > compact)
+            #expect(root.autohideOffset(at: 0) == full)
+            #expect(root.autohideOffset(at: 1) == 0)
+            #expect(!root.barPutAway)
+            #expect(abs(root.card.header.convert(root.card.header.bounds, to: root).maxY) <= 0.01)
+
+            root.setAutohideOffset(full, at: 1)
+            root.layoutSubtreeIfNeeded()
+            #expect(root.barPutAway && !root.barOnScreen)
+
+            TopBarView.size = .compact
+            root.layoutSubtreeIfNeeded()
+            for index in 0..<2 {
+                #expect(root.autohideOffset(at: index) == root.autohideTravel(at: index))
+            }
+            #expect(root.barPutAway && !root.barOnScreen)
+        }
+    }
+
+    /// The shared Bookmarks row takes every pane's travel to zero and gives it back; a visible bar must not be
+    /// put away from stale bookkeeping when it returns.
+    @Test func aVisibleSplitBarStaysVisibleWhenItsTravelComesBack() {
+        let (root, _) = splitRoot()
+        root.autohidesBar = true
+        root.barHoldsAddress = true
+        root.layoutSubtreeIfNeeded()
+        let travel = root.autohideTravel(at: 0)
+        root.setAutohideOffset(travel, at: 0)
+        root.showsBookmarksBar = true
+        root.layoutSubtreeIfNeeded()
+        #expect(root.autohideTravel(at: 0) == 0 && root.autohideOffset(at: 0) == 0)
+        root.showsBookmarksBar = false
+        root.layoutSubtreeIfNeeded()
+        #expect(root.autohideTravel(at: 0) == travel)
+        #expect(root.autohideOffset(at: 0) == 0)
+        #expect(!root.barPutAway)
+    }
+
     /// Hide one address strip in a side-by-side split, show the Bookmarks Bar, then scroll
     /// the same page. It used to slide under the bookmarks while the other page stayed put.
     @Test(arguments: [false, true])
