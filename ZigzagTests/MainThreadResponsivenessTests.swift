@@ -658,6 +658,16 @@ struct TabSwitchStallTests {
         let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: width, height: 800))
         if let dark { controller.window?.appearance = NSAppearance(named: dark ? .darkAqua : .aqua) }
         controller.window?.orderBack(nil)
+        // AppKit can shrink the window to a small display when ordering it. Restore the requested
+        // width before taking any snapshots, so wide-page tests actually cross the picture limit.
+        if width > PageHolder.pictureWidth, let window = controller.window as? BrowserWindow, window.frame.width < width {
+            var frame = window.frame
+            frame.size.width = width
+            let wasParked = window.isParked
+            window.isParked = true
+            window.setFrame(frame, display: true)
+            window.isParked = wasParked
+        }
         for tab in tabs + [tabs[0], tabs[tabs.count - 1]] {
             manager.select(tab)
             try await waitUntilLoaded(tab)
