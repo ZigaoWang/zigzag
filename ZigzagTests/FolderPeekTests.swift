@@ -634,7 +634,16 @@ struct FolderPeekTests {
 
     /// Keys and filtering keep their page index, highlight, and bounded row set while the list is virtualized.
     @Test func aLargeFolderKeepsHighlightAndFilterInStep() async throws {
-        try await inWindow(pages: 100) { controller, folder, pins in
+        try await inWindow(pages: 0) { controller, folder, _ in
+            @MainActor func suffix(_ index: Int) -> String {
+                "\(Character(UnicodeScalar(97 + index % 26)!))\(index / 26)"
+            }
+            let pins = try (0..<100).map { i in
+                try #require(Library.shared.addBookmark(url: URL(string: "http://localhost:9/peek/\(suffix(i))")!,
+                                                        title: "Page \(i)", to: space))
+            }
+            for pin in pins { Library.shared.setFolder(of: pin.id, to: folder.id) }
+            Library.shared.setFolderOpen(folder.id, false)
             let pointer = InteractiveView.debugPointerInWindow
             InteractiveView.debugPointerInWindow = { NSPoint(x: -10_000, y: -10_000) }
             defer { InteractiveView.debugPointerInWindow = pointer }
@@ -659,7 +668,8 @@ struct FolderPeekTests {
             panel.applyFilter()
             panel.layoutSubtreeIfNeeded()
             #expect(panel.highlightedPage?.id == pins[7].id, "first match \(panel.highlightedPage?.title ?? "none")")
-            #expect(rows().count == 11, "rows \(rows().count), pages \(panel.pages.count)")
+            // Page 7, the pages ending in 7, and 70 through 79 all contain "7".
+            #expect(rows().count == 19, "rows \(rows().count), pages \(panel.pages.count)")
             filter.stringValue = "nothing like this"
             panel.applyFilter()
             #expect(panel.pages.isEmpty)
@@ -782,6 +792,44 @@ struct FolderPeekTests {
         }
     }
 
+    /// The pinned tile grid asks for icons only while its tiles are in view.
+    @Test func onlyVisiblePinnedTilesAskForIcons() async throws {
+        let saved = UserDefaults.standard.object(forKey: SidebarView.pinnedTilesKey)
+        defer {
+            if let saved { UserDefaults.standard.set(saved, forKey: SidebarView.pinnedTilesKey) }
+            else { UserDefaults.standard.removeObject(forKey: SidebarView.pinnedTilesKey) }
+        }
+        SidebarView.pinnedTabsAsTiles = true
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let space = Library.shared.spaces[0].id
+        let profile = Library.shared.profileID(ofSpace: space)
+        for favorite in Library.shared.favorites(in: profile) { Library.shared.removeBookmark(favorite.id) }
+        let pins = try (0..<60).map { i in
+            try #require(Library.shared.addBookmark(url: URL(string: "http://127.15.\(i / 250).\(i % 250 + 1):9/pinned/\(i)")!,
+                                                    title: "Pinned \(i)", to: space))
+        }
+        var hosts = Set<String>()
+        FaviconStore.debugPrefetch = { url in
+            if url.scheme == "http", url.port == 9, let host = url.host(), host.hasPrefix("127.15.") { hosts.insert(host) }
+        }
+        defer { FaviconStore.debugPrefetch = nil }
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1000, height: 640))
+        defer { controller.window?.close() }
+        controller.reloadPinnedTiles()
+        controller.root.layoutSubtreeIfNeeded()
+        controller.sidebar.layoutSubtreeIfNeeded()
+        for _ in 0..<40 {
+            if !hosts.isEmpty { break }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        #expect(controller.sidebar.pinnedTiles.tileIDs.count == pins.count)
+        #expect(hosts.count > 0)
+        #expect(hosts.count < pins.count)
+    }
+
     /// A new window asks for its visible favorite tiles' icons once the grid becomes visible, and the tiles follow
     /// the icons as they arrive.
     @Test func favoriteGridLoadsIconsOnFirstWindowLayout() async throws {
@@ -855,6 +903,7 @@ struct FolderPeekTests {
         controller.sidebar.layoutSubtreeIfNeeded()
         #expect(controller.root.sidebarForm == .hidden)
         #expect(!controller.sidebar.favorites.isVisibleForPrefetch)
+        #expect(!controller.sidebar.pinnedTiles.isVisibleForPrefetch)
         #expect(!controller.sidebar.list.isVisibleForPrefetch)
         try await Task.sleep(for: .milliseconds(250))
         #expect(hosts.isEmpty, "requested while hidden: \(requested.prefix(5))")
@@ -870,6 +919,112 @@ struct FolderPeekTests {
         #expect(hosts.contains("127.9.0.1"))
         #expect(hosts.contains("127.9.1.1"))
         #expect(hosts.count < favorites.count)
+        #expect(controller.sidebar.favorites.isVisibleForPrefetch)
+        #expect(controller.sidebar.pinnedTiles.isVisibleForPrefetch)
+        #expect(controller.sidebar.list.isVisibleForPrefetch)
+    }
+
+    /// A window opened with its sidebar hidden asks for no icons until the sidebar is shown.
+    @Test func windowOpenedWithHiddenSidebarLoadsIconsOnlyWhenShown() async throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let space = Library.shared.spaces[0].id
+        let profile = Library.shared.profileID(ofSpace: space)
+        for favorite in Library.shared.favorites(in: profile) { Library.shared.removeBookmark(favorite.id) }
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1000, height: 640),
+                                                 sidebarVisible: false)
+        defer { controller.window?.close() }
+
+        var hosts = Set<String>()
+        var requested: [String] = []
+        FaviconStore.debugPrefetch = { url in
+            if url.scheme == "http", url.port == 9, let host = url.host(), host.hasPrefix("127.13.") {
+                hosts.insert(host)
+                requested.append(url.path)
+            }
+        }
+        defer { FaviconStore.debugPrefetch = nil }
+        let pin = try #require(Library.shared.addBookmark(url: URL(string: "http://127.13.1.1:9/pin")!,
+                                                         title: "Hidden pin", to: space, at: 0))
+        let favorites = (0..<60).map { i in
+            Library.shared.addFavorite(url: URL(string: "http://127.13.0.\(i + 1):9/favorite/\(i)")!,
+                                       title: "Hidden favorite \(i)", in: profile)
+        }
+        controller.sidebar.favorites.reload(favorites: favorites.map { ($0, []) }, selectedID: nil)
+        controller.sidebar.list.reload(animated: false)
+        controller.root.layoutSubtreeIfNeeded()
+        controller.sidebar.layoutSubtreeIfNeeded()
+        #expect(controller.root.sidebarForm == .hidden)
+        #expect(!controller.sidebar.favorites.isVisibleForPrefetch)
+        #expect(!controller.sidebar.pinnedTiles.isVisibleForPrefetch)
+        #expect(!controller.sidebar.list.isVisibleForPrefetch)
+        try await Task.sleep(for: .milliseconds(250))
+        #expect(hosts.isEmpty, "requested while hidden: \(requested.prefix(5))")
+        #expect(controller.sidebar.tile(for: favorites[0].id) != nil)
+        #expect(controller.sidebar.list.debugItems.contains { if case .bookmark(let id) = $0 { id == pin.id } else { false } })
+
+        controller.root.setSidebarForm(.full, animated: false)
+        controller.root.layoutSubtreeIfNeeded()
+        for _ in 0..<40 {
+            if hosts.contains("127.13.0.1"), hosts.contains("127.13.1.1") { break }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        #expect(hosts.contains("127.13.0.1"))
+        #expect(hosts.contains("127.13.1.1"))
+        #expect(hosts.count < favorites.count)
+    }
+
+    /// The Whole Screen hides the sidebar with its icons; leaving it starts the visible-icon pass again.
+    @Test func wholeScreenHidesSidebarIconPrefetchUntilItLeaves() async throws {
+        try await inWindow(pages: 0) { controller, _, _ in
+            let space = Library.shared.spaces[0].id
+            let profile = Library.shared.profileID(ofSpace: space)
+            for favorite in Library.shared.favorites(in: profile) { Library.shared.removeBookmark(favorite.id) }
+            controller.root.isImmersive = true
+            controller.root.layoutSubtreeIfNeeded()
+
+            var hosts = Set<String>()
+            var requested: [String] = []
+            FaviconStore.debugPrefetch = { url in
+                if url.scheme == "http", url.port == 9, let host = url.host(), host.hasPrefix("127.16.") {
+                    hosts.insert(host)
+                    requested.append(url.path)
+                }
+            }
+            defer { FaviconStore.debugPrefetch = nil }
+            let pin = try #require(Library.shared.addBookmark(url: URL(string: "http://127.16.1.1:9/pin")!,
+                                                             title: "Whole Screen pin", to: space, at: 0))
+            let favorites = (0..<60).map { i in
+                Library.shared.addFavorite(url: URL(string: "http://127.16.0.\(i + 1):9/favorite/\(i)")!,
+                                           title: "Whole Screen favorite \(i)", in: profile)
+            }
+            controller.sidebar.favorites.reload(favorites: favorites.map { ($0, []) }, selectedID: nil)
+            controller.sidebar.list.reload(animated: false)
+            controller.root.layoutSubtreeIfNeeded()
+            controller.sidebar.layoutSubtreeIfNeeded()
+            #expect(controller.root.isImmersive)
+            #expect(!controller.root.chromeSidebarShown)
+            #expect(!controller.sidebar.favorites.isVisibleForPrefetch)
+            #expect(!controller.sidebar.pinnedTiles.isVisibleForPrefetch)
+            #expect(!controller.sidebar.list.isVisibleForPrefetch)
+            try await Task.sleep(for: .milliseconds(250))
+            #expect(hosts.isEmpty, "requested in Whole Screen: \(requested.prefix(5))")
+
+            controller.root.isImmersive = false
+            controller.root.layoutSubtreeIfNeeded()
+            for _ in 0..<40 {
+                if hosts.contains("127.16.0.1"), hosts.contains("127.16.1.1") { break }
+                try await Task.sleep(for: .milliseconds(50))
+            }
+            #expect(hosts.contains("127.16.0.1"))
+            #expect(hosts.contains("127.16.1.1"))
+            #expect(hosts.count < favorites.count)
+            #expect(controller.sidebar.favorites.isVisibleForPrefetch)
+            #expect(controller.sidebar.pinnedTiles.isVisibleForPrefetch)
+            #expect(controller.sidebar.list.isVisibleForPrefetch)
+        }
     }
 
     @Test func thePanelGoesWithItsWindow() async throws {

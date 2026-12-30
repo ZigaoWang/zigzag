@@ -1690,6 +1690,7 @@ final class BrowserRootView: SpaceFrameView {
             refreshGlassFrame()
             refreshGlassOcclusion()
             refreshGrabber()
+            refreshSidebarIconPrefetch()
         }
     }
     /// True while the bar is down over the page in The Whole Screen: an overlay, so the page doesn't move for it.
@@ -3849,6 +3850,7 @@ final class BrowserRootView: SpaceFrameView {
         sidebarVisible = shown
         // A window folded when the closed form came (#1028) keeps folding: nothing changes for it.
         if shown, foldsToIcons, !SidebarClosedForm.isStored(in: Self.defaults) { Self.closedForm = .folded }
+        refreshSidebarIconPrefetch()
     }
 
     /// What closing the sidebar gives, folded or hidden (Settings › Sidebar › When the sidebar is closed, #1028).
@@ -3909,8 +3911,14 @@ final class BrowserRootView: SpaceFrameView {
             slideColumn(in: form == .folded, animated: animated)
         default: break
         }
-        sidebarContainer.sidebar.setVisibleForPrefetch(form != .hidden || sidebarRevealed)
-        sidebarContainer.sidebar.refreshVisibleIconPrefetch()
+        refreshSidebarIconPrefetch()
+    }
+
+    /// The sidebar's missing icons load only while it shows, or while its card is out over the page.
+    private func refreshSidebarIconPrefetch() {
+        let sidebar = sidebarContainer.sidebar
+        sidebar.setVisibleForPrefetch(chromeSidebarShown || sidebarRevealed)
+        sidebar.refreshVisibleIconPrefetch()
     }
     /// While a refold tells what rides along: the sidebar never leaves, so the lights go straight to their place.
     private(set) var isRefolding = false
@@ -4415,10 +4423,7 @@ final class BrowserRootView: SpaceFrameView {
 
     func reveal(_ show: Bool) {
         guard floats, show != sidebarRevealed else { return }
-        defer {
-            sidebarContainer.sidebar.setVisibleForPrefetch(sidebarForm != .hidden || sidebarRevealed)
-            sidebarContainer.sidebar.refreshVisibleIconPrefetch()
-        }
+        defer { refreshSidebarIconPrefetch() }
         // Out over the page it's the whole sidebar, even as the column it was still slides away.
         if show { columnSlideEnds = nil }
         if !show && isHeld { return }
