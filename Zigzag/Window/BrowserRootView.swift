@@ -3867,8 +3867,10 @@ final class BrowserRootView: SpaceFrameView {
         settleTopBar(to: target, from: height)
     }
 
-    /// Turns the Bookmarks Bar on for this window until the setting path takes over (#1093).
+    /// Turns the Bookmarks Bar on through its one setting, so every window, Settings, the menu and sync/backups
+    /// follow; the local fallback keeps this root in step even without an attached BookmarksBarView observer.
     private func revealBookmarksBar() {
+        BookmarksBar.isShown = true
         if !showsBookmarksBar { showsBookmarksBar = true }
     }
 
