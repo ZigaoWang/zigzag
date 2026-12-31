@@ -607,7 +607,7 @@ final class TopBarGripView: NSView {
 
     var onBegin: ((NSPoint) -> Void)?
     var onDrag: ((NSPoint) -> Void)?
-    var onEnd: (() -> Void)?
+    var onEnd: ((NSPoint) -> Void)?
     var onReset: (() -> Void)?
     var onStep: ((TopBarSize) -> Void)?
 
@@ -675,7 +675,7 @@ final class TopBarGripView: NSView {
     }
 
     override func mouseUp(with event: NSEvent) {
-        onEnd?()
+        onEnd?(event.locationInWindow)
     }
 
     override func accessibilityPerformIncrement() -> Bool {

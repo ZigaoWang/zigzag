@@ -2140,7 +2140,10 @@ final class BrowserRootView: SpaceFrameView {
             guard let self else { return }
             self.resizeTopBar(to: self.convert(point, from: nil))
         }
-        topBar.grip.onEnd = { [weak self] in self?.endTopBarResize() }
+        topBar.grip.onEnd = { [weak self] point in
+            guard let self else { return }
+            self.endTopBarResize(at: self.convert(point, from: nil))
+        }
         topBar.grip.onReset = { [weak self] in self?.resetTopBarSize() }
         topBar.grip.onStep = { [weak self] size in self?.setTopBarSize(size) }
         // Links and files dropped on the page area open as tabs too: an empty window, or with the sidebar hidden.
@@ -3850,8 +3853,10 @@ final class BrowserRootView: SpaceFrameView {
         (window?.windowController as? BrowserWindowController)?.layoutTrafficLights()
     }
 
-    func endTopBarResize() {
+    func endTopBarResize(at point: NSPoint? = nil) {
         guard let drag = topBarDrag else { return }
+        // The release point decides the final offer, even when the pointer moved back after the last drag event.
+        if let point { resizeTopBar(to: point) }
         topBarDrag = nil
         let geometry = topBar.barGeometry
         let pulls = topBarPullsBookmarks && !bookmarksBarShown && !isImmersive
