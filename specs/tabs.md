@@ -1176,8 +1176,9 @@
 - The same, the first time you leave the tab, also with the player laid out again since you pressed play, right after the page moved to another address of its own, or with the mini player docked → it follows, as soon as the page says its video plays.
   Test: MiniPlayerDockTests.theFirstLeaveTakesAVideoYouStarted
   Test: MiniPlayerDockTests.leavingRightAfterPressingPlayTakesTheVideo
-- Switch away just after clicking a page that hasn't reported any video → check once. If there's no video, release the page without polling.
+- Switch away just after clicking a page that hasn't reported any video → check once. If there's no video, release the page without polling. The check doesn't keep a draft out of Clear or prevent it asking before it closes.
   Test: MiniPlayerDockTests.leavingAfterClickingAnOrdinaryPageDoesNotPollIt
+  Test: MiniPlayerDockTests.clearingImmediatelyAfterSwitchingStillAsksTheDraft
 - The same, the page answering more than a second after you left → nothing is taken; the video never turns up later.
   Test: MiniPlayerDockTests.aPageAnsweringLateTakesNothing
 - A now-playing row whose page plays a video the mini player isn't showing (one that didn't follow you, or minimized) → the row has Show Video, which puts that video in the mini player. Either the mini player shows the row's video or the row has Show Video, never neither: floating or docked, minimized, with the sidebar hidden or too short.

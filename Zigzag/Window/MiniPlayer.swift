@@ -222,7 +222,7 @@ final class MiniPlayer {
         let probe = !hasVideo && !tab.isPlayingAudio
         // Out of the window a video won't start: kept in it, out of sight, for the second look, as a page you can hear is.
         let kept = !tab.isPlayingAudio && webView.window != nil && Self.isInPageCard(tab.pageHolder)
-        if kept { keepInWindow(webView, of: tab) }
+        if kept { keepInWindow(webView, of: tab, checkingForVideo: probe) }
         let id = tab.id, taken = model.tab
         let look = SecondLook(tab: tab, page: webView)
         secondLooks[id]?.cancel()
@@ -362,10 +362,11 @@ final class MiniPlayer {
     #endif
 
     /// Keeps a page that's leaving the screen in the window, out of sight, until it stops playing (`park`).
-    private func keepInWindow(_ webView: BrowserWebView, of tab: Tab) {
+    private func keepInWindow(_ webView: BrowserWebView, of tab: Tab, checkingForVideo: Bool = false) {
         guard let holder = tab.pageHolder else { return }
         park(webView, of: tab, frame: nil)
         tab.isKeptForSound = true
+        tab.isCheckingForVideo = checkingForVideo
         parking.park(holder)
         parkedPageReported(webView)
     }
@@ -1103,6 +1104,7 @@ final class MiniPlayer {
     private func parkedPageReported(_ webView: BrowserWebView) {
         guard let index = parked.firstIndex(where: { $0.webView === webView }) else { return }
         if Self.playsOn(webView, of: parked[index].tab) {
+            parked[index].tab?.isCheckingForVideo = false
             parked[index].stopped?.cancel()
             parked[index].stopped = nil
             return
@@ -1130,6 +1132,7 @@ final class MiniPlayer {
         guard !going.isEmpty else { return }
         parked.removeAll(where: which)
         for entry in going {
+            entry.tab?.isCheckingForVideo = false
             entry.stopped?.cancel()
             entry.card?.release()
             if let holder = entry.holder { parking.release(holder) }

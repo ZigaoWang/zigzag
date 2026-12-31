@@ -422,7 +422,7 @@ final class Tab: NSObject {
     /// In a call, sharing your screen, in Picture in Picture or the mini player, waiting on a pop-up it opened, or used
     /// by an AI app: never slept or archived.
     var isInUse: Bool {
-        if isInMiniPlayer || AgentControl.shared.isUsing(id) { return true }
+        if (isInMiniPlayer && !isCheckingForVideo) || AgentControl.shared.isUsing(id) { return true }
         guard let webView else { return false }
         return webView.cameraCaptureState != .none || webView.microphoneCaptureState != .none || webView.isPictureInPictureActive
             || webView.isSharingScreen || PopupWindowController.isOpener(self)
@@ -436,6 +436,8 @@ final class Tab: NSObject {
     }
     /// `isInMiniPlayer`, but only for its sound: no card or minimized video has it.
     var isKeptForSound = false
+    /// The mini player holds the page while checking a recent click. That alone shouldn't keep it out of Clear.
+    var isCheckingForVideo = false
     /// Its page fills the page's area with something in full screen (PageFullScreen): The Page with the chrome, or
     /// The Whole Screen with the browser in its own space. Esc in the window leaves it.
     var isInPageFullScreen = false {

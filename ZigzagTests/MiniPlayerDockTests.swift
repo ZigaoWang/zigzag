@@ -1646,6 +1646,25 @@ struct MiniPlayerDockTests {
         }
     }
 
+    @Test func clearingImmediatelyAfterSwitchingStillAsksTheDraft() async throws {
+        let draft = """
+        <!doctype html><p>Draft</p>
+        <script>addEventListener('beforeunload', e => { e.preventDefault(); e.returnValue = ''; });</script>
+        """
+        try await pressedPlayer(draft, docked: false) { controller, manager, tab, webView in
+            PageVideos.shared.forget(webView)
+            let other = manager.newTab(url: URL(string: "about:blank")!, spaceID: tab.spaceID, select: false)
+            manager.select(other)
+            try #require(tab.isCheckingForVideo)
+            controller.listClearTabs()
+            defer { if PageDialogSheet.isUp(on: webView) { PageDialogSheet.debugCancel() } }
+            try await wait("Clear asks the draft") { PageDialogSheet.isUp(on: webView) && manager.selectedTab === tab }
+            PageDialogSheet.debugCancel()
+            try await wait("Stay keeps the draft") { !PageDialogSheet.isUp(on: webView) }
+            #expect(!tab.isClosed && !other.isClosed)
+        }
+    }
+
     @Test func leavingAfterClickingAnOrdinaryPageDoesNotPollIt() async throws {
         try await pressedPlayer("<!doctype html><p>Plain page</p>", docked: false) { controller, manager, tab, webView in
             _ = try await webView.callAsyncJavaScript("""
@@ -1658,6 +1677,7 @@ struct MiniPlayerDockTests {
             let other = manager.newTab(url: URL(string: "about:blank")!, spaceID: Library.shared.spaces[0].id, select: false)
             manager.select(other)
             #expect(tab.isKeptForSound)
+            #expect(manager.tabsToClear(in: tab.spaceID).tabs.contains { $0 === tab })
             try await wait("the empty page is released") { !tab.isKeptForSound }
             let probes: Any? = try await webView.callAsyncJavaScript("return window.probes", arguments: [:], in: nil, contentWorld: .defaultClient)
             let count = try #require(probes as? Int)
