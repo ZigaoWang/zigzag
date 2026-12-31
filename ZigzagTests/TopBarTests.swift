@@ -1096,6 +1096,31 @@ struct TopBarTests {
         }
     }
 
+    @Test func topBarPeekGeometryIsCenteredBelowTheTopEdge() {
+        #expect(TopBarPeek.topInset >= 4 && TopBarPeek.topInset <= 6)
+        let bounds = NSRect(x: 0, y: 0, width: 900, height: 600)
+        let bar = NSRect(x: 240, y: 0, width: 660, height: 44)
+        let frame = TopBarPeek.frame(in: bounds, bar: bar)
+        #expect(frame.width == TopBarPeek.hitWidth && frame.width <= 44)
+        #expect(frame.height <= 14)
+        #expect(frame.minY == bounds.minY + TopBarPeek.topInset)
+        #expect(abs(frame.midX - bar.midX) < 0.5)
+        #expect(frame.maxX < bounds.maxX - 10)
+        let hover = TopBarPeek.hoverFrame(in: bounds, bar: bar)
+        #expect(hover.minY == bounds.minY)
+        #expect(hover.width <= TopBarPeek.hoverWidth && hover.width < bounds.width / 4)
+        #expect(hover.contains(NSPoint(x: frame.midX, y: bounds.minY + 1)))
+        #expect(hover.contains(NSPoint(x: frame.midX, y: frame.midY)))
+        #expect(!hover.contains(NSPoint(x: frame.midX, y: frame.maxY + 10)))
+        #expect(!hover.contains(NSPoint(x: frame.minX - 32, y: frame.midY)))
+        let narrow = TopBarPeek.frame(in: NSRect(x: 0, y: 0, width: 100, height: 100),
+                                      bar: NSRect(x: -50, y: 0, width: 200, height: 44))
+        #expect(narrow.minX >= 0 && narrow.maxX <= 100)
+        let view = TopBarPeekView(frame: NSRect(x: 0, y: 0, width: TopBarPeek.hitWidth, height: TopBarPeek.hitHeight))
+        #expect(view is InteractiveView)
+        #expect(view.isFlipped && !view.mouseDownCanMoveWindow)
+    }
+
     @Test func buttonsThenTheAddressToThePagesEdge() {
         let frames = TopBarView.frames(width: 1000, buttons: 3, trafficLightsWidth: 0, trailingInset: inset)
         #expect(frames.buttons.count == 3)

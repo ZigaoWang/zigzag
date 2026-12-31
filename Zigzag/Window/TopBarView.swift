@@ -765,6 +765,82 @@ final class BarGround: ColorView {
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
 }
 
+/// The small top-edge peek offered while the bar above the page is collapsed (#1095): centered over the would-be
+/// bar, just below the native resize/titlebar band.
+enum TopBarPeek {
+    static let topInset: CGFloat = 5
+    static let hitWidth: CGFloat = 44
+    static let hitHeight: CGFloat = 14
+    static let hoverWidth: CGFloat = 64
+    static let hoverSlop: CGFloat = 4
+    static let lineWidth: CGFloat = 30
+    static let lineHeight: CGFloat = 2
+
+    static func frame(in bounds: NSRect, bar: NSRect) -> NSRect {
+        let width = min(hitWidth, bounds.width)
+        let height = min(hitHeight, bounds.height)
+        let x = min(max(bounds.minX, bar.midX - width / 2), bounds.maxX - width)
+        let y = min(max(bounds.minY, bounds.minY + topInset), max(bounds.minY, bounds.maxY - height))
+        return NSRect(x: x, y: y, width: width, height: height)
+    }
+
+    static func hoverFrame(in bounds: NSRect, bar: NSRect) -> NSRect {
+        let peek = frame(in: bounds, bar: bar)
+        let width = min(hoverWidth, bounds.width)
+        let x = min(max(bounds.minX, peek.midX - width / 2), bounds.maxX - width)
+        let height = min(bounds.height, max(0, peek.maxY + hoverSlop - bounds.minY))
+        return NSRect(x: x, y: bounds.minY, width: width, height: height)
+    }
+}
+
+/// The peek's small hit target and grip. It subclasses `InteractiveView` so `BrowserWindow`'s titlebar route
+/// delivers presses here and keeps the drag target across the view hiding on grab.
+final class TopBarPeekView: InteractiveView {
+    var onBegin: ((NSPoint) -> Void)?
+    var onDrag: ((NSPoint) -> Void)?
+    var onEnd: (() -> Void)?
+
+    private let line = BarGround(color: Tokens.Color.textSecondary)
+
+    override init(frame frameRect: NSRect) {
+        super.init(frame: frameRect)
+        addSubview(line)
+        setAccessibilityElement(true)
+        setAccessibilityRole(.button)
+        let label = String(localized: "Show top bar", comment: "Accessibility label and tooltip for the top-edge grip that pulls a collapsed top bar back down.")
+        setAccessibilityLabel(label)
+        setAccessibilityHelp(label)
+        toolTip = label
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+    override func resetCursorRects() {
+        addCursorRect(bounds, cursor: .rowResize)
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        onBegin?(event.locationInWindow)
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        onDrag?(event.locationInWindow)
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        onEnd?()
+    }
+
+    override func layout() {
+        super.layout()
+        line.frame = NSRect(x: (bounds.width - TopBarPeek.lineWidth) / 2, y: 2,
+                            width: TopBarPeek.lineWidth, height: TopBarPeek.lineHeight)
+        line.layer?.cornerRadius = 1
+    }
+}
+
 /// A page's own tools in the bar above it (`TopBarView.accessory`).
 protocol TopBarAccessory: NSView {
     /// The width they take when they have `room`: all of them, or as many as fit.
