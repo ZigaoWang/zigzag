@@ -77,8 +77,11 @@ struct WokenPageTests {
         let other = Tab(url: base.appendingPathComponent("other"), title: "Other", spaceID: space)
         manager.adopt([left, other], in: space)
         manager.select(left)
+        // AppKit can clamp the height a turn after ordering. Both windows need the same viewport
+        // when the tab is selected, or the saved picture is correctly rejected as a different size.
+        let height = min(900, NSScreen.main?.visibleFrame.height ?? 900)
         func openWindow(for manager: TabManager) throws -> BrowserWindowController {
-            let frame = NSRect(x: -6000, y: 200, width: width, height: 900)
+            let frame = NSRect(x: -6000, y: 200, width: width, height: height)
             let controller = BrowserWindowController(tabManager: manager, frame: frame)
             let window = try #require(controller.window as? BrowserWindow)
             window.orderBack(nil)
@@ -103,6 +106,7 @@ struct WokenPageTests {
         left.scrolled()
         #expect(await until { left.place?.y == 6000 })
         let history = left.interactionStateForSaving
+        let pageSize = try #require(left.webView?.frame.size)
         manager.select(other)
         #expect(await until { left.pictured != nil })
         var tab = left
@@ -126,6 +130,7 @@ struct WokenPageTests {
             manager.select(beside)
             controller = try openWindow(for: manager)
             #expect(await until { beside.pageShows })
+            try #require(beside.webView?.frame.size == pageSize)
         }
         let committed = tab.changed.observe { if $0 == .document { _ = restored.next() } }
         defer { committed.cancel() }
