@@ -4931,6 +4931,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     /// In full screen the traffic lights come down with the menu bar, in AppKit's title bar. That bar stays
     /// transparent, so they sit on the bar above the page rather than on a bar of the system's own.
     func windowWillEnterFullScreen(_ notification: Notification) {
+        root.hideTopBarPeek()
         windowedFrame = window?.frame
         fullScreenChanged(.willEnter)
     }
@@ -5017,6 +5018,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         root.needsLayout = true
     }
     func windowDidResignKey(_ notification: Notification) {
+        root.hideTopBarPeek()
         updateHandoff()
         switcher.windowResignedKey()
         spaceSwitcher.windowResignedKey()

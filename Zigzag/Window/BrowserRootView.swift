@@ -1726,6 +1726,8 @@ final class BrowserRootView: SpaceFrameView {
     var isTopBarCollapsed: Bool {
         BrowserRootView.topBarCollapsed && BrowserRootView.addressBarPlace != .off && !isImmersive && !isInFullScreen && !isRevealingCollapsedTopBar
     }
+    /// The top-edge peek is offered only where the bar above the page is collapsed and in use (#1095).
+    var canShowTopBarPeek: Bool { isTopBarCollapsed }
     /// The bar can be collapsed from a drag here (#1094).
     var canCollapseTopBar: Bool {
         BrowserRootView.addressBarPlace != .off && !isImmersive && !isInFullScreen && topBar.holdsAddress && !isTopBarCollapsed
@@ -1789,6 +1791,11 @@ final class BrowserRootView: SpaceFrameView {
     private var attentionToken: SignalToken?
     /// Floating surfaces (command bar, previews) live here, above everything.
     let overlay = PassthroughView()
+    /// The small top-edge peek offered while the bar above the page is collapsed (#1095).
+    let topBarPeek = TopBarPeekView()
+    private var peekPointer: NSPoint?
+    private var peekMonitor: Any?
+    private var peekActiveToken: NSObjectProtocol?
     /// An extension's side panel, docked right of the page while open.
     let sidePanel = ExtensionSidePanelView()
     private(set) var showsSidePanel = false
@@ -2049,6 +2056,20 @@ final class BrowserRootView: SpaceFrameView {
         resizeHandle.addSubview(edgeGuard)
         addSubview(splitDropHint)
         addSubview(overlay)
+        topBarPeek.isHidden = true
+        if let first = overlay.subviews.first {
+            overlay.addSubview(topBarPeek, positioned: .below, relativeTo: first)
+        } else {
+            overlay.addSubview(topBarPeek)
+        }
+        peekMonitor = EventMonitors.add(matching: .mouseMoved) { [weak self] event in
+            guard let self, event.window === self.window, self.window?.isKeyWindow == true else { return event }
+            self.updateTopBarPeek(at: self.convert(event.locationInWindow, from: nil))
+            return event
+        }
+        peekActiveToken = NotificationCenter.default.addObserver(forName: NSApplication.didResignActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.hideTopBarPeek() }
+        }
         borderlessToken = NotificationCenter.default.addObserver(forName: Self.borderlessChanged, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self else { return }
@@ -3605,6 +3626,7 @@ final class BrowserRootView: SpaceFrameView {
         if isGrabberShown { placeGrabber() }
         refreshGrabber()
         overlay.frame = bounds
+        refreshTopBarPeek()
         if inPageMiniOwner != nil {
             inPageMiniDim?.frame = cardFrame
             inPageMiniDim?.isHidden = emptyPane != nil
@@ -4059,6 +4081,38 @@ final class BrowserRootView: SpaceFrameView {
         let offset = (0..<autohidePaneCount).contains { autohideOffset(at: $0) > 0.5 }
         grip.isHidden = !chromeBarShown || offset || !geometry.canResize || covered || !topBar.holdsAddress
         grip.currentSize = TopBarView.size
+    }
+
+    // MARK: Top bar peek
+
+    /// Reveals the peek when `point` (root coordinates) is in its small hover region or on it; leaving hides it.
+    func updateTopBarPeek(at point: NSPoint?) {
+        guard canShowTopBarPeek, let point else {
+            hideTopBarPeek()
+            return
+        }
+        peekPointer = point
+        refreshTopBarPeek()
+    }
+
+    /// Hides the peek and forgets the pointer that revealed it.
+    func hideTopBarPeek() {
+        peekPointer = nil
+        let wasHidden = topBarPeek.isHidden
+        topBarPeek.isHidden = true
+        if !wasHidden { window?.invalidateCursorRects(for: topBarPeek) }
+    }
+
+    /// Positions the peek over the would-be bar and shows it only while the pointer rests in its small region.
+    func refreshTopBarPeek() {
+        let frame = TopBarPeek.frame(in: bounds, bar: topBarFrame)
+        let moved = topBarPeek.frame != frame
+        if moved { topBarPeek.frame = frame }
+        let hover = TopBarPeek.hoverFrame(in: bounds, bar: topBarFrame)
+        let shows = canShowTopBarPeek && peekPointer.map { hover.contains($0) || frame.contains($0) } == true
+        let wasHidden = topBarPeek.isHidden
+        topBarPeek.isHidden = !shows
+        if wasHidden != topBarPeek.isHidden || (moved && shows) { window?.invalidateCursorRects(for: topBarPeek) }
     }
 
     // MARK: Split view under the bar
@@ -4521,6 +4575,7 @@ final class BrowserRootView: SpaceFrameView {
         noteEdgeLeft(at: point)
         if edgeZone.opens(at: point) { pointerAtEdge(at: event.timestamp, speed: lastMoveSpeed) }
         revealTopBar(near: point)
+        if window?.isKeyWindow == true { updateTopBarPeek(at: point) }
         // The same move brings an Autohide bar back, without waiting on the window's local event monitor.
         (window?.windowController as? BrowserWindowController)?.pointerMoved(to: point)
     }
@@ -4547,14 +4602,17 @@ final class BrowserRootView: SpaceFrameView {
     /// goes in the moment after decides (`pointerAtEdge`): nothing more comes from out there.
     override func mouseExited(with event: NSEvent) {
         super.mouseExited(with: event)
+        hideTopBarPeek()
         if edgeZone.meetsLeaving(at: convert(event.locationInWindow, from: nil)) { pointerAtEdge(at: event.timestamp, speed: recentSpeed(at: event.timestamp)) }
     }
 
     override func mouseEntered(with event: NSEvent) {
         super.mouseEntered(with: event)
-        noteEdgeLeft(at: convert(event.locationInWindow, from: nil))
-        if edgeZone.opens(at: convert(event.locationInWindow, from: nil)) { pointerAtEdge(at: event.timestamp, speed: recentSpeed(at: event.timestamp)) }
-        revealTopBar(near: convert(event.locationInWindow, from: nil))
+        let point = convert(event.locationInWindow, from: nil)
+        noteEdgeLeft(at: point)
+        if edgeZone.opens(at: point) { pointerAtEdge(at: event.timestamp, speed: recentSpeed(at: event.timestamp)) }
+        revealTopBar(near: point)
+        if window?.isKeyWindow == true { updateTopBarPeek(at: point) }
     }
 
     /// Looks at the pointer every frame in the moment after it meets the edge, outside the window too, where no
@@ -4674,6 +4732,8 @@ final class BrowserRootView: SpaceFrameView {
         if let shortFloatingToken { NotificationCenter.default.removeObserver(shortFloatingToken) }
         if let sidebarSizeToken { NotificationCenter.default.removeObserver(sidebarSizeToken) }
         if let topBarSizeToken { NotificationCenter.default.removeObserver(topBarSizeToken) }
+        if let peekMonitor { EventMonitors.remove(peekMonitor) }
+        if let peekActiveToken { NotificationCenter.default.removeObserver(peekActiveToken) }
         menuTrackingTokens.forEach(NotificationCenter.default.removeObserver)
         if let touchListener { TouchPress.stopListening(touchListener) }
         grabberHideWork?.cancel()
