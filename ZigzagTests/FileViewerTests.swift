@@ -677,6 +677,8 @@ struct FileViewerTests {
     @Test(.enabled(if: ProcessInfo.processInfo.environment["ZIGZAG_FILE_VIEWER_SHOTS"] != nil))
     func viewersForPictures() async throws {
         let shots = URL(fileURLWithPath: ProcessInfo.processInfo.environment["ZIGZAG_FILE_VIEWER_SHOTS"]!)
+        try FileManager.default.createDirectory(at: shots, withIntermediateDirectories: true)
+        let capture = StayBehind.showsWindows && ProcessInfo.processInfo.environment["ZZ_TEST_DISPLAY"] == "1"
         let folder = try scratch()
         defer { try? FileManager.default.removeItem(at: folder) }
         let docs = folder.appendingPathComponent("Course Notes", isDirectory: true)
@@ -691,6 +693,10 @@ struct FileViewerTests {
 
         var windows: [NSWindow] = []
         var tabs: [Tab] = []
+        defer {
+            windows.forEach { $0.close() }
+            tabs.forEach { $0.close() }
+        }
         func show(_ view: NSView, _ size: NSSize, dark: Bool) -> NSWindow {
             let window = NSWindow(contentRect: NSRect(origin: NSPoint(x: 80 + windows.count * 30, y: 80), size: size),
                                   styleMask: [.titled, .resizable], backing: .buffered, defer: false)
@@ -701,6 +707,7 @@ struct FileViewerTests {
             window.contentView = NSView(frame: NSRect(origin: .zero, size: size))
             window.contentView?.addSubview(view)
             window.orderFrontRegardless()
+            if capture { StayBehind.reveal(window) }
             windows.append(window)
             return window
         }
@@ -721,11 +728,17 @@ struct FileViewerTests {
             _ = try await listing(in: tab, folder: docs)
         }
         try await Task.sleep(for: .seconds(2))
+        if capture {
+            for (index, window) in windows.enumerated() {
+                let image = try SidebarIconsShots.picture(of: [window], options: .boundsIgnoreFraming)
+                let data = try #require(image.representation(using: .png, properties: [:]))
+                try data.write(to: shots.appendingPathComponent("viewer-\(index).png"))
+            }
+            return
+        }
         try windows.map { String($0.windowNumber) }.joined(separator: "\n").write(to: shots.appendingPathComponent("windows.txt"), atomically: true, encoding: .utf8)
         let done = shots.appendingPathComponent("done")
         for _ in 0..<1200 where !FileManager.default.fileExists(atPath: done.path) { try await Task.sleep(for: .milliseconds(100)) }
-        windows.forEach { $0.close() }
-        tabs.forEach { $0.close() }
     }
 
     // MARK: Text and code
