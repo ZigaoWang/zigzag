@@ -21,6 +21,19 @@ import Testing
         try await body(controller, tabs)
     }
 
+    private func mouse(_ flags: NSEvent.ModifierFlags) -> NSEvent {
+        NSEvent.mouseEvent(with: .leftMouseDown, location: .zero, modifierFlags: flags, timestamp: 0,
+                           windowNumber: 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
+    }
+
+    /// The grids the window has now, after the test added a favorite or a pinned page.
+    private func reloadCards(_ controller: BrowserWindowController) {
+        let profile = controller.tabManager.profile.id
+        controller.sidebar.favorites.reload(favorites: Library.shared.favoriteTiles(in: profile), selectedID: nil)
+        controller.reloadPinnedTiles()
+        controller.sidebar.layoutSubtreeIfNeeded()
+    }
+
     /// Local pages in a folder of their own, removed afterwards.
     private func pages(_ names: [String], _ body: ([URL]) async throws -> Void) async throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("keys-\(UUID().uuidString)", isDirectory: true)
@@ -1026,6 +1039,113 @@ import Testing
                 #expect(onRight ? panel.frame.maxX == page.maxX - margin : panel.frame.minX == page.minX + margin, "\(panel.frame) in \(page)")
             }
             root.frame.size.width = width
+        }
+    }
+
+    // MARK: ⌘W on a pick
+
+    /// ⌘W on picked cards unloads their open pages and leaves the selected tab alone.
+    @Test func commandWOnPickedCardsUnloadsThemAndLeavesTheSelectedTab() async throws {
+        try await inWindow([nil, nil, nil]) { controller, tabs in
+            let saved = SidebarView.pinnedTabsAsTiles
+            defer { SidebarView.pinnedTabsAsTiles = saved }
+            SidebarView.pinnedTabsAsTiles = true
+            let space = Library.shared.spaces[0].id
+            let manager = controller.tabManager
+            let favorite = Library.shared.addFavorite(url: URL(string: "https://example.com/keys/unload-fav")!, title: "Fav",
+                                                      in: manager.profile.id)
+            let pin = try #require(Library.shared.addBookmark(url: URL(string: "https://example.com/keys/unload-pin")!, title: "Pin", to: space))
+            manager.openBookmark(favorite)
+            manager.openBookmark(pin)
+            manager.select(tabs[2])
+            reloadCards(controller)
+            _ = controller.cardClicked(isFavorite: true, id: favorite.id, event: mouse(.command))
+            _ = controller.cardClicked(isFavorite: false, id: pin.id, event: mouse(.command))
+            #expect(controller.hasCardPicks)
+
+            controller.closeTab(nil)
+
+            #expect(manager.bookmarkTab(for: favorite.id) == nil)
+            #expect(manager.bookmarkTab(for: pin.id) == nil)
+            #expect(manager.selectedTab === tabs[2])
+            #expect(!tabs[2].isClosed)
+            #expect(Library.shared.isFavorite(favorite.id))
+            #expect(Library.shared.bookmark(pin.id) != nil)
+        }
+    }
+
+    /// ⌘W on a mixed pick unloads the picked cards and closes the picked tabs.
+    @Test func commandWOnAMixedPickUnloadsCardsAndClosesTabs() async throws {
+        try await inWindow([nil, nil, nil]) { controller, tabs in
+            let saved = SidebarView.pinnedTabsAsTiles
+            defer { SidebarView.pinnedTabsAsTiles = saved }
+            SidebarView.pinnedTabsAsTiles = true
+            let space = Library.shared.spaces[0].id
+            let manager = controller.tabManager
+            let pin = try #require(Library.shared.addBookmark(url: URL(string: "https://example.com/keys/mixed-pin")!, title: "Pin", to: space))
+            manager.openBookmark(pin)
+            manager.select(tabs[0])
+            reloadCards(controller)
+            _ = controller.cardClicked(isFavorite: false, id: pin.id, event: mouse(.command))
+            controller.sidebar.list.reload(animated: false)
+            controller.sidebar.list.mark(pages: [tabs[1]])
+
+            controller.closeTab(nil)
+
+            #expect(manager.bookmarkTab(for: pin.id) == nil)
+            #expect(tabs[1].isClosed)
+            #expect(!tabs[0].isClosed && !tabs[2].isClosed)
+            #expect(Library.shared.bookmark(pin.id) != nil)
+        }
+    }
+
+    /// ⌘W on picked regular tabs still closes them.
+    @Test func commandWOnPickedTabsStillClosesThem() async throws {
+        try await inWindow([nil, nil, nil]) { controller, tabs in
+            controller.sidebar.list.reload(animated: false)
+            controller.sidebar.list.mark(pages: [tabs[1], tabs[2]])
+
+            controller.closeTab(nil)
+
+            #expect(controller.tabManager.currentTabs.map(\.id) == [tabs[0].id])
+            controller.sidebarUndo.undo()
+            #expect(controller.tabManager.currentTabs.count == 3)
+        }
+    }
+
+    /// ⌘W with no pick still closes the selected tab.
+    @Test func commandWWithNoPickStillClosesTheSelectedTab() async throws {
+        try await inWindow([nil, nil, nil]) { controller, tabs in
+            controller.tabManager.select(tabs[1])
+            #expect(!controller.hasCardPicks)
+            #expect(controller.sidebar.list.marked.isEmpty)
+
+            controller.closeTab(nil)
+
+            #expect(controller.tabManager.currentTabs.map(\.id) == [tabs[0].id, tabs[2].id])
+        }
+    }
+
+    /// The File menu title counts the picked cards that ⌘W would unload.
+    @Test func theFileMenuTitleCountsPickedCards() async throws {
+        try await inWindow([nil, nil, nil]) { controller, _ in
+            let saved = SidebarView.pinnedTabsAsTiles
+            defer { SidebarView.pinnedTabsAsTiles = saved }
+            SidebarView.pinnedTabsAsTiles = true
+            let space = Library.shared.spaces[0].id
+            let manager = controller.tabManager
+            let favorite = Library.shared.addFavorite(url: URL(string: "https://example.com/keys/title-fav")!, title: "Fav",
+                                                      in: manager.profile.id)
+            let pin = try #require(Library.shared.addBookmark(url: URL(string: "https://example.com/keys/title-pin")!, title: "Pin", to: space))
+            manager.openBookmark(favorite)
+            manager.openBookmark(pin)
+            reloadCards(controller)
+            _ = controller.cardClicked(isFavorite: true, id: favorite.id, event: mouse(.command))
+            _ = controller.cardClicked(isFavorite: false, id: pin.id, event: mouse(.command))
+
+            let item = NSMenuItem(title: "", action: #selector(BrowserWindowController.closeTab(_:)), keyEquivalent: "")
+            #expect(controller.validateMenuItem(item))
+            #expect(item.title == "Close 2 Tabs")
         }
     }
 }

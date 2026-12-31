@@ -250,8 +250,9 @@ import Testing
         case .showAsTile: return ["Show as Tile", "Show as Row"]
         case .rename: return ["Rename"]
         case .changeIcon: return [SidebarMenus.changeIconTitle]
-        case .close: return [tab ? "Close Tab" : "Unload Page"]
+        case .close: return tab ? ["Close Tab"] : (1...TileShape.maxPanes).map(SidebarMenus.unloadTitle)
         case .closeAll: return [tab ? "Close Split View" : "Unload Pages"]
+        case .delete: return [tab ? "Delete Tab" : favorite ? "Delete Favorite" : "Delete Pinned Page"]
         case .closeBelow: return ["Close Tabs Below"]
         case .closeOthers: return ["Close Other Tabs"]
         case .remove: return favorite ? ["Remove from Favorites"] : (1...TileShape.maxPanes).map(SidebarMenus.removePinsTitle)
@@ -267,7 +268,7 @@ import Testing
         case .move, .bookmark, .group, .pickedToTabs, .moveToSpace: 2
         case .openInSplit, .moveToWindow, .openInMini, .showAsTile: 3
         case .rename, .changeIcon: 4
-        case .close, .closeAll, .closeBelow, .closeOthers, .remove: 5
+        case .close, .closeAll, .closeBelow, .closeOthers, .remove, .delete: 5
         }
     }
 
@@ -280,19 +281,19 @@ import Testing
         if item.count > 1 { can.insert(.separate) }
         if item.count > 2 { can.insert(.leaveSplit) }
         if item.manager.liveTab(of: page) != nil { can.formUnion([.reload, .duplicate, .mute, .close]) }
-        if item.count > 1, item.pages.contains(where: { item.manager.liveTab(of: $0) != nil }) { can.insert(.closeAll) }
+        if item.count > 1, item.sitting.place == .tabs, item.pages.contains(where: { item.manager.liveTab(of: $0) != nil }) { can.insert(.closeAll) }
         for place in TabManager.ItemPlace.allCases where place != item.sitting.place { can.insert(.move(place)) }
         // Declared by the place: groups are the tabs', folders and tiles Pinned's; a tab can leave for a window of
         // its own or Zigzag Mini, a kept page can be removed; a favorite has no space to move to.
         switch item.sitting.place {
         case .tabs:
             can.remove(.move(.folder))
-            can.formUnion([.group, .moveToWindow, .openInMini, .moveToSpace])
-        case .pinned: can.formUnion([.remove, .showAsTile, .moveToSpace])
-        case .folder: can.formUnion([.remove, .move(.folder), .moveToSpace])
+            can.formUnion([.group, .moveToWindow, .openInMini, .moveToSpace, .delete])
+        case .pinned: can.formUnion([.remove, .delete, .showAsTile, .moveToSpace])
+        case .folder: can.formUnion([.remove, .delete, .move(.folder), .moveToSpace])
         case .favorites:
             can.remove(.move(.folder))
-            can.insert(.remove)
+            can.formUnion([.remove, .delete])
         }
         return can
     }
@@ -1263,7 +1264,8 @@ import Testing
             let mark = try #require(Library.shared.bookmark(page.id))
             item.manager.openBookmark(mark)
             #expect(item.manager.bookmarkTab(for: mark.id) != nil)
-            try item.run("Unload Page", in: item.menu(page))
+            let unload = try #require(item.menu(page).items.first { $0.title.hasPrefix("Unload") })
+            NSApp.sendAction(try #require(unload.action), to: unload.target, from: unload)
             #expect(item.manager.bookmarkTab(for: mark.id) == nil, "\(item.label): unloaded")
             #expect(Library.shared.bookmark(mark.id) != nil, "\(item.label): still kept")
         }
@@ -1285,8 +1287,12 @@ import Testing
         try item.undoing("removing it", tabs: false) {
             try item.run(title, in: menu)
         } then: {
-            #expect(item.addresses.allSatisfy { item.base.find($0, in: item.controller, item.space) == nil }, "\(item.label): every page is gone")
-            #expect(open.allSatisfy { item.manager.liveTab(of: $0) == nil }, "\(item.label): its open pages closed")
+            if item.sitting.place == .favorites {
+                #expect(item.addresses.allSatisfy { item.base.find($0, in: item.controller, item.space) == nil }, "\(item.label): every page is gone")
+            } else {
+                #expect(item.addresses.allSatisfy { item.base.find($0, in: item.controller, item.space) != nil }, "\(item.label): every page comes back as a tab")
+            }
+            #expect(open.allSatisfy { item.manager.liveTab(of: $0) == nil }, "\(item.label): its open pages closed or became tabs")
         }
         let back = try item.now()
         #expect(back.pages == item.addresses && TabManager.ItemPlace(back.place) == item.sitting.place, "\(item.label): ⌘Z puts it back")
@@ -1294,7 +1300,11 @@ import Testing
         // ⇧⌘Z takes it out again, and ⌘Z brings it back once more.
         let undo = item.controller.sidebarUndo
         undo.redo()
-        #expect(item.addresses.allSatisfy { item.base.find($0, in: item.controller, item.space) == nil }, "\(item.label): ⇧⌘Z removes it again")
+        if item.sitting.place == .favorites {
+            #expect(item.addresses.allSatisfy { item.base.find($0, in: item.controller, item.space) == nil }, "\(item.label): ⇧⌘Z removes it again")
+        } else {
+            #expect(item.addresses.allSatisfy { item.base.find($0, in: item.controller, item.space) != nil }, "\(item.label): ⇧⌘Z turns it into tabs again")
+        }
         undo.undo()
         #expect(try item.now().pages == item.addresses && open.allSatisfy { item.manager.liveTab(of: $0) != nil }, "\(item.label): and ⌘Z brings it back, open")
     }

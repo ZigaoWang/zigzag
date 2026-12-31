@@ -13,7 +13,7 @@ struct PinnedSpaceNameResizeTests {
         func listRenameBookmark(_ id: UUID, to name: String) {}
         func listClose(_ tab: Tab) {}
         func listClose(_ tabs: [Tab]) {}
-        func listRemove(_ items: [SidebarItem]) {}
+        func listDelete(_ items: [SidebarItem]) {}
         func listNewTab() {}
         func listClearTabs() {}
         func listSetFolderOpen(_ id: UUID, _ open: Bool) {}
