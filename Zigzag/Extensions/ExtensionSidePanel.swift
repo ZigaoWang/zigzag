@@ -42,10 +42,15 @@ final class ExtensionSidePanelView: NSView, PageUndo, NSUserInterfaceValidations
         guard let start = background.forPanel() else { openPendingPage(); return }
         backgroundToken = start.observe { [weak self, weak page = webView, weak background] loaded in
             guard let self, let page, self.webView === page, let background else { return }
+            self.backgroundToken = nil
             if loaded {
                 self.openPendingPage()
             } else {
-                self.backgroundToken = nil
+                // Open may already have shown the page without a working background.
+                if self.pendingURL == nil {
+                    page.isHidden = true
+                    self.pendingURL = url
+                }
                 self.showStartupAction(
                     String(localized: "Couldn’t load this extension", comment: "Side panel when the extension background failed to start."),
                     button: String(localized: "Try Again", comment: "Retry starting the extension for its side panel.")
@@ -85,13 +90,20 @@ final class ExtensionSidePanelView: NSView, PageUndo, NSUserInterfaceValidations
 
     private func openPendingPage() {
         guard let pendingURL else { return }
-        stopWaiting()
+        // An early Open still needs the background's retry. Success won't load this page twice.
+        self.pendingURL = nil
+        removeStartupAction()
+        webView?.isHidden = false
         webView?.load(URLRequest(url: pendingURL))
     }
 
     private func stopWaiting() {
         pendingURL = nil
         backgroundToken = nil
+        removeStartupAction()
+    }
+
+    private func removeStartupAction() {
         startupLabel?.removeFromSuperview()
         startupLabel = nil
         startupButton?.removeFromSuperview()

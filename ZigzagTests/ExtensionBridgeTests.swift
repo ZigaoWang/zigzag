@@ -2391,7 +2391,8 @@ struct ExtensionSidePanelTests {
         #expect(!panel.subviews.contains { $0 is TextButton })
     }
 
-    @Test func openingAPanelEarlyStopsWaitingForStartup() async throws {
+    @Test(arguments: [false, true])
+    func openingAPanelEarlyKeepsTheBackgroundRetry(fails: Bool) async throws {
         let panel = ExtensionSidePanelView(frame: .zero)
         defer { panel.clear() }
         let (start, pending, completion) = try heldBackground()
@@ -2402,15 +2403,30 @@ struct ExtensionSidePanelTests {
         panel.load(url, after: start)
         try #require(await until { panel.subviews.contains { $0 is TextButton } })
         let button = try #require(panel.subviews.compactMap { $0 as? TextButton }.first)
-        button.onClick?(try #require(NSEvent.mouseEvent(with: .leftMouseUp, location: .zero, modifierFlags: [], timestamp: 0,
-                                                        windowNumber: 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 0)))
-        #expect(pending.observerCount == 0)
+        let click = try #require(NSEvent.mouseEvent(with: .leftMouseUp, location: .zero, modifierFlags: [], timestamp: 0,
+                                                   windowNumber: 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 0))
+        button.onClick?(click)
+        #expect(pending.observerCount == 1)
         #expect(panel.pendingURL == nil)
         #expect(button.superview == nil)
-        #expect(await until { page.url == url && !page.isLoading })
+        try #require(await until { page.url == url && !page.isLoading })
+        _ = try await page.evaluateJavaScript("document.body.textContent = 'opened early'")
+        if fails {
+            completion.yield(false)
+            completion.yield(false)
+            try #require(await until { panel.subviews.contains { $0 is TextButton } })
+            #expect(pending.observerCount == 0)
+            #expect(page.isHidden && panel.pendingURL == url)
+            let retry = try #require(panel.subviews.compactMap { $0 as? TextButton }.first)
+            retry.onClick?(click)
+        }
         completion.yield(true)
-        #expect(await until { start.forPanel() == nil })
-        #expect(!page.isLoading)
+        try #require(await until { pending.observerCount == 0 && panel.pendingURL == nil && !page.isLoading })
+        #expect(start.forPanel() == nil)
+        #expect(!page.isHidden && page.url == url)
+        // Only Try Again should replace the document that opened early.
+        let text = try await page.evaluateJavaScript("document.body.textContent") as? String
+        #expect(text == (fails ? "" : "opened early"))
     }
 
     @Test func replacingAPendingPanelDropsItsStartupListener() async throws {
