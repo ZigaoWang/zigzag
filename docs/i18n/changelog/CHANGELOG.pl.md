@@ -25,6 +25,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - W widoku Split View możesz przeciągnąć panel za puste miejsce pod jego adresem na górnym pasku. ([#1088](https://github.com/ZigaoWang/zigzag/issues/1088))
 - Gdy mocno klikniesz łącze, aby wyświetlić podgląd, po podniesieniu palca łącze nie otworzy się już w pierwotnej karcie. ([#1086](https://github.com/ZigaoWang/zigzag/issues/1086))
 - Ukryty pasek narzędzi w oknie Zigzag Mini pojawia się dopiero po krótkim zatrzymaniu wskaźnika przy górnej krawędzi. Dzięki temu można klikać przyciski u góry strony. ([#1115](https://github.com/ZigaoWang/zigzag/issues/1115))
+- Poza widokiem Split View pasek zakładek znika i pojawia się razem z paskiem adresu. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#1100](https://github.com/ZigaoWang/zigzag/issues/1100))
 
 ## [1.1.0] - 2026-12-18
 

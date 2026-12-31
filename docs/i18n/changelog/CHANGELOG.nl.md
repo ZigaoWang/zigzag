@@ -25,6 +25,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - In Split View kun je een paneel verslepen via de lege ruimte onder het adres in de bovenbalk. ([#1088](https://github.com/ZigaoWang/zigzag/issues/1088))
 - Als je hard klikt op een link voor een voorvertoning en je vinger optilt, opent de link niet meer in het oorspronkelijke tabblad. ([#1086](https://github.com/ZigaoWang/zigzag/issues/1086))
 - In een Zigzag Mini-venster verschijnt de verborgen knoppenbalk pas als je de aanwijzer even aan de bovenrand houdt. Zo kun je op knoppen bovenaan de pagina klikken. ([#1115](https://github.com/ZigaoWang/zigzag/issues/1115))
+- Buiten Split View verdwijnen de bladwijzerbalk en de adresbalk tegelijk en komen ze tegelijk terug. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#1100](https://github.com/ZigaoWang/zigzag/issues/1100))
 
 ## [1.1.0] - 2026-12-18
 

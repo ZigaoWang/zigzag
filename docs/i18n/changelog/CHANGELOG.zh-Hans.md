@@ -33,6 +33,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 分屏浏览时，拖动顶部栏中地址下方的空白处，就能移动对应的分屏。([#1088](https://github.com/ZigaoWang/zigzag/issues/1088))
 - 用力点按链接查看预览后，松手时不会再在原标签页中打开链接。([#1086](https://github.com/ZigaoWang/zigzag/issues/1086))
 - 在 Zigzag Mini 窗口中，指针移到上边缘并稍作停留后，隐藏的工具栏才会出现，不再挡住网页顶部的按钮。([#1115](https://github.com/ZigaoWang/zigzag/issues/1115))
+- 未使用分屏浏览时，书签栏会随地址栏一起隐藏和显示。感谢 [Lakeland97](https://github.com/Lakeland97)。([#1100](https://github.com/ZigaoWang/zigzag/issues/1100))
 
 ## [1.1.0] - 2026-12-18
 

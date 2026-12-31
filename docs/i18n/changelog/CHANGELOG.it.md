@@ -25,6 +25,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - In Vista divisa puoi trascinare un riquadro dall’area vuota sotto il suo indirizzo nella barra superiore. ([#1088](https://github.com/ZigaoWang/zigzag/issues/1088))
 - Se fai un clic deciso su un link per vederne l’anteprima, quando sollevi il dito il link non si apre più nella scheda originale. ([#1086](https://github.com/ZigaoWang/zigzag/issues/1086))
 - Nelle finestre di Zigzag Mini la barra degli strumenti nascosta appare solo se lasci il puntatore per un attimo sul bordo superiore. Così puoi fare clic sui pulsanti in cima alla pagina. ([#1115](https://github.com/ZigaoWang/zigzag/issues/1115))
+- Fuori da Vista divisa, la barra dei segnalibri si nasconde e riappare insieme alla barra degli indirizzi. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#1100](https://github.com/ZigaoWang/zigzag/issues/1100))
 
 ## [1.1.0] - 2026-12-18
 
