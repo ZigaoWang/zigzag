@@ -24,6 +24,7 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 - 履歴で各グループの矢印、アイコン、タイトルが同じ行に並ぶようになりました。
 - Split View で、上部バーのアドレスの下にある余白をドラッグしてペインを移動できます。([#1088](https://github.com/ZigaoWang/zigzag/issues/1088))
 - リンクを強めにクリックしてプレビューを表示したあと、指を離しても元のタブでリンクが開かなくなりました。([#1086](https://github.com/ZigaoWang/zigzag/issues/1086))
+- Zigzag Mini のウインドウでは、上端でポインタを少し止めると非表示のツールバーが現れます。ページ上部のボタンをクリックしやすくなりました。([#1115](https://github.com/ZigaoWang/zigzag/issues/1115))
 
 ## [1.1.0] - 2026-12-18
 

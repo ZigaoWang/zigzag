@@ -24,6 +24,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - No Histórico, a seta, o ícone e o título de cada grupo aparecem na mesma linha.
 - No Split View, arraste um painel pela área vazia abaixo do endereço na barra superior. ([#1088](https://github.com/ZigaoWang/zigzag/issues/1088))
 - Ao clicar com força em um link para ver a prévia, o link não abre mais na aba original quando você levanta o dedo. ([#1086](https://github.com/ZigaoWang/zigzag/issues/1086))
+- Na janela do Zigzag Mini, a barra de ferramentas oculta só aparece quando você para o cursor por um instante na borda superior. Assim, você pode clicar nos botões no topo da página. ([#1115](https://github.com/ZigaoWang/zigzag/issues/1115))
 
 ## [1.1.0] - 2026-12-18
 

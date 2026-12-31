@@ -404,16 +404,18 @@
   Test: InPageMiniPolicyTests.theToolbarHidingSettingIsOffUntilTurnedOn
   Test: InPageMiniPolicyTests.thePreferenceChoosesStandaloneChromeAndInPageStaysOverlay
   Test: InPageMiniHostTests.theSharedPreferenceChoosesStandaloneChromeWhileDockedStaysOverlay
-- Hide the Mini’s toolbar when not in use on → every standalone Zigzag Mini (links from Zigzag or another app, moved tabs, relaunch restores and Minis expanded from a page) fills its window with the page; the toolbar comes down near the top, goes back up after the shared delay, and stays down while editing or searching; the edge preview keeps its toolbar over the page.
+- Hide the Mini’s toolbar when not in use on → every standalone Zigzag Mini (links from Zigzag or another app, moved tabs, relaunch restores and Minis expanded from a page) fills its window with the page; the toolbar comes down when the pointer rests at the top edge for 0.2 seconds, goes back up after the shared delay, and stays down while editing or searching; the edge preview keeps its toolbar over the page.
   Test: MiniWindowTests.theToolbarHidingPreferenceAppliesToEveryStandaloneOpener
   Test: InPageMiniHostTests.aPromotedMiniFollowsTheStandaloneChromePreference
   Test: InPageMiniHostTests.overlayChromeStaysForSearchingAndEditingThenHidesAwayFromTheTop
   Test: InPageMiniHostTests.theEdgePreviewKeepsOverlayChromeWhateverThePreference
+- Move across the top edge of a standalone Mini to click the page, or press before the toolbar opens → the toolbar stays hidden and the page gets the click (#1115).
+  Test: InPageMiniHostTests.aHiddenToolbarLeavesPageClicksAloneUntilThePointerRestsAtTheEdge
 - Window › Keep on Top with the keyboard in a Mini docked over the page → it's the browser window's, and the Mini stays over it.
   Test: KeepOnTopTests.aMiniOverThePageIsPartOfItsWindow
 - Two links clicked in another app, each in its own Mini, then both Minis closed → you're back in that app, as with one.
   No test yet.
-- Hide the Mini’s toolbar when not in use turned on or off → open standalone Zigzag Minis change at once; a hidden toolbar comes down near the top even while the Mini isn't the front window, and the window's traffic lights hide and show with it. ⌘W and the Window menu still close, minimize and zoom it.
+- Hide the Mini’s toolbar when not in use turned on or off → open standalone Zigzag Minis change at once; a hidden toolbar follows the same edge gesture even while the Mini isn't the front window, and the window's traffic lights hide and show with it. ⌘W and the Window menu still close, minimize and zoom it.
   Test: InPageMiniHostTests.openMinisFollowTheToolbarSettingAtOnce
   Test: InPageMiniHostTests.aHiddenToolbarFollowsThePointerWhenTheMiniIsNotKey
   Test: InPageMiniHostTests.theTrafficLightsHideAndShowWithTheToolbar

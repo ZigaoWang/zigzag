@@ -24,6 +24,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Dans l’historique, la flèche, l’icône et le titre de chaque groupe figurent sur la même ligne.
 - Dans Split View, faites glisser un volet depuis la zone vide sous son adresse dans la barre supérieure. ([#1088](https://github.com/ZigaoWang/zigzag/issues/1088))
 - Après un clic forcé sur un lien pour en afficher l’aperçu, lever le doigt n’ouvre plus le lien dans l’onglet d’origine. ([#1086](https://github.com/ZigaoWang/zigzag/issues/1086))
+- Dans une fenêtre Zigzag Mini, la barre d’outils masquée ne s’affiche que si le pointeur reste un instant sur le bord supérieur. Vous pouvez ainsi cliquer sur les boutons en haut de la page. ([#1115](https://github.com/ZigaoWang/zigzag/issues/1115))
 
 ## [1.1.0] - 2026-12-18
 

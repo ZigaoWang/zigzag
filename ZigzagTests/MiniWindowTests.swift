@@ -2357,7 +2357,7 @@ struct MiniFromPageTests {
                     if hidesToolbar {
                         #expect(mini.root.card.frame == mini.root.bounds)
                         mini.debugPointerMoved(NSPoint(x: 4, y: 1))
-                        #expect(mini.root.chromeRevealed)
+                        #expect(try await waitUntil { mini.root.chromeRevealed })
                     }
                 }
             }

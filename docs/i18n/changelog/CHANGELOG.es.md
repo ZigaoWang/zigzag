@@ -24,6 +24,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - En el Historial, la flecha, el icono y el título de cada grupo aparecen en la misma línea.
 - En Split View, puedes arrastrar un panel desde el espacio vacío bajo su dirección en la barra superior. ([#1088](https://github.com/ZigaoWang/zigzag/issues/1088))
 - Si haces clic fuerte en un enlace para ver una vista previa, al levantar el dedo ya no se abre el enlace en la pestaña original. ([#1086](https://github.com/ZigaoWang/zigzag/issues/1086))
+- En una ventana de Zigzag Mini, la barra de herramientas oculta solo aparece si dejas el puntero un momento en el borde superior. Así puedes hacer clic en los botones de la parte superior de la página. ([#1115](https://github.com/ZigaoWang/zigzag/issues/1115))
 
 ## [1.1.0] - 2026-12-18
 

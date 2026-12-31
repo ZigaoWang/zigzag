@@ -24,6 +24,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - 방문 기록에서 각 그룹의 화살표와 아이콘, 제목이 한 줄에 표시됩니다.
 - Split View에서 상단 막대의 주소 아래 빈 공간을 드래그해 해당 창을 옮길 수 있습니다. ([#1088](https://github.com/ZigaoWang/zigzag/issues/1088))
 - 링크를 세게 클릭해 미리보기를 연 뒤 손가락을 떼도 원래 탭에서 링크가 열리지 않습니다. ([#1086](https://github.com/ZigaoWang/zigzag/issues/1086))
+- Zigzag Mini 창 위쪽 가장자리에 포인터를 잠시 멈춰야 숨겨진 도구 막대가 나타납니다. 페이지 위쪽 버튼을 더 쉽게 클릭할 수 있습니다. ([#1115](https://github.com/ZigaoWang/zigzag/issues/1115))
 
 ## [1.1.0] - 2026-12-18
 
