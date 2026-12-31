@@ -210,6 +210,9 @@ struct BookmarksBarTests {
     @Test func iconsOnlyKeepsNamesInEveryWindow() async throws {
         await BookmarkStoreTests.loaded()
         let restore = Self.showing(false)
+        let place = BrowserRootView.addressBarPlace
+        defer { BrowserRootView.addressBarPlace = place }
+        BrowserRootView.addressBarPlace = .off
         let defaults = UserDefaults.standard, saved = defaults.object(forKey: BookmarksBar.iconsOnlyKey)
         defer { defaults.set(saved, forKey: BookmarksBar.iconsOnlyKey); restore() }
         BookmarksBar.iconsOnly = false
@@ -251,7 +254,7 @@ struct BookmarksBarTests {
         for bar in bars {
             bar.layoutSubtreeIfNeeded()
             #expect(bar.frame.height == BookmarksBarView.heightAlone)
-            #expect(!bar.chips[0].isIconOnly && bar.chips[0].frame.height == BookmarksBarView.chipHeight)
+            #expect(bar.chips[0].frame.height == BookmarksBarView.chipHeight)
             #expect(!bar.chips[0].isIconOnly && bar.chips[0].frame.width > bar.chips[0].frame.height)
             #expect(bar.chips[1].isIconOnly)
         }

@@ -163,12 +163,13 @@ struct InternalPageTests {
     }
 
     @Test func aPrivateWindowSendsHistoryToANormalOne() throws {
-        let (normal, doneNormal) = BookmarkStoreTests.window()
-        defer { doneNormal() }
         let (privateWindow, donePrivate) = BookmarkStoreTests.window(isPrivate: true)
         defer { donePrivate() }
+        let normal = WindowManager.shared.newWindow(showCommandBar: false, placement: .behind)
+        defer { normal.window?.close() }
         normal.window?.orderFront(nil)
         HistoryPage.open(in: privateWindow)
+        #expect(HistoryPage.isHistory(normal.tabManager.selectedTab?.url))
         #expect(!privateWindow.tabManager.allTabs.contains { HistoryPage.isHistory($0.url) })
     }
 

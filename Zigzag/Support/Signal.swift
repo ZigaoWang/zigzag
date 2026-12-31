@@ -95,3 +95,32 @@ final class Coalescer {
 
     func cancel() { work?.cancel(); work = nil; deadline = nil }
 }
+
+/// Starts a visible set's work after a short delay, spaced one item apart. A replacement or cancellation drops the
+/// pending set; `stop()` makes the cancellation final for a surface that is going away.
+final class DeferredPrefetch {
+    static let initialDelay: TimeInterval = 0.05
+    static let spacing: TimeInterval = 0.012
+    private var items: [DispatchWorkItem] = []
+    private var stopped = false
+
+    func cancel() {
+        items.forEach { $0.cancel() }
+        items = []
+    }
+
+    func stop() {
+        stopped = true
+        cancel()
+    }
+
+    func schedule(_ actions: [@MainActor () -> Void]) {
+        cancel()
+        guard !stopped else { return }
+        for (index, action) in actions.enumerated() {
+            let item = DispatchWorkItem { MainActor.assumeIsolated { action() } }
+            items.append(item)
+            DispatchQueue.main.asyncAfter(deadline: .now() + Self.initialDelay + Double(index) * Self.spacing, execute: item)
+        }
+    }
+}

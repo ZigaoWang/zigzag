@@ -44,6 +44,7 @@ struct BookmarksShots {
         var name: String
         var onRight = false
         var addressAbove = false
+        var autohide = false
         var sidebarHidden = false
         var split = false
         var width: CGFloat = 1100
@@ -55,6 +56,7 @@ struct BookmarksShots {
 
     private static let layouts: [Layout] = [
         Layout(name: "left"), Layout(name: "left-address-above", addressAbove: true),
+        Layout(name: "autohide", addressAbove: true, autohide: true),
         Layout(name: "right", onRight: true), Layout(name: "right-address-above", onRight: true, addressAbove: true),
         Layout(name: "hidden", sidebarHidden: true), Layout(name: "hidden-address-above", addressAbove: true, sidebarHidden: true),
         Layout(name: "split", split: true), Layout(name: "split-address-above", addressAbove: true, split: true),
@@ -93,7 +95,7 @@ struct BookmarksShots {
         for layout in Self.layouts {
             fill(layout.empty)
             BrowserRootView.sidebarOnRight = layout.onRight
-            BrowserRootView.addressBarPlace = layout.addressAbove ? .always : .off
+            BrowserRootView.addressBarPlace = layout.autohide ? .autohide : layout.addressAbove ? .always : .off
             BookmarksBar.isShown = !layout.off
             for dark in [false, true] {
                 let manager = TabManager(spaceID: Library.shared.spaces[0].id, isPrivate: layout.isPrivate)
@@ -165,6 +167,16 @@ struct BookmarksShots {
                 }
                 if layout.width < 900 { #expect(!bar.overflow.isHidden) }
                 if layout.empty { #expect(bar.showsEmptyLine) }
+                if layout.autohide {
+                    let start = bar.frame, inset = BrowserRootView.isBorderless ? 0 : Tokens.Metric.cardInset
+                    for (stage, offset) in [("row", root.topBarFrame.maxY), ("away", root.maxBarOffset), ("back", CGFloat.zero)] {
+                        root.setBarOffset(offset, animated: false)
+                        let picture = try render(content)
+                        try save(picture, "bar-\(name)-\(stage)")
+                        #expect(bar.frame == start.offsetBy(dx: 0, dy: -offset))
+                        #expect(root.cardFrame.minY == max(inset, bar.frame.maxY))
+                    }
+                }
             }
         }
         try saveSheet(sheet)

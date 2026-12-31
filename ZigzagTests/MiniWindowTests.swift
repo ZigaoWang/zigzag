@@ -539,8 +539,11 @@ struct MiniWindowTests {
         let source = manager.newTab(url: nil, spaceID: Library.shared.spaces[0].id)
         let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 100, y: 100, width: 1000, height: 700))
         defer { controller.window?.close() }
-        let mini = MiniWindowController.open(section: MiniSection(selector: "#s", size: CGSize(width: 72, height: 720)), from: nil,
-                                             in: controller, opener: source)
+        // Fill the available height so the aspect fit opens at exactly 72 points even on a small screen.
+        let screen = try #require(controller.window?.screen ?? NSScreen.main)
+        let stripHeight = MiniChromeAutohide.isOn ? 0 : Tokens.Metric.miniStripHeight
+        let size = CGSize(width: 72, height: min(720, screen.visibleFrame.height - stripHeight))
+        let mini = MiniWindowController.open(section: MiniSection(selector: "#s", size: size), from: nil, in: controller, opener: source)
         defer {
             if let window = mini.window { KeepOnTop.set(false, for: window) }
             mini.window?.close()
@@ -550,7 +553,7 @@ struct MiniWindowTests {
         let strip = mini.root.strip
         let close = try #require(window.standardWindowButton(.closeButton))
         let others = [NSWindow.ButtonType.miniaturizeButton, .zoomButton].compactMap { window.standardWindowButton($0) }
-        #expect(window.frame.width < 90)
+        #expect(window.frame.width == 72)
         #expect(!close.isHidden && others.allSatisfy(\.isHidden))
         #expect(!strip.moreButton.isHidden)
         let lightEnd = close.convert(close.bounds, to: nil).maxX
@@ -2027,13 +2030,15 @@ struct MiniFromPageTests {
                 let window = try #require(mini.window)
                 let webView = try #require(mini.tab.webView as? BrowserWebView)
                 let card = mini.root.card
-                let opening = MiniSection.opening(for: size, on: window.screen?.visibleFrame.size)
-                #expect(abs(opening.scale - 0.6) < 0.001, "opening scale \(opening.scale)")
+                let screen = try #require(window.screen).visibleFrame.size
+                let expectedScale = min(720, screen.height - Tokens.Metric.miniStripHeight) / size.height
+                let opening = MiniSection.opening(for: size, on: screen)
+                #expect(abs(opening.scale - expectedScale) < 0.001, "opening scale \(opening.scale)")
                 #expect(abs(window.frame.width - opening.size.width) <= 1)
                 #expect(abs(window.frame.height - opening.size.height) <= 1)
                 let initial = try #require(expectSectionFillsRoom(mini))
                 let scale = initial.scale
-                #expect(abs(scale - 0.6) < 0.001, "scale \(scale)")
+                #expect(abs(scale - expectedScale) < 0.001, "scale \(scale)")
                 #expect(abs(initial.element.width * scale - card.bounds.width) < 0.8)
                 #expect(abs(initial.element.height * scale - card.bounds.height) < 0.8)
                 expectCardKeepsAspect(mini, of: size)
@@ -2116,12 +2121,14 @@ struct MiniFromPageTests {
                 let window = try #require(mini.window)
                 let webView = try #require(mini.tab.webView as? BrowserWebView)
                 let card = mini.root.card
-                let opening = MiniSection.opening(for: size, on: window.screen?.visibleFrame.size)
-                #expect(abs(opening.scale - 0.75) < 0.001, "opening scale \(opening.scale)")
+                let screen = try #require(window.screen).visibleFrame.size
+                let expectedScale = min(900, screen.width) / size.width
+                let opening = MiniSection.opening(for: size, on: screen)
+                #expect(abs(opening.scale - expectedScale) < 0.001, "opening scale \(opening.scale)")
                 #expect(abs(window.frame.width - opening.size.width) <= 1)
                 #expect(abs(window.frame.height - opening.size.height) <= 1)
                 let initial = try #require(expectSectionFillsRoom(mini))
-                #expect(abs(initial.scale - 0.75) < 0.001)
+                #expect(abs(initial.scale - expectedScale) < 0.001)
                 #expect(abs(initial.element.width * initial.scale - card.bounds.width) < 0.8)
                 #expect(abs(initial.element.height * initial.scale - card.bounds.height) < 0.8)
                 expectCardKeepsAspect(mini, of: size)
@@ -2357,7 +2364,7 @@ struct MiniFromPageTests {
                     if hidesToolbar {
                         #expect(mini.root.card.frame == mini.root.bounds)
                         mini.debugPointerMoved(NSPoint(x: 4, y: 1))
-                        #expect(mini.root.chromeRevealed)
+                        #expect(try await waitUntil { mini.root.chromeRevealed })
                     }
                 }
             }

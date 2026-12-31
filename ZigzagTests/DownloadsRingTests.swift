@@ -164,6 +164,6 @@ import Testing
         defer { DownloadManager.shared.remove(record) }
         let sidebar = controller.sidebar
         #expect(sidebar.debugPulses == 1)
-        #expect(sidebar.downloadsRing.animation(forKey: "handoffPulse") != nil)
+        #expect(sidebar.downloadsRing.animation(forKey: "handoffPulse")?.duration == Tokens.Motion.handoffPulse)
     }
 }

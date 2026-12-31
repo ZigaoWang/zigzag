@@ -1652,12 +1652,19 @@ final class ExtensionHost: NSObject {
         }
     }
 
-    /// A companion app isn't installed. Logged only: as in Chrome, the extension handles it. Often optional (Bitwarden,
-    /// Better Passwords, #248).
-    fileprivate func companionAppMissing(for context: WKWebExtensionContext, allowed: Bool) {
+    /// A Safari companion can be installed without offering a Chrome native messaging host (#1114).
+    /// Leave the error to the extension, since the companion is often optional (#248).
+    private func nativeHost(named identifier: String?, for context: WKWebExtensionContext) -> NativeMessagingHost? {
         let name = context.webExtension.displayName ?? context.uniqueIdentifier
-        ExtensionLog.write(allowed ? "\(name) asked for a companion app that isn't installed"
-                                   : "\(name) asked for a companion app without being allowed native messaging")
+        guard mayUseNativeHosts(context) else {
+            ExtensionLog.write("\(name) asked for a companion app without being allowed native messaging")
+            return nil
+        }
+        guard let host = NativeMessagingHost(name: identifier, context: context, owner: self) else {
+            ExtensionLog.write("No compatible Chrome native messaging host found for \(name)")
+            return nil
+        }
+        return host
     }
 
     // MARK: Event fan-out from our model
@@ -2367,9 +2374,7 @@ extension ExtensionHost: WKWebExtensionControllerDelegate {
         }
         // A companion app only for an extension that asked for native messaging itself; the loaded copy's grant is
         // for Zigzag's bridge alone.
-        guard mayUseNativeHosts(extensionContext),
-              let host = NativeMessagingHost(name: applicationIdentifier, context: extensionContext, owner: self) else {
-            companionAppMissing(for: extensionContext, allowed: mayUseNativeHosts(extensionContext))
+        guard let host = nativeHost(named: applicationIdentifier, for: extensionContext) else {
             replyHandler(nil, NativeMessagingHost.notFound)
             return
         }
@@ -2409,9 +2414,7 @@ extension ExtensionHost: WKWebExtensionControllerDelegate {
             completionHandler(nil)
             return
         }
-        guard mayUseNativeHosts(extensionContext),
-              let host = NativeMessagingHost(name: port.applicationIdentifier, context: extensionContext, owner: self) else {
-            companionAppMissing(for: extensionContext, allowed: mayUseNativeHosts(extensionContext))
+        guard let host = nativeHost(named: port.applicationIdentifier, for: extensionContext) else {
             completionHandler(NativeMessagingHost.notFound)
             return
         }

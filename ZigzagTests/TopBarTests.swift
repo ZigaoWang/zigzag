@@ -56,10 +56,11 @@ struct TopBarTests {
         // A split's strips in the bar are the bar's height, with their controls on its line.
         let strips = TopBarView.stripFrames(panes: [0...499, 500...999], trafficLightsWidth: 0, leadingInset: 0, inset: 0)
         #expect(strips.allSatisfy { $0.frame.height == height && $0.frame.midY == TopBarView.midY })
-        // Autohide travels the whole bar and the bookmarks row under it, whatever the bar's size.
+        // Autohide travels the whole bar and the bookmarks row under it.
         #expect(root.autohideTravel(at: 0) == root.topBarFrame.maxY)
         root.showsBookmarksBar = true
         root.layoutSubtreeIfNeeded()
+        #expect(root.bookmarksBar.rowCenter == BookmarksBarView.chipHeight / 2)
         #expect(root.autohideTravel(at: 0) == root.topBarFrame.maxY + BookmarksBarView.chipHeight)
         #expect(root.bookmarksBar.frame.height == BookmarksBarView.chipHeight)
         #expect(abs(root.bookmarksBar.frame.minY - root.topBar.frame.maxY) < 0.5)
@@ -79,6 +80,101 @@ struct TopBarTests {
         #expect(TopBarView.height >= Tokens.Sidebar.addressHeight)
         #expect(TopBarView.fullHeight >= Tokens.Sidebar.addressHeight)
         #expect(TopBarView.compactHeight >= Tokens.Sidebar.addressHeight)
+    }
+
+    /// The owner's review of #1090: hide the Compact bar in one window, switch to Full while another window is
+    /// open, and the hidden bar must follow the new travel rather than leaving the difference showing at the top.
+    @Test func aHiddenBarStaysHiddenWhenAnotherWindowGrowsItsTravel() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        try withTopBarSize(.compact) {
+            let (hiddenWindow, hiddenManager, _) = autohideWindow("grow-hidden")
+            let (otherWindow, otherManager, _) = autohideWindow("grow-other")
+            defer {
+                hiddenWindow.window?.close()
+                otherWindow.window?.close()
+                hiddenManager.invalidate()
+                otherManager.invalidate()
+            }
+            let hidden = hiddenWindow.root
+            let other = otherWindow.root
+            hidden.setBarPutAway(true, animated: false)
+            hidden.layoutSubtreeIfNeeded()
+            let compact = hidden.maxBarOffset
+            try #require(hidden.barPutAway)
+            #expect(!other.barPutAway && other.barOnScreen && other.barOffset == 0)
+
+            TopBarView.size = .full
+            hidden.layoutSubtreeIfNeeded()
+            other.layoutSubtreeIfNeeded()
+            let full = hidden.maxBarOffset
+            try #require(full > compact)
+            #expect(hidden.barOffset == full)
+            #expect(hidden.barPutAway && !hidden.barOnScreen)
+            #expect(abs(hidden.topBar.frame.maxY) <= 0.01)
+            #expect(!other.barPutAway && other.barOnScreen && other.barOffset == 0)
+            #expect(other.topBar.frame.height == other.topBarGeometry.height)
+            #expect(other.topBar.frame.minY >= 0)
+        }
+    }
+
+    /// Compact follows the address's height, so Settings › Sidebar › Sidebar size changes the travel without a
+    /// Top bar size notification; a hidden bar must follow that too.
+    @Test func aHiddenBarFollowsACompactHeightThatChangesWithTheSidebarSize() throws {
+        let defaults = UserDefaults.standard
+        let savedSize = defaults.object(forKey: "SidebarSize"), savedPercent = defaults.object(forKey: "SidebarSizePercent")
+        defer {
+            Tokens.Sidebar.size = .medium
+            Tokens.Sidebar.customScale = 1
+            if let savedSize { defaults.set(savedSize, forKey: "SidebarSize") } else { defaults.removeObject(forKey: "SidebarSize") }
+            if let savedPercent { defaults.set(savedPercent, forKey: "SidebarSizePercent") } else { defaults.removeObject(forKey: "SidebarSizePercent") }
+            NotificationCenter.default.post(name: Tokens.Sidebar.sizeChanged, object: nil)
+        }
+        try withTopBarSize(.compact) {
+            Tokens.Sidebar.size = .medium
+            let root = BrowserRootView(sidebar: SidebarView())
+            autohideBar(of: root)
+            root.setBarPutAway(true, animated: false)
+            root.layoutSubtreeIfNeeded()
+            let before = root.maxBarOffset
+
+            Tokens.Sidebar.customScale = 1.2
+            Tokens.Sidebar.size = .custom
+            root.layoutSubtreeIfNeeded()
+            let after = root.maxBarOffset
+            try #require(after > before)
+            #expect(root.barOffset == after)
+            #expect(root.barPutAway && !root.barOnScreen)
+            #expect(abs(root.topBar.frame.maxY) <= 0.01)
+        }
+    }
+
+    /// A bar part way out keeps its offset when the travel changes; one near the old travel is pulled into a
+    /// shorter travel rather than leaving a sliver.
+    @Test func aPartlyOutBarKeepsItsPlaceWhenTheTravelChanges() throws {
+        try withTopBarSize(.full) {
+            let root = BrowserRootView(sidebar: SidebarView())
+            autohideBar(of: root)
+            let full = root.maxBarOffset
+            let part = (full / 2).rounded()
+            root.setBarOffset(part, animated: false)
+            root.layoutSubtreeIfNeeded()
+
+            TopBarView.size = .compact
+            root.layoutSubtreeIfNeeded()
+            try #require(part < root.maxBarOffset)
+            #expect(root.barOffset == part)
+            #expect(!root.barPutAway)
+
+            TopBarView.size = .full
+            root.layoutSubtreeIfNeeded()
+            root.setBarOffset(root.maxBarOffset - 2, animated: false)
+            root.layoutSubtreeIfNeeded()
+            TopBarView.size = .compact
+            root.layoutSubtreeIfNeeded()
+            #expect(root.barOffset == root.maxBarOffset)
+            #expect(root.barPutAway)
+        }
     }
 
     /// #495's Compact height measures its own window's display and chrome, not every screen attached to the Mac, and
@@ -732,6 +828,17 @@ struct TopBarTests {
         try body()
     }
 
+    /// Runs `body` with Top bar size set to `size`, then puts the setting back and tells every window.
+    private func withTopBarSize(_ size: TopBarSize, _ body: () throws -> Void) throws {
+        let key = TopBarView.sizeKey, saved = UserDefaults.standard.object(forKey: key)
+        defer {
+            if let saved { UserDefaults.standard.set(saved, forKey: key) } else { UserDefaults.standard.removeObject(forKey: key) }
+            NotificationCenter.default.post(name: TopBarView.sizeChanged, object: nil)
+        }
+        TopBarView.size = size
+        try body()
+    }
+
     /// Framed, each pane whose strip is up in the bar is one card with it: the card reaches up to the bar's top, its
     /// page starts under the bar, and the gap between the panes stays open up to the window's top.
     @Test func framedEachPaneInTheBarIsOneCardWithItsStrip() {
@@ -888,47 +995,106 @@ struct TopBarTests {
         }
     }
 
+    /// The owner's review asked for individual split panes: growing the bar moves a fully hidden pane's strip to
+    /// the new travel while the visible pane stays, and shrinking keeps every hidden pane fully away.
+    @Test func eachSplitPanesHiddenBarStaysHiddenWhenTheTravelGrows() throws {
+        try withTopBarSize(.compact) {
+            let (root, _) = splitRoot()
+            root.autohidesBar = true
+            root.barHoldsAddress = true
+            root.layoutSubtreeIfNeeded()
+            let compact = root.autohideTravel(at: 0)
+            root.setAutohideOffset(compact, at: 0)
+            root.layoutSubtreeIfNeeded()
+            #expect(root.autohideOffset(at: 0) == compact && root.autohideOffset(at: 1) == 0)
+
+            TopBarView.size = .full
+            root.layoutSubtreeIfNeeded()
+            let full = root.autohideTravel(at: 0)
+            try #require(full > compact)
+            #expect(root.autohideOffset(at: 0) == full)
+            #expect(root.autohideOffset(at: 1) == 0)
+            #expect(!root.barPutAway)
+            #expect(abs(root.card.header.convert(root.card.header.bounds, to: root).maxY) <= 0.01)
+
+            root.setAutohideOffset(full, at: 1)
+            root.layoutSubtreeIfNeeded()
+            #expect(root.barPutAway && !root.barOnScreen)
+
+            TopBarView.size = .compact
+            root.layoutSubtreeIfNeeded()
+            for index in 0..<2 {
+                #expect(root.autohideOffset(at: index) == root.autohideTravel(at: index))
+            }
+            #expect(root.barPutAway && !root.barOnScreen)
+        }
+    }
+
+    /// The shared Bookmarks row takes every pane's travel to zero and gives it back; a visible bar must not be
+    /// put away from stale bookkeeping when it returns.
+    @Test func aVisibleSplitBarStaysVisibleWhenItsTravelComesBack() {
+        let (root, _) = splitRoot()
+        root.autohidesBar = true
+        root.barHoldsAddress = true
+        root.layoutSubtreeIfNeeded()
+        let travel = root.autohideTravel(at: 0)
+        root.setAutohideOffset(travel, at: 0)
+        root.showsBookmarksBar = true
+        root.layoutSubtreeIfNeeded()
+        #expect(root.autohideTravel(at: 0) == 0 && root.autohideOffset(at: 0) == 0)
+        root.showsBookmarksBar = false
+        root.layoutSubtreeIfNeeded()
+        #expect(root.autohideTravel(at: 0) == travel)
+        #expect(root.autohideOffset(at: 0) == 0)
+        #expect(!root.barPutAway)
+    }
+
     /// Hide one address strip in a side-by-side split, show the Bookmarks Bar, then scroll
     /// the same page. It used to slide under the bookmarks while the other page stayed put.
-    @Test(arguments: [false, true])
-    func splitPagesStayBelowSharedBookmarks(borderless: Bool) throws {
-        try withBorderless(borderless) {
-            let before = Library.shared.snapshot
-            defer { Library.shared.restore(before) }
-            let (controller, manager, tab) = autohideWindow("split-bookmarks")
-            defer { controller.window?.close(); manager.invalidate() }
-            let other = Tab(url: URL(string: "https://example.com/other")!, title: "B", spaceID: tab.spaceID)
-            manager.adopt([other], in: tab.spaceID)
-            manager.makeSplit(tab, with: other)
-            manager.select(tab)
-            let root = controller.root
-            root.setTiles(try #require(manager.split(for: tab)?.shape), animated: false)
-            root.showsBookmarksBar = false
-            autohideBar(of: root)
-            controller.debugPointerInWindow = NSPoint(x: 450, y: 300)
-            controller.pageScrolled(to: 100, trusted: false, editing: false, tab: tab)
-            let travel = root.autohideTravel(at: 0)
-            try #require(travel > 0)
-            root.setAutohideOffset(travel, at: 0)
-            root.showsBookmarksBar = true
-            controller.debugScrollsBack.removeAll()
-            controller.pageScrolled(to: 200, trusted: true, editing: false, tab: tab)
-            root.layoutSubtreeIfNeeded()
-            controller.pageScrolled(to: 300, trusted: true, editing: false, tab: tab)
-            #expect(controller.debugScrollsBack.isEmpty)
-            #expect(root.barOnScreen && !root.barPutAway)
-            #expect(root.bookmarksBar.frame.minY == root.topBar.frame.maxY)
-            for i in 0..<2 {
-                #expect(root.autohideOffset(at: i) == 0 && root.autohideTravel(at: i) == 0)
-                #expect(root.paneCards[i].pageFrame.minY == root.bookmarksBar.frame.maxY)
-            }
+    @Test(arguments: [TopBarSize.full, .compact], [false, true])
+    func splitPagesStayBelowSharedBookmarks(size: TopBarSize, borderless: Bool) throws {
+        try withTopBarSize(size) {
+            try withBorderless(borderless) {
+                let before = Library.shared.snapshot
+                defer { Library.shared.restore(before) }
+                let (controller, manager, tab) = autohideWindow("split-bookmarks")
+                defer { controller.window?.close(); manager.invalidate() }
+                let other = Tab(url: URL(string: "https://example.com/other")!, title: "B", spaceID: tab.spaceID)
+                manager.adopt([other], in: tab.spaceID)
+                manager.makeSplit(tab, with: other)
+                manager.select(tab)
+                let root = controller.root
+                root.setTiles(try #require(manager.split(for: tab)?.shape), animated: false)
+                root.showsBookmarksBar = false
+                autohideBar(of: root)
+                controller.debugPointerInWindow = NSPoint(x: 450, y: 300)
+                controller.pageScrolled(to: 100, trusted: false, editing: false, tab: tab)
+                let travel = root.autohideTravel(at: 0)
+                try #require(travel > 0)
+                root.setAutohideOffset(travel, at: 0)
+                root.showsBookmarksBar = true
+                #expect(root.bookmarksBarFrame.height == BookmarksBarView.chipHeight)
+                #expect(root.maxBarOffset == root.topBarFrame.maxY + BookmarksBarView.chipHeight)
+                controller.debugScrollsBack.removeAll()
+                controller.pageScrolled(to: 200, trusted: true, editing: false, tab: tab)
+                root.layoutSubtreeIfNeeded()
+                #expect(root.bookmarksBar.frame.height == BookmarksBarView.chipHeight)
+                controller.pageScrolled(to: 300, trusted: true, editing: false, tab: tab)
+                #expect(controller.debugScrollsBack.isEmpty)
+                #expect(root.barOnScreen && !root.barPutAway)
+                #expect(root.bookmarksBar.frame.minY == root.topBar.frame.maxY)
+                for i in 0..<2 {
+                    #expect(root.autohideOffset(at: i) == 0 && root.autohideTravel(at: i) == 0)
+                    #expect(root.paneCards[i].pageFrame.minY == root.bookmarksBar.frame.maxY)
+                }
 
-            root.showsBookmarksBar = false
-            root.layoutSubtreeIfNeeded()
-            #expect(root.autohideOffset(at: 0) == 0 && root.autohideTravel(at: 0) == travel)
-            controller.pageScrolled(to: 310, trusted: true, editing: false, tab: tab)
-            #expect(root.autohideOffset(at: 0) == 10 && root.autohideOffset(at: 1) == 0)
-            #expect(controller.debugScrollsBack == [-10])
+                root.showsBookmarksBar = false
+                root.layoutSubtreeIfNeeded()
+                #expect(root.autohideOffset(at: 0) == 0 && root.autohideTravel(at: 0) == travel)
+                controller.pageScrolled(to: 310, trusted: true, editing: false, tab: tab)
+                #expect(root.autohideOffset(at: 0) == 10 && root.autohideOffset(at: 1) == 0)
+                #expect(controller.debugScrollsBack == [-10])
+            }
         }
     }
 
@@ -1431,12 +1597,15 @@ struct TopBarTests {
 
     /// With the pointer resting near the window's top, the bar follows a scroll up as anywhere else, comes in under
     /// the pointer, isn't taken from under it, and left part way there slides all the way in.
-    @Test func aPartShownBarUnderThePointerComesAllTheWayIn() throws {
+    @Test(arguments: [false, true])
+    func aPartShownBarUnderThePointerComesAllTheWayIn(bookmarks: Bool) throws {
         let before = Library.shared.snapshot
         defer { Library.shared.restore(before) }
         let (controller, manager, _) = autohideWindow("pointer-band")
         defer { controller.window?.close(); manager.invalidate() }
         let root = controller.root
+        root.showsBookmarksBar = bookmarks
+        root.layoutSubtreeIfNeeded()
         let travel = root.autohideTravel(at: 0), bottom = travel * 4
         func point(_ y: CGFloat) -> NSPoint { root.convert(NSPoint(x: 450, y: y), to: nil) }
         // Gone with the pointer lower down, which then goes to where the bar was.
@@ -1754,26 +1923,245 @@ struct TopBarTests {
         #expect(root.barBounce == 0)
     }
 
-    /// The Bookmarks Bar's row, between the bar and the page, slides with them and out of the window (#1059, #1100).
-    @Test func theBookmarksBarSlidesWithTheBar() {
-        withBorderless(true) {
+    /// The Bookmarks Bar's row, between the bar and the page, slides with them (#1059) and leaves the window with the
+    /// bar's whole travel (#1100).
+    @Test(arguments: [TopBarSize.full, .compact])
+    func theBookmarksBarSlidesWithTheBar(size: TopBarSize) throws {
+        try withTopBarSize(size) {
+            withBorderless(true) {
+                let before = Library.shared.snapshot
+                defer { Library.shared.restore(before); Tokens.Motion.debugAnimationsOn = false }
+                let (controller, manager, tab) = autohideWindow("row")
+                defer { controller.window?.close(); manager.invalidate() }
+                let root = controller.root
+                root.showsBookmarksBar = true
+                root.paintTopBar(.systemRed)
+                root.layoutSubtreeIfNeeded()
+                let travel = root.autohideTravel(at: 0), row = root.bookmarksBar.frame
+                #expect(root.bookmarksBar.rowCenter == BookmarksBarView.chipHeight / 2)
+                #expect(row.height == BookmarksBarView.chipHeight)
+                #expect(travel == root.topBarFrame.maxY + BookmarksBarView.chipHeight)
+                Tokens.Motion.debugAnimationsOn = true
+                root.setBarOffset(travel, animated: true)
+                #expect(root.bookmarksBar.frame == row.offsetBy(dx: 0, dy: -travel))
+                #expect(root.bookmarksBar.frame.maxY <= root.bounds.minY + 0.5)
+                #expect(slideStart(root.bookmarksBar) == travel && slideStart(root.topBar) == travel)
+                #expect(pageSlideStart(root, tab) == travel)
+            }
+        }
+    }
+
+    /// With the Bookmarks Bar on, its row leaves the window with an Autohide bar in a framed window, with the sidebar
+    /// on either side, and edge to edge; the page has the frame's room while both are away and both come back (#1100).
+    @Test(arguments: [
+        (TopBarSize.full, false, false), (.full, true, false), (.full, false, true), (.full, true, true),
+        (.compact, false, false), (.compact, true, false), (.compact, false, true), (.compact, true, true),
+    ])
+    func theBookmarksRowLeavesTheWindowWithTheBar(size: TopBarSize, onRight: Bool, edgeToEdge: Bool) throws {
+        try withTopBarSize(size) {
+            withBorderless(edgeToEdge) {
+                let before = Library.shared.snapshot
+                defer { Library.shared.restore(before) }
+                let (controller, manager, _) = autohideWindow("row-away")
+                defer { controller.window?.close(); manager.invalidate() }
+                let root = controller.root
+                root.setSidebarVisible(!edgeToEdge, animated: false)
+                root.setSidebarOnRight(onRight, animated: false)
+                root.showsBookmarksBar = true
+                root.layoutSubtreeIfNeeded()
+                let inset = edgeToEdge ? 0 : Tokens.Metric.cardInset
+                let shown = root.cardFrame, rowHeight = BookmarksBarView.chipHeight
+                #expect(root.bookmarksBar.rowCenter == BookmarksBarView.chipHeight / 2)
+                #expect(rowHeight == Tokens.Sidebar.button)
+                #expect(root.bookmarksBar.frame.height == rowHeight)
+                #expect(root.autohideTravel(at: 0) == root.topBarFrame.maxY + rowHeight)
+                #expect(root.bookmarksBar.frame.minY == root.topBar.frame.maxY)
+                #expect(root.bookmarksBar.frame.minX == root.cardFrame.minX && root.bookmarksBar.frame.width == root.cardFrame.width)
+                #expect(shown.minY == inset + root.topBarGeometry.height + rowHeight)
+                // The bar alone, its foot at the window's top, still leaves the row in sight.
+                root.setBarOffset(root.topBarFrame.maxY, animated: false)
+                root.layoutSubtreeIfNeeded()
+                #expect(!root.barPutAway)
+                #expect(!root.bookmarksBar.frame.intersection(root.bounds).isEmpty)
+                // Its whole travel takes the row out and gives the page the frame's room.
+                root.setBarOffset(root.maxBarOffset, animated: false)
+                root.layoutSubtreeIfNeeded()
+                #expect(root.barOffset == root.maxBarOffset && root.barPutAway && !root.barOnScreen)
+                #expect(root.topBar.frame.maxY <= root.bounds.minY + 0.5)
+                #expect(root.bookmarksBar.frame.maxY <= root.bounds.minY + 0.5)
+                #expect(root.bookmarksBar.frame.intersection(root.bounds).height <= 0.5)
+                #expect(root.bookmarksBar.frame.minX == root.cardFrame.minX && root.bookmarksBar.frame.width == root.cardFrame.width)
+                #expect(root.cardFrame.minY == inset && root.card.pageFrame.minY == root.cardFrame.minY)
+                #expect(root.cardFrame.height == shown.height + root.topBarGeometry.height + rowHeight)
+                // Back together, exactly where they were.
+                root.setBarOffset(0, animated: false)
+                root.layoutSubtreeIfNeeded()
+                #expect(root.bookmarksBar.frame.minY == root.topBar.frame.maxY)
+                #expect(root.cardFrame.minY == root.bookmarksBar.frame.maxY)
+                #expect(root.cardFrame == shown)
+            }
+        }
+    }
+
+    /// The Bookmarks Bar's row slides back in with the bar, from fully away to its place (#1100).
+    @Test(arguments: [TopBarSize.full, .compact])
+    func theBookmarksRowSlidesBackInWithTheBar(size: TopBarSize) throws {
+        try withTopBarSize(size) {
+            withBorderless(true) {
+                let before = Library.shared.snapshot
+                defer { Library.shared.restore(before); Tokens.Motion.debugAnimationsOn = false }
+                let (controller, manager, tab) = autohideWindow("row-back")
+                defer { controller.window?.close(); manager.invalidate() }
+                let root = controller.root
+                root.showsBookmarksBar = true
+                root.paintTopBar(.systemRed)
+                root.layoutSubtreeIfNeeded()
+                let travel = root.autohideTravel(at: 0), row = root.bookmarksBar.frame
+                #expect(root.bookmarksBar.rowCenter == BookmarksBarView.chipHeight / 2)
+                #expect(travel == root.topBarFrame.maxY + BookmarksBarView.chipHeight)
+                #expect(row.height == BookmarksBarView.chipHeight)
+                root.setBarOffset(travel, animated: false)
+                #expect(root.bookmarksBar.frame.maxY <= root.bounds.minY + 0.5)
+                Tokens.Motion.debugAnimationsOn = true
+                root.setBarOffset(0, animated: true)
+                #expect(root.bookmarksBar.frame == row)
+                #expect(slideStart(root.bookmarksBar) == -travel && slideStart(root.topBar) == -travel)
+                #expect(pageSlideStart(root, tab) == -travel)
+            }
+        }
+    }
+
+    /// Reduced Motion puts the bar and the Bookmarks Bar's row away and back at once (#1100).
+    @Test(arguments: [TopBarSize.full, .compact])
+    func theBookmarksRowLeavesAndReturnsWithReducedMotion(size: TopBarSize) throws {
+        try withTopBarSize(size) {
             let before = Library.shared.snapshot
-            defer { Library.shared.restore(before); Tokens.Motion.debugAnimationsOn = false }
-            let (controller, manager, tab) = autohideWindow("row")
+            defer { Library.shared.restore(before); Tokens.Motion.debugReduceMotion = false }
+            let (controller, manager, _) = autohideWindow("row-reduce-motion")
             defer { controller.window?.close(); manager.invalidate() }
             let root = controller.root
             root.showsBookmarksBar = true
-            root.paintTopBar(.systemRed)
             root.layoutSubtreeIfNeeded()
-            let travel = root.autohideTravel(at: 0), row = root.bookmarksBar.frame
+            let shownTop = root.topBar.frame, shownRow = root.bookmarksBar.frame, travel = root.autohideTravel(at: 0)
+            #expect(root.bookmarksBar.rowCenter == BookmarksBarView.chipHeight / 2)
             #expect(travel == root.topBarFrame.maxY + BookmarksBarView.chipHeight)
-            #expect(row.height == BookmarksBarView.chipHeight)
-            Tokens.Motion.debugAnimationsOn = true
+            #expect(shownRow.height == BookmarksBarView.chipHeight)
+            Tokens.Motion.debugReduceMotion = true
             root.setBarOffset(travel, animated: true)
-            #expect(root.bookmarksBar.frame == row.offsetBy(dx: 0, dy: -travel))
+            #expect(root.barOffset == travel)
+            #expect(root.topBar.frame.maxY <= root.bounds.minY + 0.5)
             #expect(root.bookmarksBar.frame.maxY <= root.bounds.minY + 0.5)
-            #expect(slideStart(root.bookmarksBar) == travel && slideStart(root.topBar) == travel)
-            #expect(pageSlideStart(root, tab) == travel)
+            #expect(root.bookmarksBar.frame.intersection(root.bounds).height <= 0.5)
+            root.setBarOffset(0, animated: true)
+            #expect(root.barOffset == 0)
+            #expect(root.topBar.frame == shownTop)
+            #expect(root.bookmarksBar.frame == shownRow)
+            #expect(root.bookmarksBar.frame.minY == root.topBar.frame.maxY)
+            #expect(root.cardFrame.minY == root.bookmarksBar.frame.maxY)
+        }
+    }
+
+    /// The page takes the Bookmarks Bar's row room as the row leaves and gives it back as it returns, so the content
+    /// moves once each way (#1100).
+    @Test(arguments: [TopBarSize.full, .compact])
+    func thePageTakesTheBookmarksRowsRoomWithoutAJump(size: TopBarSize) throws {
+        try withTopBarSize(size) {
+            let before = Library.shared.snapshot
+            defer { Library.shared.restore(before) }
+            let (controller, manager, tab) = autohideWindow("row-room")
+            defer { controller.window?.close(); manager.invalidate() }
+            let root = controller.root
+            root.showsBookmarksBar = true
+            root.layoutSubtreeIfNeeded()
+            #expect(tab.webView != nil)
+            let travel = root.autohideTravel(at: 0), shown = root.cardFrame
+            #expect(root.bookmarksBar.rowCenter == BookmarksBarView.chipHeight / 2)
+            #expect(travel == root.topBarFrame.maxY + BookmarksBarView.chipHeight)
+            controller.pageScrolled(to: 300, trusted: false, editing: false, tab: tab)
+            controller.debugPointerInWindow = NSPoint(x: 450, y: 100)
+            controller.noteScrollGesture(try fingers(1), inPane: 0)
+            controller.debugScrollsBack.removeAll()
+            controller.pageScrolled(to: 300, by: travel, trusted: true, editing: false, tab: tab)
+            #expect(root.autohideOffset(at: 0) == travel)
+            #expect(controller.debugScrollsBack.reduce(0, +) == root.cardFrame.minY - shown.minY)
+            // Back up: the page gives the row's room back, again with one compensation.
+            let away = root.cardFrame.minY
+            controller.noteScrollGesture(try fingers(1), inPane: 0)
+            controller.debugScrollsBack.removeAll()
+            controller.pageScrolled(
+                to: 300, by: -travel - BrowserWindowController.autohideRevealDistance,
+                trusted: true, editing: false, tab: tab)
+            #expect(root.autohideOffset(at: 0) == 0)
+            #expect(controller.debugScrollsBack.reduce(0, +) == root.cardFrame.minY - away)
+            #expect(root.cardFrame == shown)
+        }
+    }
+
+    /// Turning the Bookmarks Bar on while the bar is away keeps both away; turning it off leaves the bar away (#1100).
+    @Test(arguments: [TopBarSize.full, .compact])
+    func showingTheBookmarksRowWhileTheBarIsAwayKeepsBothAway(size: TopBarSize) throws {
+        try withTopBarSize(size) {
+            withBorderless(false) {
+                let before = Library.shared.snapshot
+                defer { Library.shared.restore(before) }
+                let (controller, manager, _) = autohideWindow("row-toggle-away")
+                defer { controller.window?.close(); manager.invalidate() }
+                let root = controller.root
+                root.setBarOffset(root.autohideTravel(at: 0), animated: false)
+                root.layoutSubtreeIfNeeded()
+                #expect(root.barPutAway)
+                #expect(root.barOffset == root.topBarFrame.maxY)
+                root.showsBookmarksBar = true
+                root.layoutSubtreeIfNeeded()
+                let row = BookmarksBarView.chipHeight
+                #expect(root.bookmarksBar.rowCenter == BookmarksBarView.chipHeight / 2)
+                #expect(root.barPutAway)
+                #expect(root.maxBarOffset == root.topBarFrame.maxY + row)
+                #expect(root.barOffset == root.maxBarOffset)
+                #expect(root.bookmarksBar.frame.maxY <= root.bounds.minY + 0.5)
+                #expect(root.cardFrame.minY == Tokens.Metric.cardInset)
+                root.showsBookmarksBar = false
+                root.layoutSubtreeIfNeeded()
+                #expect(root.barPutAway)
+                #expect(root.maxBarOffset == root.topBarFrame.maxY)
+                #expect(root.barOffset == root.maxBarOffset)
+                #expect(root.topBar.frame.maxY <= root.bounds.minY + 0.5)
+            }
+        }
+    }
+
+    @Test func aScrollImmediatelyAfterShowingBookmarksKeepsItsOffset() {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let (controller, manager, _) = autohideWindow("row-toggle-scroll")
+        defer { controller.window?.close(); manager.invalidate() }
+        let root = controller.root
+        let partial = root.maxBarOffset + 4
+        root.showsBookmarksBar = true
+        root.setBarOffset(partial, animated: false)
+        #expect(root.barOffset == partial)
+        #expect(!root.barPutAway)
+    }
+
+    /// A finger where the bar and the Bookmarks Bar's row went brings them back (#1100).
+    @Test(arguments: [TopBarSize.full, .compact])
+    func aFingerWhereTheBarAndRowWentBringsItBack(size: TopBarSize) throws {
+        try withTopBarSize(size) {
+            let before = Library.shared.snapshot
+            defer { Library.shared.restore(before) }
+            let (controller, manager, _) = autohideWindow("row-touch-reveal")
+            defer { controller.window?.close(); manager.invalidate() }
+            let root = controller.root
+            root.showsBookmarksBar = true
+            root.layoutSubtreeIfNeeded()
+            let travel = root.autohideTravel(at: 0)
+            #expect(root.bookmarksBar.rowCenter == BookmarksBarView.chipHeight / 2)
+            #expect(travel == root.topBarFrame.maxY + BookmarksBarView.chipHeight)
+            root.setBarOffset(travel, animated: false)
+            let whereRowWas = NSPoint(x: 450, y: travel - 4)
+            #expect(root.isWhereBarWent(whereRowWas))
+            root.fingerLanded(at: whereRowWas)
+            #expect(root.barOffset == 0)
         }
     }
 
@@ -1803,33 +2191,47 @@ struct TopBarTests {
 
     /// A developer viewport is centered in the room left by the bar. Measure the WebKit view
     /// itself so a shared mistake in layout and compensation cannot make this check pass.
-    @Test(arguments: [false, true], [false, true])
-    func openLocationKeepsACenteredPageStill(borderless: Bool, bookmarks: Bool) throws {
-        try withBorderless(borderless) {
-            let before = Library.shared.snapshot
-            defer { Library.shared.restore(before); Tokens.Motion.debugAnimationsOn = false }
-            let (controller, manager, tab) = autohideWindow("centered-location")
-            defer { controller.commandBar.dismiss(); controller.window?.close(); manager.invalidate() }
-            let root = controller.root, webView = try #require(tab.webView)
-            controller.debugPointerInWindow = NSPoint(x: 450, y: 300)
-            root.showsBookmarksBar = bookmarks
-            root.card.pageSize = CGSize(width: 320, height: 201)
-            root.layoutSubtreeIfNeeded()
-            controller.pageScrolled(to: 300, trusted: false, editing: false, tab: tab)
-            func top() -> CGFloat { webView.convert(webView.bounds, to: root).minY }
-            let shown = top()
-            controller.pageScrolled(to: 420, by: 120, trusted: true, editing: false, tab: tab)
-            let hidden = top()
-            #expect(root.autohideOffset(at: 0) == root.autohideTravel(at: 0))
-            #expect(shown > hidden && shown - hidden < TopBarView.height)
-            #expect(controller.debugScrollsBack.reduce(0, +) == hidden - shown)
+    @Test(arguments: [
+        (TopBarSize.full, false, false), (.full, true, false), (.full, false, true), (.full, true, true),
+        (.compact, false, false), (.compact, true, false), (.compact, false, true), (.compact, true, true),
+    ])
+    func openLocationKeepsACenteredPageStill(size: TopBarSize, borderless: Bool, bookmarks: Bool) throws {
+        try withTopBarSize(size) {
+            try withBorderless(borderless) {
+                let before = Library.shared.snapshot
+                defer { Library.shared.restore(before); Tokens.Motion.debugAnimationsOn = false }
+                let (controller, manager, tab) = autohideWindow("centered-location")
+                defer { controller.commandBar.dismiss(); controller.window?.close(); manager.invalidate() }
+                let root = controller.root, webView = try #require(tab.webView)
+                controller.debugPointerInWindow = NSPoint(x: 450, y: 300)
+                root.showsBookmarksBar = bookmarks
+                root.card.pageSize = CGSize(width: 320, height: 201)
+                root.layoutSubtreeIfNeeded()
+                let shownCard = root.cardFrame
+                if bookmarks {
+                    #expect(root.bookmarksBar.rowCenter == BookmarksBarView.chipHeight / 2)
+                    #expect(root.bookmarksBar.frame.height == BookmarksBarView.chipHeight)
+                }
+                controller.pageScrolled(to: 300, trusted: false, editing: false, tab: tab)
+                func top() -> CGFloat { webView.convert(webView.bounds, to: root).minY }
+                let shown = top()
+                controller.pageScrolled(to: 420, by: 120, trusted: true, editing: false, tab: tab)
+                let hidden = top()
+                #expect(root.autohideOffset(at: 0) == root.autohideTravel(at: 0))
+                let cardHeightChange = root.cardFrame.height - shownCard.height
+                let half = cardHeightChange / 2
+                #expect(cardHeightChange > 0)
+                #expect(shown > hidden)
+                #expect(abs((shown - hidden) - half) <= 1, "centered page moves half the card's change: \(shown - hidden) vs \(half)")
+                #expect(controller.debugScrollsBack.reduce(0, +) == hidden - shown)
 
-            controller.debugScrollsBack.removeAll()
-            Tokens.Motion.debugAnimationsOn = true
-            controller.openLocation(nil)
-            #expect(top() == shown)
-            #expect(controller.debugScrollsBack.reduce(0, +) == shown - hidden)
-            #expect(pageSlideStart(root, tab) == 0)
+                controller.debugScrollsBack.removeAll()
+                Tokens.Motion.debugAnimationsOn = true
+                controller.openLocation(nil)
+                #expect(top() == shown)
+                #expect(controller.debugScrollsBack.reduce(0, +) == shown - hidden)
+                #expect(pageSlideStart(root, tab) == 0)
+            }
         }
     }
 

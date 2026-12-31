@@ -7,12 +7,30 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 ### 새로운 기능
 - 사이트에 카메라 사용, 마이크 사용, 위치 접근, 알림 전송 또는 화면 공유를 하루 동안만 허용할 수 있습니다. 기한이 지나기 전에도 사이트 제어 또는 설정 › 개인정보 보호 › 사이트 권한에서 허용을 취소할 수 있습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#1018](https://github.com/ZigaoWang/zigzag/issues/1018))
 - 도움말 메뉴에서 ‘진단 기록 시작(10초)’을 선택하면 문제가 발생했을 때 Zigzag가 어떤 작업을 하고 있었는지 잠시 기록합니다. 직접 공유하기 전까지 기록은 Mac에만 저장됩니다. 보고서에 첨부하려면 Finder에서 이메일이나 GitHub 이슈로 파일을 끌어다 놓으세요. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
+- ‘설정 › 모양 › 사이드바 모양’에서 Mac을 따르는 ‘시스템’, 모든 스페이스에 적용할 ‘라이트’ 또는 ‘다크’, 각 스페이스에 저장된 색조를 쓰는 ‘스페이스별’을 선택할 수 있습니다. ([#1085](https://github.com/ZigaoWang/zigzag/issues/1085))
+- 설정 › 모양에서 ‘책갈피 아이콘만 표시’를 켜면 이름을 삭제하지 않고 책갈피 막대에서 숨길 수 있습니다. 폴더 이름은 그대로 표시됩니다. ([#1089](https://github.com/ZigaoWang/zigzag/issues/1089))
+- 설정 › 모양 › 상단 막대 높이에서 ‘컴팩트’를 선택하면 막대가 낮아집니다. 기본 설정은 ‘기본’으로 유지됩니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#1090](https://github.com/ZigaoWang/zigzag/pull/1090))
 
 ### 수정 사항
+- 사이드바에서 ⌘ 키를 누른 채 선택한 행을 클릭하면 해당 행만 선택 해제됩니다. 즐겨찾기와 고정된 타일은 선택된 상태로 유지됩니다. [datarip](https://github.com/datarip) 님께 감사드립니다. ([#1110](https://github.com/ZigaoWang/zigzag/pull/1110))
 - 모든 프로필에서 사이트 간 추적 방지 기능을 다시 켰습니다. 사이트 제어에서 사이트별로 삽입된 로그인 양식을 허용하거나 타사 쿠키를 모두 차단할 수 있습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#801](https://github.com/ZigaoWang/zigzag/issues/801))
 - 전체 화면에서 창 버튼이 회색 띠 없이 막대나 페이지 위에 표시됩니다. 주소 막대를 자동으로 숨기도록 설정하면 창 버튼과 함께 나타나고 사라집니다. ([#1083](https://github.com/ZigaoWang/zigzag/issues/1083))
 - 동영상을 보는 중에 WebKit이 페이지를 중단하면 Zigzag가 보던 위치 근처로 되돌려 줍니다. 페이지를 다시 불러오는 시점에 같은 동영상을 재생할 수 있어야 합니다. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - 쿠키를 지우는 동안 다른 탭으로 전환해도 해당 탭을 다시 불러오지 않습니다.
+- 항목이 많은 고정 폴더가 더 빨리 열립니다. 사이드바와 폴더 미리보기에서 화면에 보이는 사이트의 아이콘만 불러옵니다. [datarip](https://github.com/datarip) 님께 감사드립니다. ([#1101](https://github.com/ZigaoWang/zigzag/pull/1101))
+- 고정된 확장 프로그램 아이콘을 드래그해 순서를 바꿀 때 창이 함께 움직이지 않습니다. ([#1105](https://github.com/ZigaoWang/zigzag/issues/1105))
+- 사이드바에서 고정된 타일에 포인터를 올리면 페이지 미리보기가 표시됩니다. ([#1112](https://github.com/ZigaoWang/zigzag/issues/1112))
+- 마이크나 카메라만 사용하는 탭에는 더 이상 스피커 아이콘이 표시되지 않습니다.
+- 방문 기록에서 각 그룹의 화살표와 아이콘, 제목이 한 줄에 표시됩니다.
+- Split View에서 상단 막대의 주소 아래 빈 공간을 드래그해 해당 창을 옮길 수 있습니다. ([#1088](https://github.com/ZigaoWang/zigzag/issues/1088))
+- 링크를 세게 클릭해 미리보기를 연 뒤 손가락을 떼도 원래 탭에서 링크가 열리지 않습니다. ([#1086](https://github.com/ZigaoWang/zigzag/issues/1086))
+- Zigzag Mini 창 위쪽 가장자리에 포인터를 잠시 멈춰야 숨겨진 도구 막대가 나타납니다. 페이지 위쪽 버튼을 더 쉽게 클릭할 수 있습니다. ([#1115](https://github.com/ZigaoWang/zigzag/issues/1115))
+- 사이드바의 상단이나 빈 곳을 드래그해도 사이드바가 화면 가장자리에 고정됩니다. 스페이스를 전환한 뒤 빈 페이지를 클릭해도 뒤에 있는 윈도우가 클릭되지 않습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#1117](https://github.com/ZigaoWang/zigzag/issues/1117), [#1119](https://github.com/ZigaoWang/zigzag/issues/1119))
+- Split View를 사용하지 않을 때는 책갈피 막대가 주소 막대와 함께 숨겨졌다가 다시 나타납니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#1100](https://github.com/ZigaoWang/zigzag/issues/1100))
+- 접힌 사이드바를 펼칠 때 선택한 탭이 순간적으로 어두워지던 문제를 해결했습니다. 스페이스를 전환한 뒤 다시 활성화된 페이지가 사이드바와 겹치지 않습니다.
+- 고정된 탭이나 즐겨찾기를 삭제했다가 실행 취소한 뒤 페이지를 편집하면, ‘실행 복귀’를 선택할 때 페이지를 닫기 전에 먼저 묻습니다. 탭 고정을 취소했다가 ‘실행 복귀’를 선택해도 나중에 연 탭은 그대로 남습니다.
+- 패스키 접근을 허용한 뒤에도 커서가 같은 입력란에 있고 아직 아무것도 입력하지 않은 경우에만 제안이 다시 표시됩니다.
+- 사이트에 일시적으로 허용한 알림 권한이 만료되면 해당 사이트는 더 이상 알림을 보낼 수 없습니다.
 
 ## [1.1.0] - 2026-12-18
 

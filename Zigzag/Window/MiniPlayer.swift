@@ -321,9 +321,15 @@ final class MiniPlayer {
         return PageVideos.shared.playing(in: webView, any: true) != nil
     }
 
+    static func reportingTab(for page: WKWebView, in manager: TabManager) -> Tab? {
+        guard let tab = (page as? BrowserWebView)?.owner, tab.webView === page else { return nil }
+        let member = if let id = tab.bookmarkID { manager.bookmarkTab(for: id) } else { manager.tab(with: tab.id) }
+        return member === tab ? tab : nil
+    }
+
     /// A page reported: its row offers Show Video, or stops offering it.
     private func showableChanged(in page: WKWebView) {
-        guard let controller, let tab = controller.tabManager.allTabs.first(where: { $0.webView === page }) else { return }
+        guard let controller, let tab = Self.reportingTab(for: page, in: controller.tabManager) else { return }
         // A page here has a video: the next card's panel is made now, not as you switch.
         if PageVideos.shared.frames(in: page).contains(where: { !$0.videos.isEmpty }) { readyPanel() }
         let can = canShow(tab)

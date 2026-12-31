@@ -7,12 +7,30 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 ### Novo
 - Você pode permitir que um site use a câmera, o microfone ou sua localização, envie notificações ou compartilhe a tela por um dia. Para revogar a permissão antes do prazo, abra Ajustes do site ou Ajustes › Privacidade › Permissões de sites. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#1018](https://github.com/ZigaoWang/zigzag/issues/1018))
 - Com Ajuda › Iniciar registro de diagnóstico (10 segundos), você pode salvar um breve registro do que o Zigzag fazia quando ocorreu um problema. O arquivo fica no Mac até você compartilhá-lo. Para anexá-lo ao relatório, arraste-o do Finder para o e-mail ou para a issue no GitHub. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
+- Em “Ajustes › Aparência › Aparência da barra lateral”, escolha Sistema para acompanhar o Mac, Claro ou Escuro para todos os espaços ou Por espaço para usar o tom salvo em cada um. ([#1085](https://github.com/ZigaoWang/zigzag/issues/1085))
+- Ative “Mostrar apenas ícones dos favoritos” em Ajustes › Aparência para ocultar os nomes na barra de favoritos sem apagá-los. Os nomes das pastas continuam visíveis. ([#1089](https://github.com/ZigaoWang/zigzag/issues/1089))
+- Para diminuir a altura da barra superior, escolha Compacta em Ajustes › Aparência › Altura da barra superior. Normal continua sendo a opção padrão. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#1090](https://github.com/ZigaoWang/zigzag/pull/1090))
 
 ### Corrigido
+- Ao clicar com ⌘ em uma linha selecionada da barra lateral, só essa linha é desmarcada. Os favoritos e os blocos fixados continuam selecionados. Agradecimentos a [datarip](https://github.com/datarip). ([#1110](https://github.com/ZigaoWang/zigzag/pull/1110))
 - A prevenção de rastreamento entre sites voltou a ficar ativa em todos os perfis. Em Ajustes do site, você pode permitir o login incorporado ou bloquear todos os cookies de terceiros para esse site. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#801](https://github.com/ZigaoWang/zigzag/issues/801))
 - Em tela cheia, os botões da janela ficam sobre a barra ou a página sem a faixa cinza. Se a barra de endereços estiver configurada para se ocultar automaticamente, ela aparece e desaparece junto com os botões. ([#1083](https://github.com/ZigaoWang/zigzag/issues/1083))
 - Se o WebKit interromper uma página enquanto você assiste a um vídeo, o Zigzag pode voltar para perto de onde você parou. O mesmo vídeo precisa estar pronto quando a página terminar de recarregar. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - Se você mudar de aba enquanto o Zigzag limpa os cookies, a aba selecionada não será mais recarregada.
+- Pastas fixadas com muitos itens abrem mais rápido. O Zigzag só carrega os ícones dos sites visíveis na barra lateral e na prévia das pastas. Agradecimentos a [datarip](https://github.com/datarip). ([#1101](https://github.com/ZigaoWang/zigzag/pull/1101))
+- Arrastar o ícone de uma extensão fixada para mudar sua posição não move mais a janela. ([#1105](https://github.com/ZigaoWang/zigzag/issues/1105))
+- Passe o cursor sobre um bloco fixado na barra lateral para ver uma prévia da página. ([#1112](https://github.com/ZigaoWang/zigzag/issues/1112))
+- As abas que usam apenas o microfone ou a câmera não exibem mais o ícone de alto-falante.
+- No Histórico, a seta, o ícone e o título de cada grupo aparecem na mesma linha.
+- No Split View, arraste um painel pela área vazia abaixo do endereço na barra superior. ([#1088](https://github.com/ZigaoWang/zigzag/issues/1088))
+- Ao clicar com força em um link para ver a prévia, o link não abre mais na aba original quando você levanta o dedo. ([#1086](https://github.com/ZigaoWang/zigzag/issues/1086))
+- Na janela do Zigzag Mini, a barra de ferramentas oculta só aparece quando você para o cursor por um instante na borda superior. Assim, você pode clicar nos botões no topo da página. ([#1115](https://github.com/ZigaoWang/zigzag/issues/1115))
+- A barra lateral fica na borda da tela mesmo quando você arrasta o cabeçalho ou uma área vazia. Depois de mudar de espaço, os cliques na página em branco não atingem mais a janela atrás dela. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#1117](https://github.com/ZigaoWang/zigzag/issues/1117), [#1119](https://github.com/ZigaoWang/zigzag/issues/1119))
+- Fora do Split View, a barra de marcadores se oculta e reaparece junto com a barra de endereços. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#1100](https://github.com/ZigaoWang/zigzag/issues/1100))
+- Ao expandir a barra lateral, a aba selecionada não escurece mais por um instante. Ao trocar de espaço, a página que volta da suspensão não invade a barra lateral.
+- Se você desfizer a remoção de uma aba fixada ou de um favorito e editar a página, o Zigzag pedirá confirmação antes de fechá-la ao refazer a remoção. Refazer a fixação também mantém abertas as abas que você abriu depois.
+- Depois que você permite o acesso às chaves de acesso, as sugestões só reaparecem se você continuar no mesmo campo e não tiver digitado nada.
+- Um site não pode mais enviar notificações depois que a permissão temporária expira.
 
 ## [1.1.0] - 2026-12-18
 

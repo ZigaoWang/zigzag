@@ -37,9 +37,12 @@ import WebKit
     @Test func aPageThatStopsAgainSaysSo() async throws {
         try await inPopUp("/") { popup, page in
             let came = try await says("page", page)
-            #expect(came)
+            try #require(came)
+            // The first document can still be visible when reload() returns.
+            _ = try await page.evaluateJavaScript("document.body.textContent = 'original'")
             popup.webViewWebContentProcessDidTerminate(page)
-            for _ in 0..<250 where page.isLoading { try await Task.sleep(for: .milliseconds(20)) }
+            let reloaded = try await says("page", page)
+            try #require(reloaded)
             #expect(page.title == "page", "loaded again the first time")
             popup.webViewWebContentProcessDidTerminate(page)
             let said = try await says("This page keeps stopping", page)

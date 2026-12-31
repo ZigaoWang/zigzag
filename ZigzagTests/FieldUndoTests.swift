@@ -35,6 +35,24 @@ import WebKit
         Diagnostics.events.contains { $0.date >= start && $0.kind == "Undo failed" }
     }
 
+    @Test func redoingAPinAfterReopeningATabKeepsLaterPages() throws {
+        try inWindow { controller, _, tabs in
+            let manager = controller.tabManager, undo = controller.sidebarUndo
+            let space = manager.currentSpaceID
+            controller.pageChange("Pin") { manager.bookmarkTab(tabs[0], in: space) }
+            let pin = try #require(tabs[0].bookmarkID)
+            manager.close(tabs[1])
+            let reopened = try #require(manager.reopenClosedTab(tabs[1].id))
+            let later = manager.newTab(url: URL(string: "about:blank#later")!, spaceID: space)
+            undo.undo()
+            try #require(tabs[0].bookmarkID == nil)
+            undo.redo()
+            #expect(manager.bookmarkTab(for: pin) === tabs[0])
+            #expect(manager.tab(with: reopened.id) === reopened)
+            #expect(manager.tab(with: later.id) === later)
+        }
+    }
+
     @Test func typingInALeftFieldIsNotReplayedAndUndoReopensTheTab() throws {
         try inWindow { controller, window, tabs in
             let undo = controller.sidebarUndo

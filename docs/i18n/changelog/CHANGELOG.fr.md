@@ -7,12 +7,30 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 ### Nouveautés
 - Vous pouvez autoriser un site à utiliser la caméra, le micro ou votre position, à envoyer des notifications ou à partager votre écran pendant une journée. Vous pouvez retirer cette autorisation à tout moment dans Réglages du site ou dans Réglages › Confidentialité › Autorisations des sites. Merci à [Lakeland97](https://github.com/Lakeland97). ([#1018](https://github.com/ZigaoWang/zigzag/issues/1018))
 - Avec Aide › Démarrer l’enregistrement de diagnostic (10 secondes), vous pouvez enregistrer brièvement l’activité de Zigzag au moment où un problème survient. Le fichier reste sur votre Mac tant que vous ne le partagez pas. Pour le joindre à votre rapport, faites-le glisser du Finder vers votre e-mail ou votre ticket GitHub. Merci à [Lakeland97](https://github.com/Lakeland97). ([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
+- Dans « Réglages › Apparence › Apparence de la barre latérale », choisissez Système pour suivre l’apparence du Mac, Clair ou Sombre pour tous les espaces, ou Par espace pour retrouver la teinte de chacun. ([#1085](https://github.com/ZigaoWang/zigzag/issues/1085))
+- Activez « Afficher uniquement les icônes des signets » dans Réglages › Apparence pour masquer les noms des signets dans la barre sans les effacer. Les noms des dossiers restent visibles. ([#1089](https://github.com/ZigaoWang/zigzag/issues/1089))
+- Pour réduire la hauteur de la barre supérieure, choisissez Compacte dans Réglages › Apparence › Hauteur de la barre supérieure. Normale reste l’option par défaut. Merci à [Lakeland97](https://github.com/Lakeland97). ([#1090](https://github.com/ZigaoWang/zigzag/pull/1090))
 
 ### Corrections
+- Un ⌘-clic sur une ligne sélectionnée de la barre latérale désélectionne uniquement cette ligne. Les favoris et les vignettes épinglées restent sélectionnés. Merci à [datarip](https://github.com/datarip). ([#1110](https://github.com/ZigaoWang/zigzag/pull/1110))
 - La prévention du suivi intersite est de nouveau activée pour tous les profils. Dans Réglages du site, vous pouvez autoriser la connexion intégrée ou bloquer tous les cookies tiers pour ce site. Merci à [Lakeland97](https://github.com/Lakeland97). ([#801](https://github.com/ZigaoWang/zigzag/issues/801))
 - En plein écran, les boutons de la fenêtre flottent au-dessus de la barre ou de la page sans bande grise. Si la barre d’adresse est masquée automatiquement, elle apparaît et disparaît avec eux. ([#1083](https://github.com/ZigaoWang/zigzag/issues/1083))
 - Si WebKit arrête une page pendant la lecture d’une vidéo, Zigzag peut retrouver à peu près où vous en étiez. Il faut que la même vidéo soit prête à la fin du rechargement de la page. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - Si vous changez d’onglet pendant la suppression des cookies, Zigzag ne recharge plus l’onglet que vous venez de sélectionner.
+- Les dossiers épinglés contenant de nombreux éléments s’ouvrent plus vite. Zigzag ne charge les icônes que pour les sites visibles dans la barre latérale et les aperçus des dossiers. Merci à [datarip](https://github.com/datarip). ([#1101](https://github.com/ZigaoWang/zigzag/pull/1101))
+- La fenêtre reste en place quand vous faites glisser l’icône d’une extension épinglée. ([#1105](https://github.com/ZigaoWang/zigzag/issues/1105))
+- Survolez une vignette épinglée dans la barre latérale pour afficher un aperçu de la page. ([#1112](https://github.com/ZigaoWang/zigzag/issues/1112))
+- Les onglets qui utilisent uniquement le micro ou la caméra n’affichent plus d’icône de haut-parleur.
+- Dans l’historique, la flèche, l’icône et le titre de chaque groupe figurent sur la même ligne.
+- Dans Split View, faites glisser un volet depuis la zone vide sous son adresse dans la barre supérieure. ([#1088](https://github.com/ZigaoWang/zigzag/issues/1088))
+- Après un clic forcé sur un lien pour en afficher l’aperçu, lever le doigt n’ouvre plus le lien dans l’onglet d’origine. ([#1086](https://github.com/ZigaoWang/zigzag/issues/1086))
+- Dans une fenêtre Zigzag Mini, la barre d’outils masquée ne s’affiche que si le pointeur reste un instant sur le bord supérieur. Vous pouvez ainsi cliquer sur les boutons en haut de la page. ([#1115](https://github.com/ZigaoWang/zigzag/issues/1115))
+- La barre latérale reste au bord de l’écran quand vous faites glisser son en-tête ou une zone vide. Après un changement d’espace, les clics sur la page vide n’atteignent plus la fenêtre derrière elle. Merci à [Lakeland97](https://github.com/Lakeland97). ([#1117](https://github.com/ZigaoWang/zigzag/issues/1117), [#1119](https://github.com/ZigaoWang/zigzag/issues/1119))
+- En dehors de Split View, la barre de signets se masque et réapparaît avec la barre d’adresse. Merci à [Lakeland97](https://github.com/Lakeland97). ([#1100](https://github.com/ZigaoWang/zigzag/issues/1100))
+- Quand vous déployez la barre latérale repliée, l’onglet sélectionné ne s’assombrit plus brièvement. Une page qui se réactive après un changement d’espace ne recouvre plus la barre latérale.
+- Si vous annulez la suppression d’un onglet épinglé ou d’un favori et modifiez la page, Zigzag vous demande confirmation avant de la fermer quand vous choisissez Rétablir. Si vous rétablissez l’épinglage d’un onglet, ceux que vous avez ouverts depuis restent ouverts.
+- Une fois l’accès aux clés d’identification autorisé, les suggestions ne réapparaissent que si vous êtes toujours dans le même champ et n’avez rien saisi.
+- Un site ne peut plus vous envoyer de notifications une fois son autorisation temporaire expirée.
 
 ## [1.1.0] - 2026-12-18
 

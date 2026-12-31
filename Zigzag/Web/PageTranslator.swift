@@ -159,7 +159,10 @@ enum PageTranslator {
 
     /// The language pages are translated into, then every language in the system's list.
     static var readerLanguages: [Locale.Language] {
-        [readerLanguage] + Locale.preferredLanguages.map { Locale.Language(identifier: $0) }
+        #if DEBUG
+        if let debugPreferredLanguages { return [readerLanguage] + debugPreferredLanguages }
+        #endif
+        return [readerLanguage] + Locale.preferredLanguages.map { Locale.Language(identifier: $0) }
     }
 
     /// Not one of `readers` by base language (en-IN is English), unless it's set to Always Translate.
@@ -200,6 +203,8 @@ enum PageTranslator {
     }
 
     #if DEBUG
+    static var debugPreferredLanguages: [Locale.Language]?
+
     /// ZIGZAG_FAKE_TRANSLATION=1: each piece comes back marked instead of translated, for tests and a test copy without
     /// Apple's languages.
     static var fakesTranslation = ProcessInfo.processInfo.environment["ZIGZAG_FAKE_TRANSLATION"] == "1"

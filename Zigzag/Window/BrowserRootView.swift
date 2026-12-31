@@ -1087,6 +1087,8 @@ final class BrowserRootView: SpaceFrameView {
             }
             self.unhold(self.swipeLeaving)
             self.swipeLeaving.isHidden = true
+            // The picture can stay up while a sleeping tab wakes. Keep it off the sidebar from this frame.
+            self.restoreWidenedCut()
             self.whenDrawn(arrived) { [weak self] in
                 guard let self, self.slideTurn == turn else { return }
                 self.endLanding(fading: true)
@@ -1098,12 +1100,10 @@ final class BrowserRootView: SpaceFrameView {
     private func endLanding(fading: Bool = false) {
         pagesMoving = false
         for view in paneCards + emptyViews { unhold(view) }
-        // The slide's clip is gone: the widened column's cut comes back with the next layout (#1028). With no column
-        // widened there's nothing to lay out: a swipe's first and last moves keep that time.
-        if showsWidened { needsLayout = true }
         unhold(swipeLeaving)
         swipeLeaving.isHidden = true
         unhold(swipeIncoming)
+        restoreWidenedCut()
         // An empty page's picture draws what the live one does, translucent: fading one over the other doubled it (#736).
         guard fading, !swipeIncoming.isHidden, swipeIncoming.shownTab != nil, !swipeIncoming.showsFrame, let layer = swipeIncoming.layer else {
             swipeIncoming.isHidden = true
@@ -1609,18 +1609,8 @@ final class BrowserRootView: SpaceFrameView {
     var showsBookmarksBar = false {
         didSet {
             guard oldValue != showsBookmarksBar else { return }
-            let oldRow = oldValue && !isImmersive && showsTopBar ? BookmarksBarView.chipHeight : 0
-            let oldTravel = showsTopBar ? topBarFrame.maxY + oldRow : 0
-            let wasAway = tiles == nil && showsTopBar && barOffset >= oldTravel - 0.5
+            if showsTopBar, tiles == nil { reconcileAutohide() }
             refreshBookmarksBar()
-            guard showsTopBar, tiles == nil else { return }
-            // The row and the bar are one: turning the row on or off while the bar is away keeps both away (#1100).
-            if wasAway || barOffset > maxBarOffset {
-                barOffset = maxBarOffset
-                needsLayout = true
-                refreshGlassFrame()
-                refreshGlassOcclusion()
-            }
         }
     }
     /// Shown, except while a page takes The Whole Screen.
@@ -1645,6 +1635,10 @@ final class BrowserRootView: SpaceFrameView {
     }
     /// How far Autohide has moved the bar up with the page: 0 there, `maxBarOffset` away (#359).
     private(set) var barOffset: CGFloat = 0
+    /// The travel `barOffset` was last laid out in, so a fully hidden bar can follow a new travel.
+    private var lastBarTravel: CGFloat?
+    /// The same for each pane's own bar in a split.
+    private var lastPaneTravels: [CGFloat] = []
     /// How far below its place the bar is, going down with a page pulled past its top (#1059). Only it and the
     /// Bookmarks Bar move: the page's own pull is what it goes with.
     var barBounce: CGFloat = 0 {
@@ -1706,6 +1700,7 @@ final class BrowserRootView: SpaceFrameView {
             refreshGlassFrame()
             refreshGlassOcclusion()
             refreshGrabber()
+            refreshSidebarIconPrefetch()
         }
     }
     /// True while the bar is down over the page in The Whole Screen: an overlay, so the page doesn't move for it.
@@ -2051,14 +2046,9 @@ final class BrowserRootView: SpaceFrameView {
         // Settings › Appearance › Top bar size: the bar, the page, the sidebar's top row and the bookmarks row follow.
         topBarSizeToken = NotificationCenter.default.addObserver(forName: TopBarView.sizeChanged, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
-                guard let self else { return }
-                // A bar part way out or put away stays within the new travel.
-                if self.barOffset > self.maxBarOffset { self.barOffset = self.maxBarOffset }
-                for index in self.paneBarOffsets.indices where self.paneBarOffsets[index] > self.autohideTravel(at: index) {
-                    self.paneBarOffsets[index] = self.autohideTravel(at: index)
-                }
-                self.needsLayout = true
-                self.layoutSubtreeIfNeeded()
+                // The bar, its pages and every pane's Autohide offset follow the new travel in layout.
+                self?.needsLayout = true
+                self?.layoutSubtreeIfNeeded()
             }
         }
         for name in [NSMenu.didBeginTrackingNotification, NSMenu.didEndTrackingNotification] {
@@ -2871,18 +2861,13 @@ final class BrowserRootView: SpaceFrameView {
     private var pageAreaFrame: NSRect { pageAreaFrame(showingBar: showsTopBar) }
 
     private func pageAreaFrame(showingBar: Bool) -> NSRect {
-        let geometry = topBarGeometry
-        return Self.pageArea(
-            in: bounds, sidebarVisible: chromeSidebarShown, sidebarWidth: dockedWidth, edgeToEdge: isEdgeToEdge,
-            borderless: Self.isBorderless, topBar: !isImmersive && showingBar, barInset: topBarInset, barOffset: barOffset,
-            onRight: sidebarOnRight, bookmarks: bookmarksBarShown, barHeight: geometry.height,
-            bookmarksHeight: BookmarksBarView.chipHeight)
+        return Self.pageArea(in: bounds, sidebarVisible: chromeSidebarShown, sidebarWidth: dockedWidth, edgeToEdge: isEdgeToEdge,
+                             borderless: Self.isBorderless, topBar: !isImmersive && showingBar, barInset: topBarInset, barOffset: barOffset,
+                             onRight: sidebarOnRight, bookmarks: bookmarksBarShown, barHeight: topBarGeometry.height)
     }
 
-    /// The Bookmarks Bar's row on the grid the rows above the page keep: its chips on the sidebar's top row's line by
-    /// itself, or filling the 26pt row directly under the bar's, its first icon on the column of what leads the row
-    /// above, and its » ending where that row's last button does. The column is the one the bar above the page would
-    /// have, whether it's there or not, so turning it on moves the chips down only.
+    /// Keep the first icon and overflow button aligned with the toolbar. With no bar above the page,
+    /// the chips sit on the sidebar's top row. Under the bar they fill their own row.
     private func placeBookmarksBar() {
         let frame = bookmarksBarFrame.offsetBy(dx: 0, dy: barBounce)
         bookmarksBar.frame = frame
@@ -2917,22 +2902,21 @@ final class BrowserRootView: SpaceFrameView {
         bookmarksBar.slide(from: old, curve: curve)
     }
 
-    /// The Bookmarks Bar's row: across the page's width, at the window's top by itself or directly under the bar,
-    /// riding with the bar past the window's top as Autohide takes it out (#1100).
+    /// The Bookmarks Bar's row: across the page's width, from the window's top (or the bar's foot) to the page. Under
+    /// the bar it rides with it, past the page's top and out of the window (#1100).
     var bookmarksBarFrame: NSRect {
         let page = pageAreaFrame
         if isImmersive || !showsTopBar {
             return NSRect(x: page.minX, y: bounds.minY, width: page.width, height: max(0, page.minY - bounds.minY))
         }
-        return NSRect(x: page.minX, y: topBarFrame.maxY - barOffset, width: page.width, height: BookmarksBarView.chipHeight)
+        return NSRect(x: page.minX, y: topBarFrame.maxY - barOffset, width: page.width,
+                      height: BookmarksBarView.chipHeight)
     }
 
     /// Where the pages go: under the bar, or up into its room as Autohide takes it out (#359).
-    static func pageArea(
-        in bounds: NSRect, sidebarVisible: Bool, sidebarWidth: CGFloat, edgeToEdge: Bool, borderless: Bool, topBar: Bool,
-        barInset: CGFloat = 0, barOffset: CGFloat = 0, onRight: Bool = false, bookmarks: Bool = false,
-        barHeight: CGFloat = TopBarView.height, bookmarksHeight: CGFloat = BookmarksBarView.chipHeight
-    ) -> NSRect {
+    static func pageArea(in bounds: NSRect, sidebarVisible: Bool, sidebarWidth: CGFloat, edgeToEdge: Bool, borderless: Bool, topBar: Bool,
+                         barInset: CGFloat = 0, barOffset: CGFloat = 0, onRight: Bool = false, bookmarks: Bool = false,
+                         barHeight: CGFloat = TopBarView.height) -> NSRect {
         let inset = Tokens.Metric.cardInset
         var area: NSRect
         if edgeToEdge {
@@ -2946,8 +2930,8 @@ final class BrowserRootView: SpaceFrameView {
         }
         area = mirrored(area, in: bounds, if: onRight)
         // The bar and the Bookmarks Bar's row leave the page's room on the same offset, and the page keeps the frame's
-        // inset at the end of it (#1100). By itself the row keeps the sidebar's top row's line.
-        let row = bookmarks ? bookmarksHeight : 0
+        // inset at the end of it (#1100).
+        let row = bookmarks ? BookmarksBarView.chipHeight : 0
         if topBar {
             let top = max(area.minY, bounds.minY + barInset + barHeight + row - barOffset)
             area.size.height = max(0, area.maxY - top)
@@ -3540,6 +3524,7 @@ final class BrowserRootView: SpaceFrameView {
 
     override func layout() {
         super.layout()
+        reconcileAutohide()
         placeStrips(animated: false)
         layoutCards()
         layoutTopBar()
@@ -3556,10 +3541,7 @@ final class BrowserRootView: SpaceFrameView {
         sidebarContainer.sidebar.isFolded = showsColumn
         sidebarContainer.sidebar.isWidened = showsWidened
         sidebarContainer.sidebar.tucksBack = columnState == .tucking
-        if columnState == .widened {
-            cut(to: widenedEdge)
-            dropSidebarCut()
-        }
+        restoreWidenedCut()
         // Docked beside the bar above the page, the sidebar's top row stays on the bar's middle line.
         sidebarContainer.sidebar.topRowDrop = sidebarTopRowDrop
         // The popout's inner edge takes the pointer too: its card is inset, so the band follows the card (#431).
@@ -3686,6 +3668,38 @@ final class BrowserRootView: SpaceFrameView {
         return bookmarksBarShown ? 0 : topBarFrame.maxY
     }
 
+    /// Keeps Autohide's offsets against the travel they were set in when that travel changes: a bar fully away
+    /// stays fully away (Top bar size, the Sidebar's scale, a display's notch, the window's chrome), and one
+    /// part way out stays where the page left it, pulled in if the travel shrank. Every split pane's bar does.
+    private func reconcileAutohide() {
+        let travel = maxBarOffset
+        if let lastBarTravel, abs(travel - lastBarTravel) > 0.01 {
+            barOffset = Self.offsetKept(barOffset, from: lastBarTravel, to: travel)
+        } else {
+            barOffset = min(barOffset, travel)
+        }
+        lastBarTravel = travel
+
+        ensurePaneBarOffsets()
+        let travels = (0..<autohidePaneCount).map { autohideTravel(at: $0) }
+        if lastPaneTravels.count == travels.count {
+            for index in travels.indices {
+                paneBarOffsets[index] = abs(travels[index] - lastPaneTravels[index]) > 0.01
+                    ? Self.offsetKept(paneBarOffsets[index], from: lastPaneTravels[index], to: travels[index])
+                    : min(paneBarOffsets[index], travels[index])
+            }
+        }
+        lastPaneTravels = travels
+    }
+
+    /// An offset kept against `travel` when its bar's travel was `before`: fully away stays fully away, anything
+    /// else is pulled in.
+    private static func offsetKept(_ offset: CGFloat, from before: CGFloat, to travel: CGFloat) -> CGFloat {
+        guard offset > 0 else { return 0 }
+        guard before > 0, offset >= before - 0.5 else { return min(offset, travel) }
+        return travel
+    }
+
     /// A framed bar keeps moving past the card's top. Only the part within the card changes
     /// the page's room (`pageArea`, `paneCardLayout`).
     func pageRise(from old: CGFloat, to new: CGFloat) -> CGFloat {
@@ -3740,7 +3754,9 @@ final class BrowserRootView: SpaceFrameView {
             bar.size.height += bar.minY
             bar.origin.y = 0
         }
-        guard tiles != nil else { return bar.contains(point) }
+        guard tiles != nil else {
+            return bar.contains(point) || (bookmarksBarShown && bookmarksBar.frame.contains(point))
+        }
         guard paneCards.indices.contains(index) else { return false }
         if cardsForBar.contains(where: { $0 === paneCards[index] }) {
             let pane = tileFrames.indices.contains(index) ? tileFrames[index] : .zero
@@ -3897,6 +3913,7 @@ final class BrowserRootView: SpaceFrameView {
         sidebarVisible = shown
         // A window folded when the closed form came (#1028) keeps folding: nothing changes for it.
         if shown, foldsToIcons, !SidebarClosedForm.isStored(in: Self.defaults) { Self.closedForm = .folded }
+        refreshSidebarIconPrefetch()
     }
 
     /// What closing the sidebar gives, folded or hidden (Settings › Sidebar › When the sidebar is closed, #1028).
@@ -3957,6 +3974,14 @@ final class BrowserRootView: SpaceFrameView {
             slideColumn(in: form == .folded, animated: animated)
         default: break
         }
+        refreshSidebarIconPrefetch()
+    }
+
+    /// The sidebar's missing icons load only while it shows, or while its card is out over the page.
+    private func refreshSidebarIconPrefetch() {
+        let sidebar = sidebarContainer.sidebar
+        sidebar.setVisibleForPrefetch(chromeSidebarShown || sidebarRevealed)
+        sidebar.refreshVisibleIconPrefetch()
     }
     /// While a refold tells what rides along: the sidebar never leaves, so the lights go straight to their place.
     private(set) var isRefolding = false
@@ -4462,6 +4487,7 @@ final class BrowserRootView: SpaceFrameView {
 
     func reveal(_ show: Bool) {
         guard floats, show != sidebarRevealed else { return }
+        defer { refreshSidebarIconPrefetch() }
         // Out over the page it's the whole sidebar, even as the column it was still slides away.
         if show { columnSlideEnds = nil }
         if !show && isHeld { return }
@@ -4534,9 +4560,15 @@ final class BrowserRootView: SpaceFrameView {
     /// Counts the edge's travels, so an older one's end leaves a newer one be.
     private var widenTurn = 0
 
-    /// What is cut back to the widened sidebar's edge: the page's cards, the bars over them and the empty card's mark.
+    private func restoreWidenedCut() {
+        guard columnState == .widened else { return }
+        cut(to: widenedEdge)
+        dropSidebarCut()
+    }
+
+    /// The page, its bars and any swipe picture still covering it.
     private var cutViews: [NSView] {
-        ((paneCards as [NSView]) + [topBar, bookmarksBar] + (isEmpty ? emptyViews : [])).filter { $0.superview === self && !$0.isHidden && $0.layer != nil }
+        ((paneCards as [NSView]) + [topBar, bookmarksBar, swipeIncoming] + (isEmpty ? emptyViews : [])).filter { $0.superview === self && !$0.isHidden && $0.layer != nil }
     }
 
     /// The column's edge on the page's side, at rest and widened.
@@ -4572,8 +4604,7 @@ final class BrowserRootView: SpaceFrameView {
     private func cut(to edge: CGFloat, from: CGFloat? = nil, curve: Tokens.Motion.Curve? = nil, delay: TimeInterval = 0) {
         func place(_ layer: CALayer?, in frame: NSRect, _ path: CGPath, _ start: CGPath?) {
             guard let layer else { return }
-            // A page sliding between spaces has its own mask (#649): that one stays, and the cut comes with the next
-            // layout once it's gone.
+            // A sliding page keeps its moving mask until it lands.
             if let other = layer.mask, other.name != Self.cutKey { return }
             let mask = layer.mask as? CAShapeLayer ?? CAShapeLayer()
             mask.name = Self.cutKey
@@ -4613,7 +4644,7 @@ final class BrowserRootView: SpaceFrameView {
     /// Nothing is cut back: the column at rest, or another form.
     private func uncut() {
         widenedLine.hide()
-        for view in ((paneCards as [NSView]) + [topBar, bookmarksBar, emptyHint, emptySearch, sidebarContainer]) where view.layer?.mask?.name == Self.cutKey { view.layer?.mask = nil }
+        for view in ((paneCards as [NSView]) + [topBar, bookmarksBar, swipeIncoming, emptyHint, emptySearch, sidebarContainer]) where view.layer?.mask?.name == Self.cutKey { view.layer?.mask = nil }
     }
 
     static let cutKey = "widenCut"

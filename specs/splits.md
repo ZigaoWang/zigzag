@@ -61,6 +61,8 @@
 ## The split row
 - A split shows as one sidebar row with a part per page; clicking a part selects that page.
   Test: SplitDropTests.aSplitShowsInOneRow
+- In a split row with titles, hovering over a page or zooming it leaves four points between the highlight's leading edge and the favicon. The icons stay in place.
+  Test: SplitRowAlignmentTests.hoverAndZoomLeaveRoomAroundEachPagesIcon
 - VoiceOver on the row → an action that goes to each of its pages, before those that close them. A press on it, from VoiceOver or the keyboard, goes to the page you're in, or to its first page from another tab.
   Test: PinnedGroupTests.voiceOverGoesToEachPageOfASplitsRow
   Test: SplitCloseTests.aPressFromTheKeyboardIsOnThePageYoureIn

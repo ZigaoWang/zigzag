@@ -7467,14 +7467,8 @@ extension BrowserWindowController {
         }
         mirror.pinnedTiles.onOpen = { [weak self] page in self?.listOpenBookmark(page) }
         mirror.pinnedTiles.onMenu = { [weak self] page in self?.listMenu(for: .bookmark(page.id)) }
-        // Resting on a tile previews its page, as resting on a row does.
-        let tileHover: (Bookmark?, NSView) -> Void = { [weak self] page, tile in
-            guard let self else { return }
-            guard let page else { return self.listHover(nil, row: nil, bookmark: nil) }
-            self.listHover(self.tabManager.bookmarkTab(for: page.id), row: tile, bookmark: page)
-        }
-        mirror.favorites.onHoverPage = tileHover
-        mirror.pinnedTiles.onHoverPage = tileHover
+        wireTilePreview(mirror.favorites)
+        wireTilePreview(mirror.pinnedTiles)
         wireTileClosing(mirror.favorites)
         wireTileClosing(mirror.pinnedTiles)
         mirror.list.onFold = { [weak self] in self?.reloadPinnedTiles() }
@@ -7657,6 +7651,15 @@ extension BrowserWindowController {
         bothSidebars {
             $0.pinnedTiles.reload(favorites: tiles, selectedID: selected, tabs: tabs, marked: cardPick.pinned)
             $0.tilesReloaded(for: tabManager.currentSpaceID)
+        }
+    }
+
+    /// Let the same hover rules as a pinned row choose the window or screen-edge preview.
+    fileprivate func wireTilePreview(_ grid: FavoritesView) {
+        grid.onHoverPage = { [weak self] page, tile in
+            guard let self else { return }
+            guard let page else { return self.listHover(nil, row: nil, bookmark: nil) }
+            self.listHover(self.tabManager.bookmarkTab(for: page.id), row: tile, bookmark: page)
         }
     }
 
@@ -8051,6 +8054,7 @@ extension BrowserWindowController {
         grid.onReorder = { [weak self] page, slot in
             self?.move(.pinned(page.id), to: .pinned, at: TabManager.ItemLanding(index: slot, asTile: true))
         }
+        wireTilePreview(grid)
         wireTileDrags(grid)
         sidebar.list.onFold = { [weak self] in self?.reloadPinnedTiles() }
         pinnedTilesToken = NotificationCenter.default.addObserver(forName: SidebarView.pinnedTilesChanged, object: nil, queue: .main) { [weak self] _ in

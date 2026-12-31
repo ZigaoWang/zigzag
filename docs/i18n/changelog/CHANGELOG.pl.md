@@ -7,12 +7,30 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 ### Nowe
 - Możesz na jeden dzień zezwolić witrynie na korzystanie z kamery, mikrofonu lub lokalizacji, wysyłanie powiadomień albo udostępnianie ekranu. Zgodę możesz cofnąć wcześniej w panelu Ustawienia witryny lub w sekcji Ustawienia › Prywatność › Uprawnienia witryn. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#1018](https://github.com/ZigaoWang/zigzag/issues/1018))
 - Opcja „Pomoc › Rozpocznij zapis diagnostyczny (10 sekund)” pozwala przez kilka sekund rejestrować, co robił Zigzag w chwili wystąpienia problemu. Plik zostaje na Macu, dopóki go nie udostępnisz. Aby dołączyć go do raportu, przeciągnij go z Findera do wiadomości e-mail lub zgłoszenia na GitHubie. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
+- W sekcji „Ustawienia › Wygląd › Wygląd paska bocznego” wybierz „Systemowe”, aby dopasować wygląd do Maca, „Jasny” lub „Ciemny” dla wszystkich przestrzeni albo „Dla każdej przestrzeni”, aby użyć zapisanych odcieni. ([#1085](https://github.com/ZigaoWang/zigzag/issues/1085))
+- W sekcji „Ustawienia › Wygląd” włącz „Pokazuj tylko ikony zakładek”, aby ukryć nazwy na pasku zakładek bez ich usuwania. Nazwy folderów pozostają widoczne. ([#1089](https://github.com/ZigaoWang/zigzag/issues/1089))
+- Aby obniżyć górny pasek, wybierz opcję Kompaktowa w Ustawienia › Wygląd › Wysokość górnego paska. Domyślną opcją pozostaje Standardowa. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#1090](https://github.com/ZigaoWang/zigzag/pull/1090))
 
 ### Naprawiono
+- Gdy przytrzymasz ⌘ i klikniesz zaznaczony wiersz na pasku bocznym, odznaczysz tylko ten wiersz. Ulubione i przypięte kafelki pozostaną zaznaczone. Dziękujemy [datarip](https://github.com/datarip). ([#1110](https://github.com/ZigaoWang/zigzag/pull/1110))
 - Ochrona przed śledzeniem między witrynami znów jest włączona we wszystkich profilach. W ustawieniach witryny możesz zezwolić na logowanie przez osadzony formularz lub zablokować wszystkie pliki cookie innych firm w tej witrynie. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#801](https://github.com/ZigaoWang/zigzag/issues/801))
 - Na pełnym ekranie przyciski okna pojawiają się nad paskiem lub stroną bez szarego tła. Automatycznie ukrywany pasek adresu pojawia się i znika razem z nimi. ([#1083](https://github.com/ZigaoWang/zigzag/issues/1083))
 - Jeśli WebKit zatrzyma stronę podczas oglądania filmu, Zigzag może wrócić w okolice miejsca, w którym przerwano oglądanie. Ten sam film musi być gotowy do odtworzenia po ponownym wczytaniu strony. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - Jeśli podczas usuwania plików cookie przełączysz się na inną kartę, Zigzag nie będzie już jej odświeżać.
+- Duże przypięte foldery otwierają się szybciej. Zigzag wczytuje ikony tylko tych witryn, które widać na pasku bocznym i w podglądzie folderów. Dziękujemy [datarip](https://github.com/datarip). ([#1101](https://github.com/ZigaoWang/zigzag/pull/1101))
+- Przeciąganie ikony przypiętego rozszerzenia w celu zmiany kolejności ikon nie przesuwa już okna. ([#1105](https://github.com/ZigaoWang/zigzag/issues/1105))
+- Umieść wskaźnik na przypiętym kafelku na pasku bocznym, aby zobaczyć podgląd strony. ([#1112](https://github.com/ZigaoWang/zigzag/issues/1112))
+- Na kartach korzystających tylko z mikrofonu lub kamery nie pojawia się już ikona głośnika.
+- W historii strzałka, ikona i tytuł każdej grupy są teraz w jednym wierszu.
+- W widoku Split View możesz przeciągnąć panel za puste miejsce pod jego adresem na górnym pasku. ([#1088](https://github.com/ZigaoWang/zigzag/issues/1088))
+- Gdy mocno klikniesz łącze, aby wyświetlić podgląd, po podniesieniu palca łącze nie otworzy się już w pierwotnej karcie. ([#1086](https://github.com/ZigaoWang/zigzag/issues/1086))
+- Ukryty pasek narzędzi w oknie Zigzag Mini pojawia się dopiero po krótkim zatrzymaniu wskaźnika przy górnej krawędzi. Dzięki temu można klikać przyciski u góry strony. ([#1115](https://github.com/ZigaoWang/zigzag/issues/1115))
+- Pasek boczny pozostaje przy krawędzi ekranu, gdy przeciągasz jego nagłówek lub pusty obszar. Po zmianie przestrzeni kliknięcia na pustej stronie nie trafiają już do okna pod nią. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#1117](https://github.com/ZigaoWang/zigzag/issues/1117), [#1119](https://github.com/ZigaoWang/zigzag/issues/1119))
+- Poza widokiem Split View pasek zakładek znika i pojawia się razem z paskiem adresu. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#1100](https://github.com/ZigaoWang/zigzag/issues/1100))
+- Po rozwinięciu paska bocznego wybrana karta nie ciemnieje już na moment. Po zmianie przestrzeni wybudzana strona nie nachodzi na pasek boczny.
+- Jeśli cofniesz usunięcie przypiętej karty lub ulubionej strony i wprowadzisz na niej zmiany, przy ponowieniu operacji Zigzag zapyta, czy zamknąć stronę. Ponowienie przypięcia nie zamyka kart otwartych później.
+- Po zezwoleniu na dostęp do kluczy dostępu podpowiedzi wrócą tylko wtedy, gdy kursor nadal jest w tym samym polu i niczego nie wpisano.
+- Po wygaśnięciu tymczasowego zezwolenia witryna nie może już wysyłać powiadomień.
 
 ## [1.1.0] - 2026-12-18
 

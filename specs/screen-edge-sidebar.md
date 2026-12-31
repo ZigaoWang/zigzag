@@ -66,6 +66,8 @@ Settings › Sidebar › Sidebar from the screen edge (#363).
 - Choose from a dropdown in that sheet or editor, like how many pages a live folder shows or a space's Profile → the sheet or editor stays open in the panel with what you typed, and the browser window stays where it was. A question the choice asks, like moving the space to another profile, opens over the panel.
   Test: EdgeSidebarTests.aDropdownInThePanelsSheetKeepsTheSheet
   Test: EdgeSidebarTests.theProfileMenuInThePanelAsksOverIt
+- Drag the sidebar’s header or empty space → the panel stays fixed at the screen edge.
+  Test: EdgeSidebarTests.draggingTheSidebarMovesOnlyABrowserWindow
 - Its Downloads button → the list opens in the panel, over the sidebar's lane, and the panel stays out.
   Test: EdgeSidebarTests.downloadsOpenOverThePanel
 - Clicked into, the menu bar's keys work in it: ⌘W closes the tab whose row is lit and ⌘R reloads it, with the panel still out; a key the window does, like ⌘L, brings the browser window forward to do it there.
@@ -166,6 +168,9 @@ Settings › Sidebar › Sidebar from the screen edge (#363).
 - The page's place stays out through the switch, with or without the keyboard: the new space's empty page stands in it, its color or picture and the wordmark, and a row's page comes out over it. Esc, a row with no page or the pointer off the panel puts it away as it would a page.
   Test: EdgeSidebarTests.aSpaceSwitchKeepsThePagesPlaceOnTheNewSpace
   Test: EdgeSidebarTests.theEmptyPageGoesAsAPageDoes
+- Click the empty page after switching spaces → the panel takes the keyboard and the window behind it gets no click. Clicks outside the panel still reach that window.
+  Test: EdgeSidebarTests.clickingTheEmptyPageLeavesTheKeyboardWithThePanel
+  Test: EdgeSidebarTests.theEmptyPageBlocksClicksOnlyInsideItsFrame
 - The × or a middle-click on a pinned tab's or favorite's tile → its page closes and the pin or favorite stays, as in the window's sidebar; on a split's or tile group's tile, the part under the pointer.
   Test: EdgeSidebarTests.aTilesCloseButtonAndMiddleClickCloseItsPage
 - Close the tab whose page is out, by ⌘W in the panel, its row's ×, or from the window → the page folds back and goes. A rest begun on a row whose tab then closes brings nothing out, and a closed tab's page is never shown.

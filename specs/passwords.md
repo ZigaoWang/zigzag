@@ -183,7 +183,10 @@
 - Before macOS has been asked → the menu shows Use a Saved Passkey; picking it, or Allow… beside Passkeys in Settings › Passwords, shows macOS's prompt, and Zigzag is then listed in System Settings › Privacy & Security › Access web browser passkeys. Nothing asks by itself, at launch or on a page.
   Test: PasskeySuggestionsTests.notAskedOffersToAskAndAsksNothing
   Test: PasskeySuggestionsTests.eachAnswerIsKept
-- Allowed → the menu comes back on the field with the site's passkeys; Settings › Passwords says so, with Open System Settings to change it.
+- Allowed → the menu comes back with the site's passkeys where the same field is now, even if the prompt briefly took focus. It stays closed if you typed, moved to another field or opened another page.
+  Test: PasswordMenuTests.passkeyAccessReturnsToTheSameFieldAfterThePrompt
+  Test: PasswordMenuTests.passkeyAccessDoesNotFollowANavigationOnTheSameSite
+- Settings › Passwords shows that access is allowed, with Open System Settings to change it.
   No test yet.
 - Denied → no passkeys are listed and nothing is asked again; a site that asks for a passkey still gets the Mac's own sheet, as before.
   Test: PasskeySuggestionsTests.deniedListsNothing

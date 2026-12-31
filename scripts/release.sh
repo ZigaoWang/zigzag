@@ -67,18 +67,18 @@ fi
 PUBLISHING=false
 if [[ "${1:-}" == "--publish" || "${1:-}" == "--beta" ]]; then PUBLISHING=true; fi
 
-# Sparkle compares build numbers, so a build at or under one already on either feed is never offered to Macs past it:
-# 0.10.2 as 183 hid 1.0.0-beta.3 as 182 from anyone switching to betas.
+# Check both channels before publishing. Sparkle compares build numbers across channels.
+BUILD=$(awk -F'"' '/CURRENT_PROJECT_VERSION:/ {print $2; exit}' project.yml)
+check_feed() {
+  local file="$WORK/live-$1.xml" code
+  code=$(curl -fsSL --retry 6 --retry-all-errors --retry-delay 5 --max-time 30 \
+    -o "$file" -w '%{http_code}' "https://$SITE_HOST/updates/$1.xml") || return 1
+  [[ "$code" == 200 ]] || return 1
+  python3 scripts/check-feed.py "$BUILD" < "$file"
+}
 if $PUBLISHING; then
-  BUILD=$(awk -F'"' '/CURRENT_PROJECT_VERSION:/ {print $2; exit}' project.yml)
   for feed in appcast beta; do
-    xml=$(curl -fsSL --retry 6 --retry-all-errors --retry-delay 5 --max-time 30 "https://$SITE_HOST/updates/$feed.xml") \
-      || { echo "Couldn't read the $feed feed to check build numbers."; exit 1; }
-    top=$(print -r -- "$xml" | grep -oE '<sparkle:version>[0-9]+' | grep -oE '[0-9]+' | sort -n | tail -1 || true)
-    if [[ -n "$top" ]] && (( BUILD <= top )); then
-      echo "Build $BUILD isn't above $top, already on the $feed feed. Raise CURRENT_PROJECT_VERSION, then release."
-      exit 1
-    fi
+    check_feed "$feed" >/dev/null || { echo "Could not verify build $BUILD against $feed.xml."; exit 1; }
   done
 fi
 
@@ -88,7 +88,16 @@ fi
 if $PUBLISHING; then
   LAST_STABLE=$(git tag -l 'v[0-9]*' --sort=-v:refname | grep -v -- - | head -1 || true)
   [[ -n "$LAST_STABLE" ]] || { echo "No stable release tag found to compare iCloud record types with."; exit 1; }
-  if ! TYPES_DIFF=$(diff <(zsh scripts/record-types.sh "$LAST_STABLE") <(zsh scripts/record-types.sh)); then
+  zsh scripts/record-types.sh "$LAST_STABLE" > "$WORK/stable-types"
+  zsh scripts/record-types.sh > "$WORK/current-types"
+  if [[ ! -s "$WORK/stable-types" || ! -s "$WORK/current-types" ]]; then
+    echo "Could not read iCloud record types."
+    exit 1
+  fi
+  TYPES_DIFF=$(diff "$WORK/stable-types" "$WORK/current-types") || {
+    [[ $? == 1 ]] || { echo "Could not compare iCloud record types."; exit 1; }
+  }
+  if [[ -n "$TYPES_DIFF" ]]; then
     if [[ "${CLOUDKIT_SCHEMA_DEPLOYED:-}" == 1 ]]; then
       echo "iCloud record types changed since $LAST_STABLE; CLOUDKIT_SCHEMA_DEPLOYED=1 says Production has them."
     else
@@ -99,26 +108,6 @@ if $PUBLISHING; then
       exit 1
     fi
   fi
-fi
-
-# Sparkle orders updates by build number: one no higher than what either feed already offers would never arrive.
-BUILD=$(awk -F'"' '/CURRENT_PROJECT_VERSION:/ {print $2; exit}' project.yml)
-if $PUBLISHING; then
-  for FEED in appcast beta; do
-    # Only a missing feed (404) means "nothing live yet": any other failure stops here, rather than publishing a
-    # build number that may be no higher than the live one.
-    STATUS=$(curl -sS --retry 6 --retry-all-errors --retry-delay 5 --max-time 30 -o "$WORK/live-$FEED.xml" -w '%{http_code}' "https://$SITE_HOST/updates/$FEED.xml" || echo 000)
-    if [[ "$STATUS" != 200 && "$STATUS" != 404 ]]; then
-      echo "Couldn't read the live $FEED feed (HTTP $STATUS), so the build number can't be checked. Try again."
-      exit 1
-    fi
-    LIVE=""
-    [[ "$STATUS" == 200 ]] && LIVE=$(grep -oE 'sparkle:version="?>?[0-9]+' "$WORK/live-$FEED.xml" | grep -oE '[0-9]+$' | sort -n | tail -1 || true)
-    if [[ -n "$LIVE" && "$BUILD" -le "$LIVE" ]]; then
-      echo "CURRENT_PROJECT_VERSION is $BUILD but the $FEED feed already has build $LIVE. Raise it in project.yml, then release."
-      exit 1
-    fi
-  done
 fi
 
 scripts/generate.sh -q
@@ -334,16 +323,14 @@ if [[ "${1:-}" == "--publish" ]]; then
   again rsync -a "$OUT/updates/appcast.xml" "$SERVER:$SITE_ROOT/updates/appcast.xml"
   # The beta feed carries each stable release too, so anyone on a beta moves on to it, unless its betas already
   # lead up to a later version (0.5.0-beta.3 leads up to 0.5.0): replacing it then would move them back.
-  if BETA_FEED=$(curl -fsSL --retry 6 --retry-all-errors --retry-delay 5 --max-time 30 "https://$SITE_HOST/updates/beta.xml"); then
-    NEWEST_BETA=$(print -r -- "$BETA_FEED" | grep -oE '[0-9]+(\.[0-9]+)*-beta\.[0-9]+' | sed -E 's/-beta\.[0-9]+$//' \
-      | sort -t. -k1,1n -k2,2n -k3,3n | tail -1 || true)
-    if [[ -z "$NEWEST_BETA" ]] || zsh scripts/version-at-least.sh "$VERSION" "$NEWEST_BETA"; then
+  if NEWEST_BETA=$(check_feed beta); then
+    if zsh scripts/version-at-least.sh "$VERSION" "$NEWEST_BETA"; then
       again rsync -a "$OUT/updates/appcast.xml" "$SERVER:$SITE_ROOT/updates/beta.xml"
     else
       echo "The beta feed is left as it is: its betas lead up to $NEWEST_BETA, after $VERSION."
     fi
   else
-    echo "The beta feed is left as it is: it couldn't be read to check its betas against $VERSION."
+    echo "The beta feed is left as it is: its build or version could not be verified for $VERSION."
   fi
   # The website's changelog page, with this version on top.
   # deploy.sh holds the server's details, so it's kept out of git: a clean checkout (a release worktree) uses the one

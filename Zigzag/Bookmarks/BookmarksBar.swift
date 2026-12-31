@@ -86,12 +86,9 @@ final class BookmarkIcons {
 }
 
 /// The row of the Bookmarks Bar's bookmarks and folders over the page (#630), on the window's frame as the sidebar's
-/// rows are: an icon and a name each, a folder's menu on a click, and what doesn't fit in a » menu at the end. With
-/// nothing above it, it keeps the sidebar's top row's line; under the bar above the page it is its chips' own height
-/// (#1091).
+/// rows are: an icon and a name each, a folder's menu on a click, and what doesn't fit in a » menu at the end.
 final class BookmarksBarView: NSView {
-    /// A chip is a toolbar button's height, and under the bar above the page the row is exactly that: no room above
-    /// or below it (#1091).
+    /// Under the top bar the row is exactly one chip high (#1091).
     static let chipHeight: CGFloat = Tokens.Sidebar.button
     /// With nothing above it: its chips on the sidebar's top row's line (midway to the address), and the page
     /// starting where the sidebar's address does.

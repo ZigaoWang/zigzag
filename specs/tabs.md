@@ -119,6 +119,8 @@
   Test: LeavePageTests.aPopUpsOwnDialogsGoAsItCloses
 - Remove an open pinned page or favorite, from its menu or with ⌫ on picked rows → its page asks the same first; Stay keeps it where it was, open.
   Test: LeavePageTests.removingAnOpenPinnedPageOrFavoriteAsksAndStayKeepsIt
+- Undo the removal of a pin or favorite, then edit its page, even if you first opened it after Undo → Redo asks before closing it. Stay keeps the page and leaves Redo available.
+  Test: LeavePageTests.redoingRemovalAsksTheRestoredPage
 - A page that asks as it closes with the tab overview up → the overview goes and the page shows, with its question.
   Test: LeavePageTests.aPageThatAsksUnderTheOverviewShows
 - ⌫ or ⌘W on a card in the tab overview → its tab closes and the arrow keys go on to the next card, or the one before at the end. Pressed again before its page has asked → no other tab closes.
@@ -221,6 +223,8 @@
   Test: SidebarRowMenuTests.aStepBeforeASplitCameBackStillUndoes
   Test: SidebarRowMenuTests.aSplitsLayoutAndATabsIconUndoAfterThePageCameBack
   Test: LinkListTests.redoAfterOneCameBackPutsThemAllBack
+- Reopen a tab and open another page before undoing a pin → Redo pins the original tab and keeps both other pages open.
+  Test: FieldUndoTests.redoingAPinAfterReopeningATabKeepsLaterPages
 - ⌘Z in a page, or Edit › Undo → takes back what you typed there or the sidebar's last step, whichever came last; Edit names it. Never typing in a page you can't see. ⇧⌘Z does each again.
   Test: FieldUndoTests.undoNeverReachesTypingInAnotherTab
   Test: FieldUndoTests.undoAndRedoInAPageGoThroughItsTypingAndTheSidebarInTurn
@@ -404,16 +408,18 @@
   Test: InPageMiniPolicyTests.theToolbarHidingSettingIsOffUntilTurnedOn
   Test: InPageMiniPolicyTests.thePreferenceChoosesStandaloneChromeAndInPageStaysOverlay
   Test: InPageMiniHostTests.theSharedPreferenceChoosesStandaloneChromeWhileDockedStaysOverlay
-- Hide the Mini’s toolbar when not in use on → every standalone Zigzag Mini (links from Zigzag or another app, moved tabs, relaunch restores and Minis expanded from a page) fills its window with the page; the toolbar comes down near the top, goes back up after the shared delay, and stays down while editing or searching; the edge preview keeps its toolbar over the page.
+- Hide the Mini’s toolbar when not in use on → every standalone Zigzag Mini (links from Zigzag or another app, moved tabs, relaunch restores and Minis expanded from a page) fills its window with the page; the toolbar comes down when the pointer rests at the top edge for 0.2 seconds, goes back up after the shared delay, and stays down while editing or searching; the edge preview keeps its toolbar over the page.
   Test: MiniWindowTests.theToolbarHidingPreferenceAppliesToEveryStandaloneOpener
   Test: InPageMiniHostTests.aPromotedMiniFollowsTheStandaloneChromePreference
   Test: InPageMiniHostTests.overlayChromeStaysForSearchingAndEditingThenHidesAwayFromTheTop
   Test: InPageMiniHostTests.theEdgePreviewKeepsOverlayChromeWhateverThePreference
+- Move across the top edge of a standalone Mini to click the page, or press before the toolbar opens → the toolbar stays hidden and the page gets the click (#1115).
+  Test: InPageMiniHostTests.aHiddenToolbarLeavesPageClicksAloneUntilThePointerRestsAtTheEdge
 - Window › Keep on Top with the keyboard in a Mini docked over the page → it's the browser window's, and the Mini stays over it.
   Test: KeepOnTopTests.aMiniOverThePageIsPartOfItsWindow
 - Two links clicked in another app, each in its own Mini, then both Minis closed → you're back in that app, as with one.
   No test yet.
-- Hide the Mini’s toolbar when not in use turned on or off → open standalone Zigzag Minis change at once; a hidden toolbar comes down near the top even while the Mini isn't the front window, and the window's traffic lights hide and show with it. ⌘W and the Window menu still close, minimize and zoom it.
+- Hide the Mini’s toolbar when not in use turned on or off → open standalone Zigzag Minis change at once; a hidden toolbar follows the same edge gesture even while the Mini isn't the front window, and the window's traffic lights hide and show with it. ⌘W and the Window menu still close, minimize and zoom it.
   Test: InPageMiniHostTests.openMinisFollowTheToolbarSettingAtOnce
   Test: InPageMiniHostTests.aHiddenToolbarFollowsThePointerWhenTheMiniIsNotKey
   Test: InPageMiniHostTests.theTrafficLightsHideAndShowWithTheToolbar
@@ -975,7 +981,7 @@
   Test: MiniWindowTests.oneBackAfterARestartStartsNoSoundOnItsOwn
 - A sleeping tab woken, or one restored after a relaunch → its page is the site's page now, not a copy kept from before.
   Test: UnloadedTabTests.aRestoredPageIsTheSitesPageNowNotWebKitsOldCopy
-- A sleeping tab woken, one restored after a relaunch, or a duplicated one, then Back or Forward, by button, menu or swipe, to a route of its page that WebKit no longer tells the page about (reddit) → if the page has drawn nothing for it within a second, the route is loaded from the site, with the history kept; a swipe's picture of it stays until that load has drawn. No reload is needed if the page draws the route, jumps to a heading or seeks to a chapter, including in a web component or a same-origin child frame.
+- A sleeping tab woken, one restored after a relaunch, or a duplicated one, then Back or Forward, by button, menu or swipe, to a route of its page that WebKit no longer tells the page about (reddit) → if the page has drawn nothing for it within a second, the route is loaded from the site, with the history kept; a swipe's picture of it stays until that load has drawn. No reload is needed if the page draws the route, jumps to a heading or seeks to a chapter, including in a web component or nested frames from the same origin.
   Test: UnloadedTabTests.backInARestoredTabLoadsARouteThePageNeverDraws
 
 ## Locking the screen
