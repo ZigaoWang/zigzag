@@ -81,7 +81,7 @@ struct BookmarksBarTests {
     }
 
     /// Runs `body` with the top bar at `size` for this test, then as it was.
-    private static func withTopBarSize(_ size: TopBarSize, _ body: () throws -> Void) rethrows {
+    static func withTopBarSize(_ size: TopBarSize, _ body: () throws -> Void) rethrows {
         let key = TopBarView.sizeKey, saved = UserDefaults.standard.object(forKey: key)
         defer {
             if let saved { UserDefaults.standard.set(saved, forKey: key) } else { UserDefaults.standard.removeObject(forKey: key) }
@@ -569,22 +569,27 @@ struct BookmarksBarTests {
         #expect(!settings.debugBookmarksBarSwitch.isOn)
     }
 
+    static func preparePull(place: AddressBarPlace, size: TopBarSize) -> () -> Void {
+        let defaults = UserDefaults.standard
+        let saved = ["addressBarPlace", "addressAbovePage", TopBarView.sizeKey].map { ($0, defaults.object(forKey: $0)) }
+        let restore = showing(false)
+        BrowserRootView.addressBarPlace = place
+        TopBarView.size = size
+        return {
+            for (key, value) in saved { defaults.set(value, forKey: key) }
+            NotificationCenter.default.post(name: BrowserRootView.addressPlaceChanged, object: nil)
+            NotificationCenter.default.post(name: TopBarView.sizeChanged, object: nil)
+            restore()
+        }
+    }
+
     /// Pulling the top bar grip past Full turns the bar on through the existing setting: Settings, menu, every
     /// window, defaults and the sync/backup key lists all follow (#1093).
     @Test func pullingTheGripTurnsOnTheBarForEveryWindowAndSettings() async throws {
         await BookmarkStoreTests.loaded()
-        let restore = Self.showing(false)
+        let restore = Self.preparePull(place: .always, size: .compact)
         defer { restore() }
-        let place = BrowserRootView.addressBarPlace
-        defer { BrowserRootView.addressBarPlace = place }
-        BrowserRootView.addressBarPlace = .always
-        let key = TopBarView.sizeKey, saved = UserDefaults.standard.object(forKey: key)
-        defer {
-            if let saved { UserDefaults.standard.set(saved, forKey: key) } else { UserDefaults.standard.removeObject(forKey: key) }
-            NotificationCenter.default.post(name: TopBarView.sizeChanged, object: nil)
-        }
-        UserDefaults.standard.set(TopBarSize.compact.rawValue, forKey: key)
-        NotificationCenter.default.post(name: TopBarView.sizeChanged, object: nil)
+        let key = TopBarView.sizeKey
         let settings = SettingsView(pane: .appearance)
         let (first, doneFirst) = BookmarkStoreTests.window()
         defer { doneFirst() }
@@ -627,107 +632,71 @@ struct BookmarksBarTests {
         #expect(first.root.bookmarksBar.chips.count == 2)
     }
 
-    /// Releasing just below the threshold after dragging past it, with no drag event in between, leaves the
-    /// bookmarks bar off in every window and the menu unchanged (#1093).
-    @Test func releasingJustBelowThePullThresholdAfterDraggingPastKeepsTheBarOffInEveryWindow() async throws {
+    /// The pointer reverses after the last drag event. Only the release point decides (#1093).
+    @Test(arguments: [AddressBarPlace.always, .autohide], [false, true])
+    func pullingOutBookmarksKeepsTheOtherWindowsBarWhereItWas(_ place: AddressBarPlace, reveal: Bool) async throws {
         await BookmarkStoreTests.loaded()
-        let restore = Self.showing(false)
+        let restore = Self.preparePull(place: place, size: reveal ? .compact : .full)
         defer { restore() }
-        let place = BrowserRootView.addressBarPlace
-        defer { BrowserRootView.addressBarPlace = place }
-        BrowserRootView.addressBarPlace = .always
-        let key = TopBarView.sizeKey, saved = UserDefaults.standard.object(forKey: key)
-        defer {
-            if let saved { UserDefaults.standard.set(saved, forKey: key) } else { UserDefaults.standard.removeObject(forKey: key) }
-            NotificationCenter.default.post(name: TopBarView.sizeChanged, object: nil)
-        }
-        UserDefaults.standard.set(TopBarSize.full.rawValue, forKey: key)
-        NotificationCenter.default.post(name: TopBarView.sizeChanged, object: nil)
         let settings = SettingsView(pane: .appearance)
         let (first, doneFirst) = BookmarkStoreTests.window()
         defer { doneFirst() }
         let (second, doneSecond) = BookmarkStoreTests.window()
         defer { doneSecond() }
+        let root = first.root, other = second.root
+        let tab = second.tabManager.newTab(url: URL(string: "about:blank")!, select: true)
         first.placeAddress()
         second.placeAddress()
-        first.root.layoutSubtreeIfNeeded()
-        second.root.layoutSubtreeIfNeeded()
-        #expect(!BookmarksBar.isShown && !first.root.showsBookmarksBar && !second.root.showsBookmarksBar)
-        #expect(!settings.debugBookmarksBarSwitch.isOn)
-        #expect(BookmarksBar.menuTitle(shown: BookmarksBar.isShown) == "Show Bookmarks Bar")
-        let geometry = first.root.topBarGeometry
-        let bar = first.root.topBar.frame
-        let otherHeight = second.root.topBar.frame.height
-        let start = NSPoint(x: bar.midX, y: bar.maxY)
-        let past = NSPoint(x: bar.midX, y: bar.maxY + BrowserRootView.bookmarksPullThreshold + 2)
-        let below = NSPoint(x: bar.midX, y: bar.maxY + BrowserRootView.bookmarksPullThreshold - 1)
-        let grip = first.root.topBar.grip
-        grip.mouseDown(with: try Self.mouse(.leftMouseDown, at: start, in: first.root))
-        grip.mouseDragged(with: try Self.mouse(.leftMouseDragged, at: past, in: first.root))
-        #expect(grip.offersBookmarksBar && grip.targetLabel.stringValue == "Show bookmarks bar")
-        // The pointer comes back just below the threshold before mouseUp, with no drag event in between.
-        grip.mouseUp(with: try Self.mouse(.leftMouseUp, at: below, in: first.root))
-        first.root.layoutSubtreeIfNeeded()
-        second.root.layoutSubtreeIfNeeded()
-        #expect(!BookmarksBar.isShown && !UserDefaults.standard.bool(forKey: BookmarksBar.key))
-        #expect(!settings.debugBookmarksBarSwitch.isOn)
-        #expect(BookmarksBar.menuTitle(shown: BookmarksBar.isShown) == "Show Bookmarks Bar")
-        for root in [first.root, second.root] {
-            #expect(!root.showsBookmarksBar && root.bookmarksBar.isHidden)
-            #expect(abs(root.topBar.frame.height - geometry.fullHeight) < 0.5)
+        root.layoutSubtreeIfNeeded()
+        other.layoutSubtreeIfNeeded()
+        if place == .autohide {
+            second.pageScrolled(to: 0, trusted: true, editing: false, tab: tab)
+            second.pageScrolled(to: 300, trusted: true, editing: false, tab: tab)
+            try #require(other.barPutAway && other.barOffset == other.maxBarOffset)
         }
-        #expect(abs(second.root.topBar.frame.height - otherHeight) < 0.5)
-        #expect(first.root.topBar.previewHeight == nil && !grip.isDragging && !grip.offersBookmarksBar)
+        let page = other.cardFrame
+        let geometry = root.topBarGeometry, bar = root.topBar.frame
+        let threshold = bar.maxY + geometry.fullHeight - bar.height + BrowserRootView.bookmarksPullThreshold
+        let start = NSPoint(x: bar.midX, y: bar.maxY)
+        let past = NSPoint(x: bar.midX, y: threshold + 20)
+        let release = NSPoint(x: bar.midX, y: threshold + (reveal ? 1 : -1))
+        let grip = root.topBar.grip
+        try #require(!grip.isHidden && !BookmarksBar.isShown && !root.showsBookmarksBar && !other.showsBookmarksBar)
+        grip.mouseDown(with: try Self.mouse(.leftMouseDown, at: start, in: root))
+        grip.mouseDragged(with: try Self.mouse(.leftMouseDragged, at: past, in: root))
+        #expect(grip.offersBookmarksBar && grip.targetLabel.stringValue == "Show bookmarks bar")
+        #expect(!settings.debugBookmarksBarSwitch.isOn && !other.showsBookmarksBar)
+        #expect(BookmarksBar.menuTitle(shown: BookmarksBar.isShown) == "Show Bookmarks Bar")
+        grip.mouseUp(with: try Self.mouse(.leftMouseUp, at: release, in: root))
+        root.layoutSubtreeIfNeeded()
+        other.layoutSubtreeIfNeeded()
+        #expect(BookmarksBar.isShown == reveal && UserDefaults.standard.bool(forKey: BookmarksBar.key) == reveal)
+        #expect(settings.debugBookmarksBarSwitch.isOn == reveal)
+        #expect(BookmarksBar.menuTitle(shown: BookmarksBar.isShown) == (reveal ? "Hide Bookmarks Bar" : "Show Bookmarks Bar"))
+        #expect(root.topBar.previewHeight == nil && !grip.isDragging && !grip.offersBookmarksBar)
         #expect(grip.targetLabel.stringValue.isEmpty && grip.targetBadge.isHidden)
-    }
-
-    /// Releasing past the threshold still pulls the bookmarks bar out and turns it on in every window (#1093).
-    @Test func releasingPastThePullThresholdWithTheMouseTurnsOnTheBarInEveryWindow() async throws {
-        await BookmarkStoreTests.loaded()
-        let restore = Self.showing(false)
-        defer { restore() }
-        let place = BrowserRootView.addressBarPlace
-        defer { BrowserRootView.addressBarPlace = place }
-        BrowserRootView.addressBarPlace = .always
-        let key = TopBarView.sizeKey, saved = UserDefaults.standard.object(forKey: key)
-        defer {
-            if let saved { UserDefaults.standard.set(saved, forKey: key) } else { UserDefaults.standard.removeObject(forKey: key) }
-            NotificationCenter.default.post(name: TopBarView.sizeChanged, object: nil)
+        #expect(root.barOnScreen && root.barOffset == 0)
+        for window in [root, other] {
+            #expect(window.showsBookmarksBar == reveal && window.bookmarksBar.isHidden != reveal)
+            #expect(abs(window.topBar.frame.height - window.topBarGeometry.fullHeight) < 0.5)
+            if reveal { #expect(window.bookmarksBar.frame.height == BookmarksBarView.chipHeight) }
         }
-        UserDefaults.standard.set(TopBarSize.compact.rawValue, forKey: key)
-        NotificationCenter.default.post(name: TopBarView.sizeChanged, object: nil)
-        let settings = SettingsView(pane: .appearance)
-        let (first, doneFirst) = BookmarkStoreTests.window()
-        defer { doneFirst() }
-        let (second, doneSecond) = BookmarkStoreTests.window()
-        defer { doneSecond() }
-        first.placeAddress()
-        second.placeAddress()
-        first.root.layoutSubtreeIfNeeded()
-        second.root.layoutSubtreeIfNeeded()
-        #expect(!BookmarksBar.isShown && !first.root.showsBookmarksBar && !second.root.showsBookmarksBar)
-        let geometry = first.root.topBarGeometry
-        let bar = first.root.topBar.frame
-        let gap = geometry.fullHeight - geometry.compactHeight
-        let start = NSPoint(x: bar.midX, y: bar.maxY)
-        let past = NSPoint(x: bar.midX, y: bar.maxY + gap + BrowserRootView.bookmarksPullThreshold + 20)
-        let release = NSPoint(x: bar.midX, y: bar.maxY + gap + BrowserRootView.bookmarksPullThreshold + 1)
-        let grip = first.root.topBar.grip
-        grip.mouseDown(with: try Self.mouse(.leftMouseDown, at: start, in: first.root))
-        grip.mouseDragged(with: try Self.mouse(.leftMouseDragged, at: past, in: first.root))
-        #expect(grip.offersBookmarksBar && grip.targetLabel.stringValue == "Show bookmarks bar")
-        // The release moves back but stays past the threshold, with no drag event in between.
-        grip.mouseUp(with: try Self.mouse(.leftMouseUp, at: release, in: first.root))
-        first.root.layoutSubtreeIfNeeded()
-        second.root.layoutSubtreeIfNeeded()
-        #expect(BookmarksBar.isShown && UserDefaults.standard.bool(forKey: BookmarksBar.key))
-        #expect(settings.debugBookmarksBarSwitch.isOn)
-        #expect(BookmarksBar.menuTitle(shown: BookmarksBar.isShown) == "Hide Bookmarks Bar")
-        for root in [first.root, second.root] {
-            let rootGeometry = root.topBarGeometry
-            #expect(root.showsBookmarksBar && !root.bookmarksBar.isHidden)
-            #expect(abs(root.topBar.frame.height - rootGeometry.fullHeight) < 0.5)
-            #expect(root.bookmarksBar.frame.height == BookmarksBarView.chipHeight)
+        if place == .autohide {
+            // A row enabled elsewhere follows the hidden bar. It must not push this page down.
+            #expect(other.barPutAway && other.topBar.grip.isHidden)
+            #expect(other.barOffset == other.topBarFrame.maxY + (reveal ? BookmarksBarView.chipHeight : 0))
+            #expect(other.cardFrame == page)
+            #expect(other.topBar.frame.maxY <= other.bounds.minY + 0.5)
+            if reveal { #expect(other.bookmarksBar.frame.maxY <= other.bounds.minY + 0.5) }
+            second.pageScrolled(to: 0, trusted: true, editing: false, tab: tab)
+            other.layoutSubtreeIfNeeded()
+        }
+        #expect(other.barOnScreen && other.barOffset == 0)
+        if reveal {
+            #expect(other.bookmarksBar.frame.minY == other.topBar.frame.maxY)
+            #expect(other.cardFrame.minY == other.bookmarksBar.frame.maxY)
+        } else {
+            #expect(other.cardFrame.minY == other.topBar.frame.maxY)
         }
     }
 

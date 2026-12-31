@@ -141,6 +141,8 @@ bookmarks and folders in your order.
   Test: TopBarTests.pullingTheGripPastFullWithAutohideShowsTheBarWithoutPuttingItAway
   Test: TopBarTests.pullingTheGripPastFullWithReduceMotionShowsTheBarAtFull
   Test: BookmarksBarTests.pullingTheGripTurnsOnTheBarForEveryWindowAndSettings
+- Pull past Full, then reverse just before letting go → the release point decides whether bookmarks appear. In another window with the top bar scrolled away, the page stays put and the row only appears when the bar comes back.
+  Test: BookmarksBarTests.pullingOutBookmarksKeepsTheOtherWindowsBarWhereItWas
 
 ## Bookmarks without a name
 - A bookmark without a name (imported so, or its name cleared) → keeps none, as in Chrome, Firefox and Zen.
