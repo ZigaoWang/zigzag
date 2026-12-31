@@ -161,6 +161,21 @@ struct ExtensionDownloadsTests {
         }
     }
 
+    @Test func freshBlobsOnAWarmExtensionPage() async throws {
+        let work = try await Workspace()
+        defer { work.cleanUp() }
+        let page = try await work.start()
+        for index in 1...100 {
+            let size = 1000 + index
+            let answers = try await save("blob", size: size, names: ["Page.html"], from: page)
+            let file = index == 1 ? "Page.html" : "Page \(index).html"
+            #expect(answers.first?.state == "complete", "save \(index)")
+            let item = try #require(answers.first?.item)
+            #expect(item.filename.hasSuffix("/" + file))
+            #expect(try Data(contentsOf: work.downloads.appendingPathComponent(file)) == Self.expected(size))
+        }
+    }
+
     @Test func aSingleFileStyleSaveFinishesAndSaysSo() async throws {
         let work = try await Workspace()
         defer { work.cleanUp() }
