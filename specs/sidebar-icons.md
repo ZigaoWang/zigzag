@@ -391,6 +391,9 @@ the update card, the tab numbers) treats the column as without it.
   sidebar's does (#736): the column and its glass keep their frame and no shadow jumps.
   Test: SidebarIconsTests.aSwipeOnTheColumnSlidesItsTilesAndLandsWithNoStep
   Test: SidebarIconsTests.aSwipeLandsTheColumnsGapsAsTheyWere
+- Swipe with the column widened → the page and its picture stay behind the rounded edge as the swipe lands,
+  including while a sleeping tab wakes. The picture follows the edge back when the pointer leaves.
+  Test: SpaceSwitchLookTests.aLandingKeepsTheWidenedSidebarClearWhileThePageLoads
 - A sideways scroll anywhere on the column (a tile, a gap, the space key, its edge) → the space
   swipe; over the page, not.
   Test: SidebarIconsTests.scrollsInTheColumnReachTheSpaceSwipe

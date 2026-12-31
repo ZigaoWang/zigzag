@@ -1087,6 +1087,8 @@ final class BrowserRootView: SpaceFrameView {
             }
             self.unhold(self.swipeLeaving)
             self.swipeLeaving.isHidden = true
+            // The picture can stay up while a sleeping tab wakes. Keep it off the sidebar from this frame.
+            self.restoreWidenedCut()
             self.whenDrawn(arrived) { [weak self] in
                 guard let self, self.slideTurn == turn else { return }
                 self.endLanding(fading: true)
@@ -1098,12 +1100,10 @@ final class BrowserRootView: SpaceFrameView {
     private func endLanding(fading: Bool = false) {
         pagesMoving = false
         for view in paneCards + emptyViews { unhold(view) }
-        // The slide's clip is gone: the widened column's cut comes back with the next layout (#1028). With no column
-        // widened there's nothing to lay out: a swipe's first and last moves keep that time.
-        if showsWidened { needsLayout = true }
         unhold(swipeLeaving)
         swipeLeaving.isHidden = true
         unhold(swipeIncoming)
+        restoreWidenedCut()
         // An empty page's picture draws what the live one does, translucent: fading one over the other doubled it (#736).
         guard fading, !swipeIncoming.isHidden, swipeIncoming.shownTab != nil, !swipeIncoming.showsFrame, let layer = swipeIncoming.layer else {
             swipeIncoming.isHidden = true
@@ -3547,10 +3547,7 @@ final class BrowserRootView: SpaceFrameView {
         sidebarContainer.sidebar.isFolded = showsColumn
         sidebarContainer.sidebar.isWidened = showsWidened
         sidebarContainer.sidebar.tucksBack = columnState == .tucking
-        if columnState == .widened {
-            cut(to: widenedEdge)
-            dropSidebarCut()
-        }
+        restoreWidenedCut()
         // Docked beside the bar above the page, the sidebar's top row stays on the bar's middle line.
         sidebarContainer.sidebar.topRowDrop = sidebarTopRowDrop
         // The popout's inner edge takes the pointer too: its card is inset, so the band follows the card (#431).
@@ -4569,9 +4566,15 @@ final class BrowserRootView: SpaceFrameView {
     /// Counts the edge's travels, so an older one's end leaves a newer one be.
     private var widenTurn = 0
 
-    /// What is cut back to the widened sidebar's edge: the page's cards, the bars over them and the empty card's mark.
+    private func restoreWidenedCut() {
+        guard columnState == .widened else { return }
+        cut(to: widenedEdge)
+        dropSidebarCut()
+    }
+
+    /// The page, its bars and any swipe picture still covering it.
     private var cutViews: [NSView] {
-        ((paneCards as [NSView]) + [topBar, bookmarksBar] + (isEmpty ? emptyViews : [])).filter { $0.superview === self && !$0.isHidden && $0.layer != nil }
+        ((paneCards as [NSView]) + [topBar, bookmarksBar, swipeIncoming] + (isEmpty ? emptyViews : [])).filter { $0.superview === self && !$0.isHidden && $0.layer != nil }
     }
 
     /// The column's edge on the page's side, at rest and widened.
@@ -4607,8 +4610,7 @@ final class BrowserRootView: SpaceFrameView {
     private func cut(to edge: CGFloat, from: CGFloat? = nil, curve: Tokens.Motion.Curve? = nil, delay: TimeInterval = 0) {
         func place(_ layer: CALayer?, in frame: NSRect, _ path: CGPath, _ start: CGPath?) {
             guard let layer else { return }
-            // A page sliding between spaces has its own mask (#649): that one stays, and the cut comes with the next
-            // layout once it's gone.
+            // A sliding page keeps its moving mask until it lands.
             if let other = layer.mask, other.name != Self.cutKey { return }
             let mask = layer.mask as? CAShapeLayer ?? CAShapeLayer()
             mask.name = Self.cutKey
@@ -4648,7 +4650,7 @@ final class BrowserRootView: SpaceFrameView {
     /// Nothing is cut back: the column at rest, or another form.
     private func uncut() {
         widenedLine.hide()
-        for view in ((paneCards as [NSView]) + [topBar, bookmarksBar, emptyHint, emptySearch, sidebarContainer]) where view.layer?.mask?.name == Self.cutKey { view.layer?.mask = nil }
+        for view in ((paneCards as [NSView]) + [topBar, bookmarksBar, swipeIncoming, emptyHint, emptySearch, sidebarContainer]) where view.layer?.mask?.name == Self.cutKey { view.layer?.mask = nil }
     }
 
     static let cutKey = "widenCut"
