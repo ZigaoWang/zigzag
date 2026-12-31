@@ -1010,40 +1010,37 @@ struct TopBarTests {
             settings.frame = NSRect(x: 0, y: 0, width: 960, height: 640)
             settingsWindow.contentView?.addSubview(settings)
             settings.layoutSubtreeIfNeeded()
-            let menu = settings.debugAddressPlaceMenu
-            #expect(menu.options.map(\.title) == ["Off", "Autohide", "Always"])
-            #expect(menu.selectedIndex == AddressBarPlace.always.menuIndex)
+            let bar = settings.debugAddressBarToggle, hide = settings.debugAddressHideToggle
+            #expect(bar.isOn && !hide.isOn)
             BrowserRootView.topBarCollapsed = true
             root.layoutSubtreeIfNeeded()
             #expect(root.isTopBarCollapsed && BrowserRootView.addressBarPlace == .always)
-            #expect(menu.selectedIndex == AddressBarPlace.always.menuIndex)
-            // Changing Top bar size does not bring a collapsed bar back.
+            #expect(bar.isOn && !hide.isOn)
             try withTopBarSize(.compact) {
                 #expect(BrowserRootView.topBarCollapsed && root.isTopBarCollapsed && !root.showsTopBar)
             }
-            // Choosing Always again clears collapse and restores the bar in that placement.
-            menu.onSelect?(AddressBarPlace.always.menuIndex)
-            root.layoutSubtreeIfNeeded()
-            #expect(!BrowserRootView.topBarCollapsed && !root.isTopBarCollapsed)
-            #expect(root.showsTopBar && root.barHoldsAddress && !root.sidebarContainer.sidebar.holdsAddress)
-            #expect(BrowserRootView.addressBarPlace == .always)
-            #expect(menu.selectedIndex == AddressBarPlace.always.menuIndex)
-            // Choosing Hide automatically clears collapse and gives Autohide behavior.
-            BrowserRootView.topBarCollapsed = true
-            root.layoutSubtreeIfNeeded()
-            menu.onSelect?(AddressBarPlace.autohide.menuIndex)
+
+            // Changing Hide automatically brings the bar back in the new placement.
+            try #require(hide.accessibilityPerformPress())
             root.layoutSubtreeIfNeeded()
             #expect(BrowserRootView.addressBarPlace == .autohide && !BrowserRootView.topBarCollapsed)
-            #expect(root.autohidesBar && root.showsTopBar)
-            #expect(menu.selectedIndex == AddressBarPlace.autohide.menuIndex)
-            // Choosing Off clears collapse, hides the bar and leaves nothing to collapse/peek.
+            #expect(root.autohidesBar && root.showsTopBar && bar.isOn && hide.isOn)
             BrowserRootView.topBarCollapsed = true
+            try #require(hide.accessibilityPerformPress())
             root.layoutSubtreeIfNeeded()
-            menu.onSelect?(AddressBarPlace.off.menuIndex)
+            #expect(BrowserRootView.addressBarPlace == .always && !BrowserRootView.topBarCollapsed)
+            #expect(root.showsTopBar && root.barHoldsAddress && !root.sidebarContainer.sidebar.holdsAddress)
+            #expect(!root.autohidesBar && bar.isOn && !hide.isOn)
+
+            // Switching the bar off clears collapse and moves the address into the sidebar.
+            BrowserRootView.topBarCollapsed = true
+            try #require(bar.accessibilityPerformPress())
             root.layoutSubtreeIfNeeded()
             #expect(BrowserRootView.addressBarPlace == .off && !BrowserRootView.topBarCollapsed)
             #expect(!root.showsTopBar && root.sidebarContainer.sidebar.holdsAddress && !root.canCollapseTopBar)
-            #expect(menu.selectedIndex == AddressBarPlace.off.menuIndex)
+            #expect(!bar.isOn && !hide.isOn)
+            try #require(bar.accessibilityPerformPress())
+            #expect(BrowserRootView.addressBarPlace == .always && root.showsTopBar && !root.autohidesBar)
         }
     }
 

@@ -1,12 +1,12 @@
 # Address bar above the page
 
 ## The choices
-- Settings › Appearance › Address bar above the page › Off → back, forward, reload and the address stay in the sidebar, with no bar above the page.
+- Settings › Appearance › Address bar above the page is a switch: Off → back, forward, reload and the address stay in the sidebar, with no bar above the page; On → they're in a bar above the page.
   Test: TopBarTests.theThreeAddressBarChoicesPlaceTheBar
-- Address bar above the page › Always → they're in a bar above the page that's always there.
+  Test: SettingsPageTests.theAddressBarTogglesMapTheThreePlaces
+- With Address bar above the page on, Hide automatically is a switch: Off → the bar stays above the page (Always); On → the same bar, there when a page opens, goes away as you read down (Autohide).
   Test: TopBarTests.theThreeAddressBarChoicesPlaceTheBar
-- Address bar above the page › Autohide → the same bar, there when a page opens, that goes away as you read down.
-  Test: TopBarTests.theThreeAddressBarChoicesPlaceTheBar
+  Test: SettingsPageTests.theAddressBarTogglesMapTheThreePlaces
 - The old Address bar above the page switch turned on → Always; the switch is still written, so an older Zigzag keeps the bar.
   Test: TopBarTests.theOldSwitchIsAlwaysAndStillWrittenForAnOlderZigzag
 - Settings › Appearance › Top bar size › Compact → the bar is shorter, with its buttons, address and split strips centered on its line; the sidebar's top row and toggle, the page and Autohide's travel follow. The bar still fits the address at every Sidebar size, and Full keeps the usual height. The bookmarks row directly under either bar stays 26pt high.
@@ -116,6 +116,9 @@
 - Settings › Appearance › Address bar width, with the address above the page → Standard, as it starts, or Wide. With
   the address in the sidebar the setting isn't there: it's as wide as the sidebar.
   Test: AddressOptionsTests.theWidthIsOfferedOnlyWithTheAddressAboveThePage
+- Address bar width and Top bar size in Settings open in a second window → both rows hide and return together when
+  Address bar above the page or Hide automatically changes, there or elsewhere.
+  Test: AddressOptionsTests.theWidthAndTopBarSizeRowsComeAndGoTogetherInASecondWindow
 - Wide → the address takes the room between the buttons at the bar's two ends, 960 points at most, centered over the
   page while that leaves it clear of them.
   Test: AddressOptionsTests.wideTakesTheBarsRoomUpToItsLimit

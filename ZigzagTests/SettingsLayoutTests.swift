@@ -37,6 +37,36 @@ struct SettingsLayoutTests {
         #expect(EdgeSidebar.isOnlyOnItsSpace)
     }
 
+    /// The two address bar rows at the narrowest page with the bar on: the dependent row shows,
+    /// its toggle keeps its place at the row's end, and neither row's detail text is clipped.
+    @Test func theAddressBarRowsFitANarrowPage() throws {
+        let saved = BrowserRootView.addressBarPlace
+        defer { BrowserRootView.addressBarPlace = saved }
+        BrowserRootView.addressBarPlace = .autohide
+
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 820, height: 900), styleMask: [.borderless], backing: .buffered, defer: false)
+        window.contentView?.wantsLayer = true
+        let settings = SettingsView(pane: .appearance)
+        settings.frame = NSRect(x: 0, y: 0, width: 820, height: 900)
+        window.contentView?.addSubview(settings)
+        settings.layoutSubtreeIfNeeded()
+
+        let bar = try #require(settings.debugAddressBarRow)
+        let hide = try #require(settings.debugAddressHideRow)
+        #expect(!hide.isHidden)
+        func expectFits(_ row: FormRow) {
+            let detail = row.debugDetail
+            let needed = ceil(detail.sizeThatFits(NSSize(width: detail.frame.width, height: 400)).height)
+            #expect(detail.frame.height >= needed - 1, "\(row.debugTitle) detail clipped")
+            #expect(detail.frame.minY >= 0 && detail.frame.maxY <= row.bounds.height + 0.5)
+            #expect(row.control.frame.maxX == row.bounds.width - Tokens.Page.groupPad)
+            #expect(row.control.frame.minX >= 0)
+            #expect(row.control.frame.minY >= 0 && row.control.frame.maxY <= row.bounds.height)
+        }
+        expectFits(bar)
+        expectFits(hide)
+    }
+
     /// Inside an animation a view still answers with the frame it had, so a layout that reads its views back is laid
     /// out for the last size. The sections and the pane are laid out for the size the page was just given.
     @Test func fitsThePageItIsGivenInsideAnAnimation() async throws {
