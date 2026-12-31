@@ -4596,7 +4596,7 @@ final class SidebarView: NSView {
         let settle = Tokens.Motion.settling(Tokens.Motion.swipeSettle, offset: swipeOffset, velocity: velocity)
         let began = CACurrentMediaTime()
         onSwipeSettle?(nil, (began, settle.duration, settle.progress))
-        settleHome(velocity: velocity, began: began)
+        settleHome(velocity: velocity)
         finishChromeBlend(to: 0, began: began, settle) { [weak self] in self?.endChromeBlend() }
     }
 
@@ -4624,7 +4624,7 @@ final class SidebarView: NSView {
         followLists()
     }
 
-    private func settleHome(velocity: CGFloat, began: CFTimeInterval) {
+    private func settleHome(velocity: CGFloat) {
         let offset = swipeOffset
         swipeOffset = 0
         swipeTarget = 0
@@ -4648,10 +4648,12 @@ final class SidebarView: NSView {
             placePanes()
         }
         let curve = Tokens.Motion.swipeSettle
+        // Let Core Animation set the start on commit. Until then a second swipe needs
+        // the starting offset, since the presentation layer still shows the old list.
         defer { CATransaction.flush() }
-        Tokens.Motion.slide(scrollView, fromOffsetX: offset, curve: curve, velocity: velocity, began: began)
+        Tokens.Motion.slide(scrollView, fromOffsetX: offset, curve: curve, velocity: velocity)
         guard let pane = out.first else { followLists(); return }
-        let duration = Tokens.Motion.slide(pane.scroll, fromOffsetX: offset, curve: curve, velocity: velocity, began: began)
+        let duration = Tokens.Motion.slide(pane.scroll, fromOffsetX: offset, curve: curve, velocity: velocity)
         followLists()
         // Hidden once home, unless a new swipe has it out again; it stays filled, and is brought up to date when it
         // next shows.
