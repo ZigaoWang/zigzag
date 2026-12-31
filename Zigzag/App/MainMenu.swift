@@ -165,6 +165,7 @@ enum MainMenu {
             sidebarFormsItem(),
             item(String(localized: "Move Sidebar to Right", comment: "View menu item: puts the sidebar along the window's right edge."), #selector(C.toggleSidebarSide(_:)), ""),
             item(String(localized: "Show All Tabs", comment: "View menu item."), #selector(C.toggleDeskView(_:)), "\\", [.command, .shift]),
+            item(String(localized: "Show Top Bar", comment: "View menu item: brings the collapsed bar above the page back."), #selector(C.restoreTopBar(_:)), ""),
             .separator(),
             item(String(localized: "Back", comment: "View menu item."), #selector(C.goBack(_:)), "["),
             item(String(localized: "Forward", comment: "View menu item."), #selector(C.goForward(_:)), "]"),

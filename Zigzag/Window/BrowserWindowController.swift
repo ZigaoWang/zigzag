@@ -2675,6 +2675,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
 
     /// The pointer at the window's top, in the root's coordinates, brings an Autohide bar back.
     func pointerMoved(to point: NSPoint) {
+        if BrowserRootView.topBarCollapsed, window?.isKeyWindow == true { root.updateTopBarPeek(at: point) }
         guard root.autohidesBar, root.barHoldsAddress, root.showsTopBar, point.y <= Tokens.Space.x2,
               Self.topPointerRevealsBar(fullScreen: window?.styleMask.contains(.fullScreen) == true),
               (0..<root.autohidePaneCount).contains(where: { root.autohideOffset(at: $0) > 0 }) else { return }
@@ -4931,6 +4932,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     /// In full screen the traffic lights come down with the menu bar, in AppKit's title bar. That bar stays
     /// transparent, so they sit on the bar above the page rather than on a bar of the system's own.
     func windowWillEnterFullScreen(_ notification: Notification) {
+        root.hideTopBarPeek()
         windowedFrame = window?.frame
         fullScreenChanged(.willEnter)
     }
@@ -5017,6 +5019,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         root.needsLayout = true
     }
     func windowDidResignKey(_ notification: Notification) {
+        root.hideTopBarPeek()
         updateHandoff()
         switcher.windowResignedKey()
         spaceSwitcher.windowResignedKey()

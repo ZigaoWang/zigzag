@@ -75,6 +75,30 @@
   Test: TopBarTests.collapsingAndPullingOutInOneWindowMovesEveryWindow
   Test: TopBarTests.settingsAddressPlaceRestoresAndClearsTheCollapsedBar
 
+## Peeking at a collapsed bar
+- With a windowed bar above the page collapsed, a small centered peek sits about 5 pt below the top edge; the
+  top band stays usable for native window resizing and titlebar behavior. Only the small centered grip is a hit
+  target and shows the row-resize cursor, not a full-width hover strip over page content or scrollbars. The peek is
+  an overlay: the page does not move until the grip is dragged, and moving away hides it.
+  Test: TopBarTests.topBarPeekGeometryIsCenteredBelowTheTopEdge
+  Test: TopBarTests.topBarPeekIsOnlySmallCenteredOverlay
+  Test: TopBarTests.topBarPeekRetractsWhenThePointerLeaves
+- The peek is offered only where the top bar is in use (Always or Hide automatically), never with Off, in full
+  screen or in The Whole Screen, and in every window sharing the collapsed state. Grabbing it pulls the bar back out
+  through the collapsed bar's Compact/Full pull-out, restoring the chosen placement and split strips; traffic lights
+  stay reachable. Releasing at the press point cancels the pull even if the last drag went farther.
+  Test: TopBarTests.topBarPeekIsOfferedOnlyForCollapsedInUseWindows
+  Test: TopBarTests.topBarPeekIsShownInEveryCollapsedWindow
+  Test: TopBarTests.topBarPeekPullsTheCollapsedBarBackOut
+  Test: TopBarTests.topBarPeekInSplitViewPullsBackThePanesStrips
+  Test: TopBarTests.topBarPeekStaysClearOfTrafficLights
+- VoiceOver's press on the peek, or on its Show top bar button exposed while the visual peek waits for the pointer,
+  restores the collapsed bar to its saved size and placement (Always or Autohide) as releasing a pull-out drag does,
+  without latching Autohide open. View › Show Top Bar does the same without hovering and is available only while the
+  bar is collapsed. Both actions keep the saved preset when Compact and Full are the same height.
+  Test: TopBarTests.topBarPeekAccessibilityPressRestoresTheBar
+  Test: TopBarTests.topBarPeekIsReachableWithoutHovering
+
 ## What the address shows
 - Settings › Appearance › Address shows › Site only, as it starts → the site alone wherever the address rests: in the
   sidebar, in the bar above the page and in the folded sidebar when widened.

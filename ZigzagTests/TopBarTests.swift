@@ -1550,6 +1550,450 @@ struct TopBarTests {
         }
     }
 
+    @Test func topBarPeekGeometryIsCenteredBelowTheTopEdge() {
+        #expect(TopBarPeek.topInset >= 4 && TopBarPeek.topInset <= 6)
+        let bounds = NSRect(x: 0, y: 0, width: 900, height: 600)
+        let bar = NSRect(x: 240, y: 0, width: 660, height: 44)
+        let frame = TopBarPeek.frame(in: bounds, bar: bar)
+        #expect(frame.width == TopBarPeek.hitWidth && frame.width <= 44)
+        #expect(frame.height <= 14)
+        #expect(frame.minY == bounds.minY + TopBarPeek.topInset)
+        #expect(abs(frame.midX - bar.midX) < 0.5)
+        #expect(frame.maxX < bounds.maxX - 10)
+        let hover = TopBarPeek.hoverFrame(in: bounds, bar: bar)
+        #expect(hover.minY == bounds.minY)
+        #expect(hover.width <= TopBarPeek.hoverWidth && hover.width < bounds.width / 4)
+        #expect(hover.contains(NSPoint(x: frame.midX, y: bounds.minY + 1)))
+        #expect(hover.contains(NSPoint(x: frame.midX, y: frame.midY)))
+        #expect(!hover.contains(NSPoint(x: frame.midX, y: frame.maxY + 10)))
+        #expect(!hover.contains(NSPoint(x: frame.minX - 32, y: frame.midY)))
+        let narrow = TopBarPeek.frame(in: NSRect(x: 0, y: 0, width: 100, height: 100),
+                                      bar: NSRect(x: -50, y: 0, width: 200, height: 44))
+        #expect(narrow.minX >= 0 && narrow.maxX <= 100)
+        let view: InteractiveView = TopBarPeekView(frame: NSRect(x: 0, y: 0, width: TopBarPeek.hitWidth, height: TopBarPeek.hitHeight))
+        #expect(view.isFlipped && !view.mouseDownCanMoveWindow)
+    }
+
+    @Test func topBarPeekIsOfferedOnlyForCollapsedInUseWindows() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let collapsed = BrowserRootView.topBarCollapsed
+        defer { BrowserRootView.topBarCollapsed = collapsed }
+        try withAddressPlace(.always) {
+            try withTopBarSize(.full) {
+                let (controller, manager, tab) = topBarWindow("peek-gate")
+                defer { controller.window?.close(); manager.invalidate() }
+                let root = controller.root
+                let point = topBarPeekPoint(root)
+                #expect(!root.canShowTopBarPeek)
+                root.updateTopBarPeek(at: point)
+                #expect(root.topBarPeek.isHidden)
+
+                BrowserRootView.topBarCollapsed = true
+                root.layoutSubtreeIfNeeded()
+                #expect(root.canShowTopBarPeek)
+                root.updateTopBarPeek(at: point)
+                #expect(!root.topBarPeek.isHidden)
+
+                root.debugFullScreen = true
+                controller.placeAddress()
+                root.layoutSubtreeIfNeeded()
+                #expect(!root.canShowTopBarPeek && root.topBarPeek.isHidden)
+                root.updateTopBarPeek(at: point)
+                #expect(root.topBarPeek.isHidden)
+                root.debugFullScreen = nil
+                controller.placeAddress()
+                root.layoutSubtreeIfNeeded()
+                #expect(root.canShowTopBarPeek)
+
+                controller.debugWholeScreen(tab)
+                root.layoutSubtreeIfNeeded()
+                #expect(!root.canShowTopBarPeek && root.topBarPeek.isHidden)
+                root.updateTopBarPeek(at: point)
+                #expect(root.topBarPeek.isHidden)
+                controller.debugWholeScreen(nil)
+                root.layoutSubtreeIfNeeded()
+                #expect(root.canShowTopBarPeek)
+
+                BrowserRootView.addressBarPlace = .off
+                root.layoutSubtreeIfNeeded()
+                #expect(!root.canShowTopBarPeek)
+                root.updateTopBarPeek(at: point)
+                #expect(root.topBarPeek.isHidden)
+
+                BrowserRootView.addressBarPlace = .autohide
+                BrowserRootView.topBarCollapsed = true
+                root.layoutSubtreeIfNeeded()
+                #expect(root.canShowTopBarPeek)
+                root.updateTopBarPeek(at: point)
+                #expect(!root.topBarPeek.isHidden)
+            }
+        }
+    }
+
+    @Test func topBarPeekIsOnlySmallCenteredOverlay() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let collapsed = BrowserRootView.topBarCollapsed
+        defer { BrowserRootView.topBarCollapsed = collapsed }
+        try withAddressPlace(.always) {
+            try withTopBarSize(.full) {
+                for borderless in [false, true] {
+                    withBorderless(borderless) {
+                        for onRight in [false, true] {
+                            let (controller, manager, _) = topBarWindow("peek-overlay-\(onRight)-\(borderless)")
+                            defer { controller.window?.close(); manager.invalidate() }
+                            let root = controller.root
+                            root.setSidebarVisible(true, animated: false)
+                            root.setSidebarOnRight(onRight, animated: false)
+                            BrowserRootView.topBarCollapsed = true
+                            root.layoutSubtreeIfNeeded()
+                            let page = root.cardFrame, barFrame = root.topBar.frame
+                            let frame = topBarPeekFrame(root)
+                            let hover = TopBarPeek.hoverFrame(in: root.bounds, bar: root.topBarFrame)
+                            #expect(frame.width <= TopBarPeek.hitWidth && frame.height <= TopBarPeek.hitHeight)
+                            #expect(frame.minY >= 4 && frame.minY <= 6)
+                            #expect(abs(frame.midX - root.topBarFrame.midX) < 0.5)
+                            #expect(frame.maxX < root.bounds.maxX - 20)
+                            #expect(hover.width <= TopBarPeek.hoverWidth && hover.width < root.bounds.width / 4)
+                            #expect(root.topBarPeek.isHidden)
+                            root.updateTopBarPeek(at: NSPoint(x: frame.midX, y: 2))
+                            #expect(!root.topBarPeek.isHidden)
+                            root.layoutSubtreeIfNeeded()
+                            #expect(root.cardFrame == page && root.topBar.frame == barFrame)
+                            #expect(!root.showsTopBar && root.topBar.isHidden && root.topBar.previewHeight == nil)
+                            #expect(root.sidebarContainer.sidebar.holdsAddress && !root.barHoldsAddress)
+                            // Root points are flipped content coordinates; hitTest expects superview (`NSThemeFrame`) terms.
+                            #expect(topBarPeekHit(root, at: NSPoint(x: frame.midX, y: frame.midY)) === root.topBarPeek)
+                            #expect(topBarPeekHit(root, at: NSPoint(x: frame.midX, y: 1)) !== root.topBarPeek)
+                            #expect(topBarPeekHit(root, at: NSPoint(x: frame.minX - 10, y: frame.midY)) !== root.topBarPeek)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @Test func topBarPeekRetractsWhenThePointerLeaves() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let collapsed = BrowserRootView.topBarCollapsed
+        defer { BrowserRootView.topBarCollapsed = collapsed }
+        try withAddressPlace(.always) {
+            try withTopBarSize(.full) {
+                let (controller, manager, _) = topBarWindow("peek-leave")
+                defer { controller.window?.close(); manager.invalidate() }
+                let root = controller.root
+                BrowserRootView.topBarCollapsed = true
+                root.layoutSubtreeIfNeeded()
+                let frame = topBarPeekFrame(root), point = topBarPeekPoint(root)
+                root.updateTopBarPeek(at: point)
+                #expect(!root.topBarPeek.isHidden)
+                root.updateTopBarPeek(at: NSPoint(x: frame.midX, y: frame.maxY + 10))
+                #expect(root.topBarPeek.isHidden)
+                root.updateTopBarPeek(at: point)
+                #expect(!root.topBarPeek.isHidden)
+                root.updateTopBarPeek(at: nil)
+                #expect(root.topBarPeek.isHidden)
+                root.updateTopBarPeek(at: point)
+                root.hideTopBarPeek()
+                #expect(root.topBarPeek.isHidden)
+                root.updateTopBarPeek(at: point)
+                controller.windowDidResignKey(Notification(name: NSWindow.didResignKeyNotification, object: controller.window))
+                #expect(root.topBarPeek.isHidden)
+            }
+        }
+    }
+
+    @Test func topBarPeekIsShownInEveryCollapsedWindow() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let collapsed = BrowserRootView.topBarCollapsed
+        defer { BrowserRootView.topBarCollapsed = collapsed }
+        try withAddressPlace(.always) {
+            try withTopBarSize(.full) {
+                let (a, managerA, _) = topBarWindow("peek-a")
+                let (b, managerB, _) = topBarWindow("peek-b")
+                defer { a.window?.close(); b.window?.close(); managerA.invalidate(); managerB.invalidate() }
+                BrowserRootView.topBarCollapsed = true
+                a.root.layoutSubtreeIfNeeded(); b.root.layoutSubtreeIfNeeded()
+                #expect(a.root.canShowTopBarPeek && b.root.canShowTopBarPeek)
+                a.root.updateTopBarPeek(at: topBarPeekPoint(a.root))
+                #expect(!a.root.topBarPeek.isHidden && b.root.topBarPeek.isHidden)
+                b.root.updateTopBarPeek(at: topBarPeekPoint(b.root))
+                #expect(!b.root.topBarPeek.isHidden)
+                BrowserRootView.topBarCollapsed = false
+                a.root.layoutSubtreeIfNeeded(); b.root.layoutSubtreeIfNeeded()
+                #expect(a.root.topBarPeek.isHidden && b.root.topBarPeek.isHidden)
+                #expect(!a.root.canShowTopBarPeek && !b.root.canShowTopBarPeek)
+            }
+        }
+    }
+
+    @Test func topBarPeekPullsTheCollapsedBarBackOut() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let collapse = BrowserRootView.topBarCollapsed
+        defer { BrowserRootView.topBarCollapsed = collapse }
+        let reduce = Tokens.Motion.debugReduceMotion
+        defer { Tokens.Motion.debugReduceMotion = reduce }
+        Tokens.Motion.debugReduceMotion = true
+        try withAddressPlace(.always) {
+            try withTopBarSize(.full) {
+                let (controller, manager, _) = topBarWindow("peek-pull")
+                let window = controller.browserWindow
+                window.alphaValue = 0
+                window.orderFrontRegardless()
+                defer { window.orderOut(nil); window.close(); manager.invalidate() }
+                let root = controller.root
+                for place in [AddressBarPlace.always, .autohide] {
+                    BrowserRootView.addressBarPlace = place
+                    root.layoutSubtreeIfNeeded()
+                    BrowserRootView.topBarCollapsed = true
+                    root.layoutSubtreeIfNeeded()
+                    #expect(root.isTopBarCollapsed)
+                    let frame = topBarPeekFrame(root)
+                    root.updateTopBarPeek(at: NSPoint(x: frame.midX, y: 2))
+                    #expect(!root.topBarPeek.isHidden)
+                    @MainActor func at(_ y: CGFloat) -> NSPoint {
+                        root.convert(NSPoint(x: frame.midX, y: y), to: nil)
+                    }
+                    @MainActor func event(_ type: NSEvent.EventType, _ y: CGFloat) throws -> NSEvent {
+                        try #require(NSEvent.mouseEvent(
+                            with: type, location: at(y), modifierFlags: [],
+                            timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+                            context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+                    }
+                    let down = try event(.leftMouseDown, frame.midY)
+                    #expect(window.debugTitlebarTarget(at: down.locationInWindow) === root.topBarPeek)
+                    window.sendEvent(down)
+                    #expect(root.topBarPeek.isHidden)
+                    window.sendEvent(try event(.leftMouseDragged, frame.midY + TopBarCollapseDrag.threshold + 1))
+                    root.layoutSubtreeIfNeeded()
+                    #expect(root.isRevealingCollapsedTopBar)
+                    // A reversal reaching the press point only at mouse-up cancels the pull.
+                    let saved = TopBarView.size
+                    window.sendEvent(try event(.leftMouseUp, frame.midY))
+                    #expect(root.isTopBarCollapsed && !root.isRevealingCollapsedTopBar)
+                    #expect(TopBarView.size == saved && BrowserRootView.addressBarPlace == place)
+                    root.updateTopBarPeek(at: NSPoint(x: frame.midX, y: 2))
+                    window.sendEvent(try event(.leftMouseDown, frame.midY))
+                    window.sendEvent(try event(.leftMouseDragged, frame.midY + TopBarCollapseDrag.threshold + 1))
+                    window.sendEvent(try event(.leftMouseUp, frame.midY + TopBarCollapseDrag.threshold + 1))
+                    root.layoutSubtreeIfNeeded()
+                    #expect(!BrowserRootView.topBarCollapsed && !root.isTopBarCollapsed)
+                    #expect(root.showsTopBar && root.barHoldsAddress && !root.sidebarContainer.sidebar.holdsAddress)
+                    #expect(root.autohidesBar == (place == .autohide))
+                    #expect(root.topBarPeek.isHidden)
+                }
+            }
+        }
+    }
+
+    @Test func topBarPeekInSplitViewPullsBackThePanesStrips() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let collapse = BrowserRootView.topBarCollapsed
+        defer { BrowserRootView.topBarCollapsed = collapse }
+        let savedSize = TopBarView.size
+        defer { TopBarView.size = savedSize } // pull-out may settle Compact and write TopBarSize
+        let reduce = Tokens.Motion.debugReduceMotion
+        defer { Tokens.Motion.debugReduceMotion = reduce }
+        Tokens.Motion.debugReduceMotion = true
+        try withAddressPlace(.always) {
+            try withTopBarSize(.full) {
+                let space = Library.shared.spaces[0].id
+                let manager = TabManager(spaceID: space)
+                defer { manager.invalidate() }
+                let tabs = (0..<2).map {
+                    Tab(url: URL(string: "https://example.com/split-peek/\($0)")!, title: "\($0)", spaceID: space)
+                }
+                manager.adopt(tabs, in: space)
+                manager.makeSplit(tabs[0], with: tabs[1])
+                manager.select(tabs[0])
+                let controller = BrowserWindowController(
+                    tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 900, height: 600))
+                defer { controller.window?.close() }
+                let root = controller.root
+                root.setSidebarVisible(true, animated: false)
+                controller.placeAddress()
+                root.layoutSubtreeIfNeeded()
+                BrowserRootView.topBarCollapsed = true
+                root.layoutSubtreeIfNeeded()
+                #expect(root.isTopBarCollapsed && root.topBar.isHidden)
+                #expect(root.tiles != nil && !root.barHoldsAddress)
+                let frame = topBarPeekFrame(root)
+                root.updateTopBarPeek(at: NSPoint(x: frame.midX, y: 2))
+                #expect(!root.topBarPeek.isHidden)
+                let start = root.convert(NSPoint(x: frame.midX, y: frame.midY), to: nil)
+                root.topBarPeek.onBegin?(start)
+                let dragged = root.convert(
+                    NSPoint(x: frame.midX, y: frame.midY + TopBarCollapseDrag.threshold + 1), to: nil)
+                root.topBarPeek.onDrag?(dragged)
+                root.topBarPeek.onEnd?(dragged)
+                root.layoutSubtreeIfNeeded()
+                #expect(!root.isTopBarCollapsed && root.showsTopBar && root.barHoldsAddress
+                    && !root.sidebarContainer.sidebar.holdsAddress)
+                #expect(root.stripsInBar)
+                for card in root.paneCards where card.showsHeader {
+                    #expect(card.header.superview === root.topBar && card.header.isInBar && !card.header.isHidden)
+                }
+                #expect(root.topBarPeek.isHidden)
+            }
+        }
+    }
+
+    @Test func topBarPeekStaysClearOfTrafficLights() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let collapse = BrowserRootView.topBarCollapsed
+        defer { BrowserRootView.topBarCollapsed = collapse }
+        try withAddressPlace(.always) {
+            try withTopBarSize(.full) {
+                let (controller, manager, _) = topBarWindow("peek-lights")
+                defer { controller.window?.close(); manager.invalidate() }
+                let root = controller.root, window = controller.browserWindow
+                root.setSidebarVisible(true, animated: false)
+                BrowserRootView.topBarCollapsed = true
+                root.layoutSubtreeIfNeeded()
+                controller.layoutTrafficLights()
+                #expect(!window.trafficLightsHidden)
+                let peek = root.topBarPeek.convert(root.topBarPeek.bounds, to: nil)
+                for type in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
+                    let button = try #require(window.standardWindowButton(type))
+                    #expect(!button.isHidden)
+                    let frame = button.convert(button.bounds, to: nil)
+                    #expect(!peek.intersects(frame))
+                }
+                root.updateTopBarPeek(at: topBarPeekPoint(root))
+                #expect(!root.topBarPeek.isHidden)
+                controller.layoutTrafficLights()
+                #expect(!window.trafficLightsHidden)
+            }
+        }
+    }
+
+    /// VoiceOver's press on the collapsed bar's peek brings the saved bar back without a drag, in Always and in
+    /// Autohide (after a scroll put the bar away), keeping the chosen size and placement.
+    @Test func topBarPeekAccessibilityPressRestoresTheBar() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let collapse = BrowserRootView.topBarCollapsed
+        defer { BrowserRootView.topBarCollapsed = collapse }
+        let reduce = Tokens.Motion.debugReduceMotion
+        defer { Tokens.Motion.debugReduceMotion = reduce }
+        Tokens.Motion.debugReduceMotion = true
+        let label = String(localized: "Show top bar", comment: "Accessibility label and tooltip for the top-edge grip that pulls a collapsed top bar back down.")
+        for place in [AddressBarPlace.always, .autohide] {
+            for size in [TopBarSize.full, .compact] {
+                try withAddressPlace(place) {
+                    try withTopBarSize(size) {
+                        let (controller, manager, tab) = topBarWindow("peek-press-\(place.rawValue)-\(size.rawValue)")
+                        defer { controller.window?.close(); manager.invalidate() }
+                        let root = controller.root
+                        if place == .autohide {
+                            controller.debugPointerInWindow = NSPoint(x: 450, y: 300)
+                            defer { controller.debugPointerInWindow = nil }
+                            controller.pageScrolled(to: 100, trusted: false, editing: false, tab: tab)
+                            controller.pageScrolled(to: 500, by: 400, trusted: true, editing: false, tab: tab)
+                            root.layoutSubtreeIfNeeded()
+                            #expect(root.barPutAway && !root.barOnScreen)
+                        }
+                        BrowserRootView.topBarCollapsed = true
+                        root.layoutSubtreeIfNeeded()
+                        #expect(root.isTopBarCollapsed && root.topBar.isHidden && root.topBarPeek.isHidden)
+                        let peek = root.topBarPeek
+                        #expect(peek.isAccessibilityElement() && peek.accessibilityRole() == .button)
+                        #expect(peek.accessibilityLabel() == label && peek.accessibilityHelp() == label)
+                        #expect(peek.accessibilityPerformPress())
+                        root.layoutSubtreeIfNeeded()
+                        #expect(!BrowserRootView.topBarCollapsed && !root.isTopBarCollapsed)
+                        #expect(root.showsTopBar && root.barOnScreen && root.barOffset == 0)
+                        #expect(BrowserRootView.addressBarPlace == place && root.autohidesBar == (place == .autohide))
+                        #expect(TopBarView.size == size)
+                        #expect(abs(root.topBar.frame.height - root.topBarGeometry.height(for: size)) < 0.5)
+                        #expect(root.topBarPeek.isHidden)
+                        // Restored as normal Autohide or Always, not latched by the press.
+                        root.setBarPutAway(true, animated: false)
+                        root.layoutSubtreeIfNeeded()
+                        #expect(root.barPutAway == (place == .autohide))
+                        if place == .autohide {
+                            #expect(!root.barOnScreen)
+                            root.setBarPutAway(false, animated: false)
+                            root.layoutSubtreeIfNeeded()
+                            #expect(root.barOnScreen)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// A collapsed bar's peek is reachable without hovering: VoiceOver gets its Show top bar button while the visual
+    /// peek is hidden, and View › Show Top Bar restores the saved bar in Always and in Autohide.
+    @Test func topBarPeekIsReachableWithoutHovering() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let collapse = BrowserRootView.topBarCollapsed
+        defer { BrowserRootView.topBarCollapsed = collapse }
+        let reduce = Tokens.Motion.debugReduceMotion
+        defer { Tokens.Motion.debugReduceMotion = reduce }
+        Tokens.Motion.debugReduceMotion = true
+        let main = MainMenu.build()
+        func find(_ menu: NSMenu) -> NSMenuItem? {
+            for item in menu.items {
+                if item.action == #selector(BrowserWindowController.restoreTopBar(_:)) { return item }
+                if let sub = item.submenu, let found = find(sub) { return found }
+            }
+            return nil
+        }
+        let item = try #require(find(main))
+        #expect(item.title == "Show Top Bar")
+        #expect(item.action == #selector(BrowserWindowController.restoreTopBar(_:)))
+        for place in [AddressBarPlace.always, .autohide] {
+            try withAddressPlace(place) {
+                try withTopBarSize(.compact) {
+                    let (controller, manager, _) = topBarWindow("peek-route-\(place.rawValue)")
+                    defer { controller.window?.close(); manager.invalidate() }
+                    let root = controller.root
+                    // Both presets clear the same chrome. Restoring by height would save Full.
+                    let content = try #require(controller.window?.contentView)
+                    content.additionalSafeAreaInsets = NSEdgeInsets(top: 52, left: 0, bottom: 0, right: 0)
+                    content.layoutSubtreeIfNeeded()
+                    try #require(root.topBarGeometry.compactHeight == root.topBarGeometry.fullHeight)
+                    #expect(!controller.validateMenuItem(item))
+                    #expect(!(root.accessibilityChildren() ?? []).contains { $0 is TopBarPeekElement })
+                    BrowserRootView.topBarCollapsed = true
+                    root.layoutSubtreeIfNeeded()
+                    #expect(root.topBarPeek.isHidden)
+                    #expect(controller.validateMenuItem(item))
+                    let element = try #require((root.accessibilityChildren() ?? []).compactMap { $0 as? TopBarPeekElement }.first)
+                    let label = TopBarPeek.label
+                    #expect(element.accessibilityRole() == .button)
+                    #expect(element.accessibilityLabel() == label && element.accessibilityHelp() == label)
+                    #expect(element.accessibilityFrame().width > 0 && element.accessibilityFrame().height > 0)
+                    #expect(element.accessibilityPerformPress())
+                    root.layoutSubtreeIfNeeded()
+                    #expect(!BrowserRootView.topBarCollapsed && root.showsTopBar && root.barOnScreen)
+                    #expect(TopBarView.size == .compact)
+                    #expect(UserDefaults.standard.string(forKey: TopBarView.sizeKey) == TopBarSize.compact.rawValue)
+                    #expect(BrowserRootView.addressBarPlace == place && root.autohidesBar == (place == .autohide))
+                    // The menu command is the keyboard and menu route to the same restore.
+                    BrowserRootView.topBarCollapsed = true
+                    root.layoutSubtreeIfNeeded()
+                    #expect(controller.validateMenuItem(item))
+                    let action = try #require(item.action)
+                    _ = controller.perform(action, with: item)
+                    root.layoutSubtreeIfNeeded()
+                    #expect(!BrowserRootView.topBarCollapsed && root.showsTopBar && root.barOnScreen)
+                    #expect(TopBarView.size == .compact)
+                    #expect(UserDefaults.standard.string(forKey: TopBarView.sizeKey) == TopBarSize.compact.rawValue)
+                    #expect(BrowserRootView.addressBarPlace == place && root.autohidesBar == (place == .autohide))
+                }
+            }
+        }
+    }
+
     @Test func buttonsThenTheAddressToThePagesEdge() {
         let frames = TopBarView.frames(width: 1000, buttons: 3, trafficLightsWidth: 0, trailingInset: inset)
         #expect(frames.buttons.count == 3)
@@ -2205,6 +2649,23 @@ struct TopBarTests {
         let restore = BookmarksBarTests.showing(bookmarks)
         defer { restore() }
         BookmarksBarTests.withTopBarSize(size, body)
+    }
+
+    private func topBarPeekFrame(_ root: BrowserRootView) -> NSRect {
+        TopBarPeek.frame(in: root.bounds, bar: root.topBarFrame)
+    }
+
+    private func topBarPeekPoint(_ root: BrowserRootView) -> NSPoint {
+        let frame = topBarPeekFrame(root)
+        return NSPoint(x: frame.midX, y: frame.minY + 1)
+    }
+
+    /// `NSView.hitTest(_:)` takes a point in the receiver's superview coordinates. `BrowserRootView` is the flipped
+    /// content view (y down from its top); its superview (`NSThemeFrame`) is not flipped. Convert root -> window terms,
+    /// then window -> superview terms. `debugTitlebarTarget(at:)` and `NSEvent.locationInWindow` take window terms.
+    private func topBarPeekHit(_ root: BrowserRootView, at point: NSPoint) -> NSView? {
+        let inWindow = root.convert(point, to: nil)
+        return root.hitTest(root.superview?.convert(inWindow, from: nil) ?? inWindow)
     }
 
     /// Framed, each pane whose strip is up in the bar is one card with it: the card reaches up to the bar's top, its
