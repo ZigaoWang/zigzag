@@ -1512,7 +1512,7 @@ import WebKit
             await settleForDrag(controller)
             controller.window?.orderBack(nil)
             controller.window?.layoutIfNeeded()
-            _ = try pin("PDF")
+            _ = try pin("PDF", at: base)
             let mark = try pin("Drive", at: base)
             controller.listOpenBookmark(mark)
             let drive = try #require(controller.tabManager.bookmarkTab(for: mark.id))
@@ -1604,7 +1604,7 @@ import WebKit
             await expectRows(controller, ["PDF", "*Drive", other.displayTitle])
             try await drag(pdf, to: topOf(try shownRow(other, in: controller)), in: controller)
             #expect(pdf.bookmarkID == nil)
-            await expectRows(controller, ["*Drive", pdf.displayTitle, other.displayTitle])
+            await expectRows(controller, ["*Drive", "PDF", "Other"])
             await expectNothingLeftOver(controller, "PDF into the tabs")
         }
     }
