@@ -181,6 +181,10 @@
   menu bar is used instead.
   Test: TopBarTests.topBarPeekIsOfferedOnlyForCollapsedInUseWindows
   Test: TopBarTests.topBarPeekPullsTheCollapsedBarBackOut
+- Keeping the top bar hidden after a collapse (specs/address-bar.md) → Settings › Appearance › Address bar above
+  the page shows Off and the address stays in the sidebar; it stays Off until Always or Hide automatically is
+  chosen, and changing Top bar size does not bring the bar back.
+  Test: TopBarTests.settingsAlwaysAndHideAutomaticallyClearKeepHiddenButSizeDoesNot
 - Top bar size Full or Compact (specs/address-bar.md) → changes every window at once, the Settings control follows changes from elsewhere, the grip at the bar's bottom edge names the current size, and the choice travels with Settings in iCloud sync and backups.
   Test: SettingsPageTests.topBarSizeSettingFollowsAndTravels
   Test: TopBarTests.theGripIsASliderBetweenTwoSizes

@@ -81,6 +81,23 @@
   Test: TopBarTests.topBarPeekInSplitViewPullsBackThePanesStrips
   Test: TopBarTests.topBarPeekStaysClearOfTrafficLights
 
+## Keeping the bar hidden
+- Collapsing the bar shows one brief toast in the window that collapsed, never at launch or in other windows: it
+  says the bar is hidden and how to bring it back, with Undo and Keep Hidden. Dismissing or ignoring it leaves the
+  bar collapsed, recoverable from the top edge, and leaves the stored placement unchanged.
+  Test: TopBarTests.collapsingShowsOneToastWithUndoAndKeepHidden
+  Test: TopBarTests.dismissingTheToastLeavesCollapseAndStoredPlacement
+- Undo brings the bar back in the placement it had before collapsing, with that placement's normal behaviour.
+  Test: TopBarTests.undoRestoresThePreviousPlacement
+- Keep Hidden turns Address bar above the page Off, keeping the address in the sidebar. It stays hidden through
+  relaunch, new windows, Settings sync and backups, with no top-edge peek, grip or drop-down, and in every window
+  layout. It stays Off until Always or Hide automatically is chosen in Settings; changing Top bar size does not
+  bring the bar back. VoiceOver announcements and Reduce Motion are respected.
+  Test: TopBarTests.keepHiddenSetsOffClearsPeekAndKeepsAddressInSidebar
+  Test: TopBarTests.keepHiddenSurvivesRelaunchNewWindowsSyncAndBackups
+  Test: TopBarTests.keepHiddenHidesInSplitBorderlessAndRightSidebar
+  Test: TopBarTests.settingsAlwaysAndHideAutomaticallyClearKeepHiddenButSizeDoesNot
+
 ## What the address shows
 - Settings › Appearance › Address shows › Site only, as it starts → the site alone wherever the address rests: in the
   sidebar, in the bar above the page and in the folded sidebar when widened.

@@ -268591,7 +268591,52 @@
           }
         }
       }
+    },
+    "Top bar hidden. Drag down from the top to bring it back." : {
+      "comment" : "Toast after dragging the top bar away. It says the bar is hidden and how to bring it back.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顶栏已隐藏。从窗口顶部向下拖动即可恢复。"
+          }
+        }
+      }
+    },
+    "Keep Hidden" : {
+      "comment" : "Button in the toast after dragging the top bar away. Keeps the bar hidden and in the sidebar until a placement is chosen in Settings.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保持隐藏"
+          }
+        }
+      }
+    },
+    "Top bar restored" : {
+      "comment" : "VoiceOver announcement after Undo brings a collapsed top bar back.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顶栏已恢复"
+          }
+        }
+      }
+    },
+    "Top bar stays hidden. Choose it in Settings to bring it back." : {
+      "comment" : "VoiceOver announcement after choosing Keep Hidden on the top bar's toast.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顶栏将保持隐藏。在“设置”中选择即可恢复。"
+          }
+        }
+      }
     }
+
   },
   "version" : "1.0"
 }
