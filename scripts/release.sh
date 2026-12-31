@@ -88,7 +88,16 @@ fi
 if $PUBLISHING; then
   LAST_STABLE=$(git tag -l 'v[0-9]*' --sort=-v:refname | grep -v -- - | head -1 || true)
   [[ -n "$LAST_STABLE" ]] || { echo "No stable release tag found to compare iCloud record types with."; exit 1; }
-  if ! TYPES_DIFF=$(diff <(zsh scripts/record-types.sh "$LAST_STABLE") <(zsh scripts/record-types.sh)); then
+  zsh scripts/record-types.sh "$LAST_STABLE" > "$WORK/stable-types"
+  zsh scripts/record-types.sh > "$WORK/current-types"
+  if [[ ! -s "$WORK/stable-types" || ! -s "$WORK/current-types" ]]; then
+    echo "Could not read iCloud record types."
+    exit 1
+  fi
+  TYPES_DIFF=$(diff "$WORK/stable-types" "$WORK/current-types") || {
+    [[ $? == 1 ]] || { echo "Could not compare iCloud record types."; exit 1; }
+  }
+  if [[ -n "$TYPES_DIFF" ]]; then
     if [[ "${CLOUDKIT_SCHEMA_DEPLOYED:-}" == 1 ]]; then
       echo "iCloud record types changed since $LAST_STABLE; CLOUDKIT_SCHEMA_DEPLOYED=1 says Production has them."
     else
