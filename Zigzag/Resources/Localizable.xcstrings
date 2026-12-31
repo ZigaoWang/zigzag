@@ -233460,7 +233460,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "toolbar symbolleiste top bar adressleiste url location adresse"
+            "value" : "toolbar symbolleiste top bar adressleiste url location adresse Automatisch ausblenden autohide"
           }
         },
         "en" : {
@@ -233472,61 +233472,61 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "barra de herramientas superior barra url ubicación"
+            "value" : "barra de herramientas superior barra url ubicación Ocultar automáticamente autohide"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "barre d’outils barre supérieure url adresse"
+            "value" : "barre d’outils barre supérieure url adresse Masquer automatiquement autohide"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "barra degli strumenti in alto indirizzo url posizione"
+            "value" : "barra degli strumenti in alto indirizzo url posizione Nascondi automaticamente autohide"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ツールバー トップバー アドレス URL toolbar top bar url location"
+            "value" : "ツールバー トップバー アドレス URL toolbar top bar url location 自動的に隠す autohide"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "toolbar top bar url location 도구 막대 주소 막대 상단"
+            "value" : "toolbar top bar url location 도구 막대 주소 막대 상단 자동으로 가리기 autohide"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "gereedschapsbalk bovenbalk url locatie"
+            "value" : "gereedschapsbalk bovenbalk url locatie Automatisch verbergen autohide"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "pasek narzędzi góra pasek url lokalizacja"
+            "value" : "pasek narzędzi góra pasek url lokalizacja Ukrywaj automatycznie autohide"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "barra de ferramentas topo barra url local"
+            "value" : "barra de ferramentas topo barra url local Ocultar automaticamente autohide"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "панель инструментов верхняя панель url адрес"
+            "value" : "панель инструментов верхняя панель url адрес Скрывать автоматически autohide"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "araç çubuğu üst çubuk url konum"
+            "value" : "araç çubuğu üst çubuk url konum Otomatik Gizle autohide"
           }
         },
         "zh-Hans" : {
@@ -233538,7 +233538,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "工具列 頂欄 網址 網址 toolbar top bar url location"
+            "value" : "工具列 頂欄 網址 網址 toolbar top bar url location 自動隱藏 autohide"
           }
         }
       }
@@ -269188,10 +269188,76 @@
     "Hide automatically" : {
       "comment" : "A setting in Settings › Appearance, under “Address bar above the page”: off keeps the bar above the page; on hides it as you scroll down, and brings it back when you scroll up or point at the window’s top.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatisch ausblenden"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hide automatically"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar automáticamente"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masquer automatiquement"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nascondi automaticamente"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自動的に隠す"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "자동으로 가리기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatisch verbergen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ukrywaj automatycznie"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar automaticamente"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скрывать автоматически"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otomatik Gizle"
           }
         },
         "zh-Hans" : {
@@ -269199,16 +269265,88 @@
             "state" : "translated",
             "value" : "自动隐藏"
           }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自動隱藏"
+          }
         }
       }
     },
     "Off leaves the address in the sidebar, with no bar above the page. On shows back, forward, reload and the address in a bar above the page." : {
       "comment" : "Explanation under “Address bar above the page” in Settings › Appearance.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn diese Option aus ist, bleibt die Adresse in der Seitenleiste. Wenn sie an ist, erscheinen Zurück, Vorwärts, Neu laden und die Adresse über der Seite."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Off leaves the address in the sidebar, with no bar above the page. On shows back, forward, reload and the address in a bar above the page."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si desactivas esta opción, la dirección se queda en la barra lateral. Si la activas, la barra sobre la página muestra Atrás, Adelante, Recargar y la dirección."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si l’option est désactivée, l’adresse reste dans la barre latérale. Sinon, les boutons Précédent, Suivant et Recharger et l’adresse apparaissent au-dessus de la page."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se disattivi questa opzione, l’indirizzo resta nella barra laterale. Se la attivi, la barra sopra la pagina mostra Indietro, Avanti, Ricarica e l’indirizzo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オフにすると、アドレスはサイドバーに表示されます。オンにすると、ページの上に「戻る」「進む」「再読み込み」ボタンとアドレスが表示されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "끄면 주소가 사이드바에 표시됩니다. 켜면 페이지 위의 막대에 뒤로, 앞으로, 새로 고침 버튼과 주소가 표시됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Als je deze optie uitzet, blijft het adres in de navigatiekolom staan. Als je de optie aanzet, zie je boven de pagina de knoppen Vorige, Volgende en Laad opnieuw en het adres."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gdy opcja jest wyłączona, adres pozostaje na pasku bocznym. Po jej włączeniu nad stroną pojawi się pasek z przyciskami Wstecz, Dalej i Odśwież oraz adresem."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se desativar esta opção, o endereço fica na barra lateral. Se ativar, a barra acima da página mostra os botões Voltar, Avançar e Recarregar e o endereço."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Если параметр выключен, адрес остаётся в боковом меню. Если включён, над страницей появляется панель с адресом и кнопками «Назад», «Вперёд» и «Перезагрузить»."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kapalıyken adres kenar çubuğunda kalır. Açıkken sayfanın üstündeki çubukta Geri, İleri ve Yeniden Yükle düğmeleriyle birlikte adres görünür."
           }
         },
         "zh-Hans" : {
@@ -269216,22 +269354,100 @@
             "state" : "translated",
             "value" : "关闭时地址留在边栏中，页面上方不显示栏。开启时在上方栏中显示后退、前进、重新载入和地址。"
           }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "關閉時，網址會留在側邊欄。開啟時，網頁上方的工具列會顯示上一頁、下一頁、重新載入按鈕和網址。"
+          }
         }
       }
     },
     "Off keeps the bar above the page. On hides it as you scroll down, and brings it back when you scroll up or point at the window’s top." : {
       "comment" : "Explanation under “Hide automatically” in Settings › Appearance.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn diese Option aus ist, bleibt die Leiste sichtbar. Sonst verschwindet sie beim Scrollen nach unten. Scrolle nach oben oder bewege den Zeiger an den oberen Fensterrand, um sie wieder einzublenden."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Off keeps the bar above the page. On hides it as you scroll down, and brings it back when you scroll up or point at the window’s top."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si desactivas esta opción, la barra permanece visible. Si la activas, se oculta al bajar y vuelve a aparecer al subir o al llevar el puntero al borde superior de la ventana."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si l’option est désactivée, la barre reste visible. Sinon, elle disparaît quand vous faites défiler la page vers le bas et réapparaît quand vous remontez ou placez le pointeur en haut de la fenêtre."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se disattivi questa opzione, la barra resta visibile. Se la attivi, la barra scompare quando scorri verso il basso e riappare quando scorri verso l’alto o sposti il puntatore sul bordo superiore della finestra."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オフにすると、バーは常に表示されます。オンにすると、下にスクロールしたときにバーが隠れ、上にスクロールするかウインドウの上端にポインタを移動すると再表示されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "끄면 막대가 항상 표시됩니다. 켜면 아래로 스크롤할 때 막대가 가려지고, 위로 스크롤하거나 포인터를 윈도우 상단으로 이동하면 다시 표시됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Als je deze optie uitzet, blijft de balk zichtbaar. Anders verdwijnt de balk als je omlaag scrolt en komt hij terug als je omhoog scrolt of de aanwijzer naar de bovenrand van het venster verplaatst."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gdy opcja jest wyłączona, pasek pozostaje widoczny. Po jej włączeniu pasek znika przy przewijaniu w dół i wraca przy przewijaniu w górę lub przesunięciu wskaźnika do górnej krawędzi okna."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se desativar esta opção, a barra fica sempre visível. Se ativar, ela desaparece ao rolar para baixo e volta ao rolar para cima ou mover o cursor até o topo da janela."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Если параметр выключен, панель всегда видна. Если включён, она скрывается при прокрутке вниз и появляется снова при прокрутке вверх или наведении указателя на верхний край окна."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kapalıyken çubuk hep görünür. Açıkken aşağı kaydırdığınızda gizlenir, yukarı kaydırdığınızda veya imleci pencerenin üst kenarına götürdüğünüzde yeniden görünür."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "关闭时栏始终显示在页面上方。开启时向下滚动会隐藏栏，向上滚动或将指针移到窗口顶部时会重新显示。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "關閉時，工具列會一直顯示。開啟時，往下捲動會隱藏工具列，往上捲動或將指標移到視窗頂端就會再次顯示。"
           }
         }
       }

@@ -2688,7 +2688,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         }
         let sideRow = FormRow(title: String(localized: "Sidebar position", comment: "A setting in Settings › Sidebar: which edge of the window the sidebar runs along, Left or Right."),
                               control: sidebarSide)
-        sideRow.keywords = String(localized: "sidebar right left side position move", comment: "Words that find the Sidebar position setting with Find a setting in Settings. Not shown.")
+        // 侧边栏 is what people type, though Zigzag says 边栏 (docs/i18n/glossaries/zh-Hans.md): found by it, never shown.
+        sideRow.keywords = String(localized: "sidebar right left side position move", comment: "Words that find the Sidebar position setting with Find a setting in Settings. Not shown.") + " 侧边栏"
         sidebarLookGroup.add(sideRow)
         sidebarClosed.options = [
             DropdownButton.Option(title: String(localized: "Hide it", comment: "A choice for “When the sidebar is closed” in Settings › Sidebar: closing the sidebar hides it; the window's edge brings it out.")),
@@ -2700,7 +2701,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         }
         let closedRow = FormRow(title: String(localized: "When the sidebar is closed", comment: "A setting in Settings › Sidebar: what the sidebar button and ⌃S close the sidebar to, Hide it or Fold it to icons."),
                                 control: sidebarClosed)
-        closedRow.keywords = String(localized: "sidebar closed fold folded icons hide hidden collapse toggle", comment: "Words that find the When the sidebar is closed setting with Find a setting in Settings. Not shown.")
+        closedRow.keywords = String(localized: "sidebar closed fold folded icons hide hidden collapse toggle", comment: "Words that find the When the sidebar is closed setting with Find a setting in Settings. Not shown.") + " 侧边栏"
         sidebarLookGroup.add(closedRow)
         // A fold or hide from the View menu or a drag changes it too, with Settings open.
         closedToken = NotificationCenter.default.addObserver(forName: BrowserRootView.closedFormChanged, object: nil, queue: .main) { [weak self] _ in
@@ -2749,7 +2750,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             self?.laidOutWidth = -1
             self?.needsLayout = true
         }
-        sizeRow.keywords = String(localized: "text size font bigger larger smaller scale zoom interface ui", comment: "Words that find the Sidebar size setting with Find a setting in Settings. Not shown.")
+        // 侧边栏 is what people type, though Zigzag says 边栏 (docs/i18n/glossaries/zh-Hans.md): found by it, never shown.
+        sizeRow.keywords = String(localized: "text size font bigger larger smaller scale zoom interface ui", comment: "Words that find the Sidebar size setting with Find a setting in Settings. Not shown.") + " 侧边栏"
         sidebarLookGroup.add(sizeRow)
         shortFloatingToggle.onChange = { on in BrowserRootView.shortFloatingSidebar = on }
         sidebarLookGroup.add(FormRow(title: String(localized: "Shorter floating sidebar", comment: "A setting in Settings › Sidebar: the sidebar that comes out over the page while hidden is shorter than the window."),
@@ -2762,7 +2764,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         let namesRow = FormRow(title: String(localized: "Space names", comment: "A setting in Settings › Sidebar: the space's name over its tabs in the sidebar. A switch, on unless turned off."),
                                detail: String(localized: "The space’s name above its tabs. When off, the tabs move up into its place.", comment: "Explanation under “Space names” in Settings › Sidebar."),
                                control: spaceNamesToggle)
-        namesRow.keywords = String(localized: "sidebar space name title label heading hide show", comment: "Words that find the Space names setting with Find a setting in Settings. Not shown.")
+        namesRow.keywords = String(localized: "sidebar space name title label heading hide show", comment: "Words that find the Space names setting with Find a setting in Settings. Not shown.") + " 侧边栏"
         sidebarListGroup.add(namesRow)
         largeNamesToggle.onChange = { on in SpaceHeaderView.isLarge = on }
         let largeRow = FormRow(title: String(localized: "Large space names", comment: "A setting in Settings › Sidebar."),
@@ -2775,13 +2777,13 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         let labelRow = FormRow(title: String(localized: "Tabs label", comment: "A setting in Settings › Sidebar: the word Tabs over the open tabs in the sidebar."),
                                detail: String(localized: "The word Tabs over your open tabs. When off, a thin line takes its place.", comment: "Explanation under “Tabs label” in Settings › Sidebar. “Tabs” is the label's own word in the sidebar."),
                                control: tabsLabelToggle)
-        labelRow.keywords = String(localized: "sidebar heading title line separator divider clear", comment: "Words that find the Tabs label setting with Find a setting in Settings. Not shown.")
+        labelRow.keywords = String(localized: "sidebar heading title line separator divider clear", comment: "Words that find the Tabs label setting with Find a setting in Settings. Not shown.") + " 侧边栏"
         sidebarListGroup.add(labelRow)
         newTabRowToggle.onChange = { on in TabListOptions.showsNewTabRow = on }
         let newTabRowRow = FormRow(title: String(localized: "New Tab row", comment: "A setting in Settings › Sidebar: the New Tab row over the open tabs in the sidebar."),
                                    detail: String(localized: "The New Tab row over your open tabs. When off, it shows only in a space with no tabs.", comment: "Explanation under “New Tab row” in Settings › Sidebar."),
                                    control: newTabRowToggle)
-        newTabRowRow.keywords = String(localized: "sidebar new tab button plus add hide", comment: "Words that find the New Tab row setting with Find a setting in Settings. Not shown.")
+        newTabRowRow.keywords = String(localized: "sidebar new tab button plus add hide", comment: "Words that find the New Tab row setting with Find a setting in Settings. Not shown.") + " 侧边栏"
         sidebarListGroup.add(newTabRowRow)
         favoritesPerRow.options = FavoritesView.perRowChoices.map { count in
             DropdownButton.Option(title: count == 0 ? String(localized: "Automatic", comment: "A choice for “Favorites per row” in Settings › Sidebar: as many as fit the sidebar's width.") : count.formatted())
@@ -2798,7 +2800,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         let doubleClickRow = FormRow(title: String(localized: "Double-click the sidebar for a new tab", comment: "A setting in Settings › Sidebar."),
                                      detail: String(localized: "A double-click on the empty space below your tabs opens a new tab. Turned off, it zooms the window, as a title bar does.", comment: "Explanation under “Double-click the sidebar for a new tab” in Settings › Sidebar."),
                                      control: doubleClickTabToggle)
-        doubleClickRow.keywords = String(localized: "double click new tab empty space zoom", comment: "Words that find the Double-click the sidebar for a new tab setting with Find a setting in Settings. Not shown.")
+        doubleClickRow.keywords = String(localized: "double click new tab empty space zoom", comment: "Words that find the Double-click the sidebar for a new tab setting with Find a setting in Settings. Not shown.") + " 侧边栏 双击"
         sidebarListGroup.add(doubleClickRow)
         edgeSidebarToggle.onChange = { [weak self] on in
             EdgeSidebar.shared.setOn(on)

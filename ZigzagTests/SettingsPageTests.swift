@@ -805,11 +805,10 @@ struct SettingsSearchTests {
         let defaults = UserDefaults.standard
         let savedRaw = defaults.object(forKey: "addressBarPlace")
         let savedAbove = defaults.object(forKey: "addressAbovePage")
-        let saved = BrowserRootView.addressBarPlace
         defer {
             if let savedRaw { defaults.set(savedRaw, forKey: "addressBarPlace") } else { defaults.removeObject(forKey: "addressBarPlace") }
             if let savedAbove { defaults.set(savedAbove, forKey: "addressAbovePage") } else { defaults.removeObject(forKey: "addressAbovePage") }
-            BrowserRootView.addressBarPlace = saved
+            NotificationCenter.default.post(name: BrowserRootView.addressPlaceChanged, object: nil)
         }
         let settings = SettingsView(pane: .general)
 
@@ -825,10 +824,17 @@ struct SettingsSearchTests {
         settings.debugFind("autohide")
         #expect(settings.debugFound.contains("Hide automatically"))
 
-        // The Chinese aliases live in the zh-Hans keywords, so they find the rows in Chinese.
         PseudoLocale.install()
+        PseudoLocale.$speaking.withValue("de") {
+            BrowserRootView.addressBarPlace = .off
+            let german = SettingsView(pane: .general)
+            german.debugFind("Automatisch ausblenden")
+            #expect(german.debugFound.contains(String(localized: "Address bar above the page", comment: "A setting in Settings › Appearance.")))
+        }
         PseudoLocale.$speaking.withValue("zh-Hans") {
             let chinese = SettingsView(pane: .general)
+            chinese.debugFind("侧边栏")
+            #expect(chinese.debugFound.contains(String(localized: "Sidebar position", comment: "A setting in Settings › Appearance.")))
             let address = String(localized: "Address bar above the page", comment: "A setting in Settings › Appearance.")
             let hide = String(localized: "Hide automatically", comment: "A setting in Settings › Appearance, under “Address bar above the page”: off keeps the bar above the page; on hides it as you scroll down, and brings it back when you scroll up or point at the window’s top.")
             BrowserRootView.addressBarPlace = .off

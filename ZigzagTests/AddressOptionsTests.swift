@@ -262,11 +262,10 @@ struct AddressOptionsTests {
         let defaults = UserDefaults.standard
         let savedRaw = defaults.object(forKey: "addressBarPlace")
         let savedAbove = defaults.object(forKey: "addressAbovePage")
-        let saved = BrowserRootView.addressBarPlace
         defer {
             if let savedRaw { defaults.set(savedRaw, forKey: "addressBarPlace") } else { defaults.removeObject(forKey: "addressBarPlace") }
             if let savedAbove { defaults.set(savedAbove, forKey: "addressAbovePage") } else { defaults.removeObject(forKey: "addressAbovePage") }
-            BrowserRootView.addressBarPlace = saved
+            NotificationCenter.default.post(name: BrowserRootView.addressPlaceChanged, object: nil)
         }
         BrowserRootView.addressBarPlace = .off
         let space = Library.shared.spaces[0].id
