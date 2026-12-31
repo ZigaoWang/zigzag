@@ -390,7 +390,7 @@ struct CardSelectionTests {
         #expect(f.controller.cardPick.ids.isEmpty, "Esc lets the card picks go on the list on show")
     }
 
-    @Test func deselectingTheLastPickedRowLetsTheBulkPickedCardsGo() throws {
+    @Test func deselectingTheLastPickedRowKeepsThePickedCards() throws {
         try withLibrary {
             let f = try fixture(favorites: 2)
             defer { f.controller.window?.close(); f.manager.invalidate() }
@@ -403,7 +403,44 @@ struct CardSelectionTests {
             #expect(!f.controller.sidebar.list.marked.isEmpty)
             f.controller.sidebar.list.debugMark(0, shift: false)
             #expect(f.controller.sidebar.list.marked.isEmpty)
-            #expect(f.controller.cardPick.ids.isEmpty, "the last row's deselect lets the cards go")
+            #expect(f.controller.cardPick.ids.count == 2, "the last row's deselect keeps the cards")
+            #expect(try tile(f.controller.sidebar.favorites, f.favorites[0].id).isMarked)
+            #expect(try tile(f.controller.sidebar.favorites, f.favorites[1].id).isMarked)
+        }
+    }
+
+    /// A favorite card, a pinned tile and a live folder row. CMD-clicking the live folder off takes only that row
+    /// out of the pick; both cards stay picked.
+    @Test func unselectingALiveFolderKeepsPickedFavoriteAndTile() throws {
+        let saved = SidebarView.pinnedTabsAsTiles
+        defer { SidebarView.pinnedTabsAsTiles = saved }
+        SidebarView.pinnedTabsAsTiles = true
+        try withLibrary {
+            let f = try fixture(favorites: 2)
+            defer { f.controller.window?.close(); f.manager.invalidate() }
+            let favorite = f.favorites[0]
+            let pin = try #require(Library.shared.addBookmark(url: URL(string: "https://example.com/pick/live-tile")!,
+                                                              title: "Tile Pin", to: f.space))
+            let live = try #require(Library.shared.addLiveFolder(named: "News",
+                                                                 source: .feed(URL(string: "https://example.com/pick/live-feed")!),
+                                                                 limit: 25, namedByFeed: false, in: f.space))
+            let sidebar = f.controller.sidebar
+            f.controller.reloadPinnedTiles()
+            sidebar.list.reload(animated: false)
+            sidebar.layoutSubtreeIfNeeded()
+            let list = sidebar.list
+            let pickable = list.debugItems.filter(\.isPickable)
+            let row = try #require(pickable.firstIndex(of: .folder(live.id)))
+            try tile(sidebar.favorites, favorite.id).onClick?(click(.command))
+            try tile(sidebar.pinnedTiles, pin.id).onClick?(click(.command))
+            list.debugMark(row, shift: false)
+            #expect(list.marked == [.folder(live.id)])
+            #expect(f.controller.cardPick.ids == [favorite.id, pin.id])
+            list.debugMark(row, shift: false)
+            #expect(list.marked.isEmpty)
+            #expect(f.controller.cardPick.ids == [favorite.id, pin.id], "CMD-clicking the live folder off keeps both cards")
+            #expect(try tile(sidebar.favorites, favorite.id).isMarked)
+            #expect(try tile(sidebar.pinnedTiles, pin.id).isMarked)
         }
     }
 

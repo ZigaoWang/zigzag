@@ -464,6 +464,9 @@
   Test: CardSelectionTests.aPageClickKeepsCardPicksButAnEmptySidebarClickLetsThemGo
   Test: CardSelectionTests.aSpaceSwitchKeepsCardPicksWiredToTheActiveList
   Test: PickedRowsToCardGridsTests.favoritesAndPinnedTilesAndATabLandOnTheTileRow
+- ⌘-clicking a picked row again → only that row leaves the pick; other picked rows and cards stay picked.
+  Test: CardSelectionTests.deselectingTheLastPickedRowKeepsThePickedCards
+  Test: CardSelectionTests.unselectingALiveFolderKeepsPickedFavoriteAndTile
 - A picked card set → drags as one stack, in grid order; a pinned split or tile group is one card. Reordered in its grid, it moves as one change. A tile's middle offers a split only to a single card; a set takes the near-side gap and lands as separate cards.
   Test: CardSetDragTests.aMultiFavoriteSetShowsNoSplitOnATile
   Test: CardSetDragTests.aPickedPinnedTileSetNeverOffersASplit

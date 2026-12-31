@@ -2047,7 +2047,6 @@ final class SidebarListView: NSView {
             marked.sort { (places[$0] ?? 0) < (places[$1] ?? 0) }
             marked = PickedRows.normalized(marked, folders: foldersOnShow, groups: groupsOnShow)
             pickOrder = PickedRows.normalized(pickOrder, folders: foldersOnShow, groups: groupsOnShow)
-            if marked.isEmpty { clearPickedCards?() }
         }
         takeFocus()
         refreshRows()
