@@ -2169,6 +2169,78 @@ struct EdgeSidebarTests {
         #expect(panel.frame == wide)
     }
 
+    @Test func clickingTheEmptyPageLeavesTheKeyboardWithThePanel() throws {
+        let (controller, manager, tabs, done) = panelWithTabs(["https://example.test/a"])
+        defer { done() }
+        let (panel, _) = try panelParts()
+        let other = Library.shared.addSpace(name: "Edge click").id
+        EdgeSidebar.shared.previewNow(tabs[0], in: controller)
+        manager.switchToSpace(other)
+        let blank = try #require(EdgeSidebar.shared.blankPageWindow)
+        #expect(!blank.ignoresMouseEvents)
+        #expect(blank.styleMask.contains(.nonactivatingPanel))
+        #expect(!blank.canBecomeKey)
+        try #require(StayBehind.madeKey !== panel && !panel.isKeyWindow)
+        let center = NSPoint(x: blank.frame.width / 2, y: blank.frame.height / 2)
+        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+            blank.sendEvent(try #require(NSEvent.mouseEvent(with: type, location: center, modifierFlags: [], timestamp: 0,
+                                                           windowNumber: blank.windowNumber, context: nil, eventNumber: 1,
+                                                           clickCount: 1, pressure: 1)))
+        }
+        #expect(StayBehind.madeKey === panel || panel.isKeyWindow)
+        #expect(EdgeSidebar.shared.blankPageWindow === blank && blank.isVisible)
+    }
+
+    @Test(.enabled(if: StayBehind.showsWindows, "Needs ZZ_SHOW_TEST_WINDOWS=1"))
+    func theEmptyPageBlocksClicksOnlyInsideItsFrame() async throws {
+        let screen = try #require(NSScreen.main).visibleFrame
+        let frame = NSRect(x: screen.midX - 120, y: screen.midY - 60, width: 240, height: 120)
+        let behind = NSPanel(contentRect: frame.insetBy(dx: -70, dy: 0), styleMask: [.borderless, .nonactivatingPanel],
+                             backing: .buffered, defer: false)
+        final class Button: NSButton {
+            var presses = 0
+            override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+            override func mouseDown(with event: NSEvent) { presses += 1 }
+        }
+        let button = Button(frame: NSRect(origin: .zero, size: behind.frame.size))
+        button.title = "Behind the page"
+        behind.contentView = button
+        behind.level = .floating
+        behind.hidesOnDeactivate = false
+        behind.orderFront(nil)
+        defer { behind.orderOut(nil) }
+        let panel = EdgeSidebarPanel(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        panel.level = .statusBar
+        panel.setSeeThrough(shadow: false)
+        panel.hidesOnDeactivate = false
+        panel.orderFront(nil)
+        defer { panel.orderOut(nil) }
+        let page = EdgeBlankPage()
+        page.show(Library.shared.spaces[0], at: frame, over: panel, covered: false)
+        defer { page.close() }
+        for window in [behind, panel, page.window] { StayBehind.reveal(window) }
+        let inside = NSPoint(x: frame.midX, y: frame.midY)
+        let outside = NSPoint(x: frame.minX - 30, y: frame.midY)
+        func target(_ point: NSPoint) -> NSWindow? {
+            let number = NSWindow.windowNumber(at: point, belowWindowWithWindowNumber: 0)
+            return [page.window, panel, behind].first { $0.windowNumber == number }
+        }
+        func click(_ point: NSPoint) throws {
+            let window = try #require(target(point))
+            for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+                window.sendEvent(try #require(NSEvent.mouseEvent(with: type, location: window.convertPoint(fromScreen: point),
+                                                                modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                                windowNumber: window.windowNumber, context: nil, eventNumber: 1,
+                                                                clickCount: 1, pressure: 1)))
+            }
+        }
+        try #require(await until(2) { target(outside) === behind && target(inside) === page.window })
+        try click(inside)
+        #expect(button.presses == 0)
+        try click(outside)
+        #expect(button.presses == 1)
+    }
+
     /// Esc, or a row with no page, puts the empty page away as it would a page, and the sidebar stays out.
     @Test func theEmptyPageGoesAsAPageDoes() async throws {
         let (controller, manager, tabs, done) = panelWithTabs(["https://example.test/a"])
