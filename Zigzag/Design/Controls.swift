@@ -318,7 +318,7 @@ class InteractiveView: NSView, NSViewToolTipOwner {
     /// Under a control that's held and slid from: in the title bar's band, a drag there moves the window otherwise.
     private var bandGuard: TitleBandGuard?
 
-    private func guardTitleBand() {
+    func guardTitleBand() {
         let guardView = bandGuard ?? TitleBandGuard(frame: bounds)
         guardView.frame = bounds
         guardView.autoresizingMask = [.width, .height]

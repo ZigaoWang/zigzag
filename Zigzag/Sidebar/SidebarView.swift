@@ -246,6 +246,8 @@ final class AddressView: InteractiveView {
         button.onClick = { [weak entry, weak button] _ in if let entry, let button { entry.pin.action(button) } }
         button.onRightClick = { [weak entry] _ in entry?.pin.menu() }
         button.dragsHorizontally = true
+        // AppKit can move the window while the top bar is already carrying the pin (#1105).
+        button.guardTitleBand()
         // A site's icon's size, in the middle, so it reads as big as Reader's and Site Controls' glyphs beside it.
         button.imageSide = Tokens.Sidebar.addressIcon
         addSubview(button)
