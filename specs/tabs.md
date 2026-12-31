@@ -1130,8 +1130,9 @@
   Test: FramePacingTests.aVideoInADialogFromAMediaSourceKeepsThePageInSight
   Test: FramePacingTests.aClickThatPausesTheVideoNeverHidesThePage
   Test: FramePacingTests.aRouteChangeKeepsThePageWaiting
-- Once the main frame has reported playback, another click and the pause after it need no further media query or page-wide search, even after a feed removes the clip (#1019).
+- Once the main frame reports playback or Zigzag confirms it in another frame or a closed shadow root, another click and the pause after it need no further media query or page-wide search, even after a feed removes the clip (#1019).
   Test: FramePacingTests.aKnownPlayerNeedsNoFurtherSearch
+  Test: FramePacingTests.hidingWhileWaitingForTheRateReply
 - A page held near 60 → only that page's setting changes; other pages, new ones, and Zigzag's own sidebar, swipes and animations keep the display's full rate.
   Test: FramePacingTests.holdingAPageLeavesZigzagAtTheFullRate
 - The same report, for a site held for late answers → says so: answering clicks late.

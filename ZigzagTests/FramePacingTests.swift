@@ -605,18 +605,20 @@ struct FramePacingTests {
         """
     }
 
-    @Test(arguments: [true, false]) func hidingWhileWaitingForTheRateReply(hidden: Bool) throws {
+    @Test(arguments: [true, false], [true, false])
+    func hidingWhileWaitingForTheRateReply(hidden: Bool, playedInMainFrame: Bool) throws {
         let context = try #require(JSContext())
         context.evaluateScript("""
         var window = this, top = this, handlers = {}, frame, timer, reply, stillCount = 0;
-        var document = {readyState: 'complete', hidden: false}, performance = {now: () => 1};
-        var __zigzagMedia = {played: true};
+        var queries = 0, presses = 0, document = {readyState: 'complete', hidden: false, querySelectorAll() { queries++; return []; }};
+        var performance = {now: () => 1}, __zigzagMedia = {played: \(playedInMainFrame)};
         function addEventListener(type, handler) { handlers[type] = handler; }
         function removeEventListener(type) { delete handlers[type]; }
         function requestAnimationFrame(f) { frame = f; }
         function setTimeout(f) { timer = f; }
         function clearTimeout() { timer = null; }
         var webkit = {messageHandlers: {\(FramePacing.messageName): {postMessage(body) {
+            if (body.pressed) presses++;
             return {then(f) {
                 if (body.still) { stillCount++; reply = f; }
                 else f(body.gaps ? 'settle' : true);
@@ -635,6 +637,17 @@ struct FramePacingTests {
         """)
         try #require(context.exception == nil)
         #expect(context.evaluateScript("stillCount").toInt32() == (hidden ? 2 : 1))
+        #expect(context.evaluateScript("timer === null").toBool())
+
+        // WebKit can confirm playback the main frame can't see. No more searches or playback queries.
+        context.evaluateScript("document.hidden = false; handlers.scroll(); timer(); reply('wait');")
+        try #require(context.exception == nil)
+        #expect(context.evaluateScript("stillCount").toInt32() == (hidden ? 3 : 2))
+        #expect(context.evaluateScript("queries").toInt32() == (playedInMainFrame ? 0 : 1))
+        #expect(context.evaluateScript("timer === null").toBool())
+        context.evaluateScript("handlers.pointerdown({type: 'pointerdown', isTrusted: true}); handlers.pointerup(); timer(); reply('wait');")
+        try #require(context.exception == nil)
+        #expect(context.evaluateScript("presses").toInt32() == 0)
         #expect(context.evaluateScript("timer === null").toBool())
     }
 
