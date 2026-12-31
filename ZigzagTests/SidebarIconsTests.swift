@@ -2199,6 +2199,9 @@ struct SidebarIconsTests {
     @Test func aLookAtThePointerIsCheapOverALongList() async throws {
         let (controller, _, tabs, close) = try foldedWindow((1...200).map { "Tab \($0)" })
         defer { close() }
+        let buttons = InteractiveView.heldButtons
+        InteractiveView.heldButtons = { 0 }
+        defer { InteractiveView.heldButtons = buttons }
         let root = controller.root, sidebar = controller.sidebar
         settle(controller)
         controller.tabManager.select(tabs[0])
@@ -2212,8 +2215,11 @@ struct SidebarIconsTests {
         try #require(root.isSidebarFloatingVisible)
         settle(controller)
         let point = middle(row)
-        SidebarView.pointerInWindow = { point }
-        defer { SidebarView.pointerInWindow = nil; root.debugEdgePointer(nil) }
+        holdPointer(at: point, in: controller)
+        defer { releasePointer(in: controller) }
+        let content = try #require(controller.window?.contentView)
+        let hit = content.hitTest(content.superview?.convert(point, from: nil) ?? point)
+        try #require(hit?.isDescendant(of: row) == true)
         func median(_ work: () -> Void) -> Double {
             let clock = ContinuousClock()
             return (0..<300).map { _ in Double(clock.measure(work).components.attoseconds) / 1e15 }.sorted()[150]
