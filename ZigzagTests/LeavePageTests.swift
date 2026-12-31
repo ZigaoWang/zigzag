@@ -247,6 +247,22 @@ import WebKit
         #expect(said == [true, true])
     }
 
+    /// WebKit can give up on the close while the question is still being presented.
+    @Test(arguments: [false, true])
+    func aCloseWhileAskingWaitsForTheAnswer(leave: Bool) {
+        let page = WKWebView()
+        var time: TimeInterval = 100
+        let leaving = LeaveAsk { time }
+        var said: [Bool] = []
+        leaving.ask { said.append($0) }
+        leaving.pageAsks()
+        time += 0.1
+        #expect(leaving.pageCloses(page))
+        #expect(said.isEmpty && leaving.isAsking && leaving.questionShows)
+        leaving.answered(leave)
+        #expect(said == [leave] && !leaving.isAsking)
+    }
+
     /// After Stay, WebKit closes a page that's slow to hear it: that close isn't the page's own.
     @Test func aCloseRightAfterStayIsWebKitsOwn() {
         let page = WKWebView()

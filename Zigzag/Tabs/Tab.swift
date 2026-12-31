@@ -5356,8 +5356,10 @@ final class LeaveAsk {
     private var turn = 0
     private var askedAt: TimeInterval = 0
     private var stayedAt = -TimeInterval.infinity
-    /// Its question is up, or on its way there: for a close, or for a link or a reload.
-    private(set) var questionShows = false
+    /// WebKit can send its close before the question is answered, or after Leave.
+    private enum Question { case none, asking, approved }
+    private var question: Question = .none
+    var questionShows: Bool { question == .asking }
     /// A close waits on that question, or did until it was called off: WebKit's own close may still come after it.
     private var isForClose = false
     /// WebKit gave up on it: a yes that comes later isn't passed on.
@@ -5404,14 +5406,17 @@ final class LeaveAsk {
 
     /// The page has changes it may lose: its question is about to show.
     func pageAsks() {
-        questionShows = true
+        question = .asking
         isForClose = isAsking
     }
 
     /// You answered its question. After Leave, WebKit closes the page (`pageCloses`), unless it had given up on it.
     func answered(_ leaves: Bool) {
         if leaves, !isForClose || isForLoad { agreedAt = now }
-        guard !leaves || !isAsking || !isForClose || timedOut else { return }
+        if leaves, isAsking, isForClose, !timedOut {
+            question = .approved
+            return
+        }
         if !leaves, isForClose { stayedAt = now }
         finish(leaves)
     }
@@ -5422,7 +5427,11 @@ final class LeaveAsk {
     /// `webViewDidClose`: false when the page closes itself, asked by no one.
     func pageCloses(_ webView: WKWebView) -> Bool {
         guard isAsking else { return now - stayedAt < Self.stays }
-        guard !questionShows, now - askedAt >= Self.webKitWait else { finish(true); return true }
+        if questionShows {
+            timedOut = true
+            return true
+        }
+        guard question != .approved, now - askedAt >= Self.webKitWait else { finish(true); return true }
         // It may still be about to ask. A script runs once it's done deciding, after its question if it has one.
         timedOut = true
         let asked = turn
@@ -5472,7 +5481,7 @@ final class LeaveAsk {
     }
 
     private func finish(_ leaves: Bool) {
-        questionShows = false
+        question = .none
         isForLoad = false
         // Emptied first: the first to hear may close the page, which calls the rest off.
         let waiting = answers
