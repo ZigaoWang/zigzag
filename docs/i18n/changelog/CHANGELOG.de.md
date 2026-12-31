@@ -4,40 +4,6 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ## [Unreleased]
 
-### Neu
-- Du kannst einer Website für einen Tag Zugriff auf Kamera, Mikrofon oder Standort erlauben, Mitteilungen zulassen oder deinen Bildschirm freigeben. Unter „Website-Einstellungen“ oder „Einstellungen“ › „Datenschutz“ › „Website-Berechtigungen“ kannst du die Erlaubnis vorzeitig widerrufen. Danke an [Lakeland97](https://github.com/Lakeland97). ([#1018](https://github.com/ZigaoWang/zigzag/issues/1018))
-- Mit Hilfe › Diagnoseaufzeichnung starten (10 Sekunden) zeichnest du kurz auf, was Zigzag beim Auftreten eines Problems gemacht hat. Die Datei bleibt auf deinem Mac, bis du sie teilst. Zieh sie dazu aus dem Finder in deine E-Mail oder dein GitHub-Issue. Danke an [Lakeland97](https://github.com/Lakeland97). ([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
-- Unter „Einstellungen › Erscheinungsbild › Erscheinungsbild der Seitenleiste“ kannst du mit „System“ dem Erscheinungsbild des Mac folgen, „Hell“ oder „Dunkel“ für alle Spaces wählen oder mit „Pro Space“ die gespeicherten Farbtöne verwenden. ([#1085](https://github.com/ZigaoWang/zigzag/issues/1085))
-- Aktiviere „Nur Lesezeichensymbole anzeigen“ unter „Einstellungen › Erscheinungsbild“, um die Namen in der Lesezeichenleiste auszublenden, ohne sie zu löschen. Ordnernamen bleiben sichtbar. ([#1089](https://github.com/ZigaoWang/zigzag/issues/1089))
-- Für eine schmalere Leiste wähle unter „Einstellungen“ › „Erscheinungsbild“ › „Höhe der oberen Leiste“ die Option „Kompakt“. „Standard“ bleibt voreingestellt. Danke an [Lakeland97](https://github.com/Lakeland97). ([#1090](https://github.com/ZigaoWang/zigzag/pull/1090))
-
-### Behoben
-- Wenn du die Auswahl einer Zeile in der Seitenleiste mit einem ⌘-Klick aufhebst, bleiben Favoriten und angeheftete Kacheln ausgewählt. Danke an [datarip](https://github.com/datarip). ([#1110](https://github.com/ZigaoWang/zigzag/pull/1110))
-- Der Schutz vor websiteübergreifendem Tracking ist wieder für alle Profile aktiviert. In den Website-Einstellungen kannst du für eine Website die eingebettete Anmeldung erlauben oder alle Drittanbieter-Cookies blockieren. Danke an [Lakeland97](https://github.com/Lakeland97). ([#801](https://github.com/ZigaoWang/zigzag/issues/801))
-- Im Vollbildmodus schweben die Fenstertasten ohne grauen Streifen über der Leiste oder der Seite. Die automatisch ausgeblendete Adressleiste erscheint und verschwindet mit ihnen. ([#1083](https://github.com/ZigaoWang/zigzag/issues/1083))
-- Wenn WebKit eine Seite während der Videowiedergabe beendet, kann Zigzag das Video wieder ungefähr an die letzte Stelle setzen. Dazu muss dasselbe Video nach dem Neuladen der Seite bereit sein. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
-- Wenn du beim Löschen von Cookies den Tab wechselst, wird der neue Tab nicht mehr neu geladen.
-- Große angeheftete Ordner öffnen sich schneller. Zigzag lädt Websitesymbole nur für sichtbare Einträge in der Seitenleiste und in der Ordnervorschau. Danke an [datarip](https://github.com/datarip). ([#1101](https://github.com/ZigaoWang/zigzag/pull/1101))
-- Wenn du ein angeheftetes Erweiterungssymbol verschiebst, bleibt das Fenster an seinem Platz. ([#1105](https://github.com/ZigaoWang/zigzag/issues/1105))
-- Bewege den Zeiger über eine angeheftete Kachel in der Seitenleiste, um eine Vorschau der Seite zu sehen. ([#1112](https://github.com/ZigaoWang/zigzag/issues/1112))
-- Tabs, die nur das Mikrofon oder die Kamera verwenden, zeigen kein Lautsprechersymbol mehr.
-- Im Verlauf stehen Pfeil, Symbol und Titel jeder Gruppe jetzt in einer Zeile.
-- In Split View kannst du einen Bereich an der freien Fläche unter seiner Adresse in der oberen Leiste ziehen. ([#1088](https://github.com/ZigaoWang/zigzag/issues/1088))
-- Wenn du mit einem kräftigen Klick die Vorschau eines Links öffnest und den Finger hebst, öffnet sich der Link nicht mehr zusätzlich im ursprünglichen Tab. ([#1086](https://github.com/ZigaoWang/zigzag/issues/1086))
-- Die ausgeblendete Symbolleiste in einem Zigzag Mini-Fenster erscheint erst, wenn der Zeiger kurz am oberen Rand verweilt. So kannst du oben auf der Seite auf Schaltflächen klicken. ([#1115](https://github.com/ZigaoWang/zigzag/issues/1115))
-- Die Seitenleiste bleibt am Bildschirmrand, wenn du an der Kopfzeile oder einer freien Stelle ziehst. Nach einem Wechsel des Space erreichen Klicks auf die leere Seite nicht mehr das Fenster dahinter. Danke an [Lakeland97](https://github.com/Lakeland97). ([#1117](https://github.com/ZigaoWang/zigzag/issues/1117), [#1119](https://github.com/ZigaoWang/zigzag/issues/1119))
-- Außerhalb von Split View wird die Lesezeichenleiste jetzt zusammen mit der Adressleiste aus- und eingeblendet. Danke an [Lakeland97](https://github.com/Lakeland97). ([#1100](https://github.com/ZigaoWang/zigzag/issues/1100))
-- Wenn du die eingeklappte Seitenleiste erweiterst, wird der ausgewählte Tab nicht mehr kurz dunkel. Eine Seite, die nach einem Space-Wechsel wieder aktiv wird, überdeckt die Seitenleiste nicht mehr.
-- In Split View hat das Website-Symbol im ausgewählten Tab der Seitenleiste mehr Abstand zum Rand.
-- Wenn du das Entfernen eines fixierten Tabs oder eines Favoriten widerrufst und die Seite bearbeitest, fragt Zigzag bei „Wiederholen“ vor dem Schließen nach. Wiederholst du das Fixieren eines Tabs, bleiben später geöffnete Tabs erhalten.
-- Nachdem du den Zugriff auf Passkeys erlaubt hast, erscheinen die Vorschläge nur wieder, wenn du noch im selben Feld bist und nichts eingegeben hast.
-- Sobald die vorübergehende Berechtigung abläuft, kann die Website keine Mitteilungen mehr senden.
-- Wenn du gleich nach einem Klick auf „Wiedergabe“ den Tab wechselst, kann das Video jetzt im Mini-Player weiterlaufen, auch wenn die Seite den Start der Wiedergabe noch nicht gemeldet hat.
-- Öffnest du den Seitenbereich einer Erweiterung, die noch startet, kannst du es jetzt erneut versuchen, falls der Start fehlschlägt. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
-- Beim gleichzeitigen Speichern mehrerer Seiten mit Erweiterungen wie SingleFile blieben manche Downloads unvollständig. ([#623](https://github.com/ZigaoWang/zigzag/issues/623))
-- Wenn du nach einem Tabwechsel sofort auf „Aufräumen“ klickst, fragt eine Seite mit ungesicherten Änderungen jetzt vor dem Schließen nach.
-- Wenn du beim Wischen zwischen Bereichen auf halbem Weg loslässt, wechselt die schwebende Seitenleiste jetzt zusammen mit dem Fenster die Farbe.
-
 ## [1.1.0] - 2026-12-18
 
 ### Neu
@@ -90,6 +56,11 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Die Seitenleiste lässt sich jetzt schmaler ziehen, sodass der Anfang jedes Tabtitels sichtbar bleibt. Ziehe sie noch schmaler, um nur die Symbole zu sehen.
 - Mit AppleScript kannst du jetzt Tabgruppen erstellen und umbenennen, Tabs hinzufügen oder herausnehmen und gespeicherte Gruppen auflisten, ohne ihre Seiten zu öffnen. ([#1077](https://github.com/ZigaoWang/zigzag/issues/1077))
 - Mit ⌘-Klick oder ⇧-Klick wählst du Favoriten, fixierte Kacheln und Zeilen der Seitenleiste gemeinsam aus. Ziehe sie in einen anderen Bereich, ein anderes Fenster, einen anderen Space oder ein anderes Profil. Einmal ⌘Z macht alles rückgängig. Danke an [datarip](https://github.com/datarip). ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009), [#569](https://github.com/ZigaoWang/zigzag/issues/569))
+- Du kannst einer Website für einen Tag Zugriff auf Kamera, Mikrofon oder Standort erlauben, Mitteilungen zulassen oder deinen Bildschirm freigeben. Unter „Website-Einstellungen“ oder „Einstellungen“ › „Datenschutz“ › „Website-Berechtigungen“ kannst du die Erlaubnis vorzeitig widerrufen. Danke an [Lakeland97](https://github.com/Lakeland97). ([#1018](https://github.com/ZigaoWang/zigzag/issues/1018))
+- Mit Hilfe › Diagnoseaufzeichnung starten (10 Sekunden) zeichnest du kurz auf, was Zigzag beim Auftreten eines Problems gemacht hat. Die Datei bleibt auf deinem Mac, bis du sie teilst. Zieh sie dazu aus dem Finder in deine E-Mail oder dein GitHub-Issue. Danke an [Lakeland97](https://github.com/Lakeland97). ([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
+- Unter „Einstellungen › Erscheinungsbild › Erscheinungsbild der Seitenleiste“ kannst du mit „System“ dem Erscheinungsbild des Mac folgen, „Hell“ oder „Dunkel“ für alle Spaces wählen oder mit „Pro Space“ die gespeicherten Farbtöne verwenden. ([#1085](https://github.com/ZigaoWang/zigzag/issues/1085))
+- Aktiviere „Nur Lesezeichensymbole anzeigen“ unter „Einstellungen › Erscheinungsbild“, um die Namen in der Lesezeichenleiste auszublenden, ohne sie zu löschen. Ordnernamen bleiben sichtbar. ([#1089](https://github.com/ZigaoWang/zigzag/issues/1089))
+- Für eine schmalere Leiste wähle unter „Einstellungen“ › „Erscheinungsbild“ › „Höhe der oberen Leiste“ die Option „Kompakt“. „Standard“ bleibt voreingestellt. Danke an [Lakeland97](https://github.com/Lakeland97). ([#1090](https://github.com/ZigaoWang/zigzag/pull/1090))
 
 ### Geändert
 - Angeheftete Seiten und Ordner landen beim Ziehen in der Seitenleiste genau dort, wo die Linie es zeigt. Direkt unter dem Namen eines offenen Ordners losgelassen, kommt die Zeile ganz oben hinein; unter seiner letzten Zeile bleibt sie mit einem Schritt nach rechts darin. Ein geschlossener Ordner öffnet sich, wenn du eine Zeile darauf hältst, die Liste scrollt nahe ihrem oberen oder unteren Rand, ein leerer Ordner behält seinen Platz, und ein ⌘Z macht eine Verschiebung rückgängig. Danke an [datarip](https://github.com/datarip). ([#729](https://github.com/ZigaoWang/zigzag/pull/729))
@@ -940,6 +911,31 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Pop-ups behalten die Berechtigungen ihres ursprünglichen Profils, wenn du den Tab, der sie geöffnet hat, in ein anderes Profil verschiebst.
 - Startet eine Erweiterung nicht, versucht Zigzag es noch einmal, sobald ihre Seitenleiste sie braucht. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 - Wenn du nach dem Aufwecken eines Tabs zu einem Kapitel in einem Video oder Podcast vor- oder zurückgehst, lädt Zigzag die Seite nicht mehr neu, sobald der Player zum Kapitel springt.
+- Wenn du die Auswahl einer Zeile in der Seitenleiste mit einem ⌘-Klick aufhebst, bleiben Favoriten und angeheftete Kacheln ausgewählt. Danke an [datarip](https://github.com/datarip). ([#1110](https://github.com/ZigaoWang/zigzag/pull/1110))
+- Der Schutz vor websiteübergreifendem Tracking ist wieder für alle Profile aktiviert. In den Website-Einstellungen kannst du für eine Website die eingebettete Anmeldung erlauben oder alle Drittanbieter-Cookies blockieren. Danke an [Lakeland97](https://github.com/Lakeland97). ([#801](https://github.com/ZigaoWang/zigzag/issues/801))
+- Im Vollbildmodus schweben die Fenstertasten ohne grauen Streifen über der Leiste oder der Seite. Die automatisch ausgeblendete Adressleiste erscheint und verschwindet mit ihnen. ([#1083](https://github.com/ZigaoWang/zigzag/issues/1083))
+- Wenn WebKit eine Seite während der Videowiedergabe beendet, kann Zigzag das Video wieder ungefähr an die letzte Stelle setzen. Dazu muss dasselbe Video nach dem Neuladen der Seite bereit sein. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
+- Wenn du beim Löschen von Cookies den Tab wechselst, wird der neue Tab nicht mehr neu geladen.
+- Große angeheftete Ordner öffnen sich schneller. Zigzag lädt Websitesymbole nur für sichtbare Einträge in der Seitenleiste und in der Ordnervorschau. Danke an [datarip](https://github.com/datarip). ([#1101](https://github.com/ZigaoWang/zigzag/pull/1101))
+- Wenn du ein angeheftetes Erweiterungssymbol verschiebst, bleibt das Fenster an seinem Platz. ([#1105](https://github.com/ZigaoWang/zigzag/issues/1105))
+- Bewege den Zeiger über eine angeheftete Kachel in der Seitenleiste, um eine Vorschau der Seite zu sehen. ([#1112](https://github.com/ZigaoWang/zigzag/issues/1112))
+- Tabs, die nur das Mikrofon oder die Kamera verwenden, zeigen kein Lautsprechersymbol mehr.
+- Im Verlauf stehen Pfeil, Symbol und Titel jeder Gruppe jetzt in einer Zeile.
+- In Split View kannst du einen Bereich an der freien Fläche unter seiner Adresse in der oberen Leiste ziehen. ([#1088](https://github.com/ZigaoWang/zigzag/issues/1088))
+- Wenn du mit einem kräftigen Klick die Vorschau eines Links öffnest und den Finger hebst, öffnet sich der Link nicht mehr zusätzlich im ursprünglichen Tab. ([#1086](https://github.com/ZigaoWang/zigzag/issues/1086))
+- Die ausgeblendete Symbolleiste in einem Zigzag Mini-Fenster erscheint erst, wenn der Zeiger kurz am oberen Rand verweilt. So kannst du oben auf der Seite auf Schaltflächen klicken. ([#1115](https://github.com/ZigaoWang/zigzag/issues/1115))
+- Die Seitenleiste bleibt am Bildschirmrand, wenn du an der Kopfzeile oder einer freien Stelle ziehst. Nach einem Wechsel des Space erreichen Klicks auf die leere Seite nicht mehr das Fenster dahinter. Danke an [Lakeland97](https://github.com/Lakeland97). ([#1117](https://github.com/ZigaoWang/zigzag/issues/1117), [#1119](https://github.com/ZigaoWang/zigzag/issues/1119))
+- Außerhalb von Split View wird die Lesezeichenleiste jetzt zusammen mit der Adressleiste aus- und eingeblendet. Danke an [Lakeland97](https://github.com/Lakeland97). ([#1100](https://github.com/ZigaoWang/zigzag/issues/1100))
+- Wenn du die eingeklappte Seitenleiste erweiterst, wird der ausgewählte Tab nicht mehr kurz dunkel. Eine Seite, die nach einem Space-Wechsel wieder aktiv wird, überdeckt die Seitenleiste nicht mehr.
+- In Split View hat das Website-Symbol im ausgewählten Tab der Seitenleiste mehr Abstand zum Rand.
+- Wenn du das Entfernen eines fixierten Tabs oder eines Favoriten widerrufst und die Seite bearbeitest, fragt Zigzag bei „Wiederholen“ vor dem Schließen nach. Wiederholst du das Fixieren eines Tabs, bleiben später geöffnete Tabs erhalten.
+- Nachdem du den Zugriff auf Passkeys erlaubt hast, erscheinen die Vorschläge nur wieder, wenn du noch im selben Feld bist und nichts eingegeben hast.
+- Sobald die vorübergehende Berechtigung abläuft, kann die Website keine Mitteilungen mehr senden.
+- Wenn du gleich nach einem Klick auf „Wiedergabe“ den Tab wechselst, kann das Video jetzt im Mini-Player weiterlaufen, auch wenn die Seite den Start der Wiedergabe noch nicht gemeldet hat.
+- Öffnest du den Seitenbereich einer Erweiterung, die noch startet, kannst du es jetzt erneut versuchen, falls der Start fehlschlägt. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
+- Beim gleichzeitigen Speichern mehrerer Seiten mit Erweiterungen wie SingleFile blieben manche Downloads unvollständig. ([#623](https://github.com/ZigaoWang/zigzag/issues/623))
+- Wenn du nach einem Tabwechsel sofort auf „Aufräumen“ klickst, fragt eine Seite mit ungesicherten Änderungen jetzt vor dem Schließen nach.
+- Wenn du beim Wischen zwischen Bereichen auf halbem Weg loslässt, wechselt die schwebende Seitenleiste jetzt zusammen mit dem Fenster die Farbe.
 
 ## [1.0.1] - 2026-12-20
 

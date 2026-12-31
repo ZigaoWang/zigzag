@@ -4,40 +4,6 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ## [Unreleased]
 
-### Yeni Özellikler
-- Bir siteye kamerayı, mikrofonu ya da konumunuzu kullanma, bildirim gönderme veya ekranınızı paylaşma iznini bir günlüğüne verebilirsiniz. İzni süre dolmadan Site Ayarları veya Ayarlar › Gizlilik › Site İzinleri bölümünden geri alabilirsiniz. [Lakeland97](https://github.com/Lakeland97)’e teşekkürler. ([#1018](https://github.com/ZigaoWang/zigzag/issues/1018))
-- Yardım › Tanılama Kaydını Başlat (10 Saniye) ile bir sorun oluştuğunda Zigzag’in ne yaptığını kısa süreliğine kaydedebilirsiniz. Dosya siz paylaşana kadar Mac’inizde kalır. Raporunuza eklemek için dosyayı Finder’dan e-postanıza veya GitHub’daki sorun bildirimine sürükleyin. [Lakeland97](https://github.com/Lakeland97)’ye teşekkürler. ([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
-- “Ayarlar › Görünüm › Kenar çubuğu görünümü” bölümünde Mac’inize uyması için Sistem’i, tüm Space’ler için Açık veya Koyu’yu ya da kayıtlı tonları kullanmak için Space’e göre seçeneğini belirleyin. ([#1085](https://github.com/ZigaoWang/zigzag/issues/1085))
-- Ayarlar › Görünüm bölümünde “Yalnızca yer imi simgelerini göster” seçeneğini açarak çubuktaki yer imi adlarını silmeden gizleyebilirsiniz. Klasör adları görünür kalır. ([#1089](https://github.com/ZigaoWang/zigzag/issues/1089))
-- Üst çubuğu inceltmek için Ayarlar › Görünüm › Üst çubuğun yüksekliği bölümünde Kompakt’ı seçin. Varsayılan seçenek yine Standart. [Lakeland97](https://github.com/Lakeland97)’e teşekkürler. ([#1090](https://github.com/ZigaoWang/zigzag/pull/1090))
-
-### Düzeltmeler
-- Kenar çubuğunda seçili bir satırı ⌘ tuşunu basılı tutarak tıkladığınızda yalnızca o satırın seçimi kaldırılır. Favoriler ve sabitlenmiş kutucuklar seçili kalır. Teşekkürler, [datarip](https://github.com/datarip). ([#1110](https://github.com/ZigaoWang/zigzag/pull/1110))
-- Siteler arası takibi önleme tüm profillerde yeniden etkin. Site Ayarları’nda her site için gömülü oturum açmaya izin verebilir veya tüm üçüncü taraf çerezlerini engelleyebilirsiniz. [Lakeland97](https://github.com/Lakeland97)’e teşekkürler. ([#801](https://github.com/ZigaoWang/zigzag/issues/801))
-- Tam ekranda pencere düğmeleri gri şerit olmadan çubuğun veya sayfanın üzerinde görünür. Otomatik gizlenen adres çubuğu da düğmelerle birlikte görünür ve kaybolur. ([#1083](https://github.com/ZigaoWang/zigzag/issues/1083))
-- Siz video izlerken WebKit sayfayı durdurursa Zigzag videoyu kaldığınız yere yakın bir noktaya getirebilir. Bunun için sayfa yeniden yüklendiğinde aynı videonun hazır olması gerekir. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
-- Çerezler silinirken başka bir sekmeye geçerseniz Zigzag artık o sekmeyi yeniden yüklemiyor.
-- Çok sayıda öğe içeren sabitlenmiş klasörler daha hızlı açılıyor. Zigzag yalnızca kenar çubuğunda ve klasör önizlemelerinde görünen sitelerin simgelerini yüklüyor. Teşekkürler, [datarip](https://github.com/datarip). ([#1101](https://github.com/ZigaoWang/zigzag/pull/1101))
-- Sıralamayı değiştirmek için sabitlenmiş bir uzantının simgesini sürüklediğinizde pencere artık hareket etmiyor. ([#1105](https://github.com/ZigaoWang/zigzag/issues/1105))
-- Sayfayı önizlemek için işaretçiyi kenar çubuğundaki sabitlenmiş bir kutucuğun üzerine getirin. ([#1112](https://github.com/ZigaoWang/zigzag/issues/1112))
-- Yalnızca mikrofonu veya kamerayı kullanan sekmelerde artık hoparlör simgesi görünmüyor.
-- Geçmiş’te her grubun oku, simgesi ve başlığı artık aynı satırda.
-- Bölünmüş Görünüm’de bir bölmeyi üst çubukta adresin altındaki boş alandan sürükleyebilirsiniz. ([#1088](https://github.com/ZigaoWang/zigzag/issues/1088))
-- Bir bağlantıyı önizlemek için kuvvetli tıkladığınızda parmağınızı kaldırınca bağlantı artık ilk sekmede açılmıyor. ([#1086](https://github.com/ZigaoWang/zigzag/issues/1086))
-- Zigzag Mini penceresindeki gizli araç çubuğu yalnızca işaretçiyi üst kenarda kısa bir süre beklettiğinizde görünüyor. Böylece sayfanın üst kısmındaki düğmelere tıklayabilirsiniz. ([#1115](https://github.com/ZigaoWang/zigzag/issues/1115))
-- Başlığı veya boş bir alanı sürüklediğinizde kenar çubuğu ekranın kenarında sabit kalır. Space değiştirdikten sonra boş sayfaya tıkladığınızda arkadaki pencereye tıklanmaz. [Lakeland97](https://github.com/Lakeland97)’e teşekkürler. ([#1117](https://github.com/ZigaoWang/zigzag/issues/1117), [#1119](https://github.com/ZigaoWang/zigzag/issues/1119))
-- Bölünmüş Görünüm dışında yer işaretleri çubuğu artık adres çubuğuyla birlikte gizlenip yeniden görünür. [Lakeland97](https://github.com/Lakeland97)’e teşekkürler. ([#1100](https://github.com/ZigaoWang/zigzag/issues/1100))
-- Daraltılmış kenar çubuğunu genişlettiğinizde seçili sekme artık bir anlığına kararmıyor. Alan değiştirdiğinizde uykudan çıkan sayfa kenar çubuğunun üstünü kapatmıyor.
-- Split View’da kenar çubuğundaki seçili sekmenin kenarı ile site simgesi arasında daha fazla boşluk var.
-- Sabitlenmiş bir sekmeyi veya favoriyi kaldırmayı geri alıp sayfada değişiklik yaparsanız işlemi yinelediğinizde Zigzag sayfayı kapatmadan önce onay ister. Sabitleme işlemini yinelediğinizde sonradan açtığınız sekmeler de açık kalır.
-- Geçiş anahtarlarına erişim izni verdiğinizde öneriler yalnızca hâlâ aynı alandaysanız ve hiçbir şey yazmadıysanız geri gelir.
-- Geçici izninin süresi dolan siteler artık bildirim gönderemez.
-- “Oynat” düğmesine basar basmaz sekme değiştirirseniz sayfa oynatmanın başladığını henüz bildirmemiş olsa bile video artık mini oynatıcıda devam edebilir.
-- Bir genişletme başlatılırken yan panelini açarsanız ve başlatma başarısız olursa artık yeniden deneyebilirsiniz. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
-- SingleFile gibi uzantılarla aynı anda birkaç sayfa kaydedildiğinde bazı indirmeler yarım kalabiliyordu. ([#623](https://github.com/ZigaoWang/zigzag/issues/623))
-- Sekme değiştirdikten hemen sonra Temizle’ye tıklarsanız kaydedilmemiş değişiklikler içeren sayfalar artık kapanmadan önce onay ister.
-- Alanlar arasında kaydırırken parmaklarınızı yarı yolda kaldırdığınızda kayan kenar çubuğu artık pencereyle birlikte renk değiştiriyor.
-
 ## [1.1.0] - 2026-12-18
 
 ### Yeni Özellikler
@@ -90,6 +56,11 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Artık kenar çubuğunu daralttığınızda sekme başlıklarının ilk birkaç harfi görünür kalır. Yalnızca simgeleri görmek için biraz daha daraltın.
 - Artık AppleScript ile sekme grupları oluşturabilir, adlarını değiştirebilir, gruplara sekme ekleyip çıkarabilir ve sayfaları açmadan kayıtlı grupları listeleyebilirsiniz. ([#1077](https://github.com/ZigaoWang/zigzag/issues/1077))
 - ⌘ veya ⇧ tuşunu basılı tutarak favorileri, sabitlenmiş kutucukları ve kenar çubuğu satırlarını birlikte seçin. Seçimi başka bir bölüme, pencereye, Space’e veya profile sürükleyin. ⌘Z ile tek seferde geri alabilirsiniz. [datarip](https://github.com/datarip)’ye teşekkürler. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009), [#569](https://github.com/ZigaoWang/zigzag/issues/569))
+- Bir siteye kamerayı, mikrofonu ya da konumunuzu kullanma, bildirim gönderme veya ekranınızı paylaşma iznini bir günlüğüne verebilirsiniz. İzni süre dolmadan Site Ayarları veya Ayarlar › Gizlilik › Site İzinleri bölümünden geri alabilirsiniz. [Lakeland97](https://github.com/Lakeland97)’e teşekkürler. ([#1018](https://github.com/ZigaoWang/zigzag/issues/1018))
+- Yardım › Tanılama Kaydını Başlat (10 Saniye) ile bir sorun oluştuğunda Zigzag’in ne yaptığını kısa süreliğine kaydedebilirsiniz. Dosya siz paylaşana kadar Mac’inizde kalır. Raporunuza eklemek için dosyayı Finder’dan e-postanıza veya GitHub’daki sorun bildirimine sürükleyin. [Lakeland97](https://github.com/Lakeland97)’ye teşekkürler. ([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
+- “Ayarlar › Görünüm › Kenar çubuğu görünümü” bölümünde Mac’inize uyması için Sistem’i, tüm Space’ler için Açık veya Koyu’yu ya da kayıtlı tonları kullanmak için Space’e göre seçeneğini belirleyin. ([#1085](https://github.com/ZigaoWang/zigzag/issues/1085))
+- Ayarlar › Görünüm bölümünde “Yalnızca yer imi simgelerini göster” seçeneğini açarak çubuktaki yer imi adlarını silmeden gizleyebilirsiniz. Klasör adları görünür kalır. ([#1089](https://github.com/ZigaoWang/zigzag/issues/1089))
+- Üst çubuğu inceltmek için Ayarlar › Görünüm › Üst çubuğun yüksekliği bölümünde Kompakt’ı seçin. Varsayılan seçenek yine Standart. [Lakeland97](https://github.com/Lakeland97)’e teşekkürler. ([#1090](https://github.com/ZigaoWang/zigzag/pull/1090))
 
 ### Değişiklikler
 - Kenar çubuğunda sürüklenen sabitlenmiş sayfalar ve klasörler tam çizginin gösterdiği yere bırakılır. Açık bir klasörün adının hemen altına bırakılan satır en üstüne girer; son satırının altında bir adım sağa gitmek onu içeride tutar. Kapalı bir klasör, üzerinde sürüklemeyi beklettiğinizde açılır, liste üst ya da alt kenarına yaklaşınca kayar, boş bir klasör yerini korur ve tek bir ⌘Z taşımayı geri alır. Teşekkürler: [datarip](https://github.com/datarip). ([#729](https://github.com/ZigaoWang/zigzag/pull/729))
@@ -940,6 +911,31 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Bir sekmeyi başka bir profile taşıdığınızda o sekmenin açtığı pencereler ilk profilin izinlerini korur.
 - Bir uzantı başlatılamazsa Zigzag, yan panel uzantıya ihtiyaç duyduğunda bir kez daha dener. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 - Sekme uyandıktan sonra Geri veya İleri ile bir video ya da podcast bölümüne geçtiğinizde oynatıcı o bölüme atladıysa Zigzag artık sayfayı yeniden yüklemiyor.
+- Kenar çubuğunda seçili bir satırı ⌘ tuşunu basılı tutarak tıkladığınızda yalnızca o satırın seçimi kaldırılır. Favoriler ve sabitlenmiş kutucuklar seçili kalır. Teşekkürler, [datarip](https://github.com/datarip). ([#1110](https://github.com/ZigaoWang/zigzag/pull/1110))
+- Siteler arası takibi önleme tüm profillerde yeniden etkin. Site Ayarları’nda her site için gömülü oturum açmaya izin verebilir veya tüm üçüncü taraf çerezlerini engelleyebilirsiniz. [Lakeland97](https://github.com/Lakeland97)’e teşekkürler. ([#801](https://github.com/ZigaoWang/zigzag/issues/801))
+- Tam ekranda pencere düğmeleri gri şerit olmadan çubuğun veya sayfanın üzerinde görünür. Otomatik gizlenen adres çubuğu da düğmelerle birlikte görünür ve kaybolur. ([#1083](https://github.com/ZigaoWang/zigzag/issues/1083))
+- Siz video izlerken WebKit sayfayı durdurursa Zigzag videoyu kaldığınız yere yakın bir noktaya getirebilir. Bunun için sayfa yeniden yüklendiğinde aynı videonun hazır olması gerekir. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
+- Çerezler silinirken başka bir sekmeye geçerseniz Zigzag artık o sekmeyi yeniden yüklemiyor.
+- Çok sayıda öğe içeren sabitlenmiş klasörler daha hızlı açılıyor. Zigzag yalnızca kenar çubuğunda ve klasör önizlemelerinde görünen sitelerin simgelerini yüklüyor. Teşekkürler, [datarip](https://github.com/datarip). ([#1101](https://github.com/ZigaoWang/zigzag/pull/1101))
+- Sıralamayı değiştirmek için sabitlenmiş bir uzantının simgesini sürüklediğinizde pencere artık hareket etmiyor. ([#1105](https://github.com/ZigaoWang/zigzag/issues/1105))
+- Sayfayı önizlemek için işaretçiyi kenar çubuğundaki sabitlenmiş bir kutucuğun üzerine getirin. ([#1112](https://github.com/ZigaoWang/zigzag/issues/1112))
+- Yalnızca mikrofonu veya kamerayı kullanan sekmelerde artık hoparlör simgesi görünmüyor.
+- Geçmiş’te her grubun oku, simgesi ve başlığı artık aynı satırda.
+- Bölünmüş Görünüm’de bir bölmeyi üst çubukta adresin altındaki boş alandan sürükleyebilirsiniz. ([#1088](https://github.com/ZigaoWang/zigzag/issues/1088))
+- Bir bağlantıyı önizlemek için kuvvetli tıkladığınızda parmağınızı kaldırınca bağlantı artık ilk sekmede açılmıyor. ([#1086](https://github.com/ZigaoWang/zigzag/issues/1086))
+- Zigzag Mini penceresindeki gizli araç çubuğu yalnızca işaretçiyi üst kenarda kısa bir süre beklettiğinizde görünüyor. Böylece sayfanın üst kısmındaki düğmelere tıklayabilirsiniz. ([#1115](https://github.com/ZigaoWang/zigzag/issues/1115))
+- Başlığı veya boş bir alanı sürüklediğinizde kenar çubuğu ekranın kenarında sabit kalır. Space değiştirdikten sonra boş sayfaya tıkladığınızda arkadaki pencereye tıklanmaz. [Lakeland97](https://github.com/Lakeland97)’e teşekkürler. ([#1117](https://github.com/ZigaoWang/zigzag/issues/1117), [#1119](https://github.com/ZigaoWang/zigzag/issues/1119))
+- Bölünmüş Görünüm dışında yer işaretleri çubuğu artık adres çubuğuyla birlikte gizlenip yeniden görünür. [Lakeland97](https://github.com/Lakeland97)’e teşekkürler. ([#1100](https://github.com/ZigaoWang/zigzag/issues/1100))
+- Daraltılmış kenar çubuğunu genişlettiğinizde seçili sekme artık bir anlığına kararmıyor. Alan değiştirdiğinizde uykudan çıkan sayfa kenar çubuğunun üstünü kapatmıyor.
+- Split View’da kenar çubuğundaki seçili sekmenin kenarı ile site simgesi arasında daha fazla boşluk var.
+- Sabitlenmiş bir sekmeyi veya favoriyi kaldırmayı geri alıp sayfada değişiklik yaparsanız işlemi yinelediğinizde Zigzag sayfayı kapatmadan önce onay ister. Sabitleme işlemini yinelediğinizde sonradan açtığınız sekmeler de açık kalır.
+- Geçiş anahtarlarına erişim izni verdiğinizde öneriler yalnızca hâlâ aynı alandaysanız ve hiçbir şey yazmadıysanız geri gelir.
+- Geçici izninin süresi dolan siteler artık bildirim gönderemez.
+- “Oynat” düğmesine basar basmaz sekme değiştirirseniz sayfa oynatmanın başladığını henüz bildirmemiş olsa bile video artık mini oynatıcıda devam edebilir.
+- Bir genişletme başlatılırken yan panelini açarsanız ve başlatma başarısız olursa artık yeniden deneyebilirsiniz. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
+- SingleFile gibi uzantılarla aynı anda birkaç sayfa kaydedildiğinde bazı indirmeler yarım kalabiliyordu. ([#623](https://github.com/ZigaoWang/zigzag/issues/623))
+- Sekme değiştirdikten hemen sonra Temizle’ye tıklarsanız kaydedilmemiş değişiklikler içeren sayfalar artık kapanmadan önce onay ister.
+- Alanlar arasında kaydırırken parmaklarınızı yarı yolda kaldırdığınızda kayan kenar çubuğu artık pencereyle birlikte renk değiştiriyor.
 
 ## [1.0.1] - 2026-12-20
 
