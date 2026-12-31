@@ -808,6 +808,10 @@ struct MiniPlayerTests {
         // Called off as its page goes.
         look.cancel()
         #expect(!look.goesOn)
+        // Navigation can replace the document without replacing the web view.
+        let navigating = MiniPlayer.SecondLook(tab: tab, page: page)
+        tab.webView(page, didCommit: nil)
+        #expect(!navigating.goesOn)
         // Its tab closed.
         let closing = MiniPlayer.SecondLook(tab: tab, page: page)
         #expect(closing.goesOn)

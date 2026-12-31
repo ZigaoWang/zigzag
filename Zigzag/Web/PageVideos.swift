@@ -303,7 +303,11 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
               v.currentTime !== 0 || v.ended || v.readyState < 1) return;
           try { v.currentTime = time; } catch {}
         },
-        report: () => { report(true); return true; },
+        report: (onlyIfVideo = false) => {
+          if (onlyIfVideo && !trees().some(root => root.querySelector('video'))) return false;
+          report(true);
+          return true;
+        },
         look: () => {
           const media = readMedia(), players = new Map();
           if (!findPlayers(media, players)) return false;

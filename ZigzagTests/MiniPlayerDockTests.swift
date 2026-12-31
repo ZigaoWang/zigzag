@@ -1624,18 +1624,46 @@ struct MiniPlayerDockTests {
         try await body(controller, manager, tab, webView)
     }
 
-    @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
-    func leavingRightAfterPressingPlayTakesTheVideo() async throws {
+    @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() }, arguments: [false, true])
+    func leavingRightAfterPressingPlayTakesTheVideo(beforeFirstReport: Bool) async throws {
         for docked in [false, true] {
             try await pressedPlayer(Self.fullPlayer, docked: docked) { controller, manager, tab, webView in
-                // Away at once: the page hasn't said it plays yet.
-                let said = PageVideos.shared.frames(in: webView).first(where: \.isMain)?.videos.first
-                print("MiniPlayerDockTests right after the press: said \(String(describing: said))")
+                // Switch in the same turn as Play, before even a paused-player report is available.
+                if beforeFirstReport {
+                    PageVideos.shared.forget(webView)
+                    #expect(PageVideos.shared.frames(in: webView).isEmpty)
+                }
                 let other = manager.newTab(url: URL(string: "about:blank")!, spaceID: Library.shared.spaces[0].id, select: false)
                 manager.select(other)
+                if beforeFirstReport && docked {
+                    // The first look must not release the page parked by the second one.
+                    manager.select(tab)
+                    manager.select(other)
+                }
                 try await wait("\(docked): the video follows") { controller.miniPlayer.holds(tab) }
                 if docked { try await wait("docked") { controller.miniPlayer.card?.isDocked == true } }
             }
+        }
+    }
+
+    @Test func leavingAfterClickingAnOrdinaryPageDoesNotPollIt() async throws {
+        try await pressedPlayer("<!doctype html><p>Plain page</p>", docked: false) { controller, manager, tab, webView in
+            _ = try await webView.callAsyncJavaScript("""
+                const report = window.__zigzagVideos.report;
+                window.probes = 0;
+                window.__zigzagVideos.report = (...args) => { window.probes++; return report(...args); };
+                return true;
+                """, arguments: [:], in: nil, contentWorld: .defaultClient)
+            PageVideos.shared.forget(webView)
+            let other = manager.newTab(url: URL(string: "about:blank")!, spaceID: Library.shared.spaces[0].id, select: false)
+            manager.select(other)
+            #expect(tab.isKeptForSound)
+            try await wait("the empty page is released") { !tab.isKeptForSound }
+            let probes: Any? = try await webView.callAsyncJavaScript("return window.probes", arguments: [:], in: nil, contentWorld: .defaultClient)
+            let count = try #require(probes as? Int)
+            #expect(count == 1)
+            #expect(PageVideos.shared.reportedAt(in: webView) == nil)
+            #expect(!controller.miniPlayer.holds(tab))
         }
     }
 

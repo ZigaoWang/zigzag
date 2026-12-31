@@ -211,37 +211,45 @@ final class MiniPlayer {
         guard let webView = tab.webView as? BrowserWebView else { return }
         let frames = PageVideos.shared.frames(in: webView)
         let said = PageVideos.shared.reportedAt(in: webView)
-        // Pressed in since it last spoke, a page with a video may be starting one.
-        let behind = frames.contains { !$0.videos.isEmpty } && webView.pressedAt.map { pressed in said.map { pressed > $0 } ?? true } == true
-        guard PageVideos.shared.playing(in: webView, any: true) != nil || tab.isPlayingAudio || behind else { return }
+        let leftAt = Date()
+        let hasVideo = frames.contains { !$0.videos.isEmpty }
+        // A player with no source until Play may not have sent even its first report.
+        // Check once on a quick switch, without polling ordinary pages after a click.
+        if !tab.isPlayingAudio, PageVideos.shared.playing(in: webView, any: true) == nil {
+            guard !tab.isLeavingPage, let press = webView.pressedAt, press > (said ?? .distantPast),
+                  hasVideo || leftAt.timeIntervalSince(press) <= Self.secondLookLimit else { return }
+        }
+        let probe = !hasVideo && !tab.isPlayingAudio
         // Out of the window a video won't start: kept in it, out of sight, for the second look, as a page you can hear is.
         let kept = !tab.isPlayingAudio && webView.window != nil && Self.isInPageCard(tab.pageHolder)
         if kept { keepInWindow(webView, of: tab) }
-        let id = tab.id, taken = model.tab, leftAt = Date()
-        lastLeft[id] = leftAt
+        let id = tab.id, taken = model.tab
         let look = SecondLook(tab: tab, page: webView)
         secondLooks[id]?.cancel()
         secondLooks[id] = look
         Task { [weak self, weak tab] in
             var took = false
             defer {
-                if let self {
-                    if self.lastLeft[id] == leftAt { self.lastLeft[id] = nil }
-                    if self.secondLooks[id] === look { self.secondLooks[id] = nil }
+                // A quick return and another leave can park the same page for a new look.
+                if let self, self.secondLooks[id] === look {
+                    self.secondLooks[id] = nil
+                    if kept, !took, tab?.isPlayingAudio != true, !(tab.map(self.isOnScreen) ?? false) {
+                        self.unpark { $0.webView === webView }
+                    }
                 }
-                // Nothing followed: a page you can't hear goes out of the window, as it would have.
-                if kept, !took, let self, tab?.isPlayingAudio != true, !(tab.map(self.isOnScreen) ?? false) { self.unpark { $0.webView === webView } }
             }
             var asked = Date.distantPast
             if wait > 0 { try? await Task.sleep(for: .seconds(wait)) }
             while Date().timeIntervalSince(leftAt) < Self.secondLookLimit {
                 // Its tab closed, its page went, or the player finished meanwhile: nothing more is asked of it.
-                guard look.goesOn, let self, let tab, !self.isOnScreen(tab), self.lastLeft[id] == leftAt else { return }
+                guard look.goesOn, let self, let tab, !self.isOnScreen(tab) else { return }
                 // The page is asked again every 150 ms: a video just pressed may take a moment to start.
                 if Date().timeIntervalSince(asked) >= 0.15 {
                     asked = Date()
                     let frames = PageVideos.shared.frames(in: webView)
-                    if frames.isEmpty {
+                    if probe && frames.allSatisfy({ $0.videos.isEmpty }) {
+                        guard await PageVideos.shared.run("report", [("onlyIfVideo", true)], in: nil, of: webView) as? Bool == true else { return }
+                    } else if frames.isEmpty {
                         _ = await PageVideos.shared.run("report", in: nil, of: webView)
                     } else {
                         for frame in frames { _ = await PageVideos.shared.run("report", in: frame, of: webView) }
@@ -251,7 +259,7 @@ final class MiniPlayer {
                     #endif
                 }
                 guard look.goesOn, let controller = self.controller, self.model.tab == taken,
-                      PictureInPicture.followsTabs, !self.isOnScreen(tab), self.lastLeft[tab.id] == leftAt, controller.tabManager.tab(with: tab.id) === tab,
+                      PictureInPicture.followsTabs, !self.isOnScreen(tab), controller.tabManager.tab(with: tab.id) === tab,
                       Date().timeIntervalSince(leftAt) <= Self.secondLookLimit else { return }
                 // Its sound may reach the tab a moment after the video starts.
                 if !Self.isSilenced(tab), controller.tabManager.selectedTab != nil, PageVideos.shared.followed(in: webView, leavingPage: tab.isLeavingPage) != nil {
@@ -277,15 +285,17 @@ final class MiniPlayer {
     final class SecondLook {
         private weak var tab: Tab?
         private weak var page: WKWebView?
+        private let document: Int
         private(set) var isCancelled = false
 
         init(tab: Tab, page: WKWebView) {
             self.tab = tab
             self.page = page
+            document = tab.documentCommits
         }
 
         /// Its tab is open and still shows the page, and nothing called it off meanwhile.
-        var goesOn: Bool { !isCancelled && tab?.isClosed == false && tab?.webView === page }
+        var goesOn: Bool { !isCancelled && tab?.isClosed == false && tab?.webView === page && tab?.documentCommits == document }
 
         func cancel() { isCancelled = true }
     }
@@ -303,8 +313,6 @@ final class MiniPlayer {
     static let secondLookLimit: TimeInterval = 1
     /// How long you stay away from a tab before the card takes its page: back before that, the page was never touched.
     static let stayDelay: TimeInterval = 0.3
-    /// When each tab waiting for its video to follow was last left.
-    private var lastLeft: [UUID: Date] = [:]
     /// The second looks waiting on tabs' videos, by tab: called off as a page goes or the player finishes.
     private var secondLooks: [UUID: SecondLook] = [:]
     /// When the tabs of the last switch were left, for `stayDelay`.
