@@ -1035,6 +1035,49 @@ import WebKit
         }
     }
 
+    @Test(arguments: [false, true], [false, true])
+    func redoingRemovalAsksTheRestoredPage(favorite: Bool, originallyOpen: Bool) async throws {
+        try await inWindow(["/plain", "/draft"]) { controller, tabs in
+            let manager = controller.tabManager, undo = controller.sidebarUndo
+            if originallyOpen { try await use([tabs[1]], in: manager) }
+            manager.select(tabs[0])
+            if favorite { manager.favoriteTab(tabs[1]) } else { manager.bookmarkTab(tabs[1], in: space) }
+            let id = try #require(tabs[1].bookmarkID)
+            if !originallyOpen { manager.close(tabs[1]) }
+            undo.removeAllActions()
+            if favorite { controller.removeFavoriteWithUndo(id) } else { controller.removePinnedWithUndo([id]) }
+            if originallyOpen {
+                try #require(await until { asking(controller) })
+                PageDialogSheet.debugConfirm()
+            }
+            try #require(await until { Library.shared.bookmark(id) == nil })
+            undo.undo()
+            if !originallyOpen { manager.openBookmark(try #require(Library.shared.bookmark(id))) }
+            let draft = try #require(manager.bookmarkTab(for: id))
+            manager.select(draft)
+            try #require(await until { draft.webView?.isLoading == false && draft.webView?.title == "draft" })
+            try await use([draft], in: manager)
+            manager.select(tabs[0])
+
+            let turn = undo.turn(redo: true)
+            undo.redo()
+            try #require(await until { asking(controller) || Library.shared.bookmark(id) == nil })
+            try #require(asking(controller))
+            PageDialogSheet.debugCancel()
+            try #require(await until { !asking(controller) })
+            #expect(undo.turn(redo: true) == turn)
+            #expect(manager.bookmarkTab(for: id) === draft)
+            #expect(Library.shared.bookmark(id) != nil)
+
+            try await use([draft], in: manager)
+            manager.select(tabs[0])
+            undo.redo()
+            try #require(await until { asking(controller) })
+            PageDialogSheet.debugConfirm()
+            #expect(await until { manager.bookmarkTab(for: id) == nil && Library.shared.bookmark(id) == nil })
+        }
+    }
+
     @Test func removingAnOpenPinnedPageOrFavoriteAsksAndStayKeepsIt() async throws {
         try await inWindow(["/plain", "/draft", "/letter"]) { controller, tabs in
             let manager = controller.tabManager

@@ -119,6 +119,8 @@
   Test: LeavePageTests.aPopUpsOwnDialogsGoAsItCloses
 - Remove an open pinned page or favorite, from its menu or with ⌫ on picked rows → its page asks the same first; Stay keeps it where it was, open.
   Test: LeavePageTests.removingAnOpenPinnedPageOrFavoriteAsksAndStayKeepsIt
+- Undo the removal of a pin or favorite, then edit its page, even if you first opened it after Undo → Redo asks before closing it. Stay keeps the page and leaves Redo available.
+  Test: LeavePageTests.redoingRemovalAsksTheRestoredPage
 - A page that asks as it closes with the tab overview up → the overview goes and the page shows, with its question.
   Test: LeavePageTests.aPageThatAsksUnderTheOverviewShows
 - ⌫ or ⌘W on a card in the tab overview → its tab closes and the arrow keys go on to the next card, or the one before at the end. Pressed again before its page has asked → no other tab closes.

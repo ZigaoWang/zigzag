@@ -1083,7 +1083,7 @@ extension BrowserWindowController {
             askToLeave(ids.compactMap(tabManager.bookmarkTab(for:))) { [weak self] in self?.removePinnedWithUndo(pins, asking: false) }
             return
         }
-        pageChange(String(localized: "Remove Pinned Pages", comment: "Undo action name, shown in Edit › Undo."), puttingBack: true) { [tabManager] in
+        pageChange(String(localized: "Remove Pinned Pages", comment: "Undo action name, shown in Edit › Undo."), puttingBack: true, closingPins: ids) { [tabManager] in
             Library.shared.together {
                 tabManager.close(ids.compactMap(tabManager.bookmarkTab(for:)))
                 Library.shared.removeBookmarks(ids)
