@@ -11,7 +11,7 @@ nonisolated enum DevDefaults {
     /// Where the test host keeps its settings: one suite per test process, so runs side by side never share one.
     static let testsSuite = "\(testsPrefix).\(getpid())"
 
-    /// Where the test host keeps its data: one folder per test process, removed when it ends.
+    /// SQLite can still hold files at exit. The next test host removes this folder after the process ends.
     static let testsData: URL? = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil ? nil
         : FileManager.default.temporaryDirectory.appendingPathComponent("\(dataPrefix)\(getpid())", isDirectory: true)
 
@@ -49,6 +49,8 @@ nonisolated enum DevDefaults {
         if env["XCTestConfigurationFilePath"] != nil {
             name = testsSuite
             removeTestLeftovers()
+            // The system may have reused the PID of a previous test host.
+            if let testsData { try? FileManager.default.removeItem(at: testsData) }
             atexit { DevDefaults.removeTestState() }
         } else if let dir = env["ZIGZAG_DATA_DIR"], !dir.isEmpty {
             name = copySuite(dataDir: dir)
@@ -91,10 +93,9 @@ nonisolated enum DevDefaults {
         return arguments.contains(syncArgument)
     }
 
-    /// This test process's settings and data, at exit.
+    /// This test process's settings and scratch files, at exit.
     private static func removeTestState() {
         removeSuite(testsSuite)
-        if let testsData { try? FileManager.default.removeItem(at: testsData) }
         if let testsScratch { try? FileManager.default.removeItem(at: testsScratch) }
     }
 
@@ -107,7 +108,7 @@ nonisolated enum DevDefaults {
     /// Whether the process with this ID has ended.
     static func isGone(_ pid: Substring) -> Bool { Int32(pid).map { kill($0, 0) != 0 && errno == ESRCH } ?? false }
 
-    /// What test processes that are gone left behind: a crash or a stopped run.
+    /// Clean up only after the previous host has released its files.
     private static func removeTestLeftovers() {
         let fm = FileManager.default
         let gone = isGone
