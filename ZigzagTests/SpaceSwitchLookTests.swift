@@ -834,6 +834,16 @@ struct SpaceSwitchLookTests {
                 for tab in [leaving, beside, coming] { tab.debugUseSnapshot(pagePicture(page.size)) }
                 let label = "\(dark ? "dark" : "light") \(layout)"
                 if layout == "split" { #expect(root.paneCards.filter { !$0.isHidden }.count == 2, "\(label): two panes") }
+                let space = try #require(Library.shared.space(there.id)), old = try #require(Library.shared.space(here.id))
+                // The window stays in the test's appearance. Each picture must match a live card
+                // in its own space, including when the other space is light and this one is dark.
+                func restingCard(in space: SpaceInfo) -> PageCardView.Look {
+                    let card = PageCardView()
+                    card.appearance = space.windowAppearance
+                    card.isAttached = root.card.isAttached
+                    return card.look
+                }
+                let entering = restingCard(in: space), departing = restingCard(in: old)
                 var misses: [String] = []
                 func check(_ view: SwipePageView, _ frame: String) {
                     guard !view.isHidden, view.superview != nil else { return }
@@ -842,10 +852,11 @@ struct SpaceSwitchLookTests {
                     if !shape.continuous || !shape.clips { misses.append("\(frame): curve \(shape.continuous) clips \(shape.clips)") }
                     if layout != "split", shape.corners != card.corners { misses.append("\(frame): corners \(shape.corners.rawValue) for \(card.corners.rawValue)") }
                     if shape.edge != card.edgeWidth || worn.edgeColor != card.edgeColor || worn.edgeOpacity != card.edgeOpacity { misses.append("\(frame): edge") }
-                    if worn.shadowOpacity != card.shadowOpacity || worn.shadowRadius != card.shadowRadius || worn.shadowColor != card.shadowColor
+                    let resting = view === root.swipeIncoming ? entering : departing
+                    if worn.shadowColor != resting.shadowColor || worn.ambientColor != resting.ambientColor { misses.append("\(frame): shadow color") }
+                    if worn.shadowOpacity != card.shadowOpacity || worn.shadowRadius != card.shadowRadius
                         || worn.shadowOffset != card.shadowOffset || worn.ambientOpacity != card.ambientOpacity { misses.append("\(frame): shadow") }
                 }
-                let space = try #require(Library.shared.space(there.id)), old = try #require(Library.shared.space(here.id))
                 for step in 0...20 {
                     root.slidePages(share: CGFloat(step) / 20 * 0.8, side: -1, incoming: coming, of: space)
                     CATransaction.flush()
