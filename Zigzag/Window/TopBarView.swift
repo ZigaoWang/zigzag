@@ -611,11 +611,10 @@ final class TopBarGripView: NSView {
     var onReset: (() -> Void)?
     var onStep: ((TopBarSize) -> Void)?
 
-    var currentSize: TopBarSize = .full {
-        didSet {
-            guard currentSize != oldValue else { return }
-            setAccessibilityValue(currentSize.title)
-        }
+    /// The mode VoiceOver hears: the saved size, so the grip is right before any window lays out.
+    var currentSize: TopBarSize {
+        get { TopBarView.size }
+        set { setAccessibilityValue(newValue.title) }
     }
     var targetSize: TopBarSize? {
         didSet { refreshTarget() }
@@ -640,8 +639,8 @@ final class TopBarGripView: NSView {
         addSubview(targetBadge)
         setAccessibilityElement(true)
         setAccessibilityRole(.slider)
-        setAccessibilityLabel(String(localized: "Top bar size", comment: "VoiceOver: the resize grip at the bottom of the bar above the page."))
-        setAccessibilityValue(currentSize.title)
+        setAccessibilityLabel(String(localized: "Top bar size", comment: "A setting in Settings › Appearance: how tall the bar above the page is, Compact or Full."))
+        setAccessibilityValue(TopBarView.size.title)
         let help = String(localized: "Drag to resize the top bar. Double-click for Full.",
                           comment: "Tooltip and VoiceOver help of the grip at the bottom edge of the bar above the page.")
         toolTip = help
@@ -678,15 +677,15 @@ final class TopBarGripView: NSView {
     override func accessibilityPerformIncrement() -> Bool {
         guard currentSize != .full else { return false }
         onStep?(.full)
-        currentSize = .full
-        return true
+        currentSize = TopBarView.size
+        return TopBarView.size == .full
     }
 
     override func accessibilityPerformDecrement() -> Bool {
         guard currentSize != .compact else { return false }
         onStep?(.compact)
-        currentSize = .compact
-        return true
+        currentSize = TopBarView.size
+        return TopBarView.size == .compact
     }
 
     static func stripHeight(barHeight: CGFloat) -> CGFloat {

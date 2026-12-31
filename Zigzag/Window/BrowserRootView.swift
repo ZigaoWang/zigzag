@@ -2047,6 +2047,7 @@ final class BrowserRootView: SpaceFrameView {
         topBarSizeToken = NotificationCenter.default.addObserver(forName: TopBarView.sizeChanged, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
                 // The bar, its pages and every pane's Autohide offset follow the new travel in layout.
+                self?.topBar.grip.currentSize = TopBarView.size
                 self?.needsLayout = true
                 self?.layoutSubtreeIfNeeded()
             }

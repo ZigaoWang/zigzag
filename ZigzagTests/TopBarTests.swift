@@ -501,29 +501,41 @@ struct TopBarTests {
         }
     }
 
-    @Test func theGripIsASliderBetweenTwoSizes() {
+    @Test func theGripIsASliderBetweenTwoSizes() throws {
         #expect(TopBarSize.full.title == "Full")
         #expect(TopBarSize.compact.title == "Compact")
-        let grip = TopBarGripView(frame: NSRect(x: 0, y: 0, width: TopBarGripView.hitWidth, height: 3))
-        #expect(grip.accessibilityRole() == .slider)
-        #expect(grip.accessibilityLabel() == "Top bar size")
-        #expect(grip.toolTip == "Drag to resize the top bar. Double-click for Full.")
-        grip.currentSize = .full
-        #expect(grip.accessibilityValue() as? String == "Full")
-        grip.currentSize = .compact
-        #expect(grip.accessibilityValue() as? String == "Compact")
-        var steps: [TopBarSize] = []
-        grip.onStep = { steps.append($0) }
-        #expect(grip.accessibilityPerformIncrement())
-        #expect(steps == [.full])
-        #expect(grip.currentSize == .full)
-        #expect(grip.accessibilityValue() as? String == "Full")
-        #expect(!grip.accessibilityPerformIncrement())
-        #expect(grip.accessibilityPerformDecrement())
-        #expect(steps == [.full, .compact])
-        #expect(grip.currentSize == .compact)
-        #expect(grip.accessibilityValue() as? String == "Compact")
-        #expect(!grip.accessibilityPerformDecrement())
+        try withTopBarSize(.compact) {
+            // A grip made while Compact is already Compact and reads it, with no layout involved.
+            let grip = TopBarGripView(frame: NSRect(x: 0, y: 0, width: TopBarGripView.hitWidth, height: 3))
+            #expect(grip.accessibilityRole() == .slider)
+            #expect(grip.accessibilityLabel() == "Top bar size")
+            #expect(grip.toolTip == "Drag to resize the top bar. Double-click for Full.")
+            #expect(grip.currentSize == .compact)
+            #expect(grip.accessibilityValue() as? String == "Compact")
+
+            // VoiceOver steps the same path as Settings: the setting, its file, every window and their layout.
+            let (a, _) = gripRoot()
+            let (b, _) = gripRoot()
+            let geometry = a.topBarGeometry
+            #expect(a.topBar.grip.accessibilityPerformIncrement())
+            #expect(TopBarView.size == .full)
+            #expect(UserDefaults.standard.string(forKey: TopBarView.sizeKey) == TopBarSize.full.rawValue)
+            #expect(a.topBar.grip.currentSize == .full)
+            #expect(a.topBar.grip.accessibilityValue() as? String == "Full")
+            #expect(!a.topBar.grip.accessibilityPerformIncrement())
+            #expect(a.topBar.frame.height == geometry.fullHeight)
+            #expect(b.topBar.frame.height == geometry.fullHeight)
+            #expect(a.cardFrame.minY == a.topBar.frame.maxY && b.cardFrame.minY == b.topBar.frame.maxY)
+            #expect(a.topBar.grip.accessibilityPerformDecrement())
+            #expect(TopBarView.size == .compact)
+            #expect(UserDefaults.standard.string(forKey: TopBarView.sizeKey) == TopBarSize.compact.rawValue)
+            #expect(a.topBar.grip.currentSize == .compact)
+            #expect(a.topBar.grip.accessibilityValue() as? String == "Compact")
+            #expect(!a.topBar.grip.accessibilityPerformDecrement())
+            #expect(a.topBar.frame.height == geometry.compactHeight)
+            #expect(b.topBar.frame.height == geometry.compactHeight)
+            #expect(a.cardFrame.minY == a.topBar.frame.maxY && b.cardFrame.minY == b.topBar.frame.maxY)
+        }
     }
 
     @Test func buttonsThenTheAddressToThePagesEdge() {
