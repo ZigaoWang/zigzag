@@ -538,6 +538,149 @@ struct TopBarTests {
         }
     }
 
+    @Test func collapsedBarKeepsPlacementAndLayoutLikeNoBar() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        try withAddressPlace(.always) {
+            for borderless in [false, true] {
+                try withBorderless(borderless) {
+                    for onRight in [false, true] {
+                        let (controller, manager, _) = topBarWindow("collapse-layout-\(borderless)-\(onRight)")
+                        defer { controller.window?.close(); manager.invalidate() }
+                        let root = controller.root, window = controller.browserWindow
+                        root.setSidebarOnRight(onRight, animated: false)
+                        root.setSidebarVisible(true, animated: false)
+                        root.setSidebarForm(.full, animated: false)
+                        root.layoutSubtreeIfNeeded()
+                        BrowserRootView.topBarCollapsed = true
+                        root.layoutSubtreeIfNeeded()
+                        #expect(root.isTopBarCollapsed)
+                        #expect(!root.showsTopBar && root.topBar.isHidden)
+                        #expect(!root.barHoldsAddress && !root.autohidesBar)
+                        #expect(root.sidebarContainer.sidebar.holdsAddress && !root.topBar.holdsAddress)
+                        #expect(root.sidebarVisible && root.sidebarForm == .full && root.sidebarOnRight == onRight)
+                        #expect(root.cardFrame.minY == (borderless ? 0 : Tokens.Metric.cardInset))
+                        #expect(root.topBar.grip.isHidden)
+                        controller.layoutTrafficLights()
+                        #expect(!window.trafficLightsHidden)
+                        #expect(controller.root.topBar.trafficLightsWidth == 0 || onRight)
+                        #expect(BrowserRootView.addressBarPlace == .always)
+                    }
+                }
+            }
+        }
+    }
+
+    @Test func collapsingIsOfferedOnlyWithTheBarInUse() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        try withAddressPlace(.off) {
+            let (controller, manager, _) = topBarWindow("off-no-grip")
+            defer { controller.window?.close(); manager.invalidate() }
+            let root = controller.root
+            #expect(!root.barHoldsAddress && !root.showsTopBar)
+            #expect(root.topBar.grip.isHidden && !root.canCollapseTopBar)
+            // Setting the shared flag while Off is ignored/cleared and offers nothing.
+            BrowserRootView.topBarCollapsed = true
+            controller.placeAddress()
+            #expect(!BrowserRootView.topBarCollapsed && !root.isTopBarCollapsed)
+            // Off with a tools-only bar (top bar shown but not holding the address) still has no grip.
+            let stale = BrowserRootView.addressBarPlace
+            defer { BrowserRootView.addressBarPlace = stale }
+            let sidebar = SidebarView()
+            let synthetic = BrowserRootView(sidebar: sidebar)
+            synthetic.frame = NSRect(x: 0, y: 0, width: 900, height: 600)
+            synthetic.showsTopBar = true
+            synthetic.barHoldsAddress = false
+            synthetic.refreshTopBarGrip()
+            #expect(!synthetic.topBar.holdsAddress && synthetic.topBar.grip.isHidden)
+        }
+    }
+
+    @Test func fullScreenLeavesNoCustomCollapsedState() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        try withAddressPlace(.always) {
+            let (controller, manager, tab) = topBarWindow("fullscreen-collapse")
+            defer { controller.window?.close(); manager.invalidate() }
+            let root = controller.root
+            BrowserRootView.topBarCollapsed = true
+            root.layoutSubtreeIfNeeded()
+            #expect(root.isTopBarCollapsed && root.topBar.isHidden)
+            // macOS full screen suspends the custom collapsed state: the bar follows the stored Always placement.
+            root.debugFullScreen = true
+            controller.placeAddress()
+            root.layoutSubtreeIfNeeded()
+            #expect(!root.isTopBarCollapsed)
+            #expect(root.showsTopBar && root.barHoldsAddress && !root.topBar.isHidden && !root.sidebarContainer.sidebar.holdsAddress)
+            #expect(BrowserRootView.topBarCollapsed)
+            // The Whole Screen also suspends it, and shows the bar when revealed.
+            controller.debugWholeScreen(tab)
+            root.debugRevealTopBar(true)
+            root.layoutSubtreeIfNeeded()
+            #expect(root.isImmersive && !root.isTopBarCollapsed)
+            #expect(!root.topBar.isHidden && root.barHoldsAddress)
+            controller.debugWholeScreen(nil)
+            root.debugRevealTopBar(false)
+            root.debugFullScreen = nil
+            controller.placeAddress()
+            root.layoutSubtreeIfNeeded()
+            // Back windowed, the collapsed state resumes.
+            #expect(root.isTopBarCollapsed && root.topBar.isHidden && root.sidebarContainer.sidebar.holdsAddress && !root.barHoldsAddress)
+        }
+    }
+
+    @Test func settingsAddressPlaceRestoresAndClearsTheCollapsedBar() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        try withAddressPlace(.always) {
+            let (controller, manager, _) = topBarWindow("settings-collapse")
+            defer { controller.window?.close(); manager.invalidate() }
+            let root = controller.root
+            let settingsWindow = NSWindow(contentRect: NSRect(x: -6000, y: 200, width: 960, height: 640), styleMask: [.borderless], backing: .buffered, defer: false)
+            settingsWindow.isReleasedWhenClosed = false
+            defer { settingsWindow.close() }
+            let settings = SettingsView(pane: .appearance)
+            settings.frame = NSRect(x: 0, y: 0, width: 960, height: 640)
+            settingsWindow.contentView?.addSubview(settings)
+            settings.layoutSubtreeIfNeeded()
+            let menu = settings.debugAddressPlaceMenu
+            #expect(menu.options.map(\.title) == ["Off", "Autohide", "Always"])
+            #expect(menu.selectedIndex == AddressBarPlace.always.menuIndex)
+            BrowserRootView.topBarCollapsed = true
+            root.layoutSubtreeIfNeeded()
+            #expect(root.isTopBarCollapsed && BrowserRootView.addressBarPlace == .always)
+            #expect(menu.selectedIndex == AddressBarPlace.always.menuIndex)
+            // Changing Top bar size does not bring a collapsed bar back.
+            try withTopBarSize(.compact) {
+                #expect(BrowserRootView.topBarCollapsed && root.isTopBarCollapsed && !root.showsTopBar)
+            }
+            // Choosing Always again clears collapse and restores the bar in that placement.
+            menu.onSelect?(AddressBarPlace.always.menuIndex)
+            root.layoutSubtreeIfNeeded()
+            #expect(!BrowserRootView.topBarCollapsed && !root.isTopBarCollapsed)
+            #expect(root.showsTopBar && root.barHoldsAddress && !root.sidebarContainer.sidebar.holdsAddress)
+            #expect(BrowserRootView.addressBarPlace == .always)
+            #expect(menu.selectedIndex == AddressBarPlace.always.menuIndex)
+            // Choosing Hide automatically clears collapse and gives Autohide behavior.
+            BrowserRootView.topBarCollapsed = true
+            root.layoutSubtreeIfNeeded()
+            menu.onSelect?(AddressBarPlace.autohide.menuIndex)
+            root.layoutSubtreeIfNeeded()
+            #expect(BrowserRootView.addressBarPlace == .autohide && !BrowserRootView.topBarCollapsed)
+            #expect(root.autohidesBar && root.showsTopBar)
+            #expect(menu.selectedIndex == AddressBarPlace.autohide.menuIndex)
+            // Choosing Off clears collapse, hides the bar and leaves nothing to collapse/peek.
+            BrowserRootView.topBarCollapsed = true
+            root.layoutSubtreeIfNeeded()
+            menu.onSelect?(AddressBarPlace.off.menuIndex)
+            root.layoutSubtreeIfNeeded()
+            #expect(BrowserRootView.addressBarPlace == .off && !BrowserRootView.topBarCollapsed)
+            #expect(!root.showsTopBar && root.sidebarContainer.sidebar.holdsAddress && !root.canCollapseTopBar)
+            #expect(menu.selectedIndex == AddressBarPlace.off.menuIndex)
+        }
+    }
+
     @Test func buttonsThenTheAddressToThePagesEdge() {
         let frames = TopBarView.frames(width: 1000, buttons: 3, trafficLightsWidth: 0, trailingInset: inset)
         #expect(frames.buttons.count == 3)
@@ -1141,6 +1284,29 @@ struct TopBarTests {
         let toggle = root.topBar.sidebarButton.convert(root.topBar.sidebarButton.bounds, to: root)
         #expect(strip.minX == toggle.maxX && toggle.minX > Tokens.Sidebar.lightsX + 52)
         #expect(root.card.frame.minX == 0 && root.card.frame.minY == root.topBar.frame.maxY)
+    }
+
+    private func withAddressPlace(_ place: AddressBarPlace, collapsed: Bool = false, _ body: () throws -> Void) rethrows {
+        let beforePlace = BrowserRootView.addressBarPlace
+        let beforeCollapsed = BrowserRootView.topBarCollapsed
+        defer {
+            if BrowserRootView.addressBarPlace != beforePlace { BrowserRootView.addressBarPlace = beforePlace }
+            if BrowserRootView.topBarCollapsed != beforeCollapsed { BrowserRootView.topBarCollapsed = beforeCollapsed }
+        }
+        BrowserRootView.addressBarPlace = place
+        BrowserRootView.topBarCollapsed = collapsed
+        try body()
+    }
+
+    private func topBarWindow(_ path: String) -> (BrowserWindowController, TabManager, Tab) {
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        let tab = Tab(url: URL(string: "https://example.com/\(path)")!, title: "A", spaceID: space)
+        manager.adopt([tab], in: space)
+        manager.select(tab)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 900, height: 600))
+        controller.root.layoutSubtreeIfNeeded()
+        return (controller, manager, tab)
     }
 
     /// Runs `body` with Borderless page set to `borderless` for this process only (the arguments domain, never saved),

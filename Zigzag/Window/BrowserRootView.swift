@@ -1709,6 +1709,27 @@ final class BrowserRootView: SpaceFrameView {
     }
     /// Keeps the bar down while something hangs from it or has the keyboard (a panel, the address).
     var keepsTopBar: (() -> Bool)?
+    /// Runtime-only shared collapse state (#1094): the same in every window, never saved, synced or backed up.
+    static let topBarCollapsedChanged = Notification.Name("TopBarCollapsedChanged")
+    private static var collapsedTopBar = false
+    static var topBarCollapsed: Bool {
+        get { collapsedTopBar }
+        set {
+            guard newValue != collapsedTopBar else { return }
+            collapsedTopBar = newValue
+            NotificationCenter.default.post(name: topBarCollapsedChanged, object: nil)
+        }
+    }
+    /// This window is showing its collapsed bar during a pull-out drag (#1094).
+    var isRevealingCollapsedTopBar = false
+    /// The bar above the page is collapsed in this window, unless full screen or showing a pull-out preview.
+    var isTopBarCollapsed: Bool {
+        BrowserRootView.topBarCollapsed && BrowserRootView.addressBarPlace != .off && !isImmersive && !isInFullScreen && !isRevealingCollapsedTopBar
+    }
+    /// The bar can be collapsed from a drag here (#1094).
+    var canCollapseTopBar: Bool {
+        BrowserRootView.addressBarPlace != .off && !isImmersive && !isInFullScreen && topBar.holdsAddress && !isTopBarCollapsed
+    }
     /// A grip drag in progress: the height it began at and the pointer's starting y, in the root's terms.
     private var topBarDrag: (height: CGFloat, y: CGFloat)?
     private var topBarSettleLink: CADisplayLink?
@@ -2735,10 +2756,12 @@ final class BrowserRootView: SpaceFrameView {
     static let borderlessChanged = Notification.Name("BorderlessPageChanged")
 
     /// Where back, forward, reload and the address are; the old `addressAbovePage` switch on reads as `always` (#359).
+    /// Choosing a placement clears the runtime-only collapsed state (#1094).
     static var addressBarPlace: AddressBarPlace {
         get { addressBarPlace(in: .standard) }
         set {
             setAddressBarPlace(newValue, in: .standard)
+            topBarCollapsed = false
             NotificationCenter.default.post(name: addressPlaceChanged, object: nil)
         }
     }
@@ -3940,7 +3963,7 @@ final class BrowserRootView: SpaceFrameView {
         let gripFrame = topBar.convert(TopBarGripView.frame(in: topBar.bounds), to: self)
         let covered = sidebarContainer.frame.intersects(gripFrame)
         let offset = (0..<autohidePaneCount).contains { autohideOffset(at: $0) > 0.5 }
-        grip.isHidden = !chromeBarShown || offset || !geometry.canResize || covered
+        grip.isHidden = !chromeBarShown || offset || !geometry.canResize || covered || !topBar.holdsAddress
         grip.currentSize = TopBarView.size
     }
 
