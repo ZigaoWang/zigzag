@@ -419,7 +419,11 @@ import Testing
         let space = Library.shared.yourSpaces[0].id, empty = Library.shared.addSpace(name: "Empty").id
         let manager = TabManager(spaceID: space)
         defer { manager.invalidate() }
-        let tabs = ["A", "B"].map { Tab(url: URL(string: "https://example.com/last/\($0)")!, title: $0, spaceID: space) }
+        let tabs = ["A", "B"].map { name in
+            let tab = Tab(url: URL(string: "about:blank#\(name)")!, title: name, spaceID: space)
+            tab.customTitle = name
+            return tab
+        }
         manager.adopt(tabs, in: space)
         let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 0, width: 900, height: 600))
         defer { controller.window?.close() }

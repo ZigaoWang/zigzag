@@ -9,7 +9,7 @@
   Test: TopBarTests.theThreeAddressBarChoicesPlaceTheBar
 - The old Address bar above the page switch turned on → Always; the switch is still written, so an older Zigzag keeps the bar.
   Test: TopBarTests.theOldSwitchIsAlwaysAndStillWrittenForAnOlderZigzag
-- Settings › Appearance › Top bar size › Compact → the bar is shorter, with its buttons, address and split strips centered on its line; the sidebar's top row and toggle, the page, Autohide's travel and the bookmarks row follow. It still fits the address at every Sidebar size, and Full keeps the usual height.
+- Settings › Appearance › Top bar size › Compact → the bar is shorter, with its buttons, address and split strips centered on its line; the sidebar's top row and toggle, the page and Autohide's travel follow. The bar still fits the address at every Sidebar size, and Full keeps the usual height. The bookmarks row directly under either bar stays 26pt high.
   Test: TopBarTests.compactTopBarCentersItsControlsAndEveryRowFollows
 - Autohide turned off with the bar away → it comes straight back.
   Test: TopBarTests.turningAutohideOffBringsTheBarBack
@@ -25,7 +25,8 @@
   Test: TopBarTests.theGripHidesWithTheBarAutohideAndTheFloatingSidebar
   Test: TopBarTests.theGripHidesWhenTheBarHasOneHeight
   Test: TopBarTests.topBarGripIsThereInEveryWindowShape
-- Releasing the grip → the bar eases to the nearer preset in the house ease-out, or straight there with Reduce Motion, then saves it for every window. Double-clicking the grip resets it to Full; a new drag waits for that settle.
+- Releasing the grip → the bar eases to the nearer preset in the house ease-out, or straight there with Reduce Motion, then saves it for every window. Double-clicking the grip resets it to Full. Grabbing it again while it moves starts a new drag at the displayed height.
+  Test: TopBarTests.grabbingTheGripDuringASettleTakesOverAtTheShownHeight
   Test: TopBarTests.releasingTheGripSnapsAndSavesTheNearerPreset
   Test: TopBarTests.doubleClickingTheGripResetsToFull
   Test: TopBarTests.aDragInOneWindowMovesEveryWindowsBar
@@ -239,8 +240,10 @@
 - The bar slides on its own (settling, the pointer at the top, ⌘L) → the page scrolls by as much, so what's under the
   pointer stays there; only where the page can't scroll that far (at its very top) does it move.
   Test: TopBarTests.aBarMovingOnItsOwnKeepsThePageUnderThePointer
-- The Bookmarks Bar is on → its row slides with the bar.
+- Outside Split View, the Bookmarks Bar is on → its row slides fully out of the window and back with the address bar.
   Test: TopBarTests.theBookmarksBarSlidesWithTheBar
+  Test: TopBarTests.theBookmarksRowLeavesTheWindowWithTheBar
+  Test: TopBarTests.theBookmarksRowSlidesBackInWithTheBar
 - Scroll while it slides on its own → the bar and the page move with your fingers together, neither runs ahead.
   Test: TopBarTests.aScrollThatCatchesASlidingBarKeepsItOnThePage
 - At the page's end the bar goes and comes as anywhere else: the content doesn't jump by the bar's height.

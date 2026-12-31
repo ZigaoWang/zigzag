@@ -538,22 +538,42 @@ struct SidebarIconsShots {
         }
     }
 
-    /// Takes the picture of windows as the window server composites them, front to back, glass and all. Its glass is on
-    /// as in use though no display shows the window (`SpaceFrameView.debugGlassSeen`, the caller's to put back), and
-    /// windows may leave every display.
-    private func compositor() throws -> ([NSWindow]) throws -> NSBitmapImageRep {
+    /// Allow the backdrop and browser to stay together offscreen for this test only.
+    private func allowOffscreenWindows() throws -> () -> Void {
+        let method = try #require(class_getInstanceMethod(BrowserWindow.self, #selector(NSWindow.constrainFrameRect(_:to:))))
+        let free: @convention(block) (NSWindow, NSRect, NSScreen?) -> NSRect = { _, frame, _ in frame }
+        let replacement = imp_implementationWithBlock(free)
+        let original = method_setImplementation(method, replacement)
+        SpaceFrameView.debugGlassSeen = true
+        return {
+            SpaceFrameView.debugGlassSeen = false
+            method_setImplementation(method, original)
+            imp_removeBlock(replacement)
+        }
+    }
+
+    /// Only the test process's own windows, front to back. No screen recording permission needed.
+    static func picture(of windows: [NSWindow], options: CGWindowImageOption = []) throws -> NSBitmapImageRep {
         typealias Capture = @convention(c) (CGRect, CFArray, UInt32) -> Unmanaged<CGImage>?
         let symbol = try #require(dlsym(UnsafeMutableRawPointer(bitPattern: -2), "CGWindowListCreateImageFromArray"))
         let capture = unsafeBitCast(symbol, to: Capture.self)
-        SpaceFrameView.debugGlassSeen = true
-        // AppKit keeps a titled window on a display: here it may leave them all.
-        let free: @convention(block) (NSWindow, NSRect, NSScreen?) -> NSRect = { _, frame, _ in frame }
-        class_replaceMethod(BrowserWindow.self, #selector(NSWindow.constrainFrameRect(_:to:)), imp_implementationWithBlock(free),
-                            method_getTypeEncoding(try #require(class_getInstanceMethod(NSWindow.self, #selector(NSWindow.constrainFrameRect(_:to:))))))
-        return { windows in
-            var ids = windows.map { UnsafeRawPointer(bitPattern: UInt($0.windowNumber)) }
-            let list = try #require(CFArrayCreate(nil, &ids, ids.count, nil))
-            return NSBitmapImageRep(cgImage: try #require(capture(.null, list, 0)?.takeRetainedValue()))
+        var ids = windows.map { UnsafeRawPointer(bitPattern: UInt($0.windowNumber)) }
+        let list = try #require(CFArrayCreate(nil, &ids, ids.count, nil))
+        return NSBitmapImageRep(cgImage: try #require(capture(.null, list, options.rawValue)?.takeRetainedValue()))
+    }
+
+    /// A virtual display can stop drawing animations outside its bounds. On a dedicated test
+    /// display keep the pair in view. Elsewhere keep both windows off every screen.
+    private func position(_ window: NSWindow, over backdrop: NSWindow) throws {
+        let onScreen = ProcessInfo.processInfo.environment["ZZ_TEST_DISPLAY"] == "1"
+        let screen = try #require(NSScreen.main).visibleFrame
+        let origin = onScreen
+            ? NSPoint(x: screen.midX - window.frame.width / 2, y: screen.midY - window.frame.height / 2)
+            : NSPoint(x: (NSScreen.screens.map(\.frame.minX).min() ?? 0) - 3000, y: 200)
+        window.setFrameOrigin(origin)
+        backdrop.setFrameOrigin(NSPoint(x: origin.x - 40, y: origin.y - 40))
+        for view in [window, backdrop] {
+            try #require(NSScreen.screens.contains { $0.frame.intersects(view.frame) } == onScreen)
         }
     }
 
@@ -562,9 +582,9 @@ struct SidebarIconsShots {
     /// sits nearer to it than to selected. Pictures: icons-loaded-<look>-<contrast>-<ground>-<folded|widened|open>.
     @Test(.enabled(if: StayBehind.showsWindows, "Needs ZZ_SHOW_TEST_WINDOWS=1"))
     func loadedShots() async throws {
-        let capture = try compositor()
+        let restore = try allowOffscreenWindows()
         let contrast = Tokens.Contrast.debugOverride
-        defer { SpaceFrameView.debugGlassSeen = false; Tokens.Contrast.debugOverride = contrast }
+        defer { restore(); Tokens.Contrast.debugOverride = contrast }
         let colors: [(String, SpaceColor)] = [("azure", .azure), ("navy", .navy), ("coral", .coral), ("slate", .slate)]
         for dark in [false, true] {
             for high in [false, true] {
@@ -604,10 +624,7 @@ struct SidebarIconsShots {
                     behind.contentView = backdrops[0].1
                     window.orderFront(nil)
                     behind.order(.below, relativeTo: window.windowNumber)
-                    let far = NSPoint(x: (NSScreen.screens.map(\.frame.minX).min() ?? 0) - 3000, y: 200)
-                    window.setFrameOrigin(far)
-                    behind.setFrameOrigin(NSPoint(x: far.x - 40, y: far.y - 40))
-                    try #require(NSScreen.screens.allSatisfy { !$0.frame.intersects(window.frame) && !$0.frame.intersects(behind.frame) })
+                    try position(window, over: behind)
                     for ground in grounds {
                         // Light or dark as the window takes it: a pale color like coral stays light at night.
                         if dark, ground.look.readableAppearance == "light" { continue }
@@ -625,7 +642,7 @@ struct SidebarIconsShots {
                             StayBehind.reveal(behind)
                             StayBehind.reveal(window)
                             pump(0.5)
-                            let rep = try capture([window, behind])
+                            let rep = try Self.picture(of: [window, behind])
                             let scale = CGFloat(rep.pixelsWide) / behind.frame.width
                             /// The mean lightness (OKLab) of `rect`, in a view's own coordinates.
                             @MainActor func light(_ rect: NSRect, of view: NSView) -> Double {
@@ -674,11 +691,11 @@ struct SidebarIconsShots {
 
     /// The open sidebar, the column and the column widened over the same busy window, as the window server composites
     /// them, glass and all: icons-glass-<look>-<glass>-<page>-<open|rest|widened>. Its windows show at their own
-    /// strength, off every display, and only they are in the picture.
+    /// strength and only they are in the picture.
     @Test(.enabled(if: StayBehind.showsWindows, "Needs ZZ_SHOW_TEST_WINDOWS=1"))
     func glassShots() async throws {
-        let capture = try compositor()
-        defer { SpaceFrameView.debugGlassSeen = false }
+        let restore = try allowOffscreenWindows()
+        defer { restore() }
         for dark in [false, true] {
             for liquid in [true, false] {
                 for borderless in [false, true] {
@@ -695,11 +712,7 @@ struct SidebarIconsShots {
                         defer { behind.close() }
                         window.orderFront(nil)
                         behind.order(.below, relativeTo: window.windowNumber)
-                        // Ordered in, AppKit puts a window back on a display: off them all again before it shows.
-                        let far = NSPoint(x: (NSScreen.screens.map(\.frame.minX).min() ?? 0) - 3000, y: 200)
-                        window.setFrameOrigin(far)
-                        behind.setFrameOrigin(NSPoint(x: far.x - 40, y: far.y - 40))
-                        try #require(NSScreen.screens.allSatisfy { !$0.frame.intersects(window.frame) && !$0.frame.intersects(behind.frame) }, "off every display: \(window.frame) \(behind.frame)")
+                        try position(window, over: behind)
                         StayBehind.reveal(behind)
                         StayBehind.reveal(window)
                         let name = "\(dark ? "dark" : "light")-\(liquid ? "liquid" : "frosted")-\(borderless ? "borderless" : "framed")"
@@ -714,7 +727,7 @@ struct SidebarIconsShots {
                             pump(1)
                             StayBehind.reveal(window)
                             pump(0.2)
-                            let rep = try capture([window, behind])
+                            let rep = try Self.picture(of: [window, behind])
                             try save(rep, "icons-glass-\(name)-\(state)")
                             // The bare ground under the last row, clear of the edge.
                             let scale = CGFloat(rep.pixelsWide) / (window.frame.width + 80)
@@ -969,8 +982,8 @@ struct SidebarIconsShots {
     func edgeShots() async throws {
         let server = try ColorPageServer()
         defer { server.listener.cancel() }
-        let address = try await server.start(), capture = try compositor()
-        defer { SpaceFrameView.debugGlassSeen = false }
+        let address = try await server.start(), restore = try allowOffscreenWindows()
+        defer { restore() }
         let looks: [(name: String, dark: Bool, color: SpaceColor?, onRight: Bool, glass: Bool)] = [
             ("light", false, nil, false, false), ("dark", true, nil, false, false), ("coral", false, .coral, false, false),
             ("right", false, nil, true, false), ("glass-light", false, nil, false, true), ("glass-dark", true, nil, false, true),
@@ -1021,7 +1034,7 @@ struct SidebarIconsShots {
                         StayBehind.reveal(window)
                         pump(0.3)
                         #expect(root.debugWidenedLine.debugPieces.count == (widened && page == "empty" ? 1 : 0), "\(look.name) \(page)")
-                        let rep = try capture([window, behind])
+                        let rep = try Self.picture(of: [window, behind])
                         let scale = CGFloat(rep.pixelsWide) / (window.frame.width + 80)
                         let crop = CGRect(x: 40 * scale, y: 40 * scale, width: root.bounds.width * scale, height: root.bounds.height * scale)
                         try save(NSBitmapImageRep(cgImage: try #require(rep.cgImage?.cropping(to: crop))), "edge-\(look.name)-\(page)-\(widened ? "widened" : "rest")")
@@ -1038,8 +1051,8 @@ struct SidebarIconsShots {
     func loadShots() async throws {
         let server = try ColorPageServer()
         defer { server.listener.cancel() }
-        let address = try await server.start(), capture = try compositor()
-        defer { SpaceFrameView.debugGlassSeen = false; LoadingCardView.debugName = nil }
+        let address = try await server.start(), restore = try allowOffscreenWindows()
+        defer { restore(); LoadingCardView.debugName = nil }
         let looks: [(name: String, dark: Bool, color: SpaceColor, glass: Bool, arguments: [String: Any], states: [String])] = [
             ("glass-light", false, .slate, true, [:], ["soon", "named", "globe", "long", "error", "loaded", "widened", "widened-loaded", "split"]),
             ("glass-dark", true, .slate, true, [:], ["soon", "named", "globe", "long", "error", "loaded", "widened", "widened-loaded", "split"]),
@@ -1094,7 +1107,7 @@ struct SidebarIconsShots {
                         let all = root.card.debugLoadingCard.map { $0.convert($0.debugIconFrame.union($0.debugNameFrame), to: root) } ?? .zero
                         print("LOAD \(look.name) \(state): stage \(card.debugStage) block \(all) in \(root.card.frame) top \(root.card.pageTop)")
                     }
-                    let rep = try capture([window, behind])
+                    let rep = try Self.picture(of: [window, behind])
                     let scale = CGFloat(rep.pixelsWide) / (window.frame.width + 80)
                     let crop = CGRect(x: 40 * scale, y: 40 * scale, width: root.bounds.width * scale, height: root.bounds.height * scale)
                     try save(NSBitmapImageRep(cgImage: try #require(rep.cgImage?.cropping(to: crop))), "load-\(look.name)-\(state)")
@@ -1110,8 +1123,8 @@ struct SidebarIconsShots {
     func loadPlacesShots() async throws {
         let server = try ColorPageServer()
         defer { server.listener.cancel() }
-        let address = try await server.start(), capture = try compositor()
-        defer { SpaceFrameView.debugGlassSeen = false; LoadingCardView.debugName = nil; Tokens.Contrast.debugOverride = nil }
+        let address = try await server.start(), restore = try allowOffscreenWindows()
+        defer { restore(); LoadingCardView.debugName = nil; Tokens.Contrast.debugOverride = nil }
         let far = NSPoint(x: (NSScreen.screens.map(\.frame.minX).min() ?? 0) - 3000, y: 200)
         /// `window` over a busy one, off every display, as the window server composites them.
         func shoot(_ window: NSWindow, _ name: String) throws {
@@ -1127,7 +1140,7 @@ struct SidebarIconsShots {
             StayBehind.reveal(behind)
             StayBehind.reveal(window)
             pump(0.9)
-            let rep = try capture([window, behind]), scale = CGFloat(rep.pixelsWide) / (window.frame.width + 80)
+            let rep = try Self.picture(of: [window, behind]), scale = CGFloat(rep.pixelsWide) / (window.frame.width + 80)
             let crop = CGRect(x: 40 * scale, y: 40 * scale, width: window.frame.width * scale, height: window.frame.height * scale)
             try save(NSBitmapImageRep(cgImage: try #require(rep.cgImage?.cropping(to: crop))), "load-\(name)")
         }

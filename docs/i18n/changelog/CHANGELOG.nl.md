@@ -7,12 +7,30 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 ### Nieuw
 - Je kunt een site één dag toestemming geven om je camera, microfoon of locatie te gebruiken, meldingen te sturen of je scherm te delen. Je kunt de toestemming eerder intrekken in Website-instellingen of in Instellingen › Privacy › Websitetoestemmingen. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#1018](https://github.com/ZigaoWang/zigzag/issues/1018))
 - Met Help › Start diagnostische opname (10 seconden) leg je kort vast wat Zigzag deed toen er iets misging. Het bestand blijft op je Mac totdat je het deelt. Sleep het vanuit de Finder naar je e-mail of GitHub-issue om het aan je melding toe te voegen. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
+- Kies in ‘Instellingen › Uiterlijk › Weergave van de navigatiekolom’ voor Systeem om je Mac te volgen, Licht of Donker voor alle spaces of Per space voor de opgeslagen tint van elke space. ([#1085](https://github.com/ZigaoWang/zigzag/issues/1085))
+- Schakel ‘Alleen bladwijzersymbolen tonen’ in via Instellingen › Uiterlijk om namen op de bladwijzerbalk te verbergen zonder ze te wissen. Mapnamen blijven zichtbaar. ([#1089](https://github.com/ZigaoWang/zigzag/issues/1089))
+- Kies Compact in Instellingen › Uiterlijk › Hoogte van de bovenbalk voor een lagere balk. Normaal blijft de standaardinstelling. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#1090](https://github.com/ZigaoWang/zigzag/pull/1090))
 
 ### Opgelost
+- Als je met ⌘-klik een rij in de navigatiekolom deselecteert, blijven je favorieten en vastgezette tegels geselecteerd. Met dank aan [datarip](https://github.com/datarip). ([#1110](https://github.com/ZigaoWang/zigzag/pull/1110))
 - Preventie van cross-sitetracking staat weer aan voor alle profielen. In Website-instellingen kun je per website ingesloten aanmelding toestaan of alle cookies van derden blokkeren. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#801](https://github.com/ZigaoWang/zigzag/issues/801))
 - In volledig scherm zweven de vensterknoppen boven de balk of de pagina zonder grijze strook. De automatisch verborgen adresbalk verschijnt en verdwijnt samen met de knoppen. ([#1083](https://github.com/ZigaoWang/zigzag/issues/1083))
 - Als WebKit een pagina stopt terwijl je een video bekijkt, kan Zigzag de video terugzetten tot ongeveer waar je was. Dezelfde video moet klaarstaan zodra de pagina opnieuw geladen is. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - Als je tijdens het wissen van cookies van tabblad wisselt, laadt Zigzag het gekozen tabblad niet meer opnieuw.
+- Grote vastgezette mappen openen sneller. Zigzag laadt alleen pictogrammen voor sites die zichtbaar zijn in de navigatiekolom en in mapvoorvertoningen. Met dank aan [datarip](https://github.com/datarip). ([#1101](https://github.com/ZigaoWang/zigzag/pull/1101))
+- Als je het pictogram van een vastgezette extensie versleept om de volgorde te wijzigen, blijft het venster op zijn plaats. ([#1105](https://github.com/ZigaoWang/zigzag/issues/1105))
+- Beweeg de aanwijzer over een vastgezette tegel in de navigatiekolom voor een voorvertoning van de pagina. ([#1112](https://github.com/ZigaoWang/zigzag/issues/1112))
+- Tabbladen die alleen de microfoon of camera gebruiken, tonen geen luidsprekersymbool meer.
+- In Geschiedenis staan de pijl, het symbool en de titel van elke groep op één regel.
+- In Split View kun je een paneel verslepen via de lege ruimte onder het adres in de bovenbalk. ([#1088](https://github.com/ZigaoWang/zigzag/issues/1088))
+- Als je hard klikt op een link voor een voorvertoning en je vinger optilt, opent de link niet meer in het oorspronkelijke tabblad. ([#1086](https://github.com/ZigaoWang/zigzag/issues/1086))
+- In een Zigzag Mini-venster verschijnt de verborgen knoppenbalk pas als je de aanwijzer even aan de bovenrand houdt. Zo kun je op knoppen bovenaan de pagina klikken. ([#1115](https://github.com/ZigaoWang/zigzag/issues/1115))
+- De zijbalk blijft aan de schermrand staan als je de kop of een leeg gedeelte versleept. Na een wisseling van space komen klikken op de lege pagina niet meer terecht in het venster erachter. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#1117](https://github.com/ZigaoWang/zigzag/issues/1117), [#1119](https://github.com/ZigaoWang/zigzag/issues/1119))
+- Buiten Split View verdwijnen de bladwijzerbalk en de adresbalk tegelijk en komen ze tegelijk terug. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#1100](https://github.com/ZigaoWang/zigzag/issues/1100))
+- Als je de navigatiekolom uitklapt, wordt het geselecteerde tabblad niet meer even donker. Als je van space wisselt, blijft een pagina die opnieuw wordt geladen buiten de navigatiekolom.
+- Als je een verwijderd vastgezet tabblad of een verwijderde favoriet terugzet en de pagina bewerkt, vraagt Zigzag bij ‘Opnieuw’ eerst of je de pagina wilt sluiten. Als je het vastzetten opnieuw uitvoert, blijven later geopende tabbladen open.
+- Nadat je toegang tot passkeys hebt toegestaan, verschijnen de suggesties alleen weer als je nog in hetzelfde veld staat en niets hebt getypt.
+- Een site kan geen meldingen meer sturen als de tijdelijke toestemming is verlopen.
 
 ## [1.1.0] - 2026-12-18
 

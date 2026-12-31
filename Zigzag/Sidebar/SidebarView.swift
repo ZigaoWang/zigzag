@@ -246,6 +246,8 @@ final class AddressView: InteractiveView {
         button.onClick = { [weak entry, weak button] _ in if let entry, let button { entry.pin.action(button) } }
         button.onRightClick = { [weak entry] _ in entry?.pin.menu() }
         button.dragsHorizontally = true
+        // AppKit can move the window while the top bar is already carrying the pin (#1105).
+        button.guardTitleBand()
         // A site's icon's size, in the middle, so it reads as big as Reader's and Site Controls' glyphs beside it.
         button.imageSide = Tokens.Sidebar.addressIcon
         addSubview(button)
@@ -1493,7 +1495,7 @@ final class SidebarView: NSView {
             let change = CABasicAnimation(keyPath: "opacity")
             change.fromValue = shown
             change.toValue = end
-            change.duration = max(0.001, (leaving ? fadeTime(name.frame, from: from, to: to, curve: curve) : Tokens.Motion.crossfade) * slow)
+            change.duration = max(Tokens.Motion.minimumDuration, (leaving ? fadeTime(name.frame, from: from, to: to, curve: curve) : Tokens.Motion.crossfade) * slow)
             // From the moment the edge starts, however late it's drawn.
             change.beginTime = layer.convertTime(now, from: nil)
             change.fillMode = .both
@@ -1509,6 +1511,10 @@ final class SidebarView: NSView {
             func position(_ bounds: NSRect) -> NSPoint { NSPoint(x: layer.position.x + bounds.minX + anchor * bounds.width - home, y: layer.position.y) }
             func shadow(_ bounds: NSRect) -> CGPath {
                 let radius = min(layer.cornerRadius, bounds.width / 2, bounds.height / 2)
+                // A solid shadow shows through a translucent card as the column widens or tucks.
+                if view is SidebarRowView || view is FavoriteTile || view is SelectionCardView {
+                    return Self.cardShadowPath(in: bounds, cornerRadius: radius)
+                }
                 return CGPath(roundedRect: bounds, cornerWidth: radius, cornerHeight: radius, transform: nil)
             }
             var moves: [(String, Any, Any)] = [("bounds", NSValue(rect: start), NSValue(rect: end)), ("position", NSValue(point: position(start)), NSValue(point: position(end)))]
@@ -2004,6 +2010,7 @@ final class SidebarView: NSView {
         updateBottomFade()
         placePanes()
         followLists()
+        refreshVisibleIconPrefetch()
     }
 
     private func updateBottomFade() {
@@ -2026,6 +2033,8 @@ final class SidebarView: NSView {
 
     @objc private func favoritesScrolled() {
         updateFavoritesFade()
+        favorites.prefetchVisibleIcons()
+        pinnedTiles.prefetchVisibleIcons()
     }
 
     /// Wider than the list by the sidebar's edge.
@@ -2262,6 +2271,26 @@ final class SidebarView: NSView {
         updateBottomFade()
         placePanes()
         followLists()
+        refreshVisibleIconPrefetch()
+    }
+
+    /// The sidebar and its grids may become visible without their own bounds changing (a hidden sidebar is moved
+    /// offscreen), so ask every surface for the icons its frames now show.
+    func setVisibleForPrefetch(_ visible: Bool) {
+        favorites.isVisibleForPrefetch = visible
+        pinnedTiles.isVisibleForPrefetch = visible
+        for pane in [main, panes.left, panes.right] {
+            pane.list.isVisibleForPrefetch = visible
+        }
+    }
+
+    func refreshVisibleIconPrefetch() {
+        favoritesScroll.layoutSubtreeIfNeeded()
+        favorites.prefetchVisibleIcons()
+        pinnedTiles.prefetchVisibleIcons()
+        for pane in [main, panes.left, panes.right] {
+            pane.list.prefetchVisibleIcons()
+        }
     }
 
     /// The spaces, the one you're in checked, with their ⌃ keys; then New Tab, New Folder and New Space as the + has
@@ -3159,10 +3188,10 @@ final class SidebarView: NSView {
         pulse.keyTimes = [0, 0.12, 0.7, 1]
         pulse.timingFunctions = [CAMediaTimingFunction(name: .easeOut), CAMediaTimingFunction(name: .linear),
                                  CAMediaTimingFunction(name: .easeIn)]
-        pulse.duration = 1.1
+        pulse.duration = Tokens.Motion.handoffPulse
         downloadsRing.add(pulse, forKey: "handoffPulse")
         // Back to rest for the next download, unless one started meanwhile.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.1) { [weak self] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + pulse.duration) { [weak self] in
             guard let self, !self.wasDownloading, self.pulseGeneration == generation else { return }
             Tokens.Motion.withoutAnimation {
                 self.downloadsRing.opacity = 0

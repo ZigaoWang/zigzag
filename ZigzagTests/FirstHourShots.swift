@@ -355,6 +355,16 @@ struct FirstHourShots {
             window.setFrame(NSRect(x: -6000, y: 1200, width: 580, height: 420), display: false)
             Self.pump(0.2)
             try save(content, "mini-580-\(look)")
+
+            mini.setChromePresentation(.overlay)
+            mini.debugPointerMoved(NSPoint(x: 100, y: 20))
+            try await Task.sleep(for: .milliseconds(400))
+            #expect(!mini.root.chromeRevealed)
+            try save(content, "mini-hidden-\(look)")
+            mini.debugPointerMoved(NSPoint(x: 100, y: 2))
+            try await Task.sleep(for: .milliseconds(600))
+            #expect(mini.root.chromeRevealed)
+            try save(content, "mini-revealed-\(look)")
         }
     }
 }

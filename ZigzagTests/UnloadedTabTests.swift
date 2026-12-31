@@ -897,18 +897,22 @@ import WebKit
     /// #611: WebKit doesn't tell a restored page of Back and Forward to the entries from before, so a site that draws
     /// its routes from the Navigation API (reddit) kept the old route up until reloaded. The route loads then, by
     /// button, menu and swipe; a page that draws routes from popstate, and a step to a heading, load nothing.
-    @Test(arguments: ["button", "menu", "swipe", "relaunch", "pushed", "popstate", "seek", "shadowSeek", "frameSeek", "heading"])
+    @Test(arguments: ["button", "menu", "swipe", "relaunch", "pushed", "popstate", "seek", "shadowSeek", "frameSeek", "nestedFrameSeek", "heading"])
     func backInARestoredTabLoadsARouteThePageNeverDraws(way: String) async throws {
+        let frameSeek = way == "frameSeek" || way == "nestedFrameSeek"
         let router: String
         switch way {
-        case "frameSeek":
+        case "frameSeek", "nestedFrameSeek":
             // The page can step through its own history without a click. Only its embedded player changes.
             router = """
             const frame = document.createElement('iframe');
-            frame.srcdoc = '<audio preload="auto" src="data:audio/wav;base64,\(Self.silentWAV().base64EncodedString())"></audio>';
+            const nested = \(way == "nestedFrameSeek");
+            const audio = '<audio preload="auto" src="data:audio/wav;base64,\(Self.silentWAV().base64EncodedString())"></audio>';
+            frame.srcdoc = nested ? `<iframe srcdoc='${audio}'></iframe>` : audio;
             document.body.append(frame);
             addEventListener('popstate', () => {
-              const player = frame.contentDocument.querySelector('audio');
+              const host = nested ? frame.contentDocument.querySelector('iframe') : frame;
+              const player = host.contentDocument.querySelector('audio');
               player.addEventListener('seeked', () => { window.drawn = location.pathname.slice(1); }, { once: true });
               player.currentTime = location.pathname === '/r1' ? 0.1 : 0.3;
             });
@@ -934,7 +938,7 @@ import WebKit
             navigation.addEventListener('navigate', (e) => { if (e.canIntercept && !e.hashChange) e.intercept({ handler: async () => draw() }); });
             """
         }
-        let handled = way == "popstate" || way == "seek" || way == "shadowSeek" || way == "frameSeek"
+        let handled = way == "popstate" || way == "seek" || way == "shadowSeek" || frameSeek
         let html = """
         <body style='margin:0'><h1 id='app'></h1><script>
         const draw = () => { document.title = window.drawn = document.getElementById('app').textContent = location.pathname.slice(1); };
@@ -1018,7 +1022,7 @@ import WebKit
             return
         }
         for (direction, route) in [(-1, "r1"), (1, "r2")] {
-            if way == "frameSeek" {
+            if frameSeek {
                 _ = try await web.evaluateJavaScript(direction < 0 ? "history.back(); ''" : "history.forward(); ''")
             } else {
                 try step(direction)

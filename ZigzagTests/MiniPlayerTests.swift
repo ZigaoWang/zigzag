@@ -766,6 +766,34 @@ struct MiniPlayerTests {
         #expect(glyph.shadowOpacity == 0.6)
     }
 
+    @MainActor @Test func videoReportsReachOnlyWindowsSharingTheCurrentPage() {
+        let space = Library.shared.spaces[0].id
+        let here = TabManager(spaceID: space)
+        let shared = TabManager(spaceID: space, store: here.store)
+        let other = TabManager(spaceID: space)
+        defer { other.invalidate(); shared.invalidate(); here.invalidate() }
+
+        let tab = here.newTab(url: nil, spaceID: space, select: false)
+        let page = tab.ensureWebView()
+        other.adopt([Tab(id: tab.id, url: nil, spaceID: space)], in: space)
+        #expect(MiniPlayer.reportingTab(for: page, in: here) === tab)
+        #expect(MiniPlayer.reportingTab(for: page, in: shared) === tab)
+        #expect(MiniPlayer.reportingTab(for: page, in: other) == nil)
+        tab.replaceWebViewForTesting()
+        #expect(MiniPlayer.reportingTab(for: page, in: here) == nil)
+
+        let bookmark = UUID()
+        let pinned = Tab(url: nil, spaceID: space)
+        here.adoptBookmarkTab(pinned, bookmarkID: bookmark)
+        other.adoptBookmarkTab(Tab(url: nil, spaceID: space), bookmarkID: bookmark)
+        let pinnedPage = pinned.ensureWebView()
+        #expect(MiniPlayer.reportingTab(for: pinnedPage, in: shared) === pinned)
+        #expect(MiniPlayer.reportingTab(for: pinnedPage, in: other) == nil)
+        _ = here.detachBookmarkTab(bookmark)
+        defer { pinned.close() }
+        #expect(MiniPlayer.reportingTab(for: pinnedPage, in: shared) == nil)
+    }
+
     // MARK: Second looks
 
     /// A second look asks its tab's page only while the tab is open and still shows it; closing the tab or calling

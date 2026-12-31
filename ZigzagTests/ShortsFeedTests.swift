@@ -22,8 +22,8 @@ struct ShortsFeedTests {
         var video: String?
 
         static let shorts = Feed(overhangs: true, stepsOnScroll: true, muted: false)
-        /// Snapping loosely, its video well above the window but smaller than it.
-        static let loose = Feed(overhangs: true, stepsOnScroll: true, muted: false, snap: "y proximity", video: "height: 90%; margin-top: -300px;")
+        /// Keep just over half the clip in view even when the screen constrains the window.
+        static let loose = Feed(overhangs: true, stepsOnScroll: true, muted: false, snap: "y proximity", video: "height: 90%; margin-top: -40vh;")
         /// Moved by its own script, with no snapping at all.
         static let scripted = Feed(overhangs: true, stepsOnScroll: true, muted: false, snap: "none")
     }

@@ -946,6 +946,8 @@ enum Tokens {
         static let progressBreath: TimeInterval = 0.9
         /// How long a lower loading value has to hold before the line goes back to it.
         static let progressDrop: TimeInterval = 0.1
+        /// A zero duration lets Core Animation use its default timing.
+        static let minimumDuration: TimeInterval = 0.001
         /// Not a movement: an animation this long holds a layer where the fingers put it until it's replaced.
         static let hold: TimeInterval = 1e9
         /// Motion that isn't an answer to anything you did: the wordmark drawing itself, the guided tour's beat, a
@@ -974,6 +976,7 @@ enum Tokens {
         static let pressSettle: TimeInterval = feedbackOut
         /// A download thrown into its button: a slow, high lob you can follow, the one movement past `large`.
         static let flight: TimeInterval = 1.1
+        static let handoffPulse: TimeInterval = 1.1
         static let enterScale: CGFloat = 0.96
         static let exitScale: CGFloat = 0.98
         /// How far a bar attached to an edge (the find bar, a toast) slides in from it; it leaves half as far.

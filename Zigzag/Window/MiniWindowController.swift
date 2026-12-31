@@ -1595,7 +1595,9 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate, AsksToLe
         window.contentView = root
         window.eventInterceptor = { [weak self] event in
             guard let self else { return false }
-            if event.type == .leftMouseDown { self.root.pressed(at: self.root.convert(event.locationInWindow, from: nil)) }
+            if event.type == .leftMouseDown || event.type == .rightMouseDown || event.type == .otherMouseDown {
+                self.root.pressed(event)
+            }
             if self.linksNote?.takes(event) == true { return true }
             if self.handlePreviewClick(event) || self.noteEscape(event) { return true }
             // Extensions' shortcuts, before the page gets the keys, as in a browser window.
@@ -1852,6 +1854,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate, AsksToLe
     /// it came.
     private func fadeAway(scale: CGFloat = Tokens.Motion.exitScale, then done: @escaping @MainActor () -> Void) {
         guard let window else { done(); return }
+        root.cancelChromeReveal()
         if !isLeaving { isLeaving = true }
         // Open in pressed before the window finished fading in has no alpha to animate away. AppKit then never calls
         // the group's completion, so the page would wait for an animation that can't run. The same goes for a window
@@ -3178,6 +3181,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate, AsksToLe
             releaseDock()
         }
         removeChromePointerMonitor()
+        root.cancelChromeReveal()
         root.onPointerOver = nil
         returnTo = nil
         isClosing = true
@@ -3723,6 +3727,7 @@ final class MiniRootView: SpaceFrameView {
         applyPageOverlay()
         return painted
     }
+    private var pendingReveal: (point: NSPoint, work: DispatchWorkItem)?
     private var chromeHideWork: DispatchWorkItem?
 
     private var tokens: [SignalToken] = []
@@ -3781,6 +3786,11 @@ final class MiniRootView: SpaceFrameView {
         pointerTracking = area
     }
 
+    override func mouseEntered(with event: NSEvent) {
+        super.mouseEntered(with: event)
+        trackedPointer(event)
+    }
+
     override func mouseMoved(with event: NSEvent) {
         super.mouseMoved(with: event)
         trackedPointer(event)
@@ -3796,9 +3806,23 @@ final class MiniRootView: SpaceFrameView {
         onPointerOver(convert(event.locationInWindow, from: nil))
     }
 
-    /// The pointer's place in the Mini: near the top the strip comes down; away from it, it goes back up.
     func pointerMoved(to point: NSPoint) {
         guard chromeOverlay else { return }
+        // A standalone Mini needs a pause at the edge. Once open, the whole strip keeps it open.
+        if !isPageOverlay && !chromeRevealed {
+            guard bounds.contains(point), point.y <= bounds.minY + Tokens.Space.x2 else {
+                cancelChromeReveal()
+                return
+            }
+            if let anchor = pendingReveal?.point, hypot(point.x - anchor.x, point.y - anchor.y) <= 3 { return }
+            cancelChromeReveal()
+            let work = DispatchWorkItem { [weak self] in
+                self?.setChromeRevealed(true, animated: true)
+            }
+            pendingReveal = (point, work)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2, execute: work)
+            return
+        }
         if MiniChromeLayout.revealsChrome(at: point, in: bounds, stripHeight: Tokens.Metric.miniStripHeight) {
             chromeHideWork?.cancel()
             chromeHideWork = nil
@@ -3806,6 +3830,11 @@ final class MiniRootView: SpaceFrameView {
         } else {
             scheduleChromeHide()
         }
+    }
+
+    fileprivate func cancelChromeReveal() {
+        pendingReveal?.work.cancel()
+        pendingReveal = nil
     }
 
     /// Whether something opened from the strip is still out: it stays down for it, but doesn't come down for it.
@@ -3818,8 +3847,10 @@ final class MiniRootView: SpaceFrameView {
         return (self.convert(window.mouseLocationOutsideOfEventStream, from: nil), NSEvent.pressedMouseButtons & 1 != 0)
     }
 
-    /// The left button went down at `point`. On the strip, the strip stays until it's let go.
-    func pressed(at point: NSPoint) {
+    func pressed(_ event: NSEvent) {
+        cancelChromeReveal()
+        guard event.type == .leftMouseDown else { return }
+        let point = convert(event.locationInWindow, from: nil)
         pressIsOnChrome = chromeOverlay && chromeRevealed && strip.frame.contains(point)
     }
 
@@ -3828,6 +3859,7 @@ final class MiniRootView: SpaceFrameView {
 
     /// Drops the strip down, or takes it back above the page. In full chrome it is always down.
     func setChromeRevealed(_ revealed: Bool, animated: Bool) {
+        cancelChromeReveal()
         chromeHideWork?.cancel()
         chromeHideWork = nil
         defer { onChromeRevealedChange?() }

@@ -14,35 +14,108 @@ enum FolderPeek {
     /// With more pages than this, the panel has a filter.
     static let filterThreshold = 8
 
+    /// One space's pinned rows as a folder's panel reads them: the sidebar's number line, every folder open and nothing
+    /// tucked, and each pinned split's other pages under the page whose row carries it. Rebuilt only when the library
+    /// changes.
+    private struct Prepared {
+        let line: PinnedLine
+        let folders: [UUID: BookmarkFolder]
+        let riders: [UUID: [UUID]]
+    }
+
+    private struct CacheKey: Hashable {
+        let space: UUID
+        let isPrivate: Bool
+    }
+
+    /// Kept while `Library.changeGeneration` stays the same, so resting on folder after folder does not rebuild the
+    /// whole space's line or look each of its pages up across the library again.
+    private static var cacheGeneration: UInt64?
+    private static var preparedSpaces: [CacheKey: Prepared] = [:]
+    private static var pageByID: [UUID: Bookmark] = [:]
+
+    #if DEBUG
+    /// How many times a space's line was built for the panel; tests read it to see one build serve many hovers.
+    private(set) static var debugPreparedBuilds = 0
+    #endif
+
     /// The folder's rows as the window's sidebar would show them with every folder open.
     static func entries(of folderID: UUID, isPrivate: Bool) -> [Entry] {
         let library = Library.shared
-        guard let space = library.spaceID(ofFolder: folderID) else { return [] }
-        let pins = library.pins(in: space, isPrivate: isPrivate)
+        guard let space = library.spaceID(ofFolder: folderID), let prepared = prepared(for: space, isPrivate: isPrivate, of: library) else { return [] }
+        let line = prepared.line
+        // The sidebar's line reaches the folder from the top without a loop; one it doesn't reach has no row to show.
+        var walking: Set<UUID> = []
+        var at: UUID? = folderID
+        while let id = at {
+            guard walking.insert(id).inserted, let folder = prepared.folders[id] else { return [] }
+            at = folder.parentID
+        }
+        var result: [Entry] = []
+        // A stack of levels, not recursion: folders thousands deep would run out of stack (#941).
+        var levels: [(items: [SidebarItem], next: Int, depth: Int, folder: UUID?)] = [(line.children(of: folderID), 0, 0, nil)]
+        while let top = levels.indices.last {
+            guard levels[top].next < levels[top].items.count else {
+                if let done = levels.removeLast().folder { walking.remove(done) }
+                continue
+            }
+            let item = levels[top].items[levels[top].next], depth = levels[top].depth
+            levels[top].next += 1
+            switch item {
+            case .folder(let id):
+                guard let folder = prepared.folders[id], walking.insert(id).inserted else { continue }
+                result.append(.folder(folder, depth: depth))
+                levels.append((line.children(of: id), 0, depth + 1, id))
+            case .bookmark(let id):
+                for pageID in [id] + (prepared.riders[id] ?? []) {
+                    if let page = pageByID[pageID] { result.append(.page(page, depth: depth)) }
+                }
+            default:
+                break
+            }
+        }
+        return result
+    }
+
+    /// The space's prepared line and the library's pages by id, rebuilt only when the library changed since they were
+    /// made.
+    private static func prepared(for spaceID: UUID, isPrivate: Bool, of library: Library) -> Prepared? {
+        if cacheGeneration != library.changeGeneration {
+            cacheGeneration = library.changeGeneration
+            preparedSpaces = [:]
+            pageByID = pageIndex(of: library)
+        }
+        let key = CacheKey(space: spaceID, isPrivate: isPrivate)
+        if let ready = preparedSpaces[key] { return ready }
+        let pins = library.pins(in: spaceID, isPrivate: isPrivate)
         // A pinned split's other pages ride in its first page's row; here each has a line, right under it.
-        let riders = Dictionary(library.pinnedSplits(in: space).map { ($0.left, Array($0.riders)) }, uniquingKeysWith: { a, _ in a })
+        let riders = Dictionary(library.pinnedSplits(in: spaceID).map { ($0.left, Array($0.riders)) }, uniquingKeysWith: { a, _ in a })
         let folders = pins.folders.map { folder -> BookmarkFolder in
             var open = folder
             open.isOpen = true
             open.tucked = nil
             return open
         }
-        let pinned = PinnedRows.of(bookmarks: pins.pages.map(\.id), folders: folders, riders: Set(riders.values.joined()),
-                                   current: nil, isOpen: { _ in false })
-        guard let start = pinned.rows.firstIndex(of: .folder(folderID)) else { return [] }
-        let base = (pinned.depth[.folder(folderID)] ?? 0) + 1
-        let byID = Dictionary(folders.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
-        var result: [Entry] = []
-        for row in pinned.rows[(start + 1)...] {
-            guard let depth = pinned.depth[row], depth >= base else { break }
-            switch row {
-            case .folder(let id): if let folder = byID[id] { result.append(.folder(folder, depth: depth - base)) }
-            case .bookmark(let id):
-                result += ([id] + (riders[id] ?? [])).compactMap(library.bookmark).map { .page($0, depth: depth - base) }
-            default: break
-            }
+        let ready = Prepared(
+            line: PinnedLine(pages: pins.pages.map(\.id), folders: folders, riders: Set(riders.values.joined())),
+            folders: Dictionary(folders.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a }),
+            riders: riders)
+        preparedSpaces[key] = ready
+        #if DEBUG
+        debugPreparedBuilds += 1
+        #endif
+        return ready
+    }
+
+    /// Every page in the library by id, as `Library.bookmark(_:)` finds it: a favorite first, then each space's pages.
+    private static func pageIndex(of library: Library) -> [UUID: Bookmark] {
+        var index: [UUID: Bookmark] = [:]
+        index.reserveCapacity(library.favorites.count + library.spaces.reduce(0) { $0 + $1.bookmarks.count })
+        for favorite in library.favorites where index[favorite.id] == nil { index[favorite.id] = favorite }
+        for space in library.spaces {
+            for page in space.bookmarks where index[page.id] == nil { index[page.id] = page }
         }
-        return result
+        return index
     }
 
     /// The pages with every word typed in their name or address, as one flat list; all of `entries` for nothing typed.
@@ -81,8 +154,14 @@ final class FolderPeekPanel: FloatingPanelView, NSTextFieldDelegate {
     private let scroll = NSScrollView()
     private let list = FlippedView()
     private let pill = HighlightGlide()
-    private var lines: [NSView] = []
-    private var rows: [Row] = []
+    /// Materialized line views, by their place in `shown`; a big folder makes only those in view.
+    private var lineViews: [Int: NSView] = [:]
+    /// The place in `shown` of each page, and back: pages are what the arrow keys and filter work through.
+    private var pageLines: [Int] = []
+    private var pageByLine: [Int: Int] = [:]
+    /// Missing-icon requests wait until the panel is up, spaced one row apart, and a panel that closes meanwhile
+    /// asks for nothing.
+    private let prefetch = DeferredPrefetch()
     private let empty = Label(String(localized: "No matching tabs", comment: "In the panel that lists a shut folder's pinned tabs when you rest the pointer on it: nothing in the folder matches what was typed in its filter."),
                               font: Tokens.Font.body(), color: Tokens.Color.textTertiary)
     var onPick: ((Bookmark) -> Void)?
@@ -96,13 +175,18 @@ final class FolderPeekPanel: FloatingPanelView, NSTextFieldDelegate {
     private static let filterInset = Tokens.Radius.panel - Tokens.Radius.field
     /// The most rows shown before the list scrolls.
     static let maxRows = 12
+    /// Up to this many lines, keep all their views: small panels don't need virtualizing, and the arrows and tests can
+    /// walk them directly. A big folder (thousands of pages) only makes the lines its visible rect touches.
+    static let viewLimit = 32
 
     /// The lit page, by its place among the pages shown.
     private(set) var highlighted: Int? {
         didSet {
             guard oldValue != highlighted else { return }
-            pill.move(to: highlighted.flatMap { rows.indices.contains($0) ? rows[$0].frame : nil }, wasShown: oldValue != nil)
-            rows.enumerated().forEach { $0.element.setAccessibilitySelected($0.offset == highlighted) }
+            pill.move(to: highlighted.flatMap(highlightFrame), wasShown: oldValue != nil)
+            for (line, view) in lineViews {
+                (view as? Row)?.isSelected = pageByLine[line] == highlighted
+            }
         }
     }
 
@@ -112,8 +196,8 @@ final class FolderPeekPanel: FloatingPanelView, NSTextFieldDelegate {
     private var pointer: NSPoint? { window.map { InteractiveView.pointer(in: $0) } }
 
     /// The pages shown, in order.
-    var pages: [Bookmark] { rows.map(\.page) }
-    var highlightedPage: Bookmark? { highlighted.flatMap { rows.indices.contains($0) ? rows[$0].page : nil } }
+    var pages: [Bookmark] { pageLines.compactMap { shown[$0].page } }
+    var highlightedPage: Bookmark? { highlighted.flatMap { pageLines.indices.contains($0) ? shown[pageLines[$0]].page : nil } }
 
     init(name: String, entries: [FolderPeek.Entry]) {
         self.entries = entries
@@ -127,6 +211,7 @@ final class FolderPeekPanel: FloatingPanelView, NSTextFieldDelegate {
         scroll.verticalScrollElasticity = .none
         scroll.useSlimScroller()
         scroll.documentView = list
+        scroll.contentView.postsBoundsChangedNotifications = true
         addSubview(scroll)
         list.addSubview(pill)
         empty.isHidden = true
@@ -140,6 +225,7 @@ final class FolderPeekPanel: FloatingPanelView, NSTextFieldDelegate {
         build()
         addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseMoved, .activeInActiveApp, .inVisibleRect], owner: self))
         NotificationCenter.default.addObserver(self, selector: #selector(endRest), name: NSScrollView.didLiveScrollNotification, object: scroll)
+        NotificationCenter.default.addObserver(self, selector: #selector(visibleRowsChanged), name: NSView.boundsDidChangeNotification, object: scroll.contentView)
         setAccessibilityElement(true)
         setAccessibilityRole(.popover)
         setAccessibilityLabel(name)
@@ -156,38 +242,18 @@ final class FolderPeekPanel: FloatingPanelView, NSTextFieldDelegate {
     /// The middle of its first line, the filter or the first page, from its top.
     var firstLineMid: CGFloat { (filter == nil ? Self.pad : Self.filterInset) + Self.rowHeight / 2 }
 
-    /// A line for each entry shown: a page's row, or a folder's name over its pages.
+    /// Notes the lines shown and forgets the views of the old ones; `updateLineViews` makes only what's needed.
     private func build() {
-        lines.forEach { $0.removeFromSuperview() }
-        lines = []
-        rows = []
-        for entry in shown {
-            switch entry {
-            case .page(let page, let depth):
-                let row = Row(page, depth: depth)
-                let index = rows.count
-                row.onClick = { [weak self] _ in self?.onPick?(page) }
-                row.hoverChanged = { [weak self, weak row] hovered in
-                    guard let self, let row else { return }
-                    let rests = self.pointer == self.pointerAtRest
-                    if hovered {
-                        if rests { self.rowAtRest = row } else { self.highlighted = index }
-                    } else {
-                        if self.rowAtRest === row { self.rowAtRest = nil }
-                        if !rests, self.highlighted == index { self.highlighted = nil }
-                    }
-                }
-                row.pressChanged = { [weak self] pressed in self?.pill.showPressed(pressed) }
-                rows.append(row)
-                lines.append(row)
-                list.addSubview(row)
-            case .folder(let folder, let depth):
-                let line = FolderLine(folder, depth: depth)
-                lines.append(line)
-                list.addSubview(line)
-            }
+        lineViews.values.forEach { $0.removeFromSuperview() }
+        lineViews = [:]
+        pageLines = []
+        pageByLine = [:]
+        for (line, entry) in shown.enumerated() {
+            guard case .page = entry else { continue }
+            pageByLine[line] = pageLines.count
+            pageLines.append(line)
         }
-        empty.isHidden = !rows.isEmpty
+        empty.isHidden = !pageLines.isEmpty
         needsLayout = true
     }
 
@@ -196,19 +262,131 @@ final class FolderPeekPanel: FloatingPanelView, NSTextFieldDelegate {
         let width = bounds.width
         filter?.frame = NSRect(x: Self.filterInset, y: Self.filterInset, width: width - Self.filterInset * 2, height: Self.rowHeight)
         scroll.frame = NSRect(x: 0, y: listTop, width: width, height: max(0, bounds.height - listTop))
-        let content = CGFloat(max(lines.count, 1)) * Self.rowHeight + Self.pad
+        let content = CGFloat(max(shown.count, 1)) * Self.rowHeight + Self.pad
         list.frame = NSRect(x: 0, y: 0, width: width, height: max(content, scroll.frame.height))
-        var y: CGFloat = 0
-        for line in lines {
-            line.frame = NSRect(x: Self.pad, y: y, width: width - Self.pad * 2, height: Self.rowHeight)
-            y += Self.rowHeight
-        }
         let textX = Self.pad + Self.rowInset - Label.inset
         empty.frame = NSRect(x: textX, y: empty.centeredY(in: Self.rowHeight), width: max(0, width - textX * 2), height: empty.lineHeight)
-        if let highlighted, rows.indices.contains(highlighted) { pill.follow(rows[highlighted].frame) }
+        showVisibleIcons()
+        if let highlighted, let frame = highlightFrame(highlighted) { pill.follow(frame) }
     }
 
     // MARK: Pointer
+
+    @objc private func visibleRowsChanged() {
+        showVisibleIcons()
+    }
+
+    /// A line's frame in the list: every line has the same height and sits edge to edge.
+    private func frame(ofLine line: Int) -> NSRect {
+        NSRect(x: Self.pad, y: CGFloat(line) * Self.rowHeight, width: max(0, list.bounds.width - Self.pad * 2), height: Self.rowHeight)
+    }
+
+    private func highlightFrame(_ page: Int) -> NSRect? {
+        guard pageLines.indices.contains(page) else { return nil }
+        return frame(ofLine: pageLines[page])
+    }
+
+    /// The list area the scroll view shows. Before its clip first lays out, that is the first screenful.
+    private var visibleListRect: NSRect {
+        let visible = list.visibleRect
+        if !visible.isEmpty { return visible }
+        return NSRect(x: 0, y: 0, width: list.bounds.width, height: scroll.bounds.height)
+    }
+
+    /// The lines intersecting the list's visible rect, or all of them while the panel is small.
+    private func updateLineViews() {
+        guard !shown.isEmpty, bounds.width > 0 else {
+            lineViews.values.forEach { $0.removeFromSuperview() }
+            lineViews = [:]
+            return
+        }
+        let lines: Range<Int>
+        if shown.count <= Self.viewLimit || keepsEveryLineForVoiceOver {
+            lines = 0..<shown.count
+        } else {
+            let visible = visibleListRect
+            let first = max(0, Int(floor(visible.minY / Self.rowHeight)))
+            let last = min(shown.count, Int(ceil(visible.maxY / Self.rowHeight)))
+            lines = first..<max(first, last)
+        }
+        let wanted = Set(lines)
+        let gone = lineViews.keys.filter { !wanted.contains($0) }
+        for line in gone { lineViews.removeValue(forKey: line)?.removeFromSuperview() }
+        for line in lines where lineViews[line] == nil { lineViews[line] = makeLine(line) }
+        for line in lines { lineViews[line]?.frame = frame(ofLine: line) }
+    }
+
+    /// A page's row, or a folder's name over its pages, with the callbacks its place in `shown` needs.
+    private func makeLine(_ line: Int) -> NSView {
+        switch shown[line] {
+        case .page(let page, let depth):
+            let row = Row(page, depth: depth)
+            let pageIndex = pageByLine[line] ?? 0
+            row.onClick = { [weak self] _ in self?.onPick?(page) }
+            row.hoverChanged = { [weak self, weak row] hovered in
+                guard let self, let row else { return }
+                let rests = self.pointer == self.pointerAtRest
+                if hovered {
+                    if rests { self.rowAtRest = row } else { self.highlighted = pageIndex }
+                } else {
+                    if self.rowAtRest === row { self.rowAtRest = nil }
+                    if !rests, self.highlighted == pageIndex { self.highlighted = nil }
+                }
+            }
+            row.pressChanged = { [weak self] pressed in self?.pill.showPressed(pressed) }
+            row.isSelected = highlighted == pageIndex
+            list.addSubview(row)
+            return row
+        case .folder(let folder, let depth):
+            let row = FolderLine(folder, depth: depth)
+            list.addSubview(row)
+            return row
+        }
+    }
+
+    #if DEBUG
+    /// Tests stand in for VoiceOver, which cannot be turned on in the test host.
+    static var debugKeepsEveryLineForVoiceOver = false
+    #endif
+
+    /// VoiceOver walks the rows as accessibility elements, so every page stays in the view hierarchy for it, as in
+    /// `SidebarListView.nearRect`.
+    private var keepsEveryLineForVoiceOver: Bool {
+        #if DEBUG
+        if Self.debugKeepsEveryLineForVoiceOver { return true }
+        #endif
+        return NSWorkspace.shared.isVoiceOverEnabled
+    }
+
+    /// Keeps the line views to what's in view for a big folder, shows cached icons at once, and lets missing icons
+    /// start after this layout is done. Moving on to another folder before then cancels the pass.
+    private func showVisibleIcons() {
+        updateLineViews()
+        guard window != nil, !isHiddenOrHasHiddenAncestor else {
+            prefetch.cancel()
+            return
+        }
+        let visible = visibleListRect
+        var rows: [Row] = []
+        for (line, view) in lineViews {
+            guard let row = view as? Row, pageByLine[line] != nil, row.frame.intersects(visible) else { continue }
+            row.showCachedIconIfNeeded()
+            rows.append(row)
+        }
+        prefetch.schedule(rows.map { row in
+            { [weak self, weak row] in
+                guard let self, let row, self.window != nil, !self.isHiddenOrHasHiddenAncestor,
+                      self.lineViews.values.contains(where: { $0 === row }),
+                      row.frame.intersects(self.visibleListRect) else { return }
+                row.prefetchIconIfNeeded()
+            }
+        })
+    }
+
+    /// The panel is going: no missing-icon pass starts for it after this.
+    func stopPrefetching() {
+        prefetch.stop()
+    }
 
     override func mouseMoved(with event: NSEvent) {
         if pointer != pointerAtRest { endRest() }
@@ -217,7 +395,8 @@ final class FolderPeekPanel: FloatingPanelView, NSTextFieldDelegate {
     /// The pointer moved, or the list was scrolled by hand rather than by ↓ and ↑: what's under it lights again.
     @objc private func endRest() {
         pointerAtRest = nil
-        guard let row = rowAtRest, let index = rows.firstIndex(where: { $0 === row }) else { return }
+        guard let row = rowAtRest, let line = lineViews.first(where: { $0.value === row })?.key,
+              let index = pageByLine[line] else { return }
         rowAtRest = nil
         highlighted = index
     }
@@ -238,7 +417,8 @@ final class FolderPeekPanel: FloatingPanelView, NSTextFieldDelegate {
         layoutSubtreeIfNeeded()
         list.scroll(.zero)
         let typed = !query.trimmingCharacters(in: .whitespaces).isEmpty
-        highlighted = typed && !rows.isEmpty ? 0 : nil
+        highlighted = typed && !pageLines.isEmpty ? 0 : nil
+        showVisibleIcons()
     }
 
     /// The folder as it is now, keeping what's typed and the lit page.
@@ -246,7 +426,7 @@ final class FolderPeekPanel: FloatingPanelView, NSTextFieldDelegate {
         let lit = highlightedPage?.id
         self.entries = entries
         applyFilter()
-        if let lit, let index = rows.firstIndex(where: { $0.page.id == lit }) { highlighted = index }
+        if let lit, let index = pageLines.firstIndex(where: { shown[$0].page?.id == lit }) { highlighted = index }
     }
 
     func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
@@ -264,11 +444,12 @@ final class FolderPeekPanel: FloatingPanelView, NSTextFieldDelegate {
 
     /// ↓ and ↑: the next or previous page, stopping at the ends.
     func move(_ step: Int) {
-        guard !rows.isEmpty else { return }
+        guard !pageLines.isEmpty else { return }
         pointerAtRest = pointer
-        let next = highlighted.map { min(max($0 + step, 0), rows.count - 1) } ?? (step > 0 ? 0 : rows.count - 1)
+        let next = highlighted.map { min(max($0 + step, 0), pageLines.count - 1) } ?? (step > 0 ? 0 : pageLines.count - 1)
+        list.scrollToVisible(frame(ofLine: pageLines[next]).insetBy(dx: 0, dy: -Self.pad))
         highlighted = next
-        list.scrollToVisible(rows[next].frame.insetBy(dx: 0, dy: -Self.pad))
+        showVisibleIcons()
     }
 
     /// A page of the folder: its icon and name, as an item in a menu.
@@ -277,6 +458,10 @@ final class FolderPeekPanel: FloatingPanelView, NSTextFieldDelegate {
         private let depth: Int
         private let icon = FaviconView()
         private let title: Label
+        private var readIcon = false
+        private var askedForIcon = false
+        private var observingIcon = false
+        private var iconToken: SignalToken?
 
         init(_ page: Bookmark, depth: Int) {
             self.page = page
@@ -284,8 +469,6 @@ final class FolderPeekPanel: FloatingPanelView, NSTextFieldDelegate {
             title = Label(FolderPeek.name(of: page), font: Tokens.Font.body(), color: Tokens.Color.textPrimary)
             title.fadesTail = true
             super.init(frame: .zero)
-            icon.image = page.displayIcon
-            if icon.image == nil { FaviconStore.shared.prefetch(for: page.url) }
             addSubview(icon)
             addSubview(title)
             setAccessibilityRole(.button)
@@ -293,6 +476,34 @@ final class FolderPeekPanel: FloatingPanelView, NSTextFieldDelegate {
         }
 
         required init?(coder: NSCoder) { fatalError() }
+
+        /// Reads chosen or cached artwork now; making a network request is `prefetchIconIfNeeded`'s job.
+        func showCachedIconIfNeeded() {
+            guard !readIcon else { return }
+            readIcon = true
+            icon.image = page.displayIcon
+            if icon.image == nil { observeIconIfNeeded() }
+        }
+
+        func prefetchIconIfNeeded() {
+            guard icon.image == nil, !askedForIcon else { return }
+            showCachedIconIfNeeded()
+            guard icon.image == nil else { return }
+            askedForIcon = true
+            observeIconIfNeeded()
+            FaviconStore.shared.prefetch(for: page.url)
+        }
+
+        /// The fetch can finish while this panel is up: follow its site's update, so the icon appears on the
+        /// first opening instead of waiting for the next one to read the cache.
+        private func observeIconIfNeeded() {
+            guard !observingIcon, let key = FaviconStore.shared.iconKey(for: page.url) else { return }
+            observingIcon = true
+            iconToken = FaviconStore.shared.updated.observe { [weak self] updated in
+                guard let self, updated == key, self.icon.image == nil else { return }
+                self.icon.image = self.page.displayIcon
+            }
+        }
 
         override func layout() {
             super.layout()
@@ -613,6 +824,7 @@ final class FolderPeekController {
             window.makeFirstResponder(before ?? page ?? window.contentView)
         }
         focusBefore = nil
+        panel.stopPrefetching()
         panel.dismiss()
     }
 }

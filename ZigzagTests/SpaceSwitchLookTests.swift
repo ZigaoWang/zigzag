@@ -7,6 +7,34 @@ import WebKit
 /// mid-swipe the color follows the fingers from one space's to the next.
 @MainActor
 struct SpaceSwitchLookTests {
+    @Test(arguments: [false, true])
+    func aLandingKeepsTheWidenedSidebarClearWhileThePageLoads(_ onRight: Bool) async throws {
+        let root = BrowserRootView(sidebar: SidebarView())
+        root.frame = NSRect(x: 0, y: 0, width: 1000, height: 640)
+        root.restoreSidebar(shown: true, folded: true)
+        root.setSidebarOnRight(onRight, animated: false)
+        root.layoutSubtreeIfNeeded()
+        root.reveal(true)
+        root.debugFinishTravel()
+        try #require(root.columnState == .widened)
+        let space = Library.shared.spaces[0]
+        let tab = Tab(url: URL(string: "https://example.test/wake")!, title: "Sleeping", spaceID: space.id)
+        tab.debugUseSnapshot(pagePicture(root.card.frame.size))
+        root.slidePages(share: 0.7, side: -1, incoming: tab, of: space)
+        root.landPages(side: -1, leaving: nil, of: space, like: nil, arrived: tab)
+        for _ in 0..<100 where root.debugPagesSliding { try await Task.sleep(for: .milliseconds(15)) }
+        try #require(!root.debugPagesSliding && root.debugPagesMoving && !root.swipeIncoming.isHidden)
+        let edge = onRight ? root.floatingFrame.minX : root.floatingFrame.maxX
+        for view in [root.swipeIncoming, root.card] as [NSView] {
+            let mask = try #require(view.layer?.mask as? CAShapeLayer)
+            let kept = root.convert(try #require(mask.path).boundingBox, from: view)
+            #expect(abs((onRight ? kept.maxX : kept.minX) - edge) < 0.5)
+        }
+        root.reveal(false)
+        root.debugFinishTravel()
+        #expect(root.swipeIncoming.layer?.mask == nil && root.card.layer?.mask == nil)
+    }
+
     private func rgba(_ color: NSColor, in appearance: NSAppearance) -> [CGFloat] {
         var c = color
         appearance.performAsCurrentDrawingAppearance { c = color.usingColorSpace(.sRGB) ?? color }

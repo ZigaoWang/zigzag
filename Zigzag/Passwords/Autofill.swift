@@ -73,6 +73,8 @@ final class Autofill: NSObject, WKScriptMessageHandler {
     private var target: (webView: WKWebView, frame: WKFrameInfo, origin: Origin)?
     /// Bumped on every focus change, so a slow vault lookup for an old field never shows a menu.
     private var generation = 0
+    /// The field that can get its menu back after macOS asks for passkey access.
+    private var passkeyFieldID: String?
     /// The page the last field was focused in, which a lookup under way is for.
     private weak var focusedPage: WKWebView?
     /// The new-password field's own rules, for the generator.
@@ -125,6 +127,7 @@ final class Autofill: NSObject, WKScriptMessageHandler {
         switch kind {
         case "focus":
             generation += 1
+            passkeyFieldID = body["passkeyFieldID"] as? String
             focusedPage = webView
             let profile = Self.profile(of: webView)
             let fills = Self.isOn(in: profile)
@@ -472,7 +475,10 @@ final class Autofill: NSObject, WKScriptMessageHandler {
     /// page stays.
     func pageChanged(in webView: WKWebView) {
         guard focusedPage === webView || target?.webView === webView else { return }
-        if focusedPage === webView { generation += 1 }
+        if focusedPage === webView {
+            generation += 1
+            passkeyFieldID = nil
+        }
         hide()
     }
 
@@ -580,17 +586,25 @@ final class Autofill: NSObject, WKScriptMessageHandler {
     /// Asks macOS whether Zigzag may list the passkeys saved on this Mac. Allowed, the field's menu comes back with
     /// this site's.
     private func allowPasskeys() {
-        guard let target else { hide(); return }
-        let field = self.field
+        guard let target, let id = passkeyFieldID else { hide(); return }
         hide()
         Task {
             guard await PasskeySuggestions.shared.requestAccess() == .allowed,
-                  Origin(target.webView.url) == target.origin, Self.isInFront(target.webView) else { return }
+                  self.passkeyFieldID == id, Origin(target.webView.url) == target.origin, Self.isInFront(target.webView) else { return }
             let passkeys = await PasskeySuggestions.shared.items(in: target.webView, origin: target.origin)
-            guard !passkeys.isEmpty, self.menu == nil, Origin(target.webView.url) == target.origin, Self.isInFront(target.webView),
-                  Self.isInView(field, viewport: target.webView.bounds.size) else { return }
+            guard !passkeys.isEmpty, let field = await Self.passkeyField(id, in: target.webView),
+                  self.passkeyFieldID == id, self.menu == nil, Origin(target.webView.url) == target.origin, Self.isInFront(target.webView) else { return }
+            self.generation += 1 // A delayed blur from the prompt belongs to the previous menu.
             self.show(passkeys, under: field, in: target.webView, frame: target.frame, origin: target.origin)
         }
+    }
+
+    /// The prompt can blur the field and give it focus back. Check the field itself, where it is now (#559).
+    static func passkeyField(_ id: String, in webView: WKWebView) async -> NSRect? {
+        guard let body = try? await webView.runOwnScript("return window.__zigzagPasskeyField?.(id)", asFunction: true,
+                                                        arguments: ["id": id]) as? [String: Any],
+              let field = fieldRect(body, in: webView), isInView(field, viewport: webView.bounds.size) else { return nil }
+        return field
     }
 
     /// A short word in the page's window about a fill that didn't happen, so a pick never just does nothing.
@@ -896,6 +910,14 @@ final class Autofill: NSObject, WKScriptMessageHandler {
       // The part of the page in view, when pinched in.
       const view = () => ({ x: window.visualViewport ? visualViewport.offsetLeft : 0, y: window.visualViewport ? visualViewport.offsetTop : 0 });
       let reported = null, watching = 0, pendingField = null;
+      let passkeyID = null;
+      window.__zigzagPasskeyField = (id) => {
+        const el = window.__zigzagField?.deref();
+        if (id !== passkeyID || el !== document.activeElement || !passkeyField(el) || isNew(el)) return null;
+        reported = place(el.getBoundingClientRect());
+        follow(el);
+        return { rect: reported, view: view() };
+      };
       // Checks the field once a frame while the menu is up, so the menu follows it (#378).
       const follow = (el) => {
         const id = ++watching, since = performance.now();
@@ -919,12 +941,15 @@ final class Autofill: NSObject, WKScriptMessageHandler {
         const x = r.left + r.width / 2, y = r.top + r.height / 2;
         if (!(r.width > 0 && r.height > 0 && x >= 0 && x <= innerWidth && y >= 0 && y <= innerHeight)) return;
         // The field the menu is for, should Passwords… open the Mac's panel on it (SystemAutoFillPanel).
+        const passkeys = passkeyField(el);
+        if (!passkeys) passkeyID = null;
+        else if (!passkeyID || window.__zigzagField?.deref() !== el) passkeyID = crypto.getRandomValues(new Uint32Array(4)).join('-');
         window.__zigzagField = new WeakRef(el);
         pendingField = window.__zigzagField;
         reported = place(r);
         follow(el);
         post({ kind: 'focus', isForm: formField(el), isNew: isNew(el) && !el.value, rules: el.getAttribute('passwordrules') || '',
-               minLength: el.minLength, maxLength: el.maxLength, rect: reported, view: view(), byUser: !!byUser, passkeys: passkeyField(el) });
+               minLength: el.minLength, maxLength: el.maxLength, rect: reported, view: view(), byUser: !!byUser, passkeys, passkeyFieldID: passkeyID });
       };
       const wanted = (el) => signIn(el) || isNew(el) || formField(el) || passkeyField(el);
       // The menu opens only for something you did: a click on the field, or Tab to it. A page can put the cursor in a
@@ -955,6 +980,7 @@ final class Autofill: NSObject, WKScriptMessageHandler {
       document.addEventListener('focusin', (e) => { if (!window.__zigzagFilling && wanted(e.target) && byYou(e.target)) report(e.target, true); }, true);
       // The first edit cancels a lookup even if macOS hasn't returned the suggestions yet.
       const dismiss = (e) => {
+        if (passkeyID && e.type === 'input' && window.__zigzagField?.deref() === e.target) passkeyID = null;
         if (pendingField?.deref() === e.target) pendingField = null;
         else if (e.type === 'input' && !window.__zigzagSuggesting) return;
         else if (!wanted(e.target)) return;

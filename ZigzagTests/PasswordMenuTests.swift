@@ -109,6 +109,42 @@ struct PasswordMenuTests {
         #expect(focus["passkeys"] as? Bool == true)
     }
 
+    @Test func passkeyAccessReturnsToTheSameFieldAfterThePrompt() async throws {
+        let (webView, window, heard, _) = await page("""
+        <input id="user" autocomplete="username webauthn"><input id="other" autocomplete="username webauthn">
+        """)
+        defer { window.close() }
+        let (x, y) = try await spot("#user", in: webView)
+        try await click(webView, x: x, y: y)
+        let id = try #require(heard.focuses.last?["passkeyFieldID"] as? String)
+        // The Mac takes focus and gives it back. The form moved while permission was being asked.
+        _ = try await webView.evaluateJavaScript("user.blur(); user.style.transform = 'translateY(50px)'; user.focus()")
+        let field = try #require(await Autofill.passkeyField(id, in: webView))
+        #expect(abs(field.midY - y - 50) < 1)
+        _ = try await webView.evaluateJavaScript("other.focus()")
+        #expect(await Autofill.passkeyField(id, in: webView) == nil)
+        _ = try await webView.evaluateJavaScript("user.focus(); user.dispatchEvent(new InputEvent('input', { bubbles: true }))")
+        #expect(await Autofill.passkeyField(id, in: webView) == nil)
+    }
+
+    @Test func passkeyAccessDoesNotFollowANavigationOnTheSameSite() async throws {
+        let html = #"<input id="user" autocomplete="username webauthn">"#
+        let (webView, window, heard, loading) = await page(html)
+        defer { window.close() }
+        let (x, y) = try await spot("#user", in: webView)
+        try await click(webView, x: x, y: y)
+        let id = try #require(heard.focuses.last?["passkeyFieldID"] as? String)
+        await withCheckedContinuation { done in
+            loading.done = done
+            webView.loadHTMLString(html, baseURL: URL(string: "https://example.com/next"))
+        }
+        withExtendedLifetime(loading) {}
+        try await click(webView, x: x, y: y)
+        let next = try #require(heard.focuses.last?["passkeyFieldID"] as? String)
+        #expect(await Autofill.passkeyField(next, in: webView) != nil)
+        #expect(await Autofill.passkeyField(id, in: webView) == nil)
+    }
+
     @Test func aClickOnTheBoxAroundTheFieldOpensTheMenu() async throws {
         // A field with an icon in its box, as many sign-ins have: the page focuses the field for a click on the box.
         let (webView, window, heard, _) = await page("""

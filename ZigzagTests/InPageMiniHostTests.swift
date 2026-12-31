@@ -27,14 +27,14 @@ private final class SlidingDockHost: MiniDockHosting {
 
 @MainActor
 struct InPageMiniHostTests {
-    private func withAutohideDefaults(_ body: (UserDefaults) throws -> Void) rethrows {
+    private func withAutohideDefaults(_ body: (UserDefaults) async throws -> Void) async rethrows {
         let name = "InPageMiniHostTests.autohide.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: name)!
         defer { defaults.removeScratchSuite(name) }
         let saved = MiniChromeAutohide.defaults
         MiniChromeAutohide.defaults = defaults
         defer { MiniChromeAutohide.defaults = saved }
-        try body(defaults)
+        try await body(defaults)
     }
 
     private func inWindow(_ body: (BrowserWindowController, Tab) throws -> Void) rethrows {
@@ -284,9 +284,9 @@ struct InPageMiniHostTests {
     }
 
     /// One shared preference chooses every standalone Mini's chrome; a docked Mini stays overlay regardless.
-    @Test func theSharedPreferenceChoosesStandaloneChromeWhileDockedStaysOverlay() {
-        withAutohideDefaults { defaults in
-            inWindow { browser, tab in
+    @Test func theSharedPreferenceChoosesStandaloneChromeWhileDockedStaysOverlay() async {
+        await withAutohideDefaults { defaults in
+            await inWindowAsync { browser, tab in
                 for hidesToolbar in [false, true] {
                     MiniChromeAutohide.setOn(hidesToolbar, in: defaults)
                     let standalone = MiniWindowController.open(fromPage: nil, configuration: nil, opener: tab, in: browser)
@@ -305,7 +305,7 @@ struct InPageMiniHostTests {
                         #expect(window?.isMovableByWindowBackground == true)
                         #expect(window?.standardWindowButton(.closeButton) != nil)
                         standalone.debugPointerMoved(NSPoint(x: 4, y: 1))
-                        #expect(standalone.root.chromeRevealed)
+                        #expect(await until(1) { standalone.root.chromeRevealed })
                     }
                     let docked = MiniWindowController.open(fromPage: nil, configuration: nil, opener: tab,
                                                           in: browser, by: .page, dockedIn: browser)
@@ -320,8 +320,8 @@ struct InPageMiniHostTests {
     }
 
     /// A docked Mini expanded to a window takes the standalone preference too, as any other window of its own does.
-    @Test func aPromotedMiniFollowsTheStandaloneChromePreference() {
-        withAutohideDefaults { defaults in
+    @Test func aPromotedMiniFollowsTheStandaloneChromePreference() async {
+        await withAutohideDefaults { defaults in
             inWindow { browser, tab in
                 for hidesToolbar in [false, true] {
                     MiniChromeAutohide.setOn(hidesToolbar, in: defaults)
@@ -339,8 +339,8 @@ struct InPageMiniHostTests {
     }
 
     /// The edge preview is an in-page Mini: it keeps overlay chrome whether the standalone preference is on or off.
-    @Test func theEdgePreviewKeepsOverlayChromeWhateverThePreference() throws {
-        try withAutohideDefaults { defaults in
+    @Test func theEdgePreviewKeepsOverlayChromeWhateverThePreference() async throws {
+        try await withAutohideDefaults { defaults in
             MiniChromeAutohide.setOn(true, in: defaults)
             try inWindow(pageAt: "https://example.test/preview-toolbar") { browser, tab in
                 let mini = try #require(MiniWindowController.openPreview(of: tab, from: browser, dockedIn: browser))
@@ -354,8 +354,8 @@ struct InPageMiniHostTests {
     }
 
     /// Turning the setting on or off changes open standalone Minis at once; a docked Mini keeps its overlay chrome.
-    @Test func openMinisFollowTheToolbarSettingAtOnce() {
-        withAutohideDefaults { defaults in
+    @Test func openMinisFollowTheToolbarSettingAtOnce() async {
+        await withAutohideDefaults { defaults in
             inWindow { browser, tab in
                 MiniChromeAutohide.setOn(false, in: defaults)
                 let standalone = MiniWindowController.open(fromPage: nil, configuration: nil, opener: tab, in: browser)
@@ -383,15 +383,15 @@ struct InPageMiniHostTests {
 
     /// A standalone Mini with its toolbar hidden follows the pointer while it isn't the key window too; a docked Mini
     /// and the toolbar above the page don't track it this way.
-    @Test func aHiddenToolbarFollowsThePointerWhenTheMiniIsNotKey() throws {
-        try withAutohideDefaults { defaults in
-            try inWindow { browser, tab in
+    @Test func aHiddenToolbarFollowsThePointerWhenTheMiniIsNotKey() async throws {
+        try await withAutohideDefaults { defaults in
+            try await inWindowAsync { browser, tab in
                 MiniChromeAutohide.setOn(true, in: defaults)
                 let mini = MiniWindowController.open(fromPage: nil, configuration: nil, opener: tab, in: browser)
                 defer { mini.window?.close() }
                 let track = try #require(mini.root.onPointerOver)
                 track(NSPoint(x: 4, y: 1))
-                #expect(mini.root.chromeRevealed)
+                #expect(await until(1) { mini.root.chromeRevealed })
                 let docked = MiniWindowController.open(fromPage: nil, configuration: nil, opener: tab,
                                                       in: browser, by: .page, dockedIn: browser)
                 #expect(docked.root.onPointerOver == nil)
@@ -427,7 +427,7 @@ struct InPageMiniHostTests {
             let window = try #require(mini.window as? BrowserWindow)
             #expect(lights(mini).count == 3 && lights(mini).allSatisfy { $0.isHidden })
             mini.debugPointerMoved(NSPoint(x: 4, y: 1))
-            #expect(mini.root.chromeRevealed)
+            #expect(await until(1) { mini.root.chromeRevealed })
             #expect(lights(mini).allSatisfy { !$0.isHidden })
             mini.root.setChromeRevealed(false, animated: false)
             #expect(lights(mini).allSatisfy { $0.isHidden })
@@ -475,7 +475,7 @@ struct InPageMiniHostTests {
             #expect(!mini.root.chromeRevealed)
             let away = NSPoint(x: mini.root.bounds.midX, y: mini.root.bounds.midY)
             mini.debugPointerMoved(NSPoint(x: 4, y: 1))
-            #expect(mini.root.chromeRevealed)
+            #expect(await until(1) { mini.root.chromeRevealed })
             // Editing the address keeps the toolbar down while the pointer is away.
             mini.debugBar("")
             mini.debugPointerMoved(away)
@@ -507,6 +507,53 @@ struct InPageMiniHostTests {
         override func otherMouseUp(with event: NSEvent) { heard.append(event.type) }
     }
 
+    @Test func aHiddenToolbarLeavesPageClicksAloneUntilThePointerRestsAtTheEdge() async throws {
+        try await withAutohideDefaults { defaults in
+            MiniChromeAutohide.setOn(true, in: defaults)
+            try await inWindowAsync { browser, tab in
+                let mini = MiniWindowController.open(fromPage: nil, configuration: nil, opener: tab, in: browser)
+                defer { mini.window?.close() }
+                let window = try #require(mini.window)
+                window.layoutIfNeeded()
+                let root = mini.root
+                let page = PageUnderToolbar(frame: root.card.frame)
+                root.addSubview(page, positioned: .above, relativeTo: root.card)
+                let edge = NSPoint(x: root.bounds.midX, y: 4)
+                let link = NSPoint(x: edge.x, y: Tokens.Metric.miniStripHeight / 2)
+                mini.debugPointerMoved(edge)
+                #expect(!root.chromeRevealed)
+                mini.debugPointerMoved(link)
+                try await Task.sleep(for: .milliseconds(350))
+                #expect(!root.chromeRevealed)
+                let point = root.convert(link, to: nil)
+                let hit = try #require(window.contentView?.hitTest(point))
+                try #require(hit === page)
+                hit.mouseDown(with: try mouse(.leftMouseDown, at: point, in: window))
+                hit.mouseUp(with: try mouse(.leftMouseUp, at: point, in: window))
+                #expect(page.heard == [.leftMouseDown, .leftMouseUp])
+
+                for offset in stride(from: 0, through: 80, by: 20) {
+                    mini.debugPointerMoved(NSPoint(x: edge.x + CGFloat(offset), y: edge.y))
+                    try await Task.sleep(for: .milliseconds(60))
+                    #expect(!root.chromeRevealed)
+                }
+                let intercept = try #require((window as? BrowserWindow)?.eventInterceptor)
+                for button in [NSEvent.EventType.leftMouseDown, .rightMouseDown, .otherMouseDown] {
+                    mini.debugPointerMoved(edge)
+                    let event = try mouse(button, at: root.convert(edge, to: nil), in: window)
+                    #expect(!intercept(event))
+                    try await Task.sleep(for: .milliseconds(300))
+                    #expect(!root.chromeRevealed)
+                }
+                mini.debugPointerMoved(edge)
+                #expect(await until(1) { root.chromeRevealed })
+                mini.debugPointerMoved(link)
+                try await Task.sleep(for: .milliseconds(500))
+                #expect(root.chromeRevealed)
+            }
+        }
+    }
+
     /// A standalone Mini with a page whose toolbar hides, brought down by a pointer at the top, and the presses its
     /// window would be dragged by.
     private func withToolbarOverThePage(_ body: (MiniWindowController, BrowserWindow, () -> [NSEvent]) async throws -> Void) async throws {
@@ -525,8 +572,9 @@ struct InPageMiniHostTests {
             var drags: [NSEvent] = []
             window.debugDrag = { drags.append($0) }
             window.layoutIfNeeded()
+            #expect(mini.root.chromeOverlay)
             mini.debugPointerMoved(NSPoint(x: 4, y: 1))
-            #expect(mini.root.chromeOverlay && mini.root.chromeRevealed)
+            #expect(await until(1) { mini.root.chromeRevealed })
             try await body(mini, window, { drags })
         }
     }
@@ -651,6 +699,7 @@ struct InPageMiniHostTests {
 
             // Let go elsewhere.
             mini.debugPointerMoved(onStrip)
+            #expect(await until(1) { root.chromeRevealed })
             now = (away, true)
             try press(at: empty)
             mini.debugPointerMoved(away)
@@ -661,6 +710,7 @@ struct InPageMiniHostTests {
 
             // A button held down on the page keeps nothing.
             mini.debugPointerMoved(onStrip)
+            #expect(await until(1) { root.chromeRevealed })
             now.leftDown = true
             try press(at: away)
             mini.debugPointerMoved(away)
@@ -686,6 +736,7 @@ struct InPageMiniHostTests {
             #expect(await until { !root.chromeRevealed })
 
             mini.debugPointerMoved(onStrip)
+            #expect(await until(1) { root.chromeRevealed })
             mini.showSiteControls()
             #expect(SitePanel.isOpen(in: window))
             mini.debugPointerMoved(away)
@@ -695,6 +746,7 @@ struct InPageMiniHostTests {
             #expect(await until { !root.chromeRevealed })
 
             mini.debugPointerMoved(onStrip)
+            #expect(await until(1) { root.chromeRevealed })
             MenuPanel.show([.item(.init(title: "Page") {})], from: root.card)
             mini.debugPointerMoved(away)
             #expect(await until { !root.chromeRevealed })

@@ -13,14 +13,18 @@ struct SpaceSwipeShots {
         URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("build/test-logs/shots")
     }
 
-    /// The window as the window server has it, through `screencapture`, which draws what's moving, masked or glass.
-    /// The window's animations stand still and the main thread waits from just before the picture until `read` has
-    /// looked at where things are, so the picture and what `read` sees are the same moment.
+    /// Give the window server one frame to draw before freezing the animation.
     private func capture(_ window: NSWindow, _ name: String, read: () -> Void = {}) -> NSBitmapImageRep? {
         CATransaction.flush()
         RunLoop.current.run(until: Date().addingTimeInterval(1.0 / 30))
-        try? FileManager.default.createDirectory(at: Self.shots, withIntermediateDirectories: true)
-        let url = Self.shots.appendingPathComponent("swipe-\(name).png")
+        return Self.picture(window, "swipe-" + name, read: read)
+    }
+
+    /// Read geometry and pixels from the same frame. Asking WindowServer here keeps the capture
+    /// in the process that owns the window, including on a fresh test Mac.
+    static func picture(_ window: NSWindow, _ name: String, read: () -> Void = {}) -> NSBitmapImageRep? {
+        try? FileManager.default.createDirectory(at: shots, withIntermediateDirectories: true)
+        let url = shots.appendingPathComponent(name + ".png")
         try? FileManager.default.removeItem(at: url)
         let layer = window.contentView?.layer
         let clock = layer.map { ($0.speed, $0.timeOffset) }
@@ -34,12 +38,7 @@ struct SpaceSwipeShots {
         CATransaction.flush()
         // The still frame on screen; no run loop from here, so nothing of the app's moves it before the picture.
         Thread.sleep(forTimeInterval: 1.0 / 30)
-        let task = Process()
-        task.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
-        task.arguments = ["-x", "-o", "-l", "\(window.windowNumber)", url.path]
-        let done = DispatchSemaphore(value: 0)
-        task.terminationHandler = { _ in done.signal() }
-        if (try? task.run()) != nil { done.wait() }
+        let picture = try? SidebarIconsShots.picture(of: [window], options: .boundsIgnoreFraming)
         read()
         if let layer, let clock {
             // Back on the real clock, as if it had never stood still.
@@ -49,8 +48,8 @@ struct SpaceSwipeShots {
             layer.timeOffset = clock.1
             CATransaction.commit()
         }
-        guard let data = try? Data(contentsOf: url) else { return nil }
-        return NSBitmapImageRep(data: data)
+        try? picture?.representation(using: .png, properties: [:])?.write(to: url)
+        return picture
     }
 
     private func scroll(_ dx: Double, phase: Int64) -> NSEvent? {
@@ -1860,40 +1859,6 @@ struct SpaceSwipeHandOver {
         return NSEvent(cgEvent: cg)
     }
 
-    /// The window as the window server has it at this moment, its animations stood still for the picture.
-    private func still(_ window: NSWindow, _ name: String) -> NSBitmapImageRep? {
-        let url = SpaceSwipeShots.shotsFolder.appendingPathComponent("handover-\(name).png")
-        try? FileManager.default.createDirectory(at: SpaceSwipeShots.shotsFolder, withIntermediateDirectories: true)
-        try? FileManager.default.removeItem(at: url)
-        let layer = window.contentView?.layer
-        let clock = layer.map { ($0.speed, $0.timeOffset) }
-        CATransaction.flush()
-        if let layer {
-            CATransaction.begin()
-            CATransaction.setDisableActions(true)
-            layer.timeOffset = layer.convertTime(CACurrentMediaTime(), from: nil)
-            layer.speed = 0
-            CATransaction.commit()
-        }
-        CATransaction.flush()
-        Thread.sleep(forTimeInterval: 1.0 / 30)
-        let task = Process()
-        task.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
-        task.arguments = ["-x", "-o", "-l", "\(window.windowNumber)", url.path]
-        let done = DispatchSemaphore(value: 0)
-        task.terminationHandler = { _ in done.signal() }
-        if (try? task.run()) != nil { done.wait() }
-        if let layer, let clock {
-            CATransaction.begin()
-            CATransaction.setDisableActions(true)
-            layer.speed = clock.0
-            layer.timeOffset = clock.1
-            CATransaction.commit()
-        }
-        guard let data = try? Data(contentsOf: url) else { return nil }
-        return NSBitmapImageRep(data: data)
-    }
-
     /// Mean luminance and alpha, 0 to 255, of `rect` (window points, top-left origin).
     static func measure(_ rep: NSBitmapImageRep, in rect: NSRect, window: NSWindow) -> (luma: Double, alpha: Double) {
         let scale = CGFloat(rep.pixelsWide) / window.frame.width
@@ -2047,6 +2012,10 @@ struct SpaceSwipeHandOver {
         let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 1100, height: 700))
         defer { controller.window?.close() }
         let window = try #require(controller.window)
+        if StayBehind.showsWindows {
+            window.orderFront(nil)
+            StayBehind.reveal(window)
+        }
         window.contentView?.layoutSubtreeIfNeeded()
         let root = controller.root, sidebar = controller.sidebar
         for space in [here, there] {
@@ -2078,7 +2047,7 @@ struct SpaceSwipeHandOver {
             let lifted = Date()
             try await Task.sleep(for: .seconds(max(0, ms / 1000 - Date().timeIntervalSince(lifted))))
             let state = "sliding \(root.debugPagesSliding), incoming \(root.debugSwipeIncoming == nil ? "gone" : "shown"), leaving \(root.debugSwipeLeaving == nil ? "gone" : "shown")"
-            return (still(window, "\(test.name)-\(ms >= 1500 ? "settled" : String(Int(ms)))"), state)
+            return (SpaceSwipeShots.picture(window, "handover-\(test.name)-\(ms >= 1500 ? "settled" : String(Int(ms)))"), state)
         }
 
         let rest = try #require(try await landed(at: 1500).0)

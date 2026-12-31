@@ -209,6 +209,45 @@ struct AddressTests {
         return address
     }
 
+    @Test func topBarPinsKeepTheWindowStillWhileReordering() throws {
+        let window = BrowserWindow(contentRect: NSRect(x: 0, y: 0, width: 800, height: 500))
+        window.alphaValue = 0
+        let bar = TopBarView(frame: NSRect(x: 0, y: 500 - TopBarView.height, width: 800, height: TopBarView.height))
+        let address = field()
+        bar.hold(buttons: [], address: address)
+        address.setPins([pin("a"), pin("b")], animated: false)
+        window.contentView?.addSubview(bar)
+        window.orderFrontRegardless()
+        window.setFrameOrigin(NSPoint(x: -6000, y: 200))
+        defer { window.orderOut(nil); window.close() }
+        var order: [String] = []
+        address.onPinsReordered = { order = $0 }
+        for width: CGFloat in [800, 700] {
+            bar.frame.size.width = width
+            bar.layoutSubtreeIfNeeded()
+            RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+            for id in ["a", "b"] {
+                let button = try #require(address.pinButton(for: id))
+                let point = address.convert(NSPoint(x: button.frame.midX, y: button.frame.midY), to: nil)
+                #expect(window.debugTitlebarTarget(at: point) === button)
+                let guardView = try #require(button.subviews.first { $0 is TitleBandGuard })
+                #expect(guardView.frame == button.bounds && !guardView.mouseDownCanMoveWindow)
+                if let moves = DebugBridge.windowServerMoves(window, at: point) {
+                    #expect(!moves)
+                    #expect(DebugBridge.windowServerMoves(window, at: NSPoint(x: 150, y: point.y)) == true)
+                }
+            }
+        }
+        let first = try #require(address.pinButton(for: "a"))
+        let last = try #require(address.pinButton(for: "b"))
+        let start = address.convert(NSPoint(x: first.frame.midX, y: first.frame.midY), to: nil)
+        let end = address.convert(NSPoint(x: last.frame.midX + 5, y: last.frame.midY), to: nil)
+        try #require(address.beginPinDrag("a", at: start))
+        address.movePinDrag(to: end)
+        address.endPinDrag(drop: true)
+        #expect(order == ["b", "a"])
+    }
+
     @Test func aPinKeepsItsButtonAcrossUpdates() {
         let address = field()
         address.setPins([pin("a"), pin("b")], animated: false)

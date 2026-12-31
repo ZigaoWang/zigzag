@@ -178,11 +178,18 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
       };
       // A component's seek never reaches the window. Reuse the listener when a feed reattaches the same player.
       const chapterSeek = e => {
-        if (main) window.__zigzagSteps?.step?.sought?.(e);
-        // A child document's seek stays there. frameElement is null across origins.
-        else if (parent === top && window.frameElement) parent.__zigzagSteps?.step?.sought?.(e);
+        // A player can be several frames deep. Stop at the first cross-origin boundary.
+        let page = window;
+        while (page !== top) {
+          const frame = page.frameElement;
+          if (!frame?.isConnected) return;
+          const host = frame.ownerDocument.defaultView;
+          if (!host || host === page) return;
+          page = host;
+        }
+        page.__zigzagSteps?.step?.sought?.(e);
       };
-      if (!main && parent === top && window.frameElement) document.addEventListener('seeking', chapterSeek, true);
+      if (!main && window.frameElement) document.addEventListener('seeking', chapterSeek, true);
       const stopped = (e) => { if (heard.has(e.target)) checkPlayers = true; };
       addEventListener('scroll', () => { if (hasPlayingVideo) soon(); }, { capture: true, passive: true });
       addEventListener('resize', soon);
