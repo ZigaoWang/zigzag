@@ -14,7 +14,9 @@ struct SpaceSwitchLookTests {
         root.restoreSidebar(shown: true, folded: false)
         root.setSidebarOnRight(onRight, animated: false)
         root.layoutSubtreeIfNeeded()
-        let space = Library.shared.spaces[0]
+        root.appearance = NSAppearance(named: onRight ? .darkAqua : .aqua)
+        var space = SpaceInfo(name: "Across", color: .sage)
+        space.appearance = onRight ? "light" : "dark"
         let tab = Tab(url: nil, title: "Page", spaceID: space.id)
         let side: CGFloat = onRight ? 1 : -1
         root.slidePages(share: 0.9, side: -side, incoming: tab, of: space)
@@ -22,6 +24,9 @@ struct SpaceSwitchLookTests {
         #expect(picture.mask != nil)
         root.slidePages(share: 0.9, side: side, incoming: tab, of: space)
         #expect(picture.mask == nil)
+        let incoming = root.swipeIncoming
+        #expect(incoming.worn.shadowColor == incoming.cgColor(root.card.isAttached ? Tokens.Color.sheetContact : Tokens.Color.cardShadow))
+        #expect(incoming.worn.ambientColor == incoming.cgColor(Tokens.Color.sheetShadow))
         root.landPages(side: side, leaving: nil, of: space, like: nil, arrived: tab)
         #expect(picture.mask == nil)
     }
