@@ -1720,8 +1720,6 @@ final class BrowserRootView: SpaceFrameView {
     private var topBarDrag: (height: CGFloat, y: CGFloat)?
     /// How far past Full the pointer must pull, with the bookmarks bar hidden, to offer and show the bar (#1093).
     static let bookmarksPullThreshold: CGFloat = Tokens.Space.x2
-    /// This drag is past the threshold with the bookmarks bar hidden and will show it on release.
-    private var topBarPullsBookmarks = false
     private var topBarSettleLink: CADisplayLink?
     private var topBarSettleFrom: CGFloat = 0
     private var topBarSettleTo: CGFloat = 0
@@ -3841,7 +3839,6 @@ final class BrowserRootView: SpaceFrameView {
         let start = displayedTopBarHeight
         let geometry = topBar.barGeometry
         topBarDrag = (height: start, y: point.y)
-        topBarPullsBookmarks = false
         topBar.previewHeight = start
         topBar.grip.offersBookmarksBar = false
         topBar.grip.isDragging = true
@@ -3859,7 +3856,6 @@ final class BrowserRootView: SpaceFrameView {
         topBar.previewHeight = height
         topBar.grip.targetSize = TopBarSize.nearest(to: height, in: geometry)
         topBar.grip.offersBookmarksBar = offers
-        topBarPullsBookmarks = offers
         needsLayout = true
         layoutSubtreeIfNeeded()
         (window?.windowController as? BrowserWindowController)?.layoutTrafficLights()
@@ -3871,29 +3867,19 @@ final class BrowserRootView: SpaceFrameView {
         if let point { resizeTopBar(to: point) }
         topBarDrag = nil
         let geometry = topBar.barGeometry
-        let pulls = topBarPullsBookmarks && !bookmarksBarShown && !isImmersive
-        topBarPullsBookmarks = false
+        let pulls = topBar.grip.offersBookmarksBar && !bookmarksBarShown && !isImmersive
         topBar.grip.offersBookmarksBar = false
         if pulls {
-            revealBookmarksBar()
-            settleTopBar(to: .full, from: topBar.previewHeight ?? geometry.fullHeight)
-            return
+            BookmarksBar.isShown = true
+            // A standalone root has no window controller observing the setting.
+            if !showsBookmarksBar { showsBookmarksBar = true }
         }
         let height = topBar.previewHeight ?? drag.height
-        let target = TopBarSize.nearest(to: height, in: geometry)
-        settleTopBar(to: target, from: height)
-    }
-
-    /// Turns the Bookmarks Bar on through its one setting, so every window, Settings, the menu and sync/backups
-    /// follow; the local fallback keeps this root in step even without an attached BookmarksBarView observer.
-    private func revealBookmarksBar() {
-        BookmarksBar.isShown = true
-        if !showsBookmarksBar { showsBookmarksBar = true }
+        settleTopBar(to: TopBarSize.nearest(to: height, in: geometry), from: height)
     }
 
     func resetTopBarSize() {
         topBarDrag = nil
-        topBarPullsBookmarks = false
         topBar.grip.offersBookmarksBar = false
         settleTopBar(to: .full, from: topBar.previewHeight ?? topBar.frame.height)
     }
@@ -3901,7 +3887,6 @@ final class BrowserRootView: SpaceFrameView {
     func setTopBarSize(_ size: TopBarSize) {
         cancelTopBarSettle()
         topBarDrag = nil
-        topBarPullsBookmarks = false
         topBar.previewHeight = nil
         TopBarView.size = size
         topBar.grip.currentSize = size
@@ -3985,7 +3970,6 @@ final class BrowserRootView: SpaceFrameView {
     private func finishTopBarSettle(size: TopBarSize) {
         cancelTopBarSettle()
         topBarDrag = nil
-        topBarPullsBookmarks = false
         topBar.previewHeight = nil
         TopBarView.size = size
         topBar.grip.isDragging = false
