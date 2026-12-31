@@ -32,6 +32,10 @@
 - 在 Zigzag Mini 視窗中，指標移到上緣並稍作停留後，隱藏的工具列才會出現，不再擋住網頁頂端的按鈕。([#1115](https://github.com/ZigaoWang/zigzag/issues/1115))
 - 拖移側邊欄的標題列或空白處時，側邊欄會固定在螢幕邊緣，不再抖動。切換空間後，按一下空白頁也不會誤按後方的視窗。感謝 [Lakeland97](https://github.com/Lakeland97)。([#1117](https://github.com/ZigaoWang/zigzag/issues/1117), [#1119](https://github.com/ZigaoWang/zigzag/issues/1119))
 - 未使用分割顯示時，書籤列會隨網址列一起隱藏和顯示。感謝 [Lakeland97](https://github.com/Lakeland97)。([#1100](https://github.com/ZigaoWang/zigzag/issues/1100))
+- 展開收合的側邊欄時，目前的分頁不會再短暫變暗。切換空間後，喚醒的頁面也不會蓋住側邊欄。
+- 如果你復原了已刪除的固定分頁或收藏，又編輯了頁面，選擇「重做」時會先詢問是否關閉頁面。重做固定分頁的操作時，後來開啟的分頁也會保留。
+- 允許取用通行密鑰後，只有游標仍在原來的欄位，而且你還沒輸入任何內容時，建議才會再次顯示。
+- 網站的暫時通知權限到期後，就無法再傳送通知。
 
 ## [1.1.0] - 2026-12-18
 

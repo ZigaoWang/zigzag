@@ -28,6 +28,10 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - In a Zigzag Mini window, the hidden toolbar appears only when you pause at the top edge. You can now click buttons at the top of the page. ([#1115](https://github.com/ZigaoWang/zigzag/issues/1115))
 - The screen-edge sidebar stays put when you drag its header or an empty area. After you switch spaces, clicking the blank page no longer clicks the window behind it. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#1117](https://github.com/ZigaoWang/zigzag/issues/1117), [#1119](https://github.com/ZigaoWang/zigzag/issues/1119))
 - Outside Split View, the Bookmarks Bar now hides and returns with the address bar. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#1100](https://github.com/ZigaoWang/zigzag/issues/1100))
+- When you expand the folded sidebar, the selected tab no longer flashes dark. A page waking up after a space switch stays clear of the sidebar.
+- If you undo removing a pinned tab or favorite and edit the page, Redo asks before closing it. Redoing a pin also keeps tabs you opened later.
+- After you allow access to passkeys, suggestions return only if you’re still in the same field and haven’t typed anything.
+- A site can no longer send notifications after its temporary permission expires.
 
 ## [1.1.0] - 2026-12-18
 

@@ -27,6 +27,10 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Nelle finestre di Zigzag Mini la barra degli strumenti nascosta appare solo se lasci il puntatore per un attimo sul bordo superiore. Così puoi fare clic sui pulsanti in cima alla pagina. ([#1115](https://github.com/ZigaoWang/zigzag/issues/1115))
 - La barra laterale resta sul bordo dello schermo quando trascini l’intestazione o un’area vuota. Dopo un cambio di spazio, i clic sulla pagina vuota non raggiungono più la finestra sottostante. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#1117](https://github.com/ZigaoWang/zigzag/issues/1117), [#1119](https://github.com/ZigaoWang/zigzag/issues/1119))
 - Fuori da Vista divisa, la barra dei segnalibri si nasconde e riappare insieme alla barra degli indirizzi. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#1100](https://github.com/ZigaoWang/zigzag/issues/1100))
+- Quando allarghi la barra laterale ridotta a icone, il pannello selezionato non si scurisce più per un istante. Se una pagina si riattiva dopo un cambio di spazio, non si sovrappone più alla barra laterale.
+- Se annulli la rimozione di un pannello fissato o di un preferito e modifichi la pagina, quando scegli Ripeti Zigzag ti chiede conferma prima di chiuderla. Se usi Ripeti per fissare di nuovo un pannello, quelli aperti in seguito restano aperti.
+- Dopo aver autorizzato l’accesso alle passkey, i suggerimenti ricompaiono solo se sei ancora nello stesso campo e non hai digitato nulla.
+- Un sito non può più inviarti notifiche dopo la scadenza dell’autorizzazione temporanea.
 
 ## [1.1.0] - 2026-12-18
 

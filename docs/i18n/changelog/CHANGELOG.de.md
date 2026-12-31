@@ -27,6 +27,10 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Die ausgeblendete Symbolleiste in einem Zigzag Mini-Fenster erscheint erst, wenn der Zeiger kurz am oberen Rand verweilt. So kannst du oben auf der Seite auf Schaltflächen klicken. ([#1115](https://github.com/ZigaoWang/zigzag/issues/1115))
 - Die Seitenleiste bleibt am Bildschirmrand, wenn du an der Kopfzeile oder einer freien Stelle ziehst. Nach einem Wechsel des Space erreichen Klicks auf die leere Seite nicht mehr das Fenster dahinter. Danke an [Lakeland97](https://github.com/Lakeland97). ([#1117](https://github.com/ZigaoWang/zigzag/issues/1117), [#1119](https://github.com/ZigaoWang/zigzag/issues/1119))
 - Außerhalb von Split View wird die Lesezeichenleiste jetzt zusammen mit der Adressleiste aus- und eingeblendet. Danke an [Lakeland97](https://github.com/Lakeland97). ([#1100](https://github.com/ZigaoWang/zigzag/issues/1100))
+- Wenn du die eingeklappte Seitenleiste erweiterst, wird der ausgewählte Tab nicht mehr kurz dunkel. Eine Seite, die nach einem Space-Wechsel wieder aktiv wird, überdeckt die Seitenleiste nicht mehr.
+- Wenn du das Entfernen eines fixierten Tabs oder eines Favoriten widerrufst und die Seite bearbeitest, fragt Zigzag bei „Wiederholen“ vor dem Schließen nach. Wiederholst du das Fixieren eines Tabs, bleiben später geöffnete Tabs erhalten.
+- Nachdem du den Zugriff auf Passkeys erlaubt hast, erscheinen die Vorschläge nur wieder, wenn du noch im selben Feld bist und nichts eingegeben hast.
+- Sobald die vorübergehende Berechtigung abläuft, kann die Website keine Mitteilungen mehr senden.
 
 ## [1.1.0] - 2026-12-18
 

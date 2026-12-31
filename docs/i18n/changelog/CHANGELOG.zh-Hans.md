@@ -35,6 +35,10 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 在 Zigzag Mini 窗口中，指针移到上边缘并稍作停留后，隐藏的工具栏才会出现，不再挡住网页顶部的按钮。([#1115](https://github.com/ZigaoWang/zigzag/issues/1115))
 - 拖动侧边栏的标题栏或空白处时，侧边栏会固定在屏幕边缘，不再抖动。切换空间后，点击空白页也不会误点后面的窗口。感谢 [Lakeland97](https://github.com/Lakeland97)。([#1117](https://github.com/ZigaoWang/zigzag/issues/1117), [#1119](https://github.com/ZigaoWang/zigzag/issues/1119))
 - 未使用分屏浏览时，书签栏会随地址栏一起隐藏和显示。感谢 [Lakeland97](https://github.com/Lakeland97)。([#1100](https://github.com/ZigaoWang/zigzag/issues/1100))
+- 展开折叠的边栏时，选中的标签页不会再短暂变暗。切换空间后，唤醒的页面也不会盖住边栏。
+- 如果你撤销了对固定标签页或收藏的删除操作，又编辑了页面，点“重做”时会先询问是否关闭页面。重做固定标签页的操作时，后来打开的标签页也会保留。
+- 允许访问通行密钥后，只有光标还在原来的输入框里，而且你还没输入任何内容时，建议才会重新出现。
+- 网站的临时通知权限到期后，就不能再发送通知了。
 
 ## [1.1.0] - 2026-12-18
 

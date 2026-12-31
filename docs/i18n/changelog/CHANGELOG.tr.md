@@ -27,6 +27,10 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Zigzag Mini penceresindeki gizli araç çubuğu yalnızca işaretçiyi üst kenarda kısa bir süre beklettiğinizde görünüyor. Böylece sayfanın üst kısmındaki düğmelere tıklayabilirsiniz. ([#1115](https://github.com/ZigaoWang/zigzag/issues/1115))
 - Başlığı veya boş bir alanı sürüklediğinizde kenar çubuğu ekranın kenarında sabit kalır. Space değiştirdikten sonra boş sayfaya tıkladığınızda arkadaki pencereye tıklanmaz. [Lakeland97](https://github.com/Lakeland97)’e teşekkürler. ([#1117](https://github.com/ZigaoWang/zigzag/issues/1117), [#1119](https://github.com/ZigaoWang/zigzag/issues/1119))
 - Bölünmüş Görünüm dışında yer işaretleri çubuğu artık adres çubuğuyla birlikte gizlenip yeniden görünür. [Lakeland97](https://github.com/Lakeland97)’e teşekkürler. ([#1100](https://github.com/ZigaoWang/zigzag/issues/1100))
+- Daraltılmış kenar çubuğunu genişlettiğinizde seçili sekme artık bir anlığına kararmıyor. Alan değiştirdiğinizde uykudan çıkan sayfa kenar çubuğunun üstünü kapatmıyor.
+- Sabitlenmiş bir sekmeyi veya favoriyi kaldırmayı geri alıp sayfada değişiklik yaparsanız işlemi yinelediğinizde Zigzag sayfayı kapatmadan önce onay ister. Sabitleme işlemini yinelediğinizde sonradan açtığınız sekmeler de açık kalır.
+- Geçiş anahtarlarına erişim izni verdiğinizde öneriler yalnızca hâlâ aynı alandaysanız ve hiçbir şey yazmadıysanız geri gelir.
+- Geçici izninin süresi dolan siteler artık bildirim gönderemez.
 
 ## [1.1.0] - 2026-12-18
 
