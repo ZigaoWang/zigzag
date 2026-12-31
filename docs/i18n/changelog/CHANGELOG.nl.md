@@ -34,6 +34,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Een site kan geen meldingen meer sturen als de tijdelijke toestemming is verlopen.
 - Als je meteen na een klik op ‘Speel af’ van tabblad wisselt, kan de video nu verder spelen in de minispeler, ook als de pagina nog niet heeft gemeld dat de video speelt.
 - Als je het zijpaneel opent terwijl een extensie nog opstart, kun je het nu opnieuw proberen als het opstarten mislukt. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
+- Bij het tegelijk bewaren van meerdere pagina’s met extensies zoals SingleFile werden sommige downloads niet voltooid. ([#623](https://github.com/ZigaoWang/zigzag/issues/623))
 
 ## [1.1.0] - 2026-12-18
 

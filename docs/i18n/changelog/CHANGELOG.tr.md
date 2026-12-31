@@ -34,6 +34,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Geçici izninin süresi dolan siteler artık bildirim gönderemez.
 - “Oynat” düğmesine basar basmaz sekme değiştirirseniz sayfa oynatmanın başladığını henüz bildirmemiş olsa bile video artık mini oynatıcıda devam edebilir.
 - Bir genişletme başlatılırken yan panelini açarsanız ve başlatma başarısız olursa artık yeniden deneyebilirsiniz. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
+- SingleFile gibi uzantılarla aynı anda birkaç sayfa kaydedildiğinde bazı indirmeler yarım kalabiliyordu. ([#623](https://github.com/ZigaoWang/zigzag/issues/623))
 
 ## [1.1.0] - 2026-12-18
 

@@ -34,6 +34,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Um site não pode mais enviar notificações depois que a permissão temporária expira.
 - Se você trocar de aba assim que clicar em Reproduzir, o vídeo agora pode continuar no mini player mesmo que a página ainda não tenha avisado que a reprodução começou.
 - Se você abrir o painel lateral de uma extensão enquanto ela ainda estiver iniciando e houver uma falha na inicialização, agora é possível tentar novamente. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
+- Ao salvar várias páginas de uma vez com extensões como o SingleFile, alguns downloads podiam ficar incompletos. ([#623](https://github.com/ZigaoWang/zigzag/issues/623))
 
 ## [1.1.0] - 2026-12-18
 
