@@ -8,14 +8,15 @@ import Testing
 struct CRXPackageTests {
     /// The real package is a third-party extension, kept out of the public repository; the tests that need it
     /// run only where it's present.
-    nonisolated static var hasFixture: Bool { Bundle(for: Marker.self).url(forResource: "custom-progress-bar", withExtension: "crx") != nil }
+    private nonisolated static let packageURL = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+        .appendingPathComponent("Fixtures/custom-progress-bar.crx")
+    nonisolated static var hasFixture: Bool { FileManager.default.fileExists(atPath: packageURL.path) }
 
     static let id = "nbkomboflhdlliegkaiepilnfmophgfg"
 
     static var fixture: Data {
         get throws {
-            let url = try #require(Bundle(for: Marker.self).url(forResource: "custom-progress-bar", withExtension: "crx"))
-            return try Data(contentsOf: url)
+            return try Data(contentsOf: packageURL)
         }
     }
 
@@ -187,8 +188,6 @@ struct CRXPackageTests {
         #expect(ExtensionStore.isCheckDue(last: now.addingTimeInterval(48 * hour), now: now))
     }
 }
-
-private final class Marker {}
 
 /// Installing a .crx from a file (Install from File…, a drop on Settings › Extensions, or opening it with Zigzag).
 @MainActor
