@@ -3924,14 +3924,15 @@ final class BrowserRootView: SpaceFrameView {
             return
         }
         if topBarSettleStart == nil { topBarSettleStart = now }
+        let start = topBarSettleStart ?? now
         let duration = TopBarSettle.duration(reduceMotion: false)
-        let progress: CGFloat = duration > 0 ? CGFloat(min(max((now - (topBarSettleStart ?? now)) / duration, 0), 1)) : 1
-        let eased = Tokens.Motion.Role.state.curve().progress(at: progress)
-        let height = TopBarSettle.height(from: topBarSettleFrom, to: topBarSettleTo, progress: eased)
-        if progress >= 1 {
+        if now >= start + duration {
             finishTopBarSettle(size: size)
             return
         }
+        let progress = max(0, (now - start) / duration)
+        let eased = Tokens.Motion.Role.state.curve().progress(at: progress)
+        let height = TopBarSettle.height(from: topBarSettleFrom, to: topBarSettleTo, progress: eased)
         topBar.previewHeight = height
         needsLayout = true
         layoutSubtreeIfNeeded()

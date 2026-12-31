@@ -379,7 +379,7 @@ struct TopBarTests {
             defer { window.close() }
             root.layoutSubtreeIfNeeded()
             let grip = root.topBar.grip, geometry = root.topBarGeometry
-            func event(_ type: NSEvent.EventType, at point: NSPoint) throws -> NSEvent {
+            @MainActor func event(_ type: NSEvent.EventType, at point: NSPoint) throws -> NSEvent {
                 try #require(NSEvent.mouseEvent(with: type, location: root.convert(point, to: nil), modifierFlags: [],
                                                 timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
                                                 context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
@@ -416,9 +416,13 @@ struct TopBarTests {
             // Releasing snaps to Full and leaves no settle behind.
             grip.mouseUp(with: try event(.leftMouseUp, at: reach))
             #expect(root.debugIsSettlingTopBar && grip.isDragging && grip.targetSize == .full)
-            let finish = CACurrentMediaTime()
-            root.debugAdvanceTopBarSettle(to: finish)
-            root.debugAdvanceTopBarSettle(to: finish + settle)
+            // At this uptime, subtracting the start from the deadline rounds just below the duration.
+            let start = 3600.0
+            let deadline = start + settle
+            root.debugAdvanceTopBarSettle(to: start)
+            root.debugAdvanceTopBarSettle(to: deadline.nextDown)
+            #expect(root.debugIsSettlingTopBar)
+            root.debugAdvanceTopBarSettle(to: deadline)
             #expect(!root.debugIsSettlingTopBar)
             #expect(!grip.isDragging && grip.targetSize == nil && grip.targetBadge.isHidden)
             #expect(TopBarView.size == .full)
