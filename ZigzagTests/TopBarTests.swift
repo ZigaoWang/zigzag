@@ -681,6 +681,113 @@ struct TopBarTests {
         }
     }
 
+    @Test func draggingAboveCompactCollapsesOnlyPastTheThreshold() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let reduce = Tokens.Motion.debugReduceMotion
+        defer { Tokens.Motion.debugReduceMotion = reduce }
+        Tokens.Motion.debugReduceMotion = true
+        try withAddressPlace(.always) {
+            try withTopBarSize(.full) {
+                let (controller, manager, _) = topBarWindow("collapse-threshold")
+                defer { controller.window?.close(); manager.invalidate() }
+                let root = controller.root
+                let geometry = root.topBarGeometry
+                let gap = geometry.fullHeight - geometry.compactHeight
+                #expect(gap >= 0 && geometry.canResize)
+                let bar = root.topBar.frame
+                let start = NSPoint(x: bar.midX, y: bar.maxY)
+                let compactDelta = geometry.compactHeight - geometry.fullHeight
+
+                // Up to Compact (no overshoot): snaps to Compact, not collapsed.
+                root.beginTopBarResize(at: start)
+                root.resizeTopBar(to: NSPoint(x: start.x, y: start.y + compactDelta))
+                root.layoutSubtreeIfNeeded()
+                #expect(!root.topBar.grip.targetCollapsed)
+                #expect(root.topBar.grip.targetSize == .compact)
+                #expect(root.topBar.grip.targetLabel.stringValue == "Compact")
+                #expect(abs(root.topBar.frame.height - geometry.compactHeight) < 0.5)
+                root.endTopBarResize()
+                root.layoutSubtreeIfNeeded()
+                #expect(!BrowserRootView.topBarCollapsed && root.showsTopBar)
+                #expect(TopBarView.size == .compact)
+                #expect(UserDefaults.standard.string(forKey: TopBarView.sizeKey) == TopBarSize.compact.rawValue)
+
+                // Above Compact but short of the threshold: still Compact, not collapsed.
+                TopBarView.size = .full
+                root.layoutSubtreeIfNeeded()
+                let barAgain = root.topBar.frame
+                let startAgain = NSPoint(x: barAgain.midX, y: barAgain.maxY)
+                root.beginTopBarResize(at: startAgain)
+                root.resizeTopBar(to: NSPoint(x: startAgain.x, y: startAgain.y + compactDelta - (TopBarCollapseDrag.threshold - 1)))
+                root.layoutSubtreeIfNeeded()
+                #expect(!root.topBar.grip.targetCollapsed && root.topBar.grip.targetSize == .compact)
+                root.endTopBarResize()
+                root.layoutSubtreeIfNeeded()
+                #expect(!BrowserRootView.topBarCollapsed && TopBarView.size == .compact)
+
+                // Past the threshold: preview stays at Compact, badge says Hide; dragging back cancels.
+                TopBarView.size = .full
+                root.layoutSubtreeIfNeeded()
+                let barThird = root.topBar.frame
+                let startThird = NSPoint(x: barThird.midX, y: barThird.maxY)
+                root.beginTopBarResize(at: startThird)
+                root.resizeTopBar(to: NSPoint(x: startThird.x, y: startThird.y + compactDelta - TopBarCollapseDrag.threshold - 1))
+                root.layoutSubtreeIfNeeded()
+                #expect(root.topBar.grip.targetCollapsed)
+                #expect(root.topBar.grip.targetSize == .compact)
+                #expect(!root.topBar.grip.targetBadge.isHidden)
+                #expect(root.topBar.grip.targetLabel.stringValue == "Hide")
+                #expect(abs(root.topBar.frame.height - geometry.compactHeight) < 0.5)
+                #expect(TopBarView.size == .full)
+                #expect(UserDefaults.standard.string(forKey: TopBarView.sizeKey) == TopBarSize.full.rawValue)
+                root.resizeTopBar(to: NSPoint(x: startThird.x, y: startThird.y + compactDelta + 2))
+                root.layoutSubtreeIfNeeded()
+                #expect(!root.topBar.grip.targetCollapsed)
+                #expect(root.topBar.grip.targetLabel.stringValue == "Compact")
+                root.endTopBarResize()
+                root.layoutSubtreeIfNeeded()
+                #expect(!BrowserRootView.topBarCollapsed && root.showsTopBar)
+
+                // Past the threshold and released: collapses completely and moves the address to the sidebar.
+                TopBarView.size = .full
+                root.layoutSubtreeIfNeeded()
+                let barFourth = root.topBar.frame
+                let startFourth = NSPoint(x: barFourth.midX, y: barFourth.maxY)
+                root.beginTopBarResize(at: startFourth)
+                root.resizeTopBar(to: NSPoint(x: startFourth.x, y: startFourth.y + compactDelta - TopBarCollapseDrag.threshold - 2))
+                root.layoutSubtreeIfNeeded()
+                root.endTopBarResize()
+                root.layoutSubtreeIfNeeded()
+                #expect(BrowserRootView.topBarCollapsed && root.isTopBarCollapsed)
+                #expect(!root.showsTopBar && root.topBar.isHidden)
+                #expect(root.sidebarContainer.sidebar.holdsAddress && !root.barHoldsAddress)
+                #expect(!root.topBar.grip.isDragging && root.topBar.grip.targetSize == nil && !root.topBar.grip.targetCollapsed)
+                #expect(root.topBar.grip.targetBadge.isHidden && root.topBar.grip.targetLabel.stringValue.isEmpty)
+                #expect(TopBarView.size == .full)
+                #expect(BrowserRootView.addressBarPlace == .always)
+
+                // Full-screen drag has no custom collapse target: it clamps and snaps Compact.
+                BrowserRootView.topBarCollapsed = false
+                root.debugFullScreen = true
+                controller.placeAddress()
+                root.layoutSubtreeIfNeeded()
+                let fsBar = root.topBar.frame
+                let fsStart = NSPoint(x: fsBar.midX, y: fsBar.maxY)
+                root.beginTopBarResize(at: fsStart)
+                root.resizeTopBar(to: NSPoint(x: fsStart.x, y: fsStart.y + compactDelta - TopBarCollapseDrag.threshold - 4))
+                root.layoutSubtreeIfNeeded()
+                #expect(!root.topBar.grip.targetCollapsed && root.topBar.grip.targetSize == .compact)
+                root.endTopBarResize()
+                root.layoutSubtreeIfNeeded()
+                #expect(!BrowserRootView.topBarCollapsed && root.showsTopBar)
+                #expect(TopBarView.size == .compact)
+                root.debugFullScreen = nil
+                controller.placeAddress()
+            }
+        }
+    }
+
     @Test func buttonsThenTheAddressToThePagesEdge() {
         let frames = TopBarView.frames(width: 1000, buttons: 3, trafficLightsWidth: 0, trailingInset: inset)
         #expect(frames.buttons.count == 3)

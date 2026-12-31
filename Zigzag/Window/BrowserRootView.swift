@@ -1730,8 +1730,15 @@ final class BrowserRootView: SpaceFrameView {
     var canCollapseTopBar: Bool {
         BrowserRootView.addressBarPlace != .off && !isImmersive && !isInFullScreen && topBar.holdsAddress && !isTopBarCollapsed
     }
-    /// A grip drag in progress: the height it began at and the pointer's starting y, in the root's terms.
-    private var topBarDrag: (height: CGFloat, y: CGFloat)?
+    /// A grip drag in progress: where it began, and what releasing now would choose.
+    private struct TopBarDragState {
+        var startHeight: CGFloat
+        var startY: CGFloat
+        var fromCollapsed: Bool
+        var entered: Bool
+        var target: TopBarDragTarget
+    }
+    private var topBarDrag: TopBarDragState?
     private var topBarSettleLink: CADisplayLink?
     private var topBarSettleFrom: CGFloat = 0
     private var topBarSettleTo: CGFloat = 0
@@ -3844,24 +3851,36 @@ final class BrowserRootView: SpaceFrameView {
     // MARK: Top bar grip
 
     func beginTopBarResize(at point: NSPoint) {
-        guard topBarSettleLink == nil, !topBar.grip.isHidden else { return }
+        guard topBarSettleLink == nil, topBarDrag == nil, !topBar.grip.isHidden else { return }
         layoutSubtreeIfNeeded()
         let start = topBar.frame.height
         let geometry = topBar.barGeometry
-        topBarDrag = (height: start, y: point.y)
+        let target = TopBarDragTarget.preset(TopBarSize.nearest(to: start, in: geometry))
+        topBarDrag = TopBarDragState(startHeight: start, startY: point.y, fromCollapsed: false, entered: false, target: target)
         topBar.previewHeight = start
-        topBar.grip.isDragging = true
-        topBar.grip.targetSize = TopBarSize.nearest(to: start, in: geometry)
+        updateTopBarGripTarget(target)
         needsLayout = true
         layoutSubtreeIfNeeded()
     }
 
     func resizeTopBar(to point: NSPoint) {
-        guard let drag = topBarDrag else { return }
-        let geometry = topBar.barGeometry
-        let height = min(geometry.fullHeight, max(geometry.compactHeight, drag.height + point.y - drag.y))
+        guard var drag = topBarDrag else { return }
+        let geometry = TopBarView.geometry(for: window)
+        let dy = point.y - drag.startY
+        let target: TopBarDragTarget
+        let height: CGFloat
+        if canCollapseTopBar {
+            let result = TopBarCollapseDrag.expanded(startHeight: drag.startHeight, dy: dy, in: geometry)
+            target = result.target
+            height = result.height
+        } else {
+            height = min(geometry.fullHeight, max(geometry.compactHeight, drag.startHeight + dy))
+            target = .preset(TopBarSize.nearest(to: height, in: geometry))
+        }
         topBar.previewHeight = height
-        topBar.grip.targetSize = TopBarSize.nearest(to: height, in: geometry)
+        drag.target = target
+        topBarDrag = drag
+        updateTopBarGripTarget(target)
         needsLayout = true
         layoutSubtreeIfNeeded()
         (window?.windowController as? BrowserWindowController)?.layoutTrafficLights()
@@ -3870,14 +3889,48 @@ final class BrowserRootView: SpaceFrameView {
     func endTopBarResize() {
         guard let drag = topBarDrag else { return }
         topBarDrag = nil
-        let geometry = topBar.barGeometry
-        let height = topBar.previewHeight ?? drag.height
-        let target = TopBarSize.nearest(to: height, in: geometry)
+        let geometry = TopBarView.geometry(for: window)
+        if drag.target == .collapsed, canCollapseTopBar {
+            topBar.previewHeight = nil
+            clearTopBarGrip()
+            BrowserRootView.topBarCollapsed = true
+            needsLayout = true
+            layoutSubtreeIfNeeded()
+            (window?.windowController as? BrowserWindowController)?.layoutTrafficLights()
+            return
+        }
+        let height = topBar.previewHeight ?? drag.startHeight
+        let target: TopBarSize
+        if case .preset(let preset) = drag.target {
+            target = preset
+        } else {
+            target = TopBarSize.nearest(to: height, in: geometry)
+        }
         settleTopBar(to: target, from: height)
+    }
+
+    private func updateTopBarGripTarget(_ target: TopBarDragTarget) {
+        topBar.grip.isDragging = true
+        switch target {
+        case .preset(let size):
+            topBar.grip.targetSize = size
+            topBar.grip.targetCollapsed = false
+        case .collapsed:
+            topBar.grip.targetSize = .compact
+            topBar.grip.targetCollapsed = true
+        }
+        topBar.grip.needsLayout = true
+    }
+
+    private func clearTopBarGrip() {
+        topBar.grip.isDragging = false
+        topBar.grip.targetSize = nil
+        topBar.grip.targetCollapsed = false
     }
 
     func resetTopBarSize() {
         topBarDrag = nil
+        topBar.grip.targetCollapsed = false
         settleTopBar(to: .full, from: topBar.previewHeight ?? topBar.frame.height)
     }
 
@@ -3887,8 +3940,7 @@ final class BrowserRootView: SpaceFrameView {
         topBar.previewHeight = nil
         TopBarView.size = size
         topBar.grip.currentSize = size
-        topBar.grip.isDragging = false
-        topBar.grip.targetSize = nil
+        clearTopBarGrip()
         needsLayout = true
         layoutSubtreeIfNeeded()
         (window?.windowController as? BrowserWindowController)?.layoutTrafficLights()
@@ -3910,6 +3962,7 @@ final class BrowserRootView: SpaceFrameView {
         topBarSettleSize = size
         topBar.previewHeight = from
         topBar.grip.isDragging = true
+        topBar.grip.targetCollapsed = false
         topBar.grip.targetSize = size
         let link = displayLink(target: self, selector: #selector(stepTopBarSettle(_:)))
         link.add(to: .main, forMode: .common)
@@ -3949,8 +4002,7 @@ final class BrowserRootView: SpaceFrameView {
         topBarDrag = nil
         topBar.previewHeight = nil
         TopBarView.size = size
-        topBar.grip.isDragging = false
-        topBar.grip.targetSize = nil
+        clearTopBarGrip()
         topBar.grip.currentSize = size
         needsLayout = true
         layoutSubtreeIfNeeded()

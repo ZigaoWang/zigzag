@@ -47,6 +47,35 @@ struct TopBarGeometry: Equatable {
     }
 }
 
+/// Where a top-bar drag will settle if released now: a saved preset, or collapsed completely (#1094).
+enum TopBarDragTarget: Equatable {
+    case preset(TopBarSize)
+    case collapsed
+}
+
+/// A grip drag's target past Compact, shared by collapsing and pulling a collapsed bar back out (#1094).
+enum TopBarCollapseDrag {
+    /// Past Compact by this much, releasing collapses the bar instead of snapping to Compact.
+    static let threshold: CGFloat = 8
+
+    /// The height to preview and the target to show for an expanded drag that has gone `dy` from its start.
+    static func expanded(startHeight: CGFloat, dy: CGFloat, in geometry: TopBarGeometry) -> (target: TopBarDragTarget, height: CGFloat) {
+        let raw = startHeight + dy
+        if raw <= geometry.compactHeight - threshold {
+            return (.collapsed, geometry.compactHeight)
+        }
+        let height = min(geometry.fullHeight, max(geometry.compactHeight, raw))
+        return (.preset(TopBarSize.nearest(to: height, in: geometry)), height)
+    }
+
+    /// The height and target for pulling a collapsed bar down by `dy`; nil until it passes the threshold.
+    static func pullOut(dy: CGFloat, in geometry: TopBarGeometry) -> (target: TopBarDragTarget, height: CGFloat)? {
+        guard dy >= threshold else { return nil }
+        let height = min(geometry.fullHeight, max(geometry.compactHeight, geometry.compactHeight + dy - threshold))
+        return (.preset(TopBarSize.nearest(to: height, in: geometry)), height)
+    }
+}
+
 /// The release animation's arithmetic: how long a release takes, and where the bar is part way through it.
 enum TopBarSettle {
     static func duration(reduceMotion: Bool = Tokens.Motion.reduceMotion) -> TimeInterval {
@@ -619,6 +648,9 @@ final class TopBarGripView: NSView {
     var targetSize: TopBarSize? {
         didSet { refreshTarget() }
     }
+    var targetCollapsed = false {
+        didSet { refreshTarget() }
+    }
     var isDragging = false {
         didSet { refreshTarget() }
     }
@@ -698,8 +730,10 @@ final class TopBarGripView: NSView {
     }
 
     private func refreshTarget() {
-        targetLabel.stringValue = targetSize?.title ?? ""
-        let shows = isDragging && targetSize != nil
+        targetLabel.stringValue = targetCollapsed
+            ? String(localized: "Hide", comment: "Target label under the top bar while dragging above Compact to collapse it.")
+            : (targetSize?.title ?? "")
+        let shows = isDragging && (targetCollapsed || targetSize != nil)
         targetBadge.isHidden = !shows
         targetLabel.isHidden = !shows
         targetBadge.needsLayout = true
