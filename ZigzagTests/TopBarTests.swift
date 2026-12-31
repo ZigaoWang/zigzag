@@ -333,6 +333,37 @@ struct TopBarTests {
         #expect(root.cardFrame.minY == root.topBar.frame.maxY)
     }
 
+    @Test func theGripSnapsAtTheReleasePointAfterAReversal() throws {
+        let reduce = Tokens.Motion.debugReduceMotion
+        defer { Tokens.Motion.debugReduceMotion = reduce }
+        Tokens.Motion.debugReduceMotion = true
+        try withTopBarSize(.compact) {
+            let (root, _) = gripRoot()
+            let window = NSWindow(contentRect: root.bounds.offsetBy(dx: -6000, dy: 200), styleMask: [.borderless], backing: .buffered, defer: false)
+            window.isReleasedWhenClosed = false
+            window.contentView = root
+            defer { window.close() }
+            root.layoutSubtreeIfNeeded()
+            let grip = root.topBar.grip, geometry = root.topBarGeometry
+            let start = grip.convert(NSPoint(x: grip.bounds.midX, y: grip.bounds.midY), to: root)
+            let travel = geometry.fullHeight - geometry.compactHeight
+            @MainActor func event(_ type: NSEvent.EventType, at fraction: CGFloat) throws -> NSEvent {
+                let point = NSPoint(x: start.x, y: start.y + travel * fraction)
+                return try #require(NSEvent.mouseEvent(with: type, location: root.convert(point, to: nil), modifierFlags: [],
+                                                       timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+                                                       context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+            }
+            grip.mouseDown(with: try event(.leftMouseDown, at: 0))
+            grip.mouseDragged(with: try event(.leftMouseDragged, at: 0.75))
+            try #require(grip.targetSize == .full)
+            // The pointer crosses back over the midpoint without another drag event.
+            grip.mouseUp(with: try event(.leftMouseUp, at: 0.25))
+            #expect(root.topBar.frame.height == geometry.compactHeight)
+            #expect(TopBarView.size == .compact)
+            #expect(UserDefaults.standard.string(forKey: TopBarView.sizeKey) == TopBarSize.compact.rawValue)
+        }
+    }
+
     @Test func grabbingTheGripDuringASettleTakesOverAtTheShownHeight() throws {
         let motion = Tokens.Motion.debugAnimationsOn
         defer { Tokens.Motion.debugAnimationsOn = motion }

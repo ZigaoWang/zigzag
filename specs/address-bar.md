@@ -25,9 +25,10 @@
   Test: TopBarTests.theGripHidesWithTheBarAutohideAndTheFloatingSidebar
   Test: TopBarTests.theGripHidesWhenTheBarHasOneHeight
   Test: TopBarTests.topBarGripIsThereInEveryWindowShape
-- Releasing the grip → the bar eases to the nearer preset in the house ease-out, or straight there with Reduce Motion, then saves it for every window. Double-clicking the grip resets it to Full. Grabbing it again while it moves starts a new drag at the displayed height.
+- Releasing the grip → the bar moves to the preset nearest the release point with the usual ease-out, or straight there with Reduce Motion, then saves it for every window. Double-clicking the grip resets it to Full. Grabbing it again while it moves starts a new drag at the displayed height.
   Test: TopBarTests.grabbingTheGripDuringASettleTakesOverAtTheShownHeight
   Test: TopBarTests.releasingTheGripSnapsAndSavesTheNearerPreset
+  Test: TopBarTests.theGripSnapsAtTheReleasePointAfterAReversal
   Test: TopBarTests.doubleClickingTheGripResetsToFull
   Test: TopBarTests.aDragInOneWindowMovesEveryWindowsBar
   Test: TopBarTests.settlingFollowsTheCurveAndSkipsItWithReduceMotion
