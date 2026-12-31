@@ -786,7 +786,11 @@ struct AdFiltersTests {
     /// with them runs only where a copy is in Fixtures: `ublock-scriptlets.json`, as the app keeps it in
     /// Ad Filters/Scriptlets/<revision>.json.
     nonisolated static var realScriptlets: URL? {
-        Bundle(for: AdFiltersFixtureMarker.self).url(forResource: "ublock-scriptlets", withExtension: "json")
+        if let bundled = Bundle(for: AdFiltersFixtureMarker.self).url(forResource: "ublock-scriptlets", withExtension: "json") {
+            return bundled
+        }
+        let local = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Fixtures/ublock-scriptlets.json")
+        return FileManager.default.fileExists(atPath: local.path) ? local : nil
     }
 
     /// The content blocker's rule for DeepSeek's telemetry, as EasyPrivacy has it, and one for a call that isn't it.
