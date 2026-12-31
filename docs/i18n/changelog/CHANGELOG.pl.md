@@ -9,10 +9,12 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Opcja „Pomoc › Rozpocznij zapis diagnostyczny (10 sekund)” pozwala przez kilka sekund rejestrować, co robił Zigzag w chwili wystąpienia problemu. Plik zostaje na Macu, dopóki go nie udostępnisz. Aby dołączyć go do raportu, przeciągnij go z Findera do wiadomości e-mail lub zgłoszenia na GitHubie. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
 
 ### Naprawiono
+- Gdy przytrzymasz ⌘ i klikniesz zaznaczony wiersz na pasku bocznym, odznaczysz tylko ten wiersz. Ulubione i przypięte kafelki pozostaną zaznaczone. Dziękujemy [datarip](https://github.com/datarip).
 - Ochrona przed śledzeniem między witrynami znów jest włączona we wszystkich profilach. W ustawieniach witryny możesz zezwolić na logowanie przez osadzony formularz lub zablokować wszystkie pliki cookie innych firm w tej witrynie. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#801](https://github.com/ZigaoWang/zigzag/issues/801))
 - Na pełnym ekranie przyciski okna pojawiają się nad paskiem lub stroną bez szarego tła. Automatycznie ukrywany pasek adresu pojawia się i znika razem z nimi. ([#1083](https://github.com/ZigaoWang/zigzag/issues/1083))
 - Jeśli WebKit zatrzyma stronę podczas oglądania filmu, Zigzag może wrócić w okolice miejsca, w którym przerwano oglądanie. Ten sam film musi być gotowy do odtworzenia po ponownym wczytaniu strony. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - Jeśli podczas usuwania plików cookie przełączysz się na inną kartę, Zigzag nie będzie już jej odświeżać.
+- Duże przypięte foldery otwierają się szybciej. Zigzag wczytuje ikony tylko tych witryn, które widać na pasku bocznym i w podglądzie folderów. Dziękujemy [datarip](https://github.com/datarip).
 
 ## [1.1.0] - 2026-12-18
 

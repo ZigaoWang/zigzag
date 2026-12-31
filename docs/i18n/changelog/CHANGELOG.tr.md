@@ -9,10 +9,12 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Yardım › Tanılama Kaydını Başlat (10 Saniye) ile bir sorun oluştuğunda Zigzag’in ne yaptığını kısa süreliğine kaydedebilirsiniz. Dosya siz paylaşana kadar Mac’inizde kalır. Raporunuza eklemek için dosyayı Finder’dan e-postanıza veya GitHub’daki sorun bildirimine sürükleyin. [Lakeland97](https://github.com/Lakeland97)’ye teşekkürler. ([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
 
 ### Düzeltmeler
+- Kenar çubuğunda seçili bir satırı ⌘ tuşunu basılı tutarak tıkladığınızda yalnızca o satırın seçimi kaldırılır. Favoriler ve sabitlenmiş kutucuklar seçili kalır. Teşekkürler, [datarip](https://github.com/datarip).
 - Siteler arası takibi önleme tüm profillerde yeniden etkin. Site Ayarları’nda her site için gömülü oturum açmaya izin verebilir veya tüm üçüncü taraf çerezlerini engelleyebilirsiniz. [Lakeland97](https://github.com/Lakeland97)’e teşekkürler. ([#801](https://github.com/ZigaoWang/zigzag/issues/801))
 - Tam ekranda pencere düğmeleri gri şerit olmadan çubuğun veya sayfanın üzerinde görünür. Otomatik gizlenen adres çubuğu da düğmelerle birlikte görünür ve kaybolur. ([#1083](https://github.com/ZigaoWang/zigzag/issues/1083))
 - Siz video izlerken WebKit sayfayı durdurursa Zigzag videoyu kaldığınız yere yakın bir noktaya getirebilir. Bunun için sayfa yeniden yüklendiğinde aynı videonun hazır olması gerekir. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - Çerezler silinirken başka bir sekmeye geçerseniz Zigzag artık o sekmeyi yeniden yüklemiyor.
+- Çok sayıda öğe içeren sabitlenmiş klasörler daha hızlı açılıyor. Zigzag yalnızca kenar çubuğunda ve klasör önizlemelerinde görünen sitelerin simgelerini yüklüyor. Teşekkürler, [datarip](https://github.com/datarip).
 
 ## [1.1.0] - 2026-12-18
 

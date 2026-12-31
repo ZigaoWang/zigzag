@@ -9,10 +9,12 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Con Ayuda › Iniciar el registro de diagnóstico (10 segundos) puedes guardar un breve registro de lo que hacía Zigzag cuando surgió un problema. El archivo se queda en tu Mac hasta que lo compartas. Para adjuntarlo al informe, arrástralo desde el Finder al correo o a la incidencia de GitHub. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
 
 ### Correcciones
+- Al pulsar ⌘ y hacer clic en una fila seleccionada de la barra lateral, solo se desmarca esa fila. Los favoritos y los mosaicos fijados siguen seleccionados. Gracias a [datarip](https://github.com/datarip).
 - La prevención del rastreo entre sitios vuelve a estar activa en todos los perfiles. En Ajustes del sitio puedes permitir el inicio de sesión integrado o bloquear todas las cookies de terceros para ese sitio. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#801](https://github.com/ZigaoWang/zigzag/issues/801))
 - En pantalla completa, los botones de la ventana flotan sobre la barra o la página sin una franja gris. Si la barra de direcciones se oculta automáticamente, aparece y desaparece con ellos. ([#1083](https://github.com/ZigaoWang/zigzag/issues/1083))
 - Si WebKit detiene una página mientras ves un vídeo, Zigzag puede volver al punto aproximado donde te quedaste. El mismo vídeo debe estar listo cuando termine de recargarse la página. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - Si cambias de pestaña mientras Zigzag borra las cookies, la pestaña a la que cambias ya no se vuelve a cargar.
+- Las carpetas fijadas con muchos elementos se abren más rápido. Zigzag solo carga los iconos de los sitios visibles en la barra lateral y en la vista previa de las carpetas. Gracias a [datarip](https://github.com/datarip).
 
 ## [1.1.0] - 2026-12-18
 

@@ -9,10 +9,12 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Mit Hilfe › Diagnoseaufzeichnung starten (10 Sekunden) zeichnest du kurz auf, was Zigzag beim Auftreten eines Problems gemacht hat. Die Datei bleibt auf deinem Mac, bis du sie teilst. Zieh sie dazu aus dem Finder in deine E-Mail oder dein GitHub-Issue. Danke an [Lakeland97](https://github.com/Lakeland97). ([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
 
 ### Behoben
+- Wenn du die Auswahl einer Zeile in der Seitenleiste mit einem ⌘-Klick aufhebst, bleiben Favoriten und angeheftete Kacheln ausgewählt. Danke an [datarip](https://github.com/datarip).
 - Der Schutz vor websiteübergreifendem Tracking ist wieder für alle Profile aktiviert. In den Website-Einstellungen kannst du für eine Website die eingebettete Anmeldung erlauben oder alle Drittanbieter-Cookies blockieren. Danke an [Lakeland97](https://github.com/Lakeland97). ([#801](https://github.com/ZigaoWang/zigzag/issues/801))
 - Im Vollbildmodus schweben die Fenstertasten ohne grauen Streifen über der Leiste oder der Seite. Die automatisch ausgeblendete Adressleiste erscheint und verschwindet mit ihnen. ([#1083](https://github.com/ZigaoWang/zigzag/issues/1083))
 - Wenn WebKit eine Seite während der Videowiedergabe beendet, kann Zigzag das Video wieder ungefähr an die letzte Stelle setzen. Dazu muss dasselbe Video nach dem Neuladen der Seite bereit sein. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - Wenn du beim Löschen von Cookies den Tab wechselst, wird der neue Tab nicht mehr neu geladen.
+- Große angeheftete Ordner öffnen sich schneller. Zigzag lädt Websitesymbole nur für sichtbare Einträge in der Seitenleiste und in der Ordnervorschau. Danke an [datarip](https://github.com/datarip).
 
 ## [1.1.0] - 2026-12-18
 

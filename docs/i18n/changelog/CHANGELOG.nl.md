@@ -9,10 +9,12 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Met Help › Start diagnostische opname (10 seconden) leg je kort vast wat Zigzag deed toen er iets misging. Het bestand blijft op je Mac totdat je het deelt. Sleep het vanuit de Finder naar je e-mail of GitHub-issue om het aan je melding toe te voegen. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
 
 ### Opgelost
+- Als je met ⌘-klik een rij in de navigatiekolom deselecteert, blijven je favorieten en vastgezette tegels geselecteerd. Met dank aan [datarip](https://github.com/datarip).
 - Preventie van cross-sitetracking staat weer aan voor alle profielen. In Website-instellingen kun je per website ingesloten aanmelding toestaan of alle cookies van derden blokkeren. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#801](https://github.com/ZigaoWang/zigzag/issues/801))
 - In volledig scherm zweven de vensterknoppen boven de balk of de pagina zonder grijze strook. De automatisch verborgen adresbalk verschijnt en verdwijnt samen met de knoppen. ([#1083](https://github.com/ZigaoWang/zigzag/issues/1083))
 - Als WebKit een pagina stopt terwijl je een video bekijkt, kan Zigzag de video terugzetten tot ongeveer waar je was. Dezelfde video moet klaarstaan zodra de pagina opnieuw geladen is. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - Als je tijdens het wissen van cookies van tabblad wisselt, laadt Zigzag het gekozen tabblad niet meer opnieuw.
+- Grote vastgezette mappen openen sneller. Zigzag laadt alleen pictogrammen voor sites die zichtbaar zijn in de navigatiekolom en in mapvoorvertoningen. Met dank aan [datarip](https://github.com/datarip).
 
 ## [1.1.0] - 2026-12-18
 
