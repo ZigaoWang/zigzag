@@ -16,6 +16,38 @@ struct EdgeSidebarTests {
                                 screens: screens ?? [screen])
     }
 
+    @Test func hiddenEdgeSidebarDefersIconRequestsUntilReopened() async throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let space = Library.shared.spaces[0].id
+        let profile = Library.shared.profileID(ofSpace: space)
+        for favorite in Library.shared.favorites(in: profile) { Library.shared.removeBookmark(favorite.id) }
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1000, height: 640))
+        defer { controller.window?.close() }
+        controller.root.setSidebarForm(.hidden, animated: false)
+        controller.root.layoutSubtreeIfNeeded()
+        let edge = EdgeSidebar.shared
+        EdgeSidebar.debugHoldsOpen = true
+        defer { edge.hide(animated: false); EdgeSidebar.debugHoldsOpen = false }
+        edge.show(on: display, for: controller)
+        edge.hide(animated: false)
+        let mirror = try #require(controller.edgeSidebar)
+        let url = try #require(URL(string: "http://127.11.1.1:9/edge"))
+        var requested = false
+        FaviconStore.debugPrefetch = { if $0 == url { requested = true } }
+        defer { FaviconStore.debugPrefetch = nil }
+        let favorite = Library.shared.addFavorite(url: url, title: "Edge", in: profile)
+        mirror.favorites.reload(favorites: [(favorite, [])], selectedID: nil)
+        mirror.layoutSubtreeIfNeeded()
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(!requested)
+        edge.show(on: display, for: controller)
+        for _ in 0..<40 where !requested { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(requested)
+    }
+
     @Test func onlyThePointerPushedAgainstTheSidebarsEdgeOpensIt() {
         #expect(opens(0, 400))
         #expect(opens(1, 400))

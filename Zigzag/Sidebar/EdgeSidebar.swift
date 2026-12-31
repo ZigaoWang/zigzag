@@ -1148,6 +1148,8 @@ final class EdgeSidebar {
         panel.orderFrontRegardless()
         let card = host.cardFrame
         Tokens.Motion.withoutAnimation { container.frame = card }
+        container.sidebar.setVisibleForPrefetch(true)
+        container.sidebar.refreshVisibleIconPrefetch()
         Tokens.Motion.slide(container, fromOffsetX: (onRight ? 1 : -1) * (card.width + host.inset), curve: Tokens.Motion.edgeSlide)
         let timer = Timer(timeInterval: 0.05, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.follow() }
@@ -1183,6 +1185,8 @@ final class EdgeSidebar {
         if isNaming { panel.makeFirstResponder(nil) }
         if panel.isVisible { ComingForward.edgeWentAway() }
         isShowing = false
+        // The panel keeps its sidebar attached and receives library changes while ordered out.
+        host?.container?.sidebar.setVisibleForPrefetch(false)
         shownDisplay = nil
         // The bar is the panel's while it's out: it goes with it, never left open behind (#560).
         newTabBar?.dismiss(restoringFocus: false)

@@ -9,6 +9,14 @@ final class FavoritesView: NSView {
     /// The page of the tile under the pointer, the part of a split or group one; nil when the pointer leaves a tile.
     var onHoverPage: ((Bookmark?, NSView) -> Void)?
     private var tiles: [FavoriteTile] = []
+    /// Missing-icon requests wait until the grid is up and are spaced one visible tile apart.
+    private let prefetch = DeferredPrefetch()
+    /// False while the sidebar form or reveal hides this grid, even though it remains in the view hierarchy.
+    var isVisibleForPrefetch = true {
+        didSet {
+            if !isVisibleForPrefetch && oldValue { prefetch.cancel() }
+        }
+    }
     /// A grid laid out inside this one, below its tiles (#539): drops and drags here keep to the tiles' own area.
     weak var below: NSView?
     /// The tiles' own area: the whole view unless another grid sits below them.
@@ -543,6 +551,40 @@ final class FavoritesView: NSView {
         // space color may have changed, so every tile redraws its ring and edge.
         setMarked(marked ?? markedIDs.filter { id in tiles.contains { $0.bookmark?.id == id } })
         for tile in tiles { tile.refreshLook() }
+        prefetchVisibleIcons()
+    }
+
+    /// Tiles intersect `rect`, found from the top of the grid rather than scanning every offscreen tile.
+    /// Tiles are laid out in visual order with nondecreasing top edges, both in the grid and folded.
+    private func tiles(intersecting rect: NSRect) -> [FavoriteTile] {
+        var low = 0, high = tiles.count
+        while low < high {
+            let middle = (low + high) / 2
+            if tiles[middle].frame.maxY <= rect.minY { low = middle + 1 } else { high = middle }
+        }
+        var shown: [FavoriteTile] = []
+        var index = low
+        while index < tiles.count, tiles[index].frame.minY < rect.maxY {
+            let tile = tiles[index]
+            if tile.frame.intersects(rect) { shown.append(tile) }
+            index += 1
+        }
+        return shown
+    }
+
+    /// Asks for missing icons only for tiles in view; a scrolled-away favorite keeps its placeholder.
+    func prefetchVisibleIcons() {
+        guard isVisibleForPrefetch, window != nil, !isHiddenOrHasHiddenAncestor else {
+            prefetch.cancel()
+            return
+        }
+        prefetch.schedule(tiles(intersecting: visibleRect).map { tile in
+            { [weak self, weak tile] in
+                guard let self, let tile, self.isVisibleForPrefetch, self.window != nil, !self.isHiddenOrHasHiddenAncestor,
+                      self.tiles.contains(where: { $0 === tile }), tile.frame.intersects(self.visibleRect) else { return }
+                tile.prefetchMissingIcons()
+            }
+        })
     }
 
     /// The favorite you're on, as the window last said.
@@ -765,6 +807,16 @@ final class FavoritesView: NSView {
         glides = false
     }
 
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        prefetchVisibleIcons()
+    }
+
+    override func viewDidUnhide() {
+        super.viewDidUnhide()
+        prefetchVisibleIcons()
+    }
+
     override func layout() {
         super.layout()
         var all = tiles
@@ -795,6 +847,7 @@ final class FavoritesView: NSView {
                 tile.frame = frame
             }
         }
+        prefetchVisibleIcons()
     }
 }
 
@@ -1389,7 +1442,6 @@ final class FavoriteTile: InteractiveView {
             } else {
                 // Back to its site's icon, not fetched yet: the one you chose doesn't stay meanwhile.
                 if view.image.map(IconChoice.isPageIcon) == true { view.image = nil }
-                FaviconStore.shared.prefetch(for: partner.url)
             }
         }
         if isAway(part: 0) {
@@ -1399,9 +1451,23 @@ final class FavoriteTile: InteractiveView {
             needsLayout = true
         } else {
             if icon.image.map(IconChoice.isPageIcon) == true { icon.image = nil; needsLayout = true }
-            FaviconStore.shared.prefetch(for: bookmark.url)
         }
         refreshAwayIcons()
+    }
+
+    /// Fetches only when this tile is in view; `refreshIcon` itself reads cached artwork.
+    func prefetchMissingIcons() {
+        guard let bookmark else { return }
+        let live = livePages
+        for (i, page) in ([bookmark] + partners).enumerated() {
+            if isAway(part: i) {
+                if Self.awayIcon(away: true, current: live[i]?.favicon) == nil, page.displayIcon == nil {
+                    FaviconStore.shared.prefetch(for: page.url)
+                }
+            } else if page.displayIcon == nil {
+                FaviconStore.shared.prefetch(for: page.url)
+            }
+        }
     }
 
     private func isAway(part: Int) -> Bool { awayParts.indices.contains(part) && awayParts[part] }
@@ -1418,7 +1484,7 @@ final class FavoriteTile: InteractiveView {
             if let now {
                 if view.image !== now { view.image = now; needsLayout = true }
             } else if isAway(part: i) {
-                guard let own = page.displayIcon else { FaviconStore.shared.prefetch(for: page.url); continue }
+                guard let own = page.displayIcon else { continue }
                 if view.image !== own { view.image = own; needsLayout = true }
             }
         }

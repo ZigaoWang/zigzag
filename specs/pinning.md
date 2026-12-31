@@ -174,8 +174,21 @@
   Test: FolderPeekTests.aBigFolderHasAFilterThatNarrowsByNameAndAddress
   Test: FolderPeekTests.arrowsAndReturnPickAndEscCloses
   Test: FolderPeekTests.aRestingPointerLeavesTheLitPageToTheKeys
+  Test: FolderPeekTests.aLargeFolderLeavesTheLitPageToTheKeysUnderARestingPointer
   Test: FolderPeekTests.textBeingTypedKeepsTheKeyboard
   Test: FolderPeekTests.aPageWithTheKeyboardKeepsItUntilTheFilterIsClicked
+- A shut folder with more pages than fit in its panel → only the lines in view have views and ask for missing icons; scrolling or filtering brings in the lines and icons it shows, an icon that arrives fills its row at once, and a folder with hundreds of pages opens promptly. VoiceOver still reads every page. Closing the panel or changing the filter drops icon requests still waiting.
+  Test: FolderPeekTests.folderPreviewLoadsOnlyVisibleRows
+  Test: FolderPeekTests.changingFilterBeforeDelayCancelsPreviousPrefetch
+  Test: FolderPeekTests.stoppingPrefetchCancelsPendingAndLaterLayouts
+  Test: FolderPeekTests.aHugeFolderBuildsOnlyVisibleLines
+  Test: FolderPeekTests.aLargeFolderKeepsHighlightAndFilterInStep
+  Test: FolderPeekTests.voiceOverKeepsEveryLargeFolderLine
+  Test: FolderPeekTests.previewRowShowsItsIconWhenFetchArrives
+  Test: FolderPeekTests.previewRowsReleaseFaviconObserversWhenFilteredOut
+- Rest the pointer across several shut folders in a library with thousands of pinned pages → each folder's panel lists its pages in the sidebar's order, nested folders and splits whole, and the space's rows are prepared once per change to the library rather than once per hover, so crossing folders stays responsive.
+  Test: FolderPeekTests.preparedEntriesKeepNestedFoldersAndSplitsInOrder
+  Test: FolderPeekTests.aBigFolderPreviewKeepsSidebarOrderAcrossNestedRowsAndSplits
 
 ## Nesting
 - Nothing pinned yet, or only as tiles, and a tab or a tile carried above New Tab → the line shows under the space's name, where the first row would be, and it's pinned there.
@@ -247,6 +260,10 @@
 - A favorite or pinned page removed in another window and put back there with ⌘Z → the page it left here goes back in it, a pinned split whole; one you've moved, nested, grouped or put in a split since stays a tab, also once you take it out again.
   Test: TabCloseSelectionTests.aPinPutBackTakesItsPageBackInTheOtherWindow
   Test: TabCloseSelectionTests.aPinnedSplitPutBackIsWholeInTheOtherWindow
+- A favorite or pinned tile whose icon isn't saved yet → asks for it only while its tile is in view; icons that arrive fill the tile in place, and scrolling to tiles asks for their icons then.
+  Test: FolderPeekTests.onlyVisibleFavoriteTilesAskForIcons
+  Test: FolderPeekTests.onlyVisiblePinnedTilesAskForIcons
+  Test: FolderPeekTests.favoriteGridLoadsIconsOnFirstWindowLayout
 
 ## Pinned tabs
 - ⌘W on a pinned tab → it unloads and stays pinned.
@@ -263,6 +280,11 @@
   Test: FavoriteTileStateTests.aTileHasTheOpenCardOnlyWhileItsPageIsLoaded
   Test: ContrastTokensTests.loadedNeverLooksSelected
   Test: SidebarIconsTests.onlyTheFavoriteYoureOnHasTheCard
+- A pinned page's row whose icon isn't saved yet → asks for it only while the row is in view, and scrolling or opening a folder's pages into view asks then; an icon that arrives fills the row at once. A sidebar hidden from view asks for nothing until shown again, including a window opened hidden or Whole Screen.
+  Test: FolderPeekTests.openedFolderLoadsOnlyVisibleRows
+  Test: FolderPeekTests.showingHiddenSidebarLoadsVisibleFavoritesAndRows
+  Test: FolderPeekTests.windowOpenedWithHiddenSidebarLoadsIconsOnlyWhenShown
+  Test: FolderPeekTests.wholeScreenHidesSidebarIconPrefetchUntilItLeaves
 - A pinned tab that wandered off its address → its menu leads with Back to Pinned Page, Set Current Page as Pinned and Separate from Pinned Tab.
   Test: SidebarRowMenuTests.aPinnedPageThatWanderedOffLeadsWithGoingBackOrKeepingIt
 - Rest on it, or on a pinned tab split with a tab that leads → the page preview names each page it shows: the pinned name is only for the pinned page.

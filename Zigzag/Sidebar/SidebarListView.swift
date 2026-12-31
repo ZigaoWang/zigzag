@@ -419,6 +419,14 @@ final class SidebarListView: NSView {
 
     private var items: [SidebarItem] = []
     private var rows: [SidebarItem: NSView] = [:]
+    /// Missing-icon requests wait until the list is laid out and are spaced one visible row apart.
+    private let iconPrefetch = DeferredPrefetch()
+    /// False while the sidebar form or reveal hides this list, even though it remains in the view hierarchy.
+    var isVisibleForPrefetch = true {
+        didSet {
+            if !isVisibleForPrefetch && oldValue { iconPrefetch.cancel() }
+        }
+    }
     private var drag: DragState?
     /// Rows picked with ⌘-click or ⇧-click, in list order, to drag or act on together.
     private(set) var marked: [SidebarItem] = [] {
@@ -1022,6 +1030,7 @@ final class SidebarListView: NSView {
         pinHeader()
         slideCard()
         fillSoon()
+        prefetchVisibleIcons()
     }
 
     /// A row that's going (a closed tab) folds away: it stops taking clicks at once, and its height closes to nothing
@@ -1209,6 +1218,7 @@ final class SidebarListView: NSView {
         zoomedTabID = zoom
         fillsAhead = false
         old.fillsAhead = true
+        prefetchVisibleIcons()
     }
 
     /// A row leaving the list at once: hidden and kept for the next of its kind, or let go.
@@ -1286,6 +1296,28 @@ final class SidebarListView: NSView {
             let view = makeRow(item)
             view.frame = NSRect(x: frame.minX, y: frame.minY, width: bounds.width - frame.minX, height: frame.height)
         }
+        prefetchVisibleIcons()
+    }
+
+    /// Asks for missing icons only for rows actually in view, not the buffer made ready above and below for scrolling.
+    func prefetchVisibleIcons() {
+        guard isVisibleForPrefetch, window != nil, !isHiddenOrHasHiddenAncestor else {
+            iconPrefetch.cancel()
+            return
+        }
+        let visible = visibleRect
+        let actions = rows.filter({ $0.value.frame.intersects(visible) }).compactMap { entry -> (@MainActor () -> Void)? in
+            guard case .bookmark(let id) = entry.key else { return nil }
+            return { [weak self] in
+                guard let self, self.isVisibleForPrefetch, self.window != nil, !self.isHiddenOrHasHiddenAncestor,
+                      let view = self.rows[entry.key], view.frame.intersects(self.visibleRect),
+                      let bookmark = Library.shared.bookmark(id) else { return }
+                if bookmark.displayIcon == nil { FaviconStore.shared.prefetch(for: bookmark.url) }
+                let riders = Library.shared.pinnedSplit(containing: id).flatMap { $0.left == id ? $0.riders.compactMap(Library.shared.bookmark) : nil } ?? []
+                for mark in riders where mark.displayIcon == nil { FaviconStore.shared.prefetch(for: mark.url) }
+            }
+        }
+        iconPrefetch.schedule(actions)
     }
 
     /// Filling a list ahead, out of sight: so many rows a turn of the run loop, the rest on the turns after, so filling
@@ -1936,7 +1968,6 @@ final class SidebarListView: NSView {
             let tab = manager.bookmarkTab(for: id)
             row.pinnedBookmarkID = id
             row.bookmarkIcon = bookmark.displayIcon
-            if row.bookmarkIcon == nil { FaviconStore.shared.prefetch(for: bookmark.url) }
             // Moved on from its pinned page: the row shows where it is now, and its button goes back.
             let away = isAway(tab)
             row.isAway = away
@@ -1945,7 +1976,6 @@ final class SidebarListView: NSView {
             row.configure(tab: tab)
             // A pinned split or group shows all its pages, open or not, the way a split among tabs does.
             let riders = Library.shared.pinnedSplit(containing: id).flatMap { $0.left == id ? $0.riders.compactMap(Library.shared.bookmark) : nil } ?? []
-            for mark in riders where mark.displayIcon == nil { FaviconStore.shared.prefetch(for: mark.url) }
             // Split beside a tab, it carries that tab too: the page shows once, in its own place.
             let beside = riders.isEmpty ? tab.flatMap(manager.partner(of:)) : nil
             let parts = riders.map {
@@ -2385,6 +2415,12 @@ final class SidebarListView: NSView {
         _ = sizeObserver
         super.viewDidMoveToWindow()
         _ = iconToken
+        prefetchVisibleIcons()
+    }
+
+    override func viewDidUnhide() {
+        super.viewDidUnhide()
+        prefetchVisibleIcons()
     }
 
     var headerView: NSView? { rows[.header] }
