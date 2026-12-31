@@ -2554,12 +2554,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                                  control: addressPlaceMenu)
         addressRow.keywords = String(localized: "toolbar top bar url location", comment: "Words that find the Address bar above the page setting with Find a setting in Settings. Not shown.")
         addressLookGroup.add(addressRow)
-        topBarSize.options = TopBarSize.allCases.map { size in
-            switch size {
-            case .full: DropdownButton.Option(title: String(localized: "Full", comment: "A choice for “Top bar size” in Settings › Appearance: the bar's usual height."))
-            case .compact: DropdownButton.Option(title: String(localized: "Compact", comment: "A choice for “Top bar size” in Settings › Appearance: a shorter bar with its controls closer to the top."))
-            }
-        }
+        topBarSize.options = TopBarSize.allCases.map { DropdownButton.Option(title: $0.title) }
         topBarSize.selectedIndex = TopBarSize.allCases.firstIndex(of: TopBarView.size) ?? 0
         topBarSize.onSelect = { index in
             guard TopBarSize.allCases.indices.contains(index) else { return }

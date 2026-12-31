@@ -19,6 +19,22 @@
   Test: TopBarTests.commandLEditsTheAddressWhereItShows
   Test: AddressTests.popupsOpenWhereTheAddressIs
   Test: PaneStripsTests.openLocationWithNoOtherAddressEditsThePanesStrip
+- Dragging the grip at the bottom edge of the bar above the page → the bar and its page, sidebar row, bookmarks row and split strips follow the pointer between Full and Compact. Only a bar with room between the two sizes, a bar that is on screen and not put away, and a grip the sidebar doesn't cover show it. The pointer clamps at both ends, and nothing is saved until release.
+  Test: TopBarTests.draggingTheGripFollowsThePointerWithoutSaving
+  Test: TopBarTests.draggingInSplitViewResizesTheRowAndItsStrips
+  Test: TopBarTests.theGripHidesWithTheBarAutohideAndTheFloatingSidebar
+  Test: TopBarTests.theGripHidesWhenTheBarHasOneHeight
+  Test: TopBarTests.topBarGripIsThereInEveryWindowShape
+- Releasing the grip → the bar moves to the preset nearest the release point with the usual ease-out, or straight there with Reduce Motion, then saves it for every window. Closing the window during the snap saves the chosen size immediately. Double-clicking the grip resets it to Full. Grabbing it again while it moves starts a new drag at the displayed height.
+  Test: TopBarTests.grabbingTheGripDuringASettleTakesOverAtTheShownHeight
+  Test: TopBarTests.releasingTheGripSnapsAndSavesTheNearerPreset
+  Test: TopBarTests.theGripSnapsAtTheReleasePointAfterAReversal
+  Test: TopBarTests.doubleClickingTheGripResetsToFull
+  Test: TopBarTests.aDragInOneWindowMovesEveryWindowsBar
+  Test: TopBarTests.closingTheWindowFinishesTheTopBarSnap
+  Test: TopBarTests.settlingFollowsTheCurveAndSkipsItWithReduceMotion
+- As a slider to VoiceOver → the grip reads “Top bar size”, Full or Compact; incrementing picks Full and decrementing picks Compact, through the same path as Settings.
+  Test: TopBarTests.theGripIsASliderBetweenTwoSizes
 
 ## What the address shows
 - Settings › Appearance › Address shows › Site only, as it starts → the site alone wherever the address rests: in the

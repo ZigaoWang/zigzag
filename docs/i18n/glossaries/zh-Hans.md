@@ -36,6 +36,7 @@ The rules the catalog follows, checked by `LocalizationTests`:
 
 | English | 简体中文 | Not used | Why |
 |---|---|---|---|
+| Top bar | 顶部栏 | | Matches 顶部栏高度 in Settings › Appearance. |
 | Space | 空间 | 工作区 | Arc's Chinese users say 空间, and macOS calls Mission Control's Spaces 空间. 工作区 was clearer next to Mission Control but colder, and not what Arc users know. |
 | Profile | 个人资料 | 描述文件, 配置文件, 用户 | What Chrome and Edge call a browser profile, so it's the word people already know for one. 描述文件 is what macOS calls configuration profiles (System Settings › 描述文件), installed settings that manage a Mac, so it reads as that; 配置文件 as a settings file; 用户 as an account. Counted with 份 (每份个人资料, 同一份个人资料), and 此个人资料 for this one. The first profile, until it's named, is 默认. The one Settings shows, as a heading, is 当前个人资料. |
 | Tab | 标签页 | | Safari and Chrome. |
