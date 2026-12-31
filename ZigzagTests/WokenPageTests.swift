@@ -235,18 +235,22 @@ struct WokenPageTests {
     }
 
     /// Exercise the real message handler and reload with a deterministic media clock.
-    @Test func aVisibleStoppedPageGetsItsVideoPositionBackOnlyOnce() async throws {
-        let html = Self.longPage + "<video></video>"
+    @Test(arguments: [false, true])
+    func aVisibleStoppedPageGetsItsVideoPositionBackOnlyOnce(inShadow: Bool) async throws {
+        let html = Self.longPage + (inShadow
+            ? "<div id='player'></div><script>document.getElementById('player').attachShadow({mode:'open'}).innerHTML='<video></video>'</script>"
+            : "<video></video>")
+        let video = inShadow ? "document.getElementById('player').shadowRoot.querySelector('video')" : "document.querySelector('video')"
         try await leaving(typing: false, page: { _ in .html(html) }) { manager, tab, _ in
             manager.select(tab)
             let page = try #require(tab.webView)
             try #require(await until { page.window != nil && !page.isLoading && tab.pageShows })
-            _ = try await page.evaluateJavaScript("window.__zigzagVideos.report()", in: nil, in: .defaultClient)
+            _ = try await page.evaluateJavaScript(inShadow ? "window.__zigzagVideos.look()" : "window.__zigzagVideos.report()", in: nil, in: .defaultClient)
             try #require(await until { PageVideos.shared.frames(in: page).contains { $0.isMain } })
             let frame = try #require(PageVideos.shared.frames(in: page).first { $0.isMain })
             let controller = page.configuration.userContentController
             let clock = WKUserScript(source: """
-            Object.defineProperties(document.querySelector('video'), {
+            Object.defineProperties(\(video), {
               currentSrc: {value: 'https://example.org/movie'}, duration: {value: 120},
               readyState: {value: 4}, currentTime: {value: 0, writable: true}
             });
@@ -261,7 +265,7 @@ struct WokenPageTests {
             try #require(await until { PageVideos.shared.playbackPlace(in: page)?.time == 31 })
             tab.webViewWebContentProcessDidTerminate(page)
             @MainActor func position() async throws -> Double? {
-                try await page.callAsyncJavaScript("return document.querySelector('video').currentTime",
+                try await page.callAsyncJavaScript("return \(video).currentTime",
                                                    arguments: [:], in: nil, contentWorld: .defaultClient) as? Double
             }
             for _ in 0..<100 {

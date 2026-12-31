@@ -737,7 +737,8 @@ struct MiniPlayerPageTests {
         #expect(context.evaluateScript("heard.join()").toString() == "other,")
     }
 
-    @Test func onlyASingleUserStartedVideoSavesItsPlace() throws {
+    @Test(arguments: [false, true])
+    func onlyASingleUserStartedVideoSavesItsPlace(inShadow: Bool) throws {
         let context = try #require(JSContext())
         context.evaluateScript("""
         var window = this, top = this, innerWidth = 800, innerHeight = 600;
@@ -745,19 +746,32 @@ struct MiniPlayerPageTests {
         var location = {href: 'https://example.org/watch'};
         var webkit = {messageHandlers: {\(PageVideos.messageName): {postMessage(m) { reports.push(m); }}}};
         function addEventListener(kind, f) { (handlers[kind] ??= []).push(f); }
-        function fire(type) { handlers[type]?.forEach(f => f({type, target: clip, isTrusted: true, clientX: 10, clientY: 10})); }
+        const inShadow = \(inShadow), playerHandlers = inShadow ? {} : handlers;
+        function fire(type) {
+          const target = type === 'pointerdown' ? handlers : playerHandlers;
+          target[type]?.forEach(f => f({type, target: clip, isTrusted: true, clientX: 10, clientY: 10}));
+        }
         function setTimeout() { return 1; }
         function getComputedStyle() { return {}; }
-        class ShadowRoot {}
+        class ShadowRoot {
+          isConnected = true;
+          addEventListener(kind, f) { (playerHandlers[kind] ??= []).push(f); }
+          querySelectorAll(selector) { scans++; return selector === '*' ? [] : [clip]; }
+        }
+        const shadowRoot = new ShadowRoot();
         var clip = {tagName: 'VIDEO', localName: 'video', paused: false, volume: 1, readyState: 4,
                     currentSrc: 'https://example.org/movie', currentTime: 31, duration: 120,
-                    matches: () => false, getRootNode: () => document,
+                    matches: () => false, getRootNode: () => inShadow ? shadowRoot : document,
                     getBoundingClientRect: () => ({left: 0, top: 0, bottom: 240, right: 320, width: 320})};
-        var document = {addEventListener, visibilityState: 'visible', querySelectorAll() { scans++; return [clip]; }};
+        var document = {addEventListener, visibilityState: 'visible', querySelectorAll(selector) {
+          scans++;
+          if (selector === '*') return inShadow ? [{shadowRoot}] : [];
+          return inShadow ? [] : [clip];
+        }};
         """)
         context.evaluateScript(PageVideos.script.source)
         context.evaluateScript("""
-        window.__zigzagVideos.report();
+        if (inShadow) window.__zigzagVideos.look(); else window.__zigzagVideos.report();
         reports = [];
         fire('timeupdate');
         """)
@@ -768,7 +782,8 @@ struct MiniPlayerPageTests {
         for (let i = 0; i < 100; ++i) fire('timeupdate');
         """)
         try #require(context.exception == nil)
-        #expect(context.evaluateScript("reports.length === 1 && reports[0].time === 31 && scans === 1").toBool())
+        #expect(context.evaluateScript("reports.length === 1 && reports[0].time === 31").toBool())
+        #expect(context.evaluateScript("scans").toInt32() == (inShadow ? 4 : 1))
         context.evaluateScript("""
         fire('seeking'); clip.currentSrc = 'blob:https://example.org/movie'; now = 6000; fire('timeupdate');
         """)
