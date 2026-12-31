@@ -1,12 +1,12 @@
 # Address bar above the page
 
 ## The choices
-- Settings › Appearance › Address bar above the page › Off → back, forward, reload and the address stay in the sidebar, with no bar above the page.
+- Settings › Appearance › Address bar above the page is a switch: Off → back, forward, reload and the address stay in the sidebar, with no bar above the page; On → they're in a bar above the page.
   Test: TopBarTests.theThreeAddressBarChoicesPlaceTheBar
-- Address bar above the page › Always → they're in a bar above the page that's always there.
+  Test: SettingsPageTests.theAddressBarTogglesMapTheThreePlaces
+- With Address bar above the page on, Hide automatically is a switch: Off → the bar stays above the page (Always); On → the same bar, there when a page opens, goes away as you read down (Autohide).
   Test: TopBarTests.theThreeAddressBarChoicesPlaceTheBar
-- Address bar above the page › Autohide → the same bar, there when a page opens, that goes away as you read down.
-  Test: TopBarTests.theThreeAddressBarChoicesPlaceTheBar
+  Test: SettingsPageTests.theAddressBarTogglesMapTheThreePlaces
 - The old Address bar above the page switch turned on → Always; the switch is still written, so an older Zigzag keeps the bar.
   Test: TopBarTests.theOldSwitchIsAlwaysAndStillWrittenForAnOlderZigzag
 - Settings › Appearance › Top bar size › Compact → the bar is shorter, with its buttons, address and split strips centered on its line; the sidebar's top row and toggle, the page, Autohide's travel and the bookmarks row follow. It still fits the address at every Sidebar size, and Full keeps the usual height.

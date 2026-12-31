@@ -3,13 +3,10 @@ import AppKit
 import WebKit
 
 /// Where the address bar lives (#359): in the sidebar, above the page until you scroll down, or always above the page.
-enum AddressBarPlace: String, CaseIterable {
+enum AddressBarPlace: String {
     case off
     case autohide
     case always
-
-    /// Its place in the Settings menu, in the order the menu shows.
-    var menuIndex: Int { Self.allCases.firstIndex(of: self) ?? 0 }
 }
 
 /// How Autohide moves the bar: by the page's own movement, from its first point (#359).

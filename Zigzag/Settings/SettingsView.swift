@@ -2038,11 +2038,14 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private lazy var sidebarAppearance = DropdownButton()
     private var sidebarAppearanceToken: SignalToken?
     private lazy var borderlessToggle = Toggle()
-    private lazy var addressPlaceMenu = DropdownButton()
+    private lazy var addressBarToggle = Toggle()
+    private lazy var addressHideToggle = Toggle()
     private lazy var topBarSize = DropdownButton()
     private lazy var addressWidth = DropdownButton()
     private lazy var addressShows = DropdownButton()
     private lazy var addressStar = DropdownButton()
+    private var addressBarRow: FormRow?
+    private var addressHideRow: FormRow?
     private var addressWidthRow: FormRow?
     private var topBarSizeRow: FormRow?
     private var addressPlaceToken: NSObjectProtocol?
@@ -2082,6 +2085,10 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     var debugShortcutCopy: [String] { [controlTabRow?.detailText, newTabRow?.detailText, miniRow?.detailText].compactMap { $0 } }
     var debugControlTabOrder: DropdownButton { controlTabOrder }
     var debugNumberOpenTabsToggle: Toggle { numberOpenTabsToggle }
+    var debugAddressBarToggle: Toggle { addressBarToggle }
+    var debugAddressHideToggle: Toggle { addressHideToggle }
+    var debugAddressBarRow: FormRow? { addressBarRow }
+    var debugAddressHideRow: FormRow? { addressHideRow }
     #endif
     private lazy var pinnedTilesToggle = Toggle()
     private var sideToken: NSObjectProtocol?
@@ -2536,24 +2543,26 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                                 control: motionToggle)
         self.motionRow = motionRow
         windowLookGroup.add(motionRow)
-        addressPlaceMenu.options = AddressBarPlace.allCases.map { place in
-            switch place {
-            case .off: DropdownButton.Option(title: String(localized: "Off", comment: "Address bar above the page: the address stays in the sidebar."))
-            case .autohide: DropdownButton.Option(title: String(localized: "Autohide", comment: "Address bar above the page: the bar hides as you scroll down and comes back as you scroll up."))
-            case .always: DropdownButton.Option(title: String(localized: "Always", comment: "Address bar above the page: the bar stays above the page."))
-            }
+        addressBarToggle.onChange = { on in
+            BrowserRootView.addressBarPlace = on ? .always : .off
         }
-        addressPlaceMenu.onSelect = { index in
-            let places = AddressBarPlace.allCases
-            guard places.indices.contains(index) else { return }
-            BrowserRootView.addressBarPlace = places[index]
+        addressHideToggle.onChange = { on in
+            BrowserRootView.addressBarPlace = on ? .autohide : .always
         }
         let addressRow = FormRow(title: String(localized: "Address bar above the page", comment: "A setting in Settings › Appearance."),
-                                 detail: String(localized: "Back, forward, reload and the address in a bar above the page instead of in the sidebar. Autohide puts the bar away as you scroll down, and brings it back when you scroll up or point at the window’s top.",
+                                 detail: String(localized: "Off leaves the address in the sidebar, with no bar above the page. On shows back, forward, reload and the address in a bar above the page.",
                                                       comment: "Explanation under “Address bar above the page” in Settings › Appearance."),
-                                 control: addressPlaceMenu)
-        addressRow.keywords = String(localized: "toolbar top bar url location", comment: "Words that find the Address bar above the page setting with Find a setting in Settings. Not shown.")
+                                 control: addressBarToggle)
+        addressRow.keywords = String(localized: "toolbar top bar url location", comment: "Words that find the Address bar above the page setting with Find a setting in Settings. Not shown.") + " hide automatically autohide show hide 自动隐藏"
+        addressBarRow = addressRow
         addressLookGroup.add(addressRow)
+        let hideRow = FormRow(title: String(localized: "Hide automatically", comment: "A setting in Settings › Appearance, under “Address bar above the page”: off keeps the bar above the page; on hides it as you scroll down, and brings it back when you scroll up or point at the window’s top."),
+                              detail: String(localized: "Off keeps the bar above the page. On hides it as you scroll down, and brings it back when you scroll up or point at the window’s top.",
+                                             comment: "Explanation under “Hide automatically” in Settings › Appearance."),
+                              control: addressHideToggle)
+        hideRow.keywords = String(localized: "autohide hide automatically scroll down up top show", comment: "Words that find the Hide automatically setting with Find a setting in Settings. Not shown.") + " 自动隐藏"
+        addressHideRow = hideRow
+        addressLookGroup.add(hideRow)
         topBarSize.options = TopBarSize.allCases.map { size in
             switch size {
             case .full: DropdownButton.Option(title: String(localized: "Full", comment: "A choice for “Top bar size” in Settings › Appearance: the bar's usual height."))
@@ -2566,7 +2575,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             TopBarView.size = TopBarSize.allCases[index]
         }
         topBarSizeToken = NotificationCenter.default.addObserver(forName: TopBarView.sizeChanged, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.refreshTopBarSize() }
+            MainActor.assumeIsolated { self?.refreshAddressRows() }
         }
         let sizeRow = FormRow(title: String(localized: "Top bar size", comment: "A setting in Settings › Appearance: how tall the bar above the page is, Compact or Full."),
                               detail: String(localized: "Compact makes the bar shorter and brings its buttons and address closer to the top of the window.", comment: "Explanation under “Top bar size” in Settings › Appearance."),
@@ -2585,15 +2594,11 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                                control: addressWidth)
         widthRow.keywords = String(localized: "toolbar url location wider longer size", comment: "Words that find the Address bar width setting with Find a setting in Settings. Not shown.")
         addressWidthRow = widthRow
-        widthRow.isAvailable = BrowserRootView.addressBarPlace != .off
         addressLookGroup.add(widthRow)
+        refreshAddressRows()
         // The View menu and other windows' Settings move the bar too, with Settings open.
         addressPlaceToken = NotificationCenter.default.addObserver(forName: BrowserRootView.addressPlaceChanged, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated {
-                self?.addressPlaceMenu.selectedIndex = BrowserRootView.addressBarPlace.menuIndex
-                self?.refreshTopBarSize()
-                self?.refreshAddressWidth()
-            }
+            MainActor.assumeIsolated { self?.refreshAddressRows() }
         }
         addressShows.options = [
             DropdownButton.Option(title: String(localized: "Site only", comment: "A choice for “Address shows” in Settings › Appearance: only the website's name, like github.com.")),
@@ -6166,21 +6171,20 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         needsLayout = true
     }
 
-    /// Top bar size is for the bar above the page: not there with the address in the sidebar.
-    private func refreshTopBarSize() {
+    /// Both toggles, the size choice, and the rows that need the bar above the page follow the one stored place:
+    /// another window, sync, a restored backup, or the old `addressAbovePage` key.
+    private func refreshAddressRows() {
+        let place = BrowserRootView.addressBarPlace
+        addressBarToggle.isOn = place != .off
+        addressHideToggle.isOn = place == .autohide
         topBarSize.selectedIndex = TopBarSize.allCases.firstIndex(of: TopBarView.size) ?? 0
-        let shown = BrowserRootView.addressBarPlace != .off
-        guard let topBarSizeRow, topBarSizeRow.isAvailable != shown else { return }
-        topBarSizeRow.isAvailable = shown
-        laidOutWidth = -1
-        needsLayout = true
-    }
-
-    /// Address bar width is for the bar above the page: not there with the address in the sidebar.
-    private func refreshAddressWidth() {
-        let shown = BrowserRootView.addressBarPlace != .off
-        guard let addressWidthRow, addressWidthRow.isAvailable != shown else { return }
-        addressWidthRow.isAvailable = shown
+        let shown = place != .off
+        var changed = false
+        for row in [addressHideRow, topBarSizeRow, addressWidthRow].compactMap({ $0 }) where row.isAvailable != shown {
+            row.isAvailable = shown
+            changed = true
+        }
+        guard changed else { return }
         laidOutWidth = -1
         needsLayout = true
     }
@@ -6292,16 +6296,13 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         if isBuilt(.appearance) {
             sidebarAppearance.selectedIndex = SidebarAppearance.current.menuIndex
             borderlessToggle.isOn = BrowserRootView.isBorderless
-            addressPlaceMenu.selectedIndex = BrowserRootView.addressBarPlace.menuIndex
-            topBarSize.selectedIndex = TopBarSize.allCases.firstIndex(of: TopBarView.size) ?? 0
             linkStatusToggle.isOn = LinkStatusController.showsOnHover
             refreshBookmarksBar()
             emptySearchToggle.isOn = EmptyPageOptions.showsSearch
             addressShows.selectedIndex = AddressOptions.showsFull ? 1 : 0
             addressWidth.selectedIndex = AddressOptions.isWide ? 1 : 0
             addressStar.selectedIndex = AddressOptions.starOnHover ? 1 : 0
-            refreshTopBarSize()
-            refreshAddressWidth()
+            refreshAddressRows()
             refreshMotion()
             dockIconToggle.isOn = AppIconTint.isOn
             pageZoom.selectedIndex = ZoomLevels.steps.firstIndex { abs($0 - ZoomLevels.defaultZoom) < 0.001 } ?? ZoomLevels.steps.firstIndex(of: 1) ?? 0

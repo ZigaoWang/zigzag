@@ -145,7 +145,7 @@ struct SettingsPageTests {
             return all(SettingsView(pane: pane)).compactMap { ($0 as? FormRow)?.debugTitle }
         }
         let look = ["Sidebar appearance", "Borderless page", "Bookmarks bar", "Show bookmark icons only", "Search on the empty page", "Dock icon follows the space", "Reduce motion",
-                    "Address bar above the page", "Top bar size", "Address bar width", "Address shows", "Star in the address",
+                    "Address bar above the page", "Hide automatically", "Top bar size", "Address bar width", "Address shows", "Star in the address",
                     "Page zoom", "Dark pages", "Pure black backgrounds", "Pictures in dark PDFs", "Show link address on hover"]
         let sidebar = ["Sidebar position", "When the sidebar is closed", "Sidebar size", "Shorter floating sidebar",
                        "Space names", "Large space names", "Tabs label", "New Tab row", "Favorites per row", "Pinned tabs as tiles", "Double-click the sidebar for a new tab",
@@ -155,7 +155,7 @@ struct SettingsPageTests {
         let settings = SettingsView(pane: .general)
         #expect(SettingsPane.allCases.filter { [.appearance, .sidebar].contains($0) }.allSatisfy { settings.debugHeadings(of: $0).allSatisfy { $0 != nil } })
         // Rows that show only with another setting on are found only then.
-        for title in look + sidebar where !["Show bookmark icons only", "Top bar size", "Address bar width", "Pure black backgrounds", "Only on its window’s Space"].contains(title) {
+        for title in look + sidebar where !["Show bookmark icons only", "Hide automatically", "Top bar size", "Address bar width", "Pure black backgrounds", "Only on its window’s Space"].contains(title) {
             settings.debugFind(title)
             #expect(settings.debugFound.contains(title), "\(title)")
         }
@@ -190,6 +190,72 @@ struct SettingsPageTests {
         #expect(size.selectedIndex == 0)
         // The key travels with Settings in iCloud sync and backups.
         #expect(ZigzagBackup.settingKeys.contains(sizeKey) && SyncPreferences.owner(sizeKey).carried)
+    }
+
+    @Test func theAddressBarTogglesMapTheThreePlaces() throws {
+        let defaults = UserDefaults.standard
+        let savedPlace = defaults.object(forKey: "addressBarPlace")
+        let savedAbove = defaults.object(forKey: "addressAbovePage")
+        defer {
+            if let savedPlace { defaults.set(savedPlace, forKey: "addressBarPlace") } else { defaults.removeObject(forKey: "addressBarPlace") }
+            if let savedAbove { defaults.set(savedAbove, forKey: "addressAbovePage") } else { defaults.removeObject(forKey: "addressAbovePage") }
+            NotificationCenter.default.post(name: BrowserRootView.addressPlaceChanged, object: nil)
+        }
+
+        BrowserRootView.addressBarPlace = .off
+        let settings = SettingsView(pane: .appearance)
+        let bar = settings.debugAddressBarToggle
+        let hide = settings.debugAddressHideToggle
+        let barRow = try #require(settings.debugAddressBarRow)
+        let hideRow = try #require(settings.debugAddressHideRow)
+        #expect(barRow.debugTitle == "Address bar above the page")
+        #expect(barRow.detailText == "Off leaves the address in the sidebar, with no bar above the page. On shows back, forward, reload and the address in a bar above the page.")
+        #expect(hideRow.debugTitle == "Hide automatically")
+        #expect(hideRow.detailText == "Off keeps the bar above the page. On hides it as you scroll down, and brings it back when you scroll up or point at the window’s top.")
+        #expect(barRow.control is Toggle && hideRow.control is Toggle)
+        #expect(!(barRow.control is DropdownButton) && !(hideRow.control is DropdownButton))
+        #expect(!bar.isOn && !hide.isOn && hideRow.isHidden)
+
+        // Off -> on is Always, with Hide automatically off. Off remembers no Autohide.
+        bar.isOn = true
+        bar.onChange?(true)
+        #expect(BrowserRootView.addressBarPlace == .always)
+        #expect(!hideRow.isHidden && !hide.isOn)
+        #expect(defaults.string(forKey: "addressBarPlace") == "always")
+        #expect(defaults.bool(forKey: "addressAbovePage"))
+
+        hide.isOn = true
+        hide.onChange?(true)
+        #expect(BrowserRootView.addressBarPlace == .autohide)
+        #expect(defaults.string(forKey: "addressBarPlace") == "autohide")
+        #expect(defaults.bool(forKey: "addressAbovePage"))
+
+        hide.isOn = false
+        hide.onChange?(false)
+        #expect(BrowserRootView.addressBarPlace == .always)
+
+        bar.isOn = false
+        bar.onChange?(false)
+        #expect(BrowserRootView.addressBarPlace == .off)
+        #expect(!defaults.bool(forKey: "addressAbovePage"))
+        #expect(hideRow.isHidden)
+
+        // Another window, sync, or a restored backup: both controls and the row follow.
+        BrowserRootView.addressBarPlace = .autohide
+        #expect(bar.isOn && hide.isOn && !hideRow.isHidden)
+        BrowserRootView.addressBarPlace = .off
+        #expect(!bar.isOn && !hide.isOn && hideRow.isHidden)
+
+        // The old key alone still reads as Always, and both raw keys still travel.
+        let suite = "SettingsPageTests.\(UUID().uuidString)"
+        let scratch = try #require(UserDefaults(suiteName: suite))
+        defer { scratch.removeScratchSuite(suite) }
+        scratch.set(true, forKey: "addressAbovePage")
+        #expect(BrowserRootView.addressBarPlace(in: scratch) == .always)
+        for key in ["addressBarPlace", "addressAbovePage"] {
+            #expect(ZigzagBackup.settingKeys.contains(key), "\(key)")
+            #expect(SyncPreferences.owner(key).carried, "\(key)")
+        }
     }
 
     @Test func sidebarAppearanceUpdatesAnOpenWindow() throws {
@@ -733,6 +799,33 @@ struct SettingsSearchTests {
             settings.debugFind(words)
             #expect(settings.debugFound.contains(row), "“\(words)” should find \(row)")
         }
+    }
+
+    @Test func findsHideAutomatically() {
+        let defaults = UserDefaults.standard
+        let savedRaw = defaults.object(forKey: "addressBarPlace")
+        let savedAbove = defaults.object(forKey: "addressAbovePage")
+        let saved = BrowserRootView.addressBarPlace
+        defer {
+            if let savedRaw { defaults.set(savedRaw, forKey: "addressBarPlace") } else { defaults.removeObject(forKey: "addressBarPlace") }
+            if let savedAbove { defaults.set(savedAbove, forKey: "addressAbovePage") } else { defaults.removeObject(forKey: "addressAbovePage") }
+            BrowserRootView.addressBarPlace = saved
+        }
+        let settings = SettingsView(pane: .general)
+
+        BrowserRootView.addressBarPlace = .off
+        settings.debugFind("hide automatically")
+        #expect(settings.debugFound.contains("Address bar above the page"))
+        settings.debugFind("自动隐藏")
+        #expect(settings.debugFound.contains("Address bar above the page"))
+
+        BrowserRootView.addressBarPlace = .autohide
+        settings.debugFind("hide automatically")
+        #expect(settings.debugFound.contains("Hide automatically"))
+        settings.debugFind("autohide")
+        #expect(settings.debugFound.contains("Hide automatically"))
+        settings.debugFind("自动隐藏")
+        #expect(settings.debugFound.contains("Hide automatically"))
     }
 
     @Test func numberShortcutsCanSkipUnopenedPages() {

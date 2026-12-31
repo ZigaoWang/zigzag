@@ -62057,7 +62057,7 @@
       }
     },
     "Address bar above the page" : {
-      "comment" : "A setting in Settings › Sidebar.",
+      "comment" : "A setting in Settings › Appearance.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -193453,89 +193453,6 @@
         }
       }
     },
-    "Back, forward, reload and the address in a bar above the page instead of in the sidebar. Autohide puts the bar away as you scroll down, and brings it back when you scroll up or point at the window’s top." : {
-      "comment" : "Explanation under “Address bar above the page” in Settings › Appearance.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zurück, Vorwärts, Neu laden und die Adresse in einer Leiste über der Seite statt in der Seitenleiste. „Automatisch ausblenden“ blendet die Leiste beim Scrollen nach unten aus und zeigt sie wieder, wenn du nach oben scrollst oder auf den oberen Fensterrand zeigst."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Atrás, adelante, recargar y la dirección en una barra sobre la página en lugar de en la barra lateral. Ocultar automáticamente guarda la barra al desplazarte hacia abajo y la devuelve al desplazarte hacia arriba o apuntar a la parte superior de la ventana."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Précédent, Suivant, Recharger et l’adresse dans une barre au-dessus de la page plutôt que dans la barre latérale. Le masquage automatique range la barre lorsque vous faites défiler vers le bas, et la fait réapparaître lorsque vous faites défiler vers le haut ou placez le pointeur en haut de la fenêtre."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Indietro, avanti, ricarica e indirizzo in una barra sopra la pagina invece che nella barra laterale. Nascondi automaticamente nasconde la barra quando scorri verso il basso e la mostra di nuovo quando scorri verso l’alto o sposti il puntatore sul bordo superiore della finestra."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "戻る、進む、再読み込み、アドレスを、サイドバーではなくページの上のバーに表示します。「自動的に隠す」を選ぶと、下にスクロールするとバーが隠れ、上にスクロールするかウインドウの上端にポインタを移動すると再び表示されます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "뒤로, 앞으로, 다시 로드 및 주소를 사이드바 대신 페이지 위의 막대에 표시합니다. 자동으로 가리기를 선택하면 아래로 스크롤할 때 막대가 가려지고, 위로 스크롤하거나 윈도우 상단을 가리키면 다시 나타납니다."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Terug, vooruit, opnieuw laden en het adres in een balk boven de pagina in plaats van in de navigatiekolom. Met Automatisch verbergen verdwijnt de balk als je omlaag scrolt en komt hij terug als je omhoog scrolt of naar de bovenkant van het venster wijst."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wstecz, dalej, wczytaj ponownie i adres na pasku nad stroną zamiast na pasku bocznym. Opcja „Ukrywaj automatycznie” chowa pasek podczas przewijania w dół i przywraca go po przewinięciu w górę lub wskazaniu górnej krawędzi okna."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Voltar, avançar, recarregar e o endereço em uma barra acima da página, em vez de na barra lateral. Ocultar automaticamente recolhe a barra quando você rola para baixo e a traz de volta quando você rola para cima ou aponta para o topo da janela."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Кнопки «назад», «вперёд», «перезагрузить» и адрес находятся в панели над страницей, а не в боковом меню. «Автоскрытие» убирает панель при прокрутке вниз и возвращает её при прокрутке вверх или когда вы подводите указатель к верху окна."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Geri, ileri, yeniden yükle ve adres, kenar çubuğu yerine sayfanın üstündeki bir çubukta. Otomatik Gizle, aşağı kaydırdığınızda çubuğu gizler, yukarı kaydırdığınızda veya pencerenin üstüne gelince geri getirir."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "后退、前进、重新载入和地址放在页面上方的栏里，不放在边栏中。选“自动隐藏”时，向下滚动会收起这一栏，向上滚动或把指针移到窗口顶部时会重新出现。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "上一頁、下一頁、重新載入和網址會放在網頁上方的一列，而不是側邊欄。選擇「自動隱藏」時，向下捲動會收起這一列，向上捲動或將指標移到視窗頂端時會再次出現。"
-          }
-        }
-      }
-    },
     "The Last Hour…" : {
       "comment" : "Item in the Clear History menu on the History page.",
       "localizations" : {
@@ -268926,6 +268843,57 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "選擇「系統」會跟隨 Mac 切換淺色和深色。選擇「依空間」會使用各空間儲存的明暗設定。"
+          }
+        }
+      }
+    },
+    "Hide automatically" : {
+      "comment" : "A setting in Settings › Appearance, under “Address bar above the page”: off keeps the bar above the page; on hides it as you scroll down, and brings it back when you scroll up or point at the window’s top.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide automatically"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自动隐藏"
+          }
+        }
+      }
+    },
+    "Off leaves the address in the sidebar, with no bar above the page. On shows back, forward, reload and the address in a bar above the page." : {
+      "comment" : "Explanation under “Address bar above the page” in Settings › Appearance.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off leaves the address in the sidebar, with no bar above the page. On shows back, forward, reload and the address in a bar above the page."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭时地址留在侧边栏中，页面上方不显示栏。开启时在上方栏中显示后退、前进、重新载入和地址。"
+          }
+        }
+      }
+    },
+    "Off keeps the bar above the page. On hides it as you scroll down, and brings it back when you scroll up or point at the window’s top." : {
+      "comment" : "Explanation under “Hide automatically” in Settings › Appearance.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off keeps the bar above the page. On hides it as you scroll down, and brings it back when you scroll up or point at the window’s top."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭时栏始终显示在页面上方。开启时向下滚动会隐藏栏，向上滚动或将指针移到窗口顶部时会重新显示。"
           }
         }
       }
