@@ -1394,7 +1394,7 @@ final class EdgeSidebarPanel: NSPanel {
     var eventInterceptor: ((NSEvent) -> Bool)?
 
     override func sendEvent(_ event: NSEvent) {
-        if !isKeyWindow, event.type == .leftMouseDown || event.type == .rightMouseDown { makeKey() }
+        if event.type == .leftMouseDown || event.type == .rightMouseDown { takeKeyboardForClick() }
         if eventInterceptor?(event) == true { return }
         // Esc puts the page away, then the panel, unless a field is being edited.
         if event.type == .keyDown, event.keyCode == 53, !(firstResponder is NSTextView), MenuPanel.current == nil {
@@ -1403,6 +1403,10 @@ final class EdgeSidebarPanel: NSPanel {
             return
         }
         super.sendEvent(event)
+    }
+
+    func takeKeyboardForClick() {
+        if !isKeyWindow { makeKey() }
     }
 
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
@@ -1514,6 +1518,25 @@ extension EdgeSidebar: MiniDockHosting {
     }
 }
 
+/// The empty page's window takes its clicks for the panel and brings nothing forward, like the panel's own room.
+final class EdgeBlankPageWindow: NSPanel {
+    override var canBecomeKey: Bool { false }
+    override var canBecomeMain: Bool { false }
+
+    override func sendEvent(_ event: NSEvent) {
+        switch event.type {
+        case .leftMouseDown, .rightMouseDown:
+            (parent as? EdgeSidebarPanel)?.takeKeyboardForClick()
+            return
+        case .leftMouseUp, .rightMouseUp, .otherMouseDown, .otherMouseUp, .leftMouseDragged, .rightMouseDragged,
+             .otherMouseDragged, .scrollWheel:
+            return
+        default:
+            super.sendEvent(event)
+        }
+    }
+}
+
 /// The page's place beside the sidebar after a space switch: the new space's empty page, its color or picture and the
 /// wordmark, as a window shows a space with no tab. A window of its own above the panel, like the page's, so a row's
 /// page folds in over it. Over a page rather than the window's frame, it wears the edge sidebar's own glass and color.
@@ -1527,13 +1550,15 @@ final class EdgeBlankPage {
     private(set) var spaceID: UUID?
 
     init() {
-        let window = NSWindow(contentRect: .zero, styleMask: [.borderless], backing: .buffered, defer: false)
+        let window = EdgeBlankPageWindow(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         window.isOpaque = false
         // Never wholly clear while it casts a shadow, or the window server redraws it every frame.
         window.backgroundColor = NSWindow.seeThroughBackground
         window.hasShadow = true
-        // Clicks go to the panel under it, which keeps the page's room.
-        window.ignoresMouseEvents = true
+        // The panel under it is clear here, so the empty page itself takes the click.
+        window.ignoresMouseEvents = false
+        window.hidesOnDeactivate = false
+        window.canHide = false
         window.isReleasedWhenClosed = false
         window.animationBehavior = .none
         window.collectionBehavior = [.fullScreenAuxiliary, .transient, .ignoresCycle]

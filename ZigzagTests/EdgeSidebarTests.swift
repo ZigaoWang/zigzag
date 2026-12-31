@@ -2176,6 +2176,73 @@ struct EdgeSidebarTests {
         #expect(EdgeSidebar.shared.isShowing)
     }
 
+    /// After a space switch the empty page in the page's place is Zigzag's, not the app behind: a click on it never
+    /// reaches a button in a window underneath, while a click outside the panel still does.
+    @Test func aClickOnTheEmptyPageAfterASpaceSwitchStaysWithZigzag() throws {
+        final class Target: NSObject {
+            var clicks = 0
+            @objc func press(_ sender: Any?) { clicks += 1 }
+        }
+        let (controller, manager, tabs, done) = panelWithTabs(["https://example.test/a", "https://example.test/b"])
+        defer { done() }
+        let (panel, host) = try panelParts()
+        let other = Library.shared.addSpace(name: "Edge blank click").id
+        _ = manager.newTab(url: URL(string: "https://example.test/there"), spaceID: other, select: false)
+        EdgeSidebar.shared.previewNow(tabs[1], in: controller)
+        EdgeSidebar.debugPageHasKeyboard = false
+        defer { EdgeSidebar.debugPageHasKeyboard = nil }
+        manager.switchToSpace(other)
+        let blank = try #require(EdgeSidebar.shared.blankPageWindow)
+        let pill = panel.convertToScreen(host.convert(host.pageFrame, to: nil))
+        #expect(blank.frame == pill && blank.isVisible && blank.parent === panel)
+
+        let behind = NSWindow(contentRect: visible, styleMask: [.borderless], backing: .buffered, defer: false)
+        behind.isOpaque = true
+        behind.backgroundColor = .white
+        behind.isReleasedWhenClosed = false
+        defer { behind.close() }
+        let target = Target()
+        let button = NSButton(title: "Behind", target: target, action: #selector(Target.press(_:)))
+        button.frame = NSRect(origin: .zero, size: visible.size)
+        behind.contentView?.addSubview(button)
+        behind.orderBack(nil)
+
+        /// The window AppKit would give a click to: the frontmost one at the point that takes mouse events and draws
+        /// something there. A clear area of a non-opaque window lets the click through.
+        func receiver(at point: NSPoint) -> NSWindow? {
+            for window in [blank, panel, behind] where window.isVisible && window.frame.contains(point) && !window.ignoresMouseEvents {
+                let local = window.convertPoint(fromScreen: point)
+                guard let hit = window.contentView?.hitTest(local) else { continue }
+                if !window.isOpaque, window.backgroundColor.alphaComponent == 0, hit === window.contentView { continue }
+                return window
+            }
+            return nil
+        }
+        func click(at point: NSPoint) throws -> NSWindow? {
+            guard let window = receiver(at: point) else { return nil }
+            if window === behind {
+                button.performClick(nil)
+            } else {
+                let location = window.convertPoint(fromScreen: point)
+                for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+                    window.sendEvent(try #require(NSEvent.mouseEvent(with: type, location: location, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                                     windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)))
+                }
+            }
+            return window
+        }
+
+        let onPage = NSPoint(x: pill.midX, y: pill.midY)
+        #expect(try click(at: onPage) === blank, "the empty page takes the click")
+        #expect(target.clicks == 0, "a click on the empty page must not reach the window behind it")
+        #expect(EdgeSidebar.shared.isShowing && EdgeSidebar.shared.blankPageSpace == other)
+
+        let outside = NSPoint(x: panel.frame.maxX + 20, y: panel.frame.midY)
+        #expect(visible.contains(outside) && !panel.frame.contains(outside) && !pill.contains(outside))
+        #expect(try click(at: outside) === behind, "a click outside the panel still reaches the window behind it")
+        #expect(target.clicks == 1)
+    }
+
     /// With no page out, a rest begun on a row just before a space switch brings nothing out after it.
     @Test func aRestBegunBeforeASpaceSwitchShowsNothing() async throws {
         let (controller, manager, tabs, done) = panelWithTabs(["https://example.test/a", "https://example.test/b"])
