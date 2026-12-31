@@ -554,12 +554,17 @@ struct SidebarIconsShots {
 
     /// Only the test process's own windows, front to back. No screen recording permission needed.
     static func picture(of windows: [NSWindow], options: CGWindowImageOption = []) throws -> NSBitmapImageRep {
+        NSBitmapImageRep(cgImage: try picture(ids: windows.map(\.windowNumber), in: .null, options: options))
+    }
+
+    /// WindowServer takes screen points from the top left. Only the window numbers cross to the recording thread.
+    nonisolated static func picture(ids numbers: [Int], in rect: CGRect, options: CGWindowImageOption = []) throws -> CGImage {
         typealias Capture = @convention(c) (CGRect, CFArray, UInt32) -> Unmanaged<CGImage>?
         let symbol = try #require(dlsym(UnsafeMutableRawPointer(bitPattern: -2), "CGWindowListCreateImageFromArray"))
         let capture = unsafeBitCast(symbol, to: Capture.self)
-        var ids = windows.map { UnsafeRawPointer(bitPattern: UInt($0.windowNumber)) }
+        var ids = numbers.map { UnsafeRawPointer(bitPattern: UInt($0)) }
         let list = try #require(CFArrayCreate(nil, &ids, ids.count, nil))
-        return NSBitmapImageRep(cgImage: try #require(capture(.null, list, options.rawValue)?.takeRetainedValue()))
+        return try #require(capture(rect, list, options.rawValue)?.takeRetainedValue())
     }
 
     /// A virtual display can stop drawing animations outside its bounds. On a dedicated test

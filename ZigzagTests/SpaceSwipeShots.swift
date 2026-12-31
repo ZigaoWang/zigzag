@@ -93,15 +93,23 @@ struct SpaceSwipeShots {
     }
 
     /// The share of pixels that differ visibly between two pictures of the same size.
-    static func differ(_ a: NSBitmapImageRep, _ b: NSBitmapImageRep) -> Double {
+    static func differ(_ a: NSBitmapImageRep, _ b: NSBitmapImageRep,
+                       shadows: (inset: Int, a: NSBitmapImageRep, b: NSBitmapImageRep)? = nil) -> Double {
         guard a.pixelsWide == b.pixelsWide, a.pixelsHigh == b.pixelsHigh else { return 1 }
         var off = 0, total = 0
         for y in stride(from: 0, to: a.pixelsHigh, by: 2) {
             for x in stride(from: 0, to: a.pixelsWide, by: 2) {
                 guard let p = a.colorAt(x: x, y: y), let q = b.colorAt(x: x, y: y) else { continue }
                 total += 1
-                let d = max(abs(p.redComponent - q.redComponent), abs(p.greenComponent - q.greenComponent),
-                            abs(p.blueComponent - q.blueComponent), abs(p.alphaComponent - q.alphaComponent))
+                var red = p.redComponent - q.redComponent, green = p.greenComponent - q.greenComponent, blue = p.blueComponent - q.blueComponent
+                // Keep the entire window unchanged. In the padding, subtract just the change in its native shadow.
+                if let shadows, min(x, y, a.pixelsWide - 1 - x, a.pixelsHigh - 1 - y) < shadows.inset {
+                    guard let u = shadows.a.colorAt(x: x, y: y), let v = shadows.b.colorAt(x: x, y: y) else { return 1 }
+                    red -= u.redComponent - v.redComponent
+                    green -= u.greenComponent - v.greenComponent
+                    blue -= u.blueComponent - v.blueComponent
+                }
+                let d = max(abs(red), abs(green), abs(blue), abs(p.alphaComponent - q.alphaComponent))
                 if d > 0.03 { off += 1 }
             }
         }
@@ -431,8 +439,12 @@ struct SpaceSwipeShots {
     /// Where a capture helper running with screen recording waits for requests: the test host has none of its own.
     /// `scripts`-free on purpose: it's a tool for looking, run by hand beside the test.
     nonisolated static var screenRequests: URL { shots.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("screen-requests") }
-    /// A capture helper is running and the test windows may show (`StayBehind.showsWindows`): the screen tests run.
-    nonisolated static var screenHelperRunning: Bool {
+    nonisolated private static var testDisplay: Bool {
+        StayBehind.showsWindows && ProcessInfo.processInfo.environment["ZZ_TEST_DISPLAY"] == "1"
+    }
+
+    nonisolated static var canCaptureWindows: Bool {
+        if testDisplay { return true }
         guard StayBehind.showsWindows else { return false }
         let alive = screenRequests.appendingPathComponent("watcher.alive")
         guard let date = (try? FileManager.default.attributesOfItem(atPath: alive.path))?[.modificationDate] as? Date else { return false }
@@ -446,6 +458,12 @@ struct SpaceSwipeShots {
         let out = shots.appendingPathComponent("screen-\(name).png")
         try? FileManager.default.createDirectory(at: shots, withIntermediateDirectories: true)
         try? FileManager.default.removeItem(at: out)
+        if testDisplay {
+            let bounds = CGRect(x: rect.minX, y: main.frame.maxY - rect.maxY, width: rect.width, height: rect.height)
+            let image = try SidebarIconsShots.picture(ids: windows.map(\.windowNumber), in: bounds)
+            try #require(PageScreenshot.png(image, scale: main.backingScaleFactor)).write(to: out)
+            return NSBitmapImageRep(cgImage: image)
+        }
         let request: [String: Any] = ["ids": windows.map(\.windowNumber), "rect": [rect.minX, main.frame.maxY - rect.maxY, rect.width, rect.height],
                                       "out": out.path, "scale": main.backingScaleFactor]
         try JSONSerialization.data(withJSONObject: request).write(to: screenRequests.appendingPathComponent("\(name).req"))
@@ -458,11 +476,24 @@ struct SpaceSwipeShots {
         return try #require(NSBitmapImageRep(data: Data(contentsOf: out)))
     }
 
-    /// On the screen itself, every corner of the window stays as round as at rest through a swipe: outside the
-    /// window's corner, only what's behind it shows (#649).
-    @Test(.enabled(if: SpaceSwipeShots.screenHelperRunning, "Shows its windows on screen: needs ZZ_SHOW_TEST_WINDOWS=1 and the capture helper"), arguments: [7, 8, 6])
+    /// WindowServer changes the shadow with the window's appearance. Draw that frame's shadow alone over the
+    /// backdrop so a square of glass or page outside the corner still fails, even at rest.
+    private func shadowedBackdrop(_ backdrop: CGImage, under window: NSWindow, around rect: NSRect) throws -> NSBitmapImageRep {
+        let main = try #require(NSScreen.screens.first)
+        let bounds = CGRect(x: rect.minX, y: main.frame.maxY - rect.maxY, width: rect.width, height: rect.height)
+        let shadow = try SidebarIconsShots.picture(ids: [window.windowNumber], in: bounds, options: .onlyShadows)
+        try #require(shadow.width == backdrop.width && shadow.height == backdrop.height)
+        let context = try #require(CGContext(data: nil, width: backdrop.width, height: backdrop.height, bitsPerComponent: 8, bytesPerRow: 0,
+                                             space: backdrop.colorSpace ?? CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        let area = CGRect(x: 0, y: 0, width: backdrop.width, height: backdrop.height)
+        context.draw(backdrop, in: area)
+        context.draw(shadow, in: area)
+        return NSBitmapImageRep(cgImage: try #require(context.makeImage()))
+    }
+
+    /// On screen, every corner stays as round as at rest through a swipe (#649).
+    @Test(.enabled(if: SpaceSwipeShots.canCaptureWindows, "Needs ZZ_SHOW_TEST_WINDOWS=1 and a dedicated test display or capture helper"), arguments: [7, 8, 6])
     func cornersStayRoundOnScreen(_ index: Int) async throws {
-        // Only with the capture helper beside it (it has the screen recording the test host doesn't).
         guard !Tokens.Motion.reduceMotion else { return }
         let (label, a, b) = Self.cases[index]
         let here = try make(a), there = try make(b)
@@ -488,20 +519,23 @@ struct SpaceSwipeShots {
         window.contentView?.layoutSubtreeIfNeeded()
         let sidebar = controller.sidebar
         try await Task.sleep(for: .seconds(1.5))
-        let around = window.frame.insetBy(dx: -30, dy: -30)
+        let inset: CGFloat = 30
+        let around = window.frame.insetBy(dx: -inset, dy: -inset)
         let behind = try await Self.screen([backdrop], around: around, name: "\(label)-behind")
-        // The helper really sees the screen: the backdrop's lines are there.
+        let background = try #require(behind.cgImage)
+        // Check the capture: the backdrop's lines are there.
         #expect(Set((0..<40).compactMap { behind.colorAt(x: 10, y: $0 * 4)?.redComponent }.map { $0 > 0.5 }).count == 2, "the capture is blank")
         let radius = PageCardView.attachedRadius(in: window)
         var misses: [String] = []
         @discardableResult
-        func corners(_ frame: String) async throws -> NSBitmapImageRep {
+        func corners(_ frame: String) async throws -> (image: NSBitmapImageRep, reference: NSBitmapImageRep) {
             CATransaction.flush()
             try await Task.sleep(for: .milliseconds(60))
             let rep = try await Self.screen([window, backdrop], around: around, name: "\(label)-\(frame)")
+            let reference = try shadowedBackdrop(background, under: window, around: around)
+            try #require(rep.pixelsWide == reference.pixelsWide && rep.pixelsHigh == reference.pixelsHigh)
             let scale = CGFloat(rep.pixelsWide) / around.width
             // Each corner's middle, in points from the capture's top left.
-            let inset: CGFloat = 30
             let w = window.frame.width, h = window.frame.height
             let middles = [("top left", inset + radius, inset + radius, -1.0, -1.0), ("top right", inset + w - radius, inset + radius, 1.0, -1.0),
                            ("bottom left", inset + radius, inset + h - radius, -1.0, 1.0), ("bottom right", inset + w - radius, inset + h - radius, 1.0, 1.0)]
@@ -510,7 +544,7 @@ struct SpaceSwipeShots {
                 for dy in stride(from: CGFloat(0), through: radius, by: 0.5) {
                     for dx in stride(from: CGFloat(0), through: radius, by: 0.5) where (dx * dx + dy * dy).squareRoot() > radius + 2 {
                         let x = Int((cx + sx * dx) * scale), y = Int((cy + sy * dy) * scale)
-                        guard let p = rep.colorAt(x: x, y: y), let q = behind.colorAt(x: x, y: y) else { continue }
+                        guard let p = rep.colorAt(x: x, y: y), let q = reference.colorAt(x: x, y: y) else { off += 1; continue }
                         let d = max(abs(p.redComponent - q.redComponent), abs(p.greenComponent - q.greenComponent), abs(p.blueComponent - q.blueComponent))
                         if d > 0.12 { off += 1 }
                     }
@@ -527,7 +561,7 @@ struct SpaceSwipeShots {
                 let d = max(abs(inside.redComponent - beside.redComponent), abs(inside.greenComponent - beside.greenComponent), abs(inside.blueComponent - beside.blueComponent))
                 if d > 0.12 { misses.append("\(frame) \(name): a square corner where the page meets the sidebar") }
             }
-            return rep
+            return (rep, reference)
         }
         try await corners("rest")
         _ = sidebar.handleSwipe(try #require(scroll(0, phase: 1)))
@@ -544,7 +578,8 @@ struct SpaceSwipeShots {
         try await Task.sleep(for: .seconds(1.5))
         let settled = try await corners("settled")
         // On screen, glass and all, letting go at the end changes next to nothing: the window's buttons, the page.
-        let differ = Self.differ(held, settled)
+        let padding = Int(inset * CGFloat(held.image.pixelsWide) / around.width)
+        let differ = Self.differ(held.image, settled.image, shadows: (padding, held.reference, settled.reference))
         if differ > 0.01 { misses.append("held at the end differs on screen from settled in \(Int(differ * 1000))‰ of the pixels") }
         #expect(misses.isEmpty, "\(label): \(misses)")
     }
@@ -564,9 +599,8 @@ struct SpaceSwipeShots {
     /// place looks the same coming back over halfway, and letting go carries on smoothly to where it lands. The glass
     /// is drawn in one light or dark at a time, so turning it at once showed as the whole window going from dark gray
     /// to light gray in one frame mid-swipe.
-    @Test(.enabled(if: SpaceSwipeShots.screenHelperRunning, "Shows its windows on screen: needs ZZ_SHOW_TEST_WINDOWS=1 and the capture helper"), arguments: 0..<6)
+    @Test(.enabled(if: SpaceSwipeShots.canCaptureWindows, "Needs ZZ_SHOW_TEST_WINDOWS=1 and a dedicated test display or capture helper"), arguments: 0..<6)
     func theGlassBlendsWithTheFingers(_ index: Int) async throws {
-        // Only with the capture helper beside it (it has the screen recording the test host doesn't).
         guard !Tokens.Motion.reduceMotion else { return }
         let (label, a, b) = Self.glassBlends[index]
         let here = try make(a), there = try make(b)
@@ -651,14 +685,106 @@ struct SpaceSwipeShots {
         #expect(misses.isEmpty, "\(label) (range \(range)): \(misses)")
     }
 
-    /// Every frame the window server shows of `windows` around `rect` for `seconds`, from the capture helper's
-    /// recording, started before `during` runs: what a release looks like frame by frame.
+    /// Capture on the display's own cadence, even while the main thread is handling the gesture.
+    nonisolated private final class Recorder: NSObject {
+        typealias Frames = AsyncThrowingStream<(Double, CGImage), Error>
+        let windows: [Int]
+        let rect: CGRect
+        let output: Frames.Continuation
+
+        init(windows: [Int], rect: CGRect, output: Frames.Continuation) {
+            self.windows = windows
+            self.rect = rect
+            self.output = output
+        }
+
+        @objc func tick(_ link: CADisplayLink) {
+            guard !Thread.current.isCancelled else { return }
+            do {
+                let time = CACurrentMediaTime()
+                let image = try SidebarIconsShots.picture(ids: windows, in: rect, options: .nominalResolution)
+                output.yield((time, image))
+            } catch {
+                output.finish(throwing: error)
+            }
+        }
+    }
+
+    private static func captureFrames(_ windows: [NSWindow], in rect: CGRect, seconds: Double,
+                                      during: () async throws -> Void) async throws -> [(Double, CGImage)] {
+        let (stream, output) = Recorder.Frames.makeStream()
+        let recorder = Recorder(windows: windows.map(\.windowNumber), rect: rect, output: output)
+        let screen = try #require(windows.first?.screen)
+        // Created on the main thread for this screen, then used only by the recording thread.
+        nonisolated(unsafe) let link = screen.displayLink(target: recorder, selector: #selector(Recorder.tick(_:)))
+        let thread = Thread {
+            link.add(to: .current, forMode: .default)
+            defer {
+                link.invalidate()
+                output.finish()
+            }
+            let deadline = Date().addingTimeInterval(seconds + 10)
+            while !Thread.current.isCancelled && Date() < deadline {
+                autoreleasepool { _ = RunLoop.current.run(mode: .default, before: Date().addingTimeInterval(0.1)) }
+            }
+        }
+        thread.qualityOfService = .userInitiated
+        thread.start()
+        defer { thread.cancel() }
+        var frames: [(Double, CGImage)] = []
+        var end: Double?
+        for try await (time, image) in stream {
+            frames.append((time, image))
+            let first = frames[0].0
+            if let end {
+                if time >= end { return frames }
+            } else if time - first >= 0.15 {
+                try await during()
+                end = max(first + seconds, CACurrentMediaTime() + 0.5)
+            }
+        }
+        try Task.checkCancellation()
+        Issue.record("The test display stopped recording during the swipe after \(frames.count) frames.")
+        return []
+    }
+
+    /// Write only after the gesture. The release checks compare these capture times with the finger lift.
+    @concurrent nonisolated private static func save(_ frames: [(Double, CGImage)], to out: URL) async throws {
+        var first: Data?
+        var changed = false
+        for (index, frame) in frames.enumerated() {
+            try autoreleasepool {
+                let file = URL(fileURLWithPath: String(format: "%@-%03d.png", out.path, index))
+                let data = try #require(PageScreenshot.png(frame.1, scale: 1))
+                if index == 0 { first = data } else if !changed { changed = data != first }
+                try data.write(to: file)
+            }
+        }
+        #expect(changed, "\(out.lastPathComponent): the capture never changed during the swipe")
+        // A previous recording on a faster display can have more frames.
+        for i in frames.count... {
+            let file = String(format: "%@-%03d.png", out.path, i)
+            guard FileManager.default.fileExists(atPath: file) else { break }
+            try FileManager.default.removeItem(atPath: file)
+        }
+        let times = frames.map { String($0.0) }.joined(separator: " ")
+        try times.write(to: out.appendingPathExtension("done"), atomically: true, encoding: .utf8)
+    }
+
+    /// WindowServer frames before, during and after a swipe, from just the browser and its backdrop.
     static func record(_ windows: [NSWindow], around rect: NSRect, seconds: Double, name: String,
                        during: () async throws -> Void) async throws -> [NSBitmapImageRep] {
         let main = try #require(NSScreen.screens.first)
         let out = shots.appendingPathComponent("rec-\(name)")
         try? FileManager.default.createDirectory(at: shots, withIntermediateDirectories: true)
         for suffix in [".started", ".done"] { try? FileManager.default.removeItem(atPath: out.path + suffix) }
+        if testDisplay {
+            let bounds = CGRect(x: rect.minX, y: main.frame.maxY - rect.maxY, width: rect.width, height: rect.height)
+            let frames = try await captureFrames(windows, in: bounds, seconds: seconds, during: during)
+            guard !frames.isEmpty else { return [] }
+            try await save(frames, to: out)
+            return frames.map { NSBitmapImageRep(cgImage: $0.1) }
+        }
         let request: [String: Any] = ["ids": windows.map(\.windowNumber), "rect": [rect.minX, main.frame.maxY - rect.maxY, rect.width, rect.height],
                                       "out": out.path, "scale": 1.0, "record": seconds]
         try JSONSerialization.data(withJSONObject: request).write(to: screenRequests.appendingPathComponent("rec-\(name).req"))
@@ -682,31 +808,6 @@ struct SpaceSwipeShots {
         return frames
     }
 
-    /// The times the screen showed new frames of `windows` while `during` ran, from a helper's recording: no pictures.
-    static func recordTimes(_ windows: [NSWindow], around rect: NSRect, seconds: Double, name: String,
-                            during: () async throws -> Void) async throws -> [Double] {
-        let main = try #require(NSScreen.screens.first)
-        let out = shots.appendingPathComponent("rec-\(name)")
-        try? FileManager.default.createDirectory(at: shots, withIntermediateDirectories: true)
-        for suffix in [".started", ".done"] { try? FileManager.default.removeItem(atPath: out.path + suffix) }
-        let request: [String: Any] = ["ids": windows.map(\.windowNumber), "rect": [rect.minX, main.frame.maxY - rect.maxY, rect.width, rect.height],
-                                      "out": out.path, "scale": 0.0, "record": seconds]
-        try JSONSerialization.data(withJSONObject: request).write(to: screenRequests.appendingPathComponent("rec-\(name).req"))
-        let asked = Date()
-        while !FileManager.default.fileExists(atPath: out.path + ".started") {
-            if Date().timeIntervalSince(asked) > 10 { Issue.record("\(name): the recording didn't start"); try await during(); return [] }
-            try await Task.sleep(for: .milliseconds(10))
-        }
-        try await Task.sleep(for: .milliseconds(150))
-        try await during()
-        while !FileManager.default.fileExists(atPath: out.path + ".done") {
-            if Date().timeIntervalSince(asked) > seconds + 30 { Issue.record("\(name): the recording didn't finish"); return [] }
-            try await Task.sleep(for: .milliseconds(50))
-        }
-        let text = (try? String(contentsOfFile: out.path + ".done", encoding: .utf8)) ?? ""
-        return text.split(separator: " ").compactMap { Double($0) }
-    }
-
     private static let releases: [(String, Side, Side)] = {
         let dark = Side(name: "Dark", clear: true, color: .slate, light: false, tabs: true) { $0.translucency = 1; $0.appearance = "dark" }
         let light = Side(name: "Light", clear: true, color: .slate, light: true, tabs: true) { $0.translucency = 1; $0.appearance = "light" }
@@ -718,10 +819,24 @@ struct SpaceSwipeShots {
     /// Letting go of a swipe, nothing in the sidebar shows for a single frame: no button, icon or row is drawn one
     /// way for one frame and another before and after it. Recorded on screen, every frame, from just before the
     /// fingers lift until the switch has landed.
-    @Test(.enabled(if: SpaceSwipeShots.screenHelperRunning, "Shows its windows on screen: needs ZZ_SHOW_TEST_WINDOWS=1 and the capture helper"), arguments: 0..<5)
+    @Test(.enabled(if: SpaceSwipeShots.canCaptureWindows, "Needs ZZ_SHOW_TEST_WINDOWS=1 and a dedicated test display or capture helper"), arguments: 0..<5)
     func lettingGoNeverFlashes(_ index: Int) async throws {
+        try await checkRelease(index, widened: false)
+    }
+
+    @Test(.enabled(if: SpaceSwipeShots.canCaptureWindows, "Needs a dedicated test display or capture helper"), arguments: 0..<5)
+    func releasingOverTheWidenedSidebarNeverFlashes(_ index: Int) async throws {
+        try await checkRelease(index, widened: true)
+    }
+
+    private func checkRelease(_ index: Int, widened: Bool) async throws {
         guard !Tokens.Motion.reduceMotion else { return }
-        let (label, a, b) = Self.releases[index]
+        let (name, a, b) = Self.releases[index]
+        // Restoring a folded window can seed the preference for all subsequent windows.
+        let defaults = BrowserRootView.defaults, key = SidebarClosedForm.defaultsKey
+        let saved = defaults.object(forKey: key)
+        defer { defaults.set(saved, forKey: key) }
+        let label = widened ? "widened-\(name)" : name
         let here = try make(a), there = try make(b)
         defer { Library.shared.removeSpace(here.id); Library.shared.removeSpace(there.id); HoverHold.release() }
         let manager = TabManager(spaceID: here.id)
@@ -733,7 +848,8 @@ struct SpaceSwipeShots {
             manager.select(tabs[0])
         }
         manager.switchToSpace(here.id)
-        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 80, y: 120, width: 1100, height: 700))
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 80, y: 120, width: 1100, height: 700),
+                                                 sidebarVisible: true, sidebarFolded: widened)
         defer { controller.window?.close() }
         let window = try #require(controller.window)
         let backdrop = Self.backdrop(under: window)
@@ -744,7 +860,14 @@ struct SpaceSwipeShots {
         StayBehind.reveal(window)
         window.contentView?.layoutSubtreeIfNeeded()
         let sidebar = controller.sidebar
+        let root = controller.root
+        if widened {
+            root.debugEdgePointer(NSPoint(x: root.sidebarOnRight ? root.bounds.maxX - 20 : 20, y: root.bounds.midY))
+            root.reveal(true)
+        }
+        defer { if widened { root.debugEdgePointer(nil) } }
         try await Task.sleep(for: .seconds(1.5))
+        if widened { try #require(root.columnState == .widened) }
         _ = sidebar.handleSwipe(try #require(scroll(0, phase: 1)))
         try pull(sidebar, from: 0, to: 0.7)
         sidebar.layoutSubtreeIfNeeded()
@@ -755,6 +878,8 @@ struct SpaceSwipeShots {
         let frames = try await Self.record([window, backdrop], around: rect, seconds: 1.2, name: label) {
             _ = sidebar.handleSwipe(try #require(scroll(0, phase: 4)))
         }
+        #expect(manager.currentSpaceID == there.id, "\(label): didn't land")
+        if widened { #expect(root.columnState == .widened) }
         #expect(frames.count > 12, "\(label): only \(frames.count) frames")
         // How far apart two frames are in a band of the column: the mean of each 8-point cell's biggest change.
         let bands: [(String, ClosedRange<CGFloat>)] = [("buttons", 0...80), ("list", 80...(column.height - 40)), ("dots", (column.height - 40)...column.height)]
@@ -787,7 +912,7 @@ struct SpaceSwipeShots {
     /// A quick flick lands everything together: the buttons, the address and the dots reach their new look no later
     /// than the lists settle, nothing changes after, and no frame stands out from those either side. Recorded on
     /// screen, every frame, from a flick of real scroll events a few milliseconds apart.
-    @Test(.enabled(if: SpaceSwipeShots.screenHelperRunning, "Shows its windows on screen: needs ZZ_SHOW_TEST_WINDOWS=1 and the capture helper"), arguments: [0, 1, 4])
+    @Test(.enabled(if: SpaceSwipeShots.canCaptureWindows, "Needs ZZ_SHOW_TEST_WINDOWS=1 and a dedicated test display or capture helper"), arguments: [0, 1, 4])
     func aFlickLandsAllAtOnce(_ index: Int) async throws {
         guard !Tokens.Motion.reduceMotion else { return }
         let (label, a, b) = Self.releases[index]
@@ -1501,21 +1626,34 @@ struct SpaceSwipeReleaseFrames {
         return NSEvent(cgEvent: cg)
     }
 
-    /// The share of sampled pixels that differ visibly between two frames.
-    private static func apart(_ a: NSBitmapImageRep, _ b: NSBitmapImageRep) -> Double {
-        guard a.pixelsWide == b.pixelsWide, a.pixelsHigh == b.pixelsHigh else { return 1 }
-        var off = 0, total = 0
-        for y in stride(from: 0, to: a.pixelsHigh, by: 3) {
-            for x in stride(from: 0, to: a.pixelsWide, by: 3) {
-                guard let p = a.colorAt(x: x, y: y), let q = b.colorAt(x: x, y: y) else { continue }
-                total += 1
-                if max(abs(p.redComponent - q.redComponent), abs(p.greenComponent - q.greenComponent), abs(p.blueComponent - q.blueComponent)) > 0.1 { off += 1 }
+    /// Each frame participates in several comparisons. Read its colors once and keep
+    /// only the three samples surrounding the frame being checked.
+    private static func sample(_ image: NSBitmapImageRep) throws -> [SIMD3<Double>] {
+        try autoreleasepool {
+            var pixels: [SIMD3<Double>] = []
+            pixels.reserveCapacity(((image.pixelsWide + 2) / 3) * ((image.pixelsHigh + 2) / 3))
+            for y in stride(from: 0, to: image.pixelsHigh, by: 3) {
+                for x in stride(from: 0, to: image.pixelsWide, by: 3) {
+                    guard let p = image.colorAt(x: x, y: y) else { throw CocoaError(.fileReadCorruptFile) }
+                    pixels.append(SIMD3(p.redComponent, p.greenComponent, p.blueComponent))
+                }
             }
+            return pixels
         }
-        return total > 0 ? Double(off) / Double(total) : 1
     }
 
-    @Test(.enabled(if: SpaceSwipeShots.screenHelperRunning, "Shows its windows on screen: needs ZZ_SHOW_TEST_WINDOWS=1 and the capture helper"), arguments: ProcessInfo.processInfo.environment["ZZ_ONE"].flatMap(Int.init).map { [$0] } ?? Array(0..<24))
+    /// The share of sampled pixels that differ visibly between two frames.
+    private static func apart(_ a: [SIMD3<Double>], _ b: [SIMD3<Double>]) -> Double {
+        guard !a.isEmpty, a.count == b.count else { return 1 }
+        var off = 0
+        for i in a.indices {
+            let d = a[i] - b[i]
+            if max(abs(d.x), abs(d.y), abs(d.z)) > 0.1 { off += 1 }
+        }
+        return Double(off) / Double(a.count)
+    }
+
+    @Test(.enabled(if: SpaceSwipeShots.canCaptureWindows, "Needs ZZ_SHOW_TEST_WINDOWS=1 and a dedicated test display or capture helper"), arguments: ProcessInfo.processInfo.environment["ZZ_ONE"].flatMap(Int.init).map { [$0] } ?? Array(0..<24))
     func lettingGoDrawsNoFrameBetween(_ index: Int) async throws {
         guard !Tokens.Motion.reduceMotion else { return }
         let test = Self.cases[index]
@@ -1638,10 +1776,15 @@ struct SpaceSwipeReleaseFrames {
             .split(separator: " ").compactMap { Double($0) }
         let liftFrame = min(frames.count - 2, times.count == frames.count ? max(1, (times.firstIndex { $0 >= lifted } ?? frames.count) - 1) : 1)
         var flashes: [String] = [], trace: [String] = []
+        try #require(frames.allSatisfy { $0.pixelsWide == frames[0].pixelsWide && $0.pixelsHigh == frames[0].pixelsHigh })
+        var previous = try Self.sample(frames[liftFrame - 1]), current = try Self.sample(frames[liftFrame])
         for i in liftFrame..<(frames.count - 1) {
             // Drawn one way for this frame alone: far from the frames either side, which are close to each other.
-            let before = Self.apart(frames[i - 1], frames[i]), after = Self.apart(frames[i], frames[i + 1])
-            let across = Self.apart(frames[i - 1], frames[i + 1])
+            let next = try Self.sample(frames[i + 1])
+            let before = Self.apart(previous, current), after = Self.apart(current, next)
+            let across = Self.apart(previous, next)
+            previous = current
+            current = next
             let flash = min(before, after) - across
             trace.append(String(format: "%d: %.3f %.3f %.3f", i, before, after, across))
             if flash > 0.04 { flashes.append(String(format: "frame %d: %.3f (%.3f, %.3f, across %.3f)", i, flash, before, after, across)) }
@@ -1667,8 +1810,9 @@ struct SpaceSwipeReleaseFrames {
         }
         let moving = shades.indices.dropFirst(liftFrame).filter { abs(shades[$0] - shades[$0 - 1]) > 0.5 }
         if let first = moving.first, let last = moving.last {
+            if first == last { flashes.append("the color changed in just one frame (\(first))") }
             var still = 0
-            for i in (first + 1)...last {
+            for i in (first...last).dropFirst() {
                 if abs(shades[i] - shades[i - 1]) <= 0.5 { still += 1; continue }
                 if still >= 2, abs(shades[i] - shades[i - 1]) > 4 {
                     flashes.append(String(format: "the color held %d frames, then jumped %.0f at frame %d", still, shades[i] - shades[i - 1], i))
