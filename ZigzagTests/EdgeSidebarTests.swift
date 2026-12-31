@@ -314,6 +314,26 @@ struct EdgeSidebarTests {
         #expect(EdgeSidebar.shared.isShowing)
     }
 
+    @Test func draggingTheSidebarMovesOnlyABrowserWindow() throws {
+        let (controller, _, _, done) = panelWithTabs(["https://example.test/drag"])
+        defer { done() }
+        let (panel, host) = try panelParts()
+        let sidebar = try #require(host.container?.sidebar)
+        try #require(!panel.dragMovesWindow)
+        #expect(controller.window?.dragMovesWindow == true)
+
+        let frame = panel.frame
+        let point = sidebar.convert(NSPoint(x: sidebar.bounds.midX, y: 4), to: nil)
+        let end = NSPoint(x: point.x + 24, y: point.y - 30)
+        for type in [NSEvent.EventType.leftMouseDown, .leftMouseDragged, .leftMouseUp] {
+            panel.sendEvent(try #require(NSEvent.mouseEvent(with: type, location: type == .leftMouseDown ? point : end,
+                                                           modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                           windowNumber: panel.windowNumber, context: nil, eventNumber: 1,
+                                                           clickCount: 1, pressure: 1)))
+            #expect(panel.frame == frame)
+        }
+    }
+
     @Test func thePanelTakesTheKeyboardOnlyAsAPanel() {
         let panel = EdgeSidebarPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         #expect(panel.canBecomeKey == ZigzagApplication.panelMayTakeKeyboard)

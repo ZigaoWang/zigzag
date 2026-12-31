@@ -1080,8 +1080,8 @@ extension NSWindow {
     }
 
     var dragMovesWindow: Bool {
-        Self.dragMovesWindow(fullScreen: styleMask.contains(.fullScreen),
-                             phase: (self as? BrowserWindow)?.fullScreenPhase ?? .windowed)
+        isMovable && Self.dragMovesWindow(fullScreen: styleMask.contains(.fullScreen),
+                                          phase: (self as? BrowserWindow)?.fullScreenPhase ?? .windowed)
     }
 
     /// A press on chrome that stands in for the title bar (the sidebar, the bar above the page): a drag moves the
