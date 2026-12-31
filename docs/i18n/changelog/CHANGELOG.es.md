@@ -7,6 +7,8 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 ### Nuevo
 - Puedes permitir que un sitio use la cámara, el micrófono o tu ubicación, te envíe notificaciones o comparta la pantalla durante un día. Puedes revocar el permiso antes en Ajustes del sitio o en Ajustes › Privacidad › Permisos de sitios. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#1018](https://github.com/ZigaoWang/zigzag/issues/1018))
 - Con Ayuda › Iniciar el registro de diagnóstico (10 segundos) puedes guardar un breve registro de lo que hacía Zigzag cuando surgió un problema. El archivo se queda en tu Mac hasta que lo compartas. Para adjuntarlo al informe, arrástralo desde el Finder al correo o a la incidencia de GitHub. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
+- En «Ajustes › Apariencia › Aspecto de la barra lateral», elige Sistema para seguir el aspecto del Mac, Claro u Oscuro para todos los espacios o Por espacio para usar el tono guardado en cada uno. ([#1085](https://github.com/ZigaoWang/zigzag/issues/1085))
+- Activa «Mostrar solo los iconos de los marcadores» en Ajustes › Apariencia para ocultar los nombres en la barra de marcadores sin borrarlos. Los nombres de las carpetas siguen visibles. ([#1089](https://github.com/ZigaoWang/zigzag/issues/1089))
 - Para reducir la altura de la barra superior, elige Compacta en Ajustes › Apariencia › Altura de la barra superior. La opción predeterminada sigue siendo Normal. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#1090](https://github.com/ZigaoWang/zigzag/pull/1090))
 
 ### Correcciones
@@ -18,6 +20,10 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Las carpetas fijadas con muchos elementos se abren más rápido. Zigzag solo carga los iconos de los sitios visibles en la barra lateral y en la vista previa de las carpetas. Gracias a [datarip](https://github.com/datarip). ([#1101](https://github.com/ZigaoWang/zigzag/pull/1101))
 - Al arrastrar el icono de una extensión fijada para cambiarlo de posición, la ventana ya no se mueve. ([#1105](https://github.com/ZigaoWang/zigzag/issues/1105))
 - Pasa el puntero sobre un mosaico fijado en la barra lateral para ver una vista previa de la página. ([#1112](https://github.com/ZigaoWang/zigzag/issues/1112))
+- Las pestañas que solo usan el micrófono o la cámara ya no muestran el icono del altavoz.
+- En el Historial, la flecha, el icono y el título de cada grupo aparecen en la misma línea.
+- En Split View, puedes arrastrar un panel desde el espacio vacío bajo su dirección en la barra superior. ([#1088](https://github.com/ZigaoWang/zigzag/issues/1088))
+- Si haces clic fuerte en un enlace para ver una vista previa, al levantar el dedo ya no se abre el enlace en la pestaña original. ([#1086](https://github.com/ZigaoWang/zigzag/issues/1086))
 
 ## [1.1.0] - 2026-12-18
 

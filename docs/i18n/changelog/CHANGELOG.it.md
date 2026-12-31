@@ -7,6 +7,8 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 ### Novità
 - Puoi consentire a un sito di usare la fotocamera, il microfono o la tua posizione, inviarti notifiche o condividere lo schermo per un giorno. Puoi revocare il permesso prima della scadenza in Controlli del sito o in Impostazioni › Privacy › Autorizzazioni dei siti. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#1018](https://github.com/ZigaoWang/zigzag/issues/1018))
 - Con Aiuto › Avvia registrazione diagnostica (10 secondi) puoi registrare per qualche secondo cosa stava facendo Zigzag quando si è verificato un problema. Il file resta sul Mac finché non lo condividi. Per condividerlo, trascinalo dal Finder nell’email o nella segnalazione su GitHub. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
+- In “Impostazioni › Aspetto › Aspetto della barra laterale”, scegli Sistema per seguire l’aspetto del Mac, Chiaro o Scuro per tutti gli spazi oppure Per spazio per usare la tonalità salvata in ciascuno. ([#1085](https://github.com/ZigaoWang/zigzag/issues/1085))
+- Attiva “Mostra solo le icone dei segnalibri” in Impostazioni › Aspetto per nascondere i nomi nella barra dei segnalibri senza cancellarli. I nomi delle cartelle restano visibili. ([#1089](https://github.com/ZigaoWang/zigzag/issues/1089))
 - Per ridurre l’altezza della barra superiore, scegli Compatta in Impostazioni › Aspetto › Altezza della barra superiore. Normale resta l’opzione predefinita. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#1090](https://github.com/ZigaoWang/zigzag/pull/1090))
 
 ### Correzioni
@@ -18,6 +20,10 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Le cartelle fissate con molti elementi si aprono più velocemente. Zigzag carica le icone solo per i siti visibili nella barra laterale e nelle anteprime delle cartelle. Grazie a [datarip](https://github.com/datarip). ([#1101](https://github.com/ZigaoWang/zigzag/pull/1101))
 - Quando trascini l’icona di un’estensione fissata per cambiarne la posizione, la finestra non si sposta più. ([#1105](https://github.com/ZigaoWang/zigzag/issues/1105))
 - Passa il puntatore su un riquadro fissato nella barra laterale per vedere l’anteprima della pagina. ([#1112](https://github.com/ZigaoWang/zigzag/issues/1112))
+- Le schede che usano solo il microfono o la fotocamera non mostrano più l’icona dell’altoparlante.
+- Nella cronologia, la freccia, l’icona e il titolo di ogni gruppo appaiono sulla stessa riga.
+- In Vista divisa puoi trascinare un riquadro dall’area vuota sotto il suo indirizzo nella barra superiore. ([#1088](https://github.com/ZigaoWang/zigzag/issues/1088))
+- Se fai un clic deciso su un link per vederne l’anteprima, quando sollevi il dito il link non si apre più nella scheda originale. ([#1086](https://github.com/ZigaoWang/zigzag/issues/1086))
 
 ## [1.1.0] - 2026-12-18
 

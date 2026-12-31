@@ -7,6 +7,8 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 ### Novo
 - Você pode permitir que um site use a câmera, o microfone ou sua localização, envie notificações ou compartilhe a tela por um dia. Para revogar a permissão antes do prazo, abra Ajustes do site ou Ajustes › Privacidade › Permissões de sites. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#1018](https://github.com/ZigaoWang/zigzag/issues/1018))
 - Com Ajuda › Iniciar registro de diagnóstico (10 segundos), você pode salvar um breve registro do que o Zigzag fazia quando ocorreu um problema. O arquivo fica no Mac até você compartilhá-lo. Para anexá-lo ao relatório, arraste-o do Finder para o e-mail ou para a issue no GitHub. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
+- Em “Ajustes › Aparência › Aparência da barra lateral”, escolha Sistema para acompanhar o Mac, Claro ou Escuro para todos os espaços ou Por espaço para usar o tom salvo em cada um. ([#1085](https://github.com/ZigaoWang/zigzag/issues/1085))
+- Ative “Mostrar apenas ícones dos favoritos” em Ajustes › Aparência para ocultar os nomes na barra de favoritos sem apagá-los. Os nomes das pastas continuam visíveis. ([#1089](https://github.com/ZigaoWang/zigzag/issues/1089))
 - Para diminuir a altura da barra superior, escolha Compacta em Ajustes › Aparência › Altura da barra superior. Normal continua sendo a opção padrão. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#1090](https://github.com/ZigaoWang/zigzag/pull/1090))
 
 ### Corrigido
@@ -18,6 +20,10 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Pastas fixadas com muitos itens abrem mais rápido. O Zigzag só carrega os ícones dos sites visíveis na barra lateral e na prévia das pastas. Agradecimentos a [datarip](https://github.com/datarip). ([#1101](https://github.com/ZigaoWang/zigzag/pull/1101))
 - Arrastar o ícone de uma extensão fixada para mudar sua posição não move mais a janela. ([#1105](https://github.com/ZigaoWang/zigzag/issues/1105))
 - Passe o cursor sobre um bloco fixado na barra lateral para ver uma prévia da página. ([#1112](https://github.com/ZigaoWang/zigzag/issues/1112))
+- As abas que usam apenas o microfone ou a câmera não exibem mais o ícone de alto-falante.
+- No Histórico, a seta, o ícone e o título de cada grupo aparecem na mesma linha.
+- No Split View, arraste um painel pela área vazia abaixo do endereço na barra superior. ([#1088](https://github.com/ZigaoWang/zigzag/issues/1088))
+- Ao clicar com força em um link para ver a prévia, o link não abre mais na aba original quando você levanta o dedo. ([#1086](https://github.com/ZigaoWang/zigzag/issues/1086))
 
 ## [1.1.0] - 2026-12-18
 

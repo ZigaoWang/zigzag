@@ -12,6 +12,8 @@
 ### 新功能
 - 網站要求使用相機、麥克風或位置、傳送通知或共享螢幕時，可以選擇只允許一天。也可以在「網站設定」或「設定」›「隱私」›「網站權限」中提前撤銷授權。感謝 [Lakeland97](https://github.com/Lakeland97)。([#1018](https://github.com/ZigaoWang/zigzag/issues/1018))
 - 選擇「輔助說明 › 開始偵錯記錄（10 秒）」可記錄 Zigzag 在問題發生時的運作情形。記錄只會儲存在你的 Mac 上，是否分享由你決定。若要隨報告一併送出，請將檔案從 Finder 拖到電子郵件或 GitHub 議題中。感謝 [Lakeland97](https://github.com/Lakeland97)。([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
+- 在「設定 › 外觀 › 側邊欄外觀」中，選擇「系統」可跟隨 Mac 的外觀，也可以統一設為「淺色」或「深色」。切回「依空間」即可恢復各空間儲存的色調。([#1085](https://github.com/ZigaoWang/zigzag/issues/1085))
+- 在「設定 › 外觀」中開啟「只顯示書籤圖像」，即可隱藏書籤列上的書籤名稱，原名仍會保留。檔案夾名稱仍會顯示。([#1089](https://github.com/ZigaoWang/zigzag/issues/1089))
 - 在「設定 › 外觀 › 頂端工具列高度」中選擇「緊湊」，即可降低工具列的高度。預設仍為「標準」。感謝 [Lakeland97](https://github.com/Lakeland97)。([#1090](https://github.com/ZigaoWang/zigzag/pull/1090))
 
 ### 修正
@@ -23,6 +25,10 @@
 - 含有大量網頁的釘選檔案夾現在開啟得更快。側邊欄和檔案夾預覽只會載入目前看得到的網站圖像。感謝 [datarip](https://github.com/datarip)。([#1101](https://github.com/ZigaoWang/zigzag/pull/1101))
 - 拖移已釘選的延伸功能圖像來調整順序時，視窗不會再跟著移動。([#1105](https://github.com/ZigaoWang/zigzag/issues/1105))
 - 將指標移到側邊欄的釘選磚塊上，即可預覽網頁。([#1112](https://github.com/ZigaoWang/zigzag/issues/1112))
+- 分頁只使用麥克風或相機時，不再顯示揚聲器圖像。
+- 瀏覽記錄中每組的箭頭、圖像和標題現在顯示在同一行。
+- 使用分割顯示時，拖移頂端工具列中網址下方的空白處，即可移動對應的窗格。([#1088](https://github.com/ZigaoWang/zigzag/issues/1088))
+- 用力點按連結來預覽網頁後，放開手指時不會再於原分頁中開啟連結。([#1086](https://github.com/ZigaoWang/zigzag/issues/1086))
 
 ## [1.1.0] - 2026-12-18
 

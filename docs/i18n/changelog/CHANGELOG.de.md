@@ -7,6 +7,8 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 ### Neu
 - Du kannst einer Website für einen Tag Zugriff auf Kamera, Mikrofon oder Standort erlauben, Mitteilungen zulassen oder deinen Bildschirm freigeben. Unter „Website-Einstellungen“ oder „Einstellungen“ › „Datenschutz“ › „Website-Berechtigungen“ kannst du die Erlaubnis vorzeitig widerrufen. Danke an [Lakeland97](https://github.com/Lakeland97). ([#1018](https://github.com/ZigaoWang/zigzag/issues/1018))
 - Mit Hilfe › Diagnoseaufzeichnung starten (10 Sekunden) zeichnest du kurz auf, was Zigzag beim Auftreten eines Problems gemacht hat. Die Datei bleibt auf deinem Mac, bis du sie teilst. Zieh sie dazu aus dem Finder in deine E-Mail oder dein GitHub-Issue. Danke an [Lakeland97](https://github.com/Lakeland97). ([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
+- Unter „Einstellungen › Erscheinungsbild › Erscheinungsbild der Seitenleiste“ kannst du mit „System“ dem Erscheinungsbild des Mac folgen, „Hell“ oder „Dunkel“ für alle Spaces wählen oder mit „Pro Space“ die gespeicherten Farbtöne verwenden. ([#1085](https://github.com/ZigaoWang/zigzag/issues/1085))
+- Aktiviere „Nur Lesezeichensymbole anzeigen“ unter „Einstellungen › Erscheinungsbild“, um die Namen in der Lesezeichenleiste auszublenden, ohne sie zu löschen. Ordnernamen bleiben sichtbar. ([#1089](https://github.com/ZigaoWang/zigzag/issues/1089))
 - Für eine schmalere Leiste wähle unter „Einstellungen“ › „Erscheinungsbild“ › „Höhe der oberen Leiste“ die Option „Kompakt“. „Standard“ bleibt voreingestellt. Danke an [Lakeland97](https://github.com/Lakeland97). ([#1090](https://github.com/ZigaoWang/zigzag/pull/1090))
 
 ### Behoben
@@ -18,6 +20,10 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Große angeheftete Ordner öffnen sich schneller. Zigzag lädt Websitesymbole nur für sichtbare Einträge in der Seitenleiste und in der Ordnervorschau. Danke an [datarip](https://github.com/datarip). ([#1101](https://github.com/ZigaoWang/zigzag/pull/1101))
 - Wenn du ein angeheftetes Erweiterungssymbol verschiebst, bleibt das Fenster an seinem Platz. ([#1105](https://github.com/ZigaoWang/zigzag/issues/1105))
 - Bewege den Zeiger über eine angeheftete Kachel in der Seitenleiste, um eine Vorschau der Seite zu sehen. ([#1112](https://github.com/ZigaoWang/zigzag/issues/1112))
+- Tabs, die nur das Mikrofon oder die Kamera verwenden, zeigen kein Lautsprechersymbol mehr.
+- Im Verlauf stehen Pfeil, Symbol und Titel jeder Gruppe jetzt in einer Zeile.
+- In Split View kannst du einen Bereich an der freien Fläche unter seiner Adresse in der oberen Leiste ziehen. ([#1088](https://github.com/ZigaoWang/zigzag/issues/1088))
+- Wenn du mit einem kräftigen Klick die Vorschau eines Links öffnest und den Finger hebst, öffnet sich der Link nicht mehr zusätzlich im ursprünglichen Tab. ([#1086](https://github.com/ZigaoWang/zigzag/issues/1086))
 
 ## [1.1.0] - 2026-12-18
 

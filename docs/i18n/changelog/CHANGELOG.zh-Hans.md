@@ -15,6 +15,8 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 ### 新功能
 - 网站请求使用摄像头、麦克风或位置，发送通知或共享屏幕时，可以选择只允许一天。也可以在“网站设置”或“设置”›“隐私”›“网站权限”中提前撤销授权。感谢 [Lakeland97](https://github.com/Lakeland97)。([#1018](https://github.com/ZigaoWang/zigzag/issues/1018))
 - 选择“帮助 › 开始调试记录（10 秒）”可以记录问题发生时 Zigzag 的运行情况。记录只保存在你的 Mac 上，是否共享由你决定。要随报告一起提交，请将文件从“访达”拖进电子邮件或 GitHub 议题。感谢 [Lakeland97](https://github.com/Lakeland97)。([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
+- 在“设置 › 外观 › 边栏外观”中，选择“系统”可跟随 Mac 的外观，也可以统一设为“浅色”或“深色”。切回“按空间”即可恢复各空间保存的色调。([#1085](https://github.com/ZigaoWang/zigzag/issues/1085))
+- 在“设置 › 外观”中打开“仅显示书签图标”，就能隐藏书签栏上的书签名称，不会删掉原名。文件夹名称仍会显示。([#1089](https://github.com/ZigaoWang/zigzag/issues/1089))
 - 在“设置 › 外观 › 顶部栏高度”中选择“紧凑”，就能降低顶部栏的高度。默认仍为“标准”。感谢 [Lakeland97](https://github.com/Lakeland97)。([#1090](https://github.com/ZigaoWang/zigzag/pull/1090))
 
 ### 修复
@@ -26,6 +28,10 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 固定的文件夹里网页再多，打开也更快了。侧栏和文件夹预览只加载当前可见的网站图标。感谢 [datarip](https://github.com/datarip)。([#1101](https://github.com/ZigaoWang/zigzag/pull/1101))
 - 拖动已固定的扩展图标调整顺序时，窗口不会再跟着移动。([#1105](https://github.com/ZigaoWang/zigzag/issues/1105))
 - 将指针移到侧栏的固定磁贴上，即可预览网页。([#1112](https://github.com/ZigaoWang/zigzag/issues/1112))
+- 标签页只使用麦克风或摄像头时，不再显示扬声器图标。
+- 历史记录中每组的箭头、图标和标题现在显示在同一行。
+- 分屏浏览时，拖动顶部栏中地址下方的空白处，就能移动对应的分屏。([#1088](https://github.com/ZigaoWang/zigzag/issues/1088))
+- 用力点按链接查看预览后，松手时不会再在原标签页中打开链接。([#1086](https://github.com/ZigaoWang/zigzag/issues/1086))
 
 ## [1.1.0] - 2026-12-18
 

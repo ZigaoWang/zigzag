@@ -8,6 +8,8 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 ### New
 - You can give a site access to your camera, microphone, location, notifications or screen for one day. Revoke access early in Site Controls or Settings › Privacy › Site Permissions. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#1018](https://github.com/ZigaoWang/zigzag/issues/1018))
 - Help › Start Debug Recording (10 Seconds) saves a short record of what Zigzag was doing when something went wrong. It stays on your Mac until you share it. To include it in a report, drag it from Finder into your email or GitHub issue. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
+- In Settings › Appearance › Sidebar appearance, choose System to match your Mac, Light or Dark for all spaces, or Per Space to use each space’s saved shade. ([#1085](https://github.com/ZigaoWang/zigzag/issues/1085))
+- Turn on Show bookmark icons only in Settings › Appearance to hide bookmark names on the bar without deleting them. Folder names stay visible. ([#1089](https://github.com/ZigaoWang/zigzag/issues/1089))
 - For a shorter top bar, choose Compact in Settings › Appearance › Top bar size. Full remains the default. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#1090](https://github.com/ZigaoWang/zigzag/pull/1090))
 
 ### Fixed
@@ -19,6 +21,10 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Large pinned folders open faster. Zigzag loads site icons only for visible items in the sidebar and folder previews. Thanks to [datarip](https://github.com/datarip). ([#1101](https://github.com/ZigaoWang/zigzag/pull/1101))
 - Dragging a pinned extension icon to reorder it no longer moves the window. ([#1105](https://github.com/ZigaoWang/zigzag/issues/1105))
 - Hover over a pinned tile in the sidebar to preview its page. ([#1112](https://github.com/ZigaoWang/zigzag/issues/1112))
+- Tabs that only use the microphone or camera no longer show a speaker icon.
+- In History, the arrow, icon and title of each group now share one line.
+- In Split View, drag a pane by the empty area below its address in the top bar. ([#1088](https://github.com/ZigaoWang/zigzag/issues/1088))
+- Force clicking a link to preview it no longer opens the link in the original tab when you lift your finger. ([#1086](https://github.com/ZigaoWang/zigzag/issues/1086))
 
 ## [1.1.0] - 2026-12-18
 

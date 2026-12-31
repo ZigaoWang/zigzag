@@ -7,6 +7,8 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 ### Yeni Özellikler
 - Bir siteye kamerayı, mikrofonu ya da konumunuzu kullanma, bildirim gönderme veya ekranınızı paylaşma iznini bir günlüğüne verebilirsiniz. İzni süre dolmadan Site Ayarları veya Ayarlar › Gizlilik › Site İzinleri bölümünden geri alabilirsiniz. [Lakeland97](https://github.com/Lakeland97)’e teşekkürler. ([#1018](https://github.com/ZigaoWang/zigzag/issues/1018))
 - Yardım › Tanılama Kaydını Başlat (10 Saniye) ile bir sorun oluştuğunda Zigzag’in ne yaptığını kısa süreliğine kaydedebilirsiniz. Dosya siz paylaşana kadar Mac’inizde kalır. Raporunuza eklemek için dosyayı Finder’dan e-postanıza veya GitHub’daki sorun bildirimine sürükleyin. [Lakeland97](https://github.com/Lakeland97)’ye teşekkürler. ([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
+- “Ayarlar › Görünüm › Kenar çubuğu görünümü” bölümünde Mac’inize uyması için Sistem’i, tüm Space’ler için Açık veya Koyu’yu ya da kayıtlı tonları kullanmak için Space’e göre seçeneğini belirleyin. ([#1085](https://github.com/ZigaoWang/zigzag/issues/1085))
+- Ayarlar › Görünüm bölümünde “Yalnızca yer imi simgelerini göster” seçeneğini açarak çubuktaki yer imi adlarını silmeden gizleyebilirsiniz. Klasör adları görünür kalır. ([#1089](https://github.com/ZigaoWang/zigzag/issues/1089))
 - Üst çubuğu inceltmek için Ayarlar › Görünüm › Üst çubuğun yüksekliği bölümünde Kompakt’ı seçin. Varsayılan seçenek yine Standart. [Lakeland97](https://github.com/Lakeland97)’e teşekkürler. ([#1090](https://github.com/ZigaoWang/zigzag/pull/1090))
 
 ### Düzeltmeler
@@ -18,6 +20,10 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Çok sayıda öğe içeren sabitlenmiş klasörler daha hızlı açılıyor. Zigzag yalnızca kenar çubuğunda ve klasör önizlemelerinde görünen sitelerin simgelerini yüklüyor. Teşekkürler, [datarip](https://github.com/datarip). ([#1101](https://github.com/ZigaoWang/zigzag/pull/1101))
 - Sıralamayı değiştirmek için sabitlenmiş bir uzantının simgesini sürüklediğinizde pencere artık hareket etmiyor. ([#1105](https://github.com/ZigaoWang/zigzag/issues/1105))
 - Sayfayı önizlemek için işaretçiyi kenar çubuğundaki sabitlenmiş bir kutucuğun üzerine getirin. ([#1112](https://github.com/ZigaoWang/zigzag/issues/1112))
+- Yalnızca mikrofonu veya kamerayı kullanan sekmelerde artık hoparlör simgesi görünmüyor.
+- Geçmiş’te her grubun oku, simgesi ve başlığı artık aynı satırda.
+- Bölünmüş Görünüm’de bir bölmeyi üst çubukta adresin altındaki boş alandan sürükleyebilirsiniz. ([#1088](https://github.com/ZigaoWang/zigzag/issues/1088))
+- Bir bağlantıyı önizlemek için kuvvetli tıkladığınızda parmağınızı kaldırınca bağlantı artık ilk sekmede açılmıyor. ([#1086](https://github.com/ZigaoWang/zigzag/issues/1086))
 
 ## [1.1.0] - 2026-12-18
 

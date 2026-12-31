@@ -7,6 +7,8 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 ### Nowe
 - Możesz na jeden dzień zezwolić witrynie na korzystanie z kamery, mikrofonu lub lokalizacji, wysyłanie powiadomień albo udostępnianie ekranu. Zgodę możesz cofnąć wcześniej w panelu Ustawienia witryny lub w sekcji Ustawienia › Prywatność › Uprawnienia witryn. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#1018](https://github.com/ZigaoWang/zigzag/issues/1018))
 - Opcja „Pomoc › Rozpocznij zapis diagnostyczny (10 sekund)” pozwala przez kilka sekund rejestrować, co robił Zigzag w chwili wystąpienia problemu. Plik zostaje na Macu, dopóki go nie udostępnisz. Aby dołączyć go do raportu, przeciągnij go z Findera do wiadomości e-mail lub zgłoszenia na GitHubie. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
+- W sekcji „Ustawienia › Wygląd › Wygląd paska bocznego” wybierz „Systemowe”, aby dopasować wygląd do Maca, „Jasny” lub „Ciemny” dla wszystkich przestrzeni albo „Dla każdej przestrzeni”, aby użyć zapisanych odcieni. ([#1085](https://github.com/ZigaoWang/zigzag/issues/1085))
+- W sekcji „Ustawienia › Wygląd” włącz „Pokazuj tylko ikony zakładek”, aby ukryć nazwy na pasku zakładek bez ich usuwania. Nazwy folderów pozostają widoczne. ([#1089](https://github.com/ZigaoWang/zigzag/issues/1089))
 - Aby obniżyć górny pasek, wybierz opcję Kompaktowa w Ustawienia › Wygląd › Wysokość górnego paska. Domyślną opcją pozostaje Standardowa. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#1090](https://github.com/ZigaoWang/zigzag/pull/1090))
 
 ### Naprawiono
@@ -18,6 +20,10 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Duże przypięte foldery otwierają się szybciej. Zigzag wczytuje ikony tylko tych witryn, które widać na pasku bocznym i w podglądzie folderów. Dziękujemy [datarip](https://github.com/datarip). ([#1101](https://github.com/ZigaoWang/zigzag/pull/1101))
 - Przeciąganie ikony przypiętego rozszerzenia w celu zmiany kolejności ikon nie przesuwa już okna. ([#1105](https://github.com/ZigaoWang/zigzag/issues/1105))
 - Umieść wskaźnik na przypiętym kafelku na pasku bocznym, aby zobaczyć podgląd strony. ([#1112](https://github.com/ZigaoWang/zigzag/issues/1112))
+- Na kartach korzystających tylko z mikrofonu lub kamery nie pojawia się już ikona głośnika.
+- W historii strzałka, ikona i tytuł każdej grupy są teraz w jednym wierszu.
+- W widoku Split View możesz przeciągnąć panel za puste miejsce pod jego adresem na górnym pasku. ([#1088](https://github.com/ZigaoWang/zigzag/issues/1088))
+- Gdy mocno klikniesz łącze, aby wyświetlić podgląd, po podniesieniu palca łącze nie otworzy się już w pierwotnej karcie. ([#1086](https://github.com/ZigaoWang/zigzag/issues/1086))
 
 ## [1.1.0] - 2026-12-18
 
