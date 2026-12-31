@@ -125,6 +125,20 @@ bookmarks and folders in your order.
 - The bar's place, in every layout (sidebar left, right or hidden, the address in the sidebar or above the page, split view, a narrow window, light and dark) → one row exactly its chips' 26pt height, the page and its cards starting where the row ends and no room kept above or below it. With the address in the sidebar it sits at the window's top; with the address bar above the page it sits directly under it, its chips filling the row below the bar, so turning the bar on moves the chips down only. Its first icon on the column of what leads the row above (the traffic lights, as the sidebar's icons are, or Back's glyph), the same whether the address bar above the page is on or off; the » ends where that row's last button does. Chips are toolbar buttons' height with their corners, two points apart, names centered by their capitals; on the frame they take the space's ink and washes, on the page's card the page's.
   Test: BookmarksShots.theBarInEveryLayout
   Test: BookmarksBarTests.theRowIsItsChipsHeightWhereverItSits
+- With the Bookmarks Bar hidden, pulling the top bar grip past Full → past a small threshold the grip’s label reads
+  “Show bookmarks bar”; letting go there turns the bar on for every window, shows its row at its own 26pt height,
+  and settles the top bar at Full. Releasing before the threshold turns nothing on and snaps the top bar to the
+  nearer size as usual; with the bar already shown, the drag stops at Full. Turning the bar on updates the Show
+  Bookmarks Bar toggle and menu and travels with Settings in sync and backups; the row has no separate resize grip.
+  Test: TopBarTests.pullingTheGripPastFullOffersAndShowsTheBookmarksBar
+  Test: TopBarTests.pullingPastFullAndBackCancelsTheOffer
+  Test: TopBarTests.releasingBelowTheThresholdCancelsAndSnapsToTheNearestHeight
+  Test: TopBarTests.draggingPastFullWithBookmarksShownStopsAtFull
+  Test: TopBarTests.pullingPastFullInSplitShowsTheSharedRow
+  Test: TopBarTests.pullingPastFullShowsTheBarInEveryLayout
+  Test: TopBarTests.pullingTheGripPastFullWithAutohideShowsTheBarWithoutPuttingItAway
+  Test: TopBarTests.pullingTheGripPastFullWithReduceMotionShowsTheBarAtFull
+  Test: BookmarksBarTests.pullingTheGripTurnsOnTheBarForEveryWindowAndSettings
 
 ## Bookmarks without a name
 - A bookmark without a name (imported so, or its name cleared) → keeps none, as in Chrome, Firefox and Zen.

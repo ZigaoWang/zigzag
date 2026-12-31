@@ -21394,6 +21394,17 @@
         }
       }
     },
+    "Show bookmarks bar" : {
+      "comment" : "Drag cue under the top bar's grip while pulling past Full with the bookmarks bar hidden.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示书签栏"
+          }
+        }
+      }
+    },
     "Show bars above split pages" : {
       "comment" : "A setting in Settings › Tabs: each page of a split view has a small bar on top with its address and buttons. Off, the bar shows only when the pointer comes to the top of that page.",
       "localizations" : {
