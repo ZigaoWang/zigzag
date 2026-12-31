@@ -86,11 +86,16 @@ final class BookmarkIcons {
 }
 
 /// The row of the Bookmarks Bar's bookmarks and folders over the page (#630), on the window's frame as the sidebar's
-/// rows are: an icon and a name each, a folder's menu on a click, and what doesn't fit in a » menu at the end. The
-/// row is exactly its chips' height, with no room above or below it (#1091).
+/// rows are: an icon and a name each, a folder's menu on a click, and what doesn't fit in a » menu at the end. With
+/// nothing above it, it keeps the sidebar's top row's line; under the bar above the page it is its chips' own height
+/// (#1091).
 final class BookmarksBarView: NSView {
-    /// A chip is a toolbar button's height, and the bar is exactly that: no room above or below the row (#1091).
+    /// A chip is a toolbar button's height, and under the bar above the page the row is exactly that: no room above
+    /// or below it (#1091).
     static let chipHeight: CGFloat = Tokens.Sidebar.button
+    /// With nothing above it: its chips on the sidebar's top row's line (midway to the address), and the page
+    /// starting where the sidebar's address does.
+    static let heightAlone: CGFloat = Tokens.Sidebar.addressTop
     static let chipMaxWidth: CGFloat = 160
     /// Between two chips: the gap between two of the sidebar's rows.
     static let chipGap: CGFloat = Tokens.Sidebar.rowGap
@@ -110,6 +115,8 @@ final class BookmarksBarView: NSView {
     var iconStart: CGFloat = 0 { didSet { if iconStart != oldValue { needsLayout = true } } }
     /// Where the » ends, from the bar's trailing edge: where the row above's last button ends.
     var trailingInset: CGFloat = Tokens.Sidebar.edge { didSet { if trailingInset != oldValue { needsLayout = true } } }
+    /// The chips' middle line, from the bar's top.
+    var rowCenter: CGFloat = TopBarView.midY { didSet { if rowCenter != oldValue { needsLayout = true } } }
     /// The page's own color under it, when the bar above the page and this row are the top of the page's card;
     /// nil on the window's frame. Ink and washes follow it, as the bar's own buttons do.
     var ground: NSColor? {
@@ -266,7 +273,7 @@ final class BookmarksBarView: NSView {
 
     override func layout() {
         super.layout()
-        let mid = Self.chipHeight / 2, h = Self.chipHeight
+        let mid = rowCenter, h = Self.chipHeight
         let start = iconStart - Self.iconInset
         let room = max(0, bounds.width - trailingInset)
         shownCount = Self.fit(chips.map(\.fittingWidth), in: room - start)
@@ -431,7 +438,7 @@ final class BookmarksBarView: NSView {
         let x: CGFloat
         if shown.isEmpty { x = iconStart - Self.iconInset } else if index < shown.count { x = shown[index].frame.minX - Self.chipGap / 2 } else { x = shown[shown.count - 1].frame.maxX + Self.chipGap / 2 }
         let h = Tokens.Symbol.row
-        dropLine.frame = NSRect(x: max(0, x - 1), y: round((Self.chipHeight - h) / 2), width: 2, height: h)
+        dropLine.frame = NSRect(x: max(0, x - 1), y: round(rowCenter - h / 2), width: 2, height: h)
         dropLine.isHidden = false
     }
 

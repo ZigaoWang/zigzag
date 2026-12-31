@@ -1609,7 +1609,18 @@ final class BrowserRootView: SpaceFrameView {
     var showsBookmarksBar = false {
         didSet {
             guard oldValue != showsBookmarksBar else { return }
+            let oldRow = oldValue && !isImmersive && showsTopBar ? BookmarksBarView.chipHeight : 0
+            let oldTravel = showsTopBar ? topBarFrame.maxY + oldRow : 0
+            let wasAway = tiles == nil && showsTopBar && barOffset >= oldTravel - 0.5
             refreshBookmarksBar()
+            guard showsTopBar, tiles == nil else { return }
+            // The row and the bar are one: turning the row on or off while the bar is away keeps both away (#1100).
+            if wasAway || barOffset > maxBarOffset {
+                barOffset = maxBarOffset
+                needsLayout = true
+                refreshGlassFrame()
+                refreshGlassOcclusion()
+            }
         }
     }
     /// Shown, except while a page takes The Whole Screen.
@@ -1647,8 +1658,13 @@ final class BrowserRootView: SpaceFrameView {
     /// In a split, each pane's own offset, in the panes' order.
     private(set) var paneBarOffsets: [CGFloat] = []
     var autohidePaneCount: Int { max(1, tiles?.regions.count ?? 1) }
-    /// The bar's whole travel: until its bottom edge leaves the window's top.
-    var maxBarOffset: CGFloat { showsTopBar ? topBarFrame.maxY : 0 }
+    /// How much further than the bar the Bookmarks Bar's row travels when it is under the bar (#1100).
+    private var bookmarksRowTravel: CGFloat {
+        guard bookmarksBarShown, showsTopBar else { return 0 }
+        return BookmarksBarView.chipHeight
+    }
+    /// The bar's whole travel: until its bottom edge leaves the window's top, and the Bookmarks Bar's row with it (#1100).
+    var maxBarOffset: CGFloat { showsTopBar ? topBarFrame.maxY + bookmarksRowTravel : 0 }
     /// Autohide has the bar fully away; in a split, every pane's.
     var barPutAway: Bool {
         guard showsTopBar else { return false }
@@ -2856,18 +2872,22 @@ final class BrowserRootView: SpaceFrameView {
 
     private func pageAreaFrame(showingBar: Bool) -> NSRect {
         let geometry = topBarGeometry
-        return Self.pageArea(in: bounds, sidebarVisible: chromeSidebarShown, sidebarWidth: dockedWidth, edgeToEdge: isEdgeToEdge,
-                             borderless: Self.isBorderless, topBar: !isImmersive && showingBar, barInset: topBarInset, barOffset: barOffset,
-                             onRight: sidebarOnRight, bookmarks: bookmarksBarShown, barHeight: geometry.height)
+        return Self.pageArea(
+            in: bounds, sidebarVisible: chromeSidebarShown, sidebarWidth: dockedWidth, edgeToEdge: isEdgeToEdge,
+            borderless: Self.isBorderless, topBar: !isImmersive && showingBar, barInset: topBarInset, barOffset: barOffset,
+            onRight: sidebarOnRight, bookmarks: bookmarksBarShown, barHeight: geometry.height,
+            bookmarksHeight: BookmarksBarView.chipHeight)
     }
 
-    /// The Bookmarks Bar's row is its chips' own height at the window's top or directly under the bar, its first icon
-    /// on the column of what leads the row above, and its » ending where that row's last button does. The column is
-    /// the one the bar above the page would have, whether it's there or not, so turning it on moves the chips down only.
+    /// The Bookmarks Bar's row on the grid the rows above the page keep: its chips on the sidebar's top row's line by
+    /// itself, or filling the 26pt row directly under the bar's, its first icon on the column of what leads the row
+    /// above, and its » ending where that row's last button does. The column is the one the bar above the page would
+    /// have, whether it's there or not, so turning it on moves the chips down only.
     private func placeBookmarksBar() {
         let frame = bookmarksBarFrame.offsetBy(dx: 0, dy: barBounce)
         bookmarksBar.frame = frame
         let underBar = showsTopBar && !isImmersive
+        bookmarksBar.rowCenter = underBar ? BookmarksBarView.chipHeight / 2 : BookmarksBarView.heightAlone / 2
         let page = pageAreaFrame
         let insets = TopBarView.insets(bar: frame, page: page, window: bounds)
         let icon = Tokens.Metric.favicon, button = Tokens.Sidebar.button
@@ -2897,18 +2917,22 @@ final class BrowserRootView: SpaceFrameView {
         bookmarksBar.slide(from: old, curve: curve)
     }
 
-    /// The Bookmarks Bar's row: across the page's width, its own chips' height at the window's top (or directly under
-    /// the bar), with the page starting where it ends.
+    /// The Bookmarks Bar's row: across the page's width, at the window's top by itself or directly under the bar,
+    /// riding with the bar past the window's top as Autohide takes it out (#1100).
     var bookmarksBarFrame: NSRect {
         let page = pageAreaFrame
-        let top = isImmersive || !showsTopBar ? bounds.minY : page.minY - BookmarksBarView.chipHeight
-        return NSRect(x: page.minX, y: top, width: page.width, height: max(0, page.minY - top))
+        if isImmersive || !showsTopBar {
+            return NSRect(x: page.minX, y: bounds.minY, width: page.width, height: max(0, page.minY - bounds.minY))
+        }
+        return NSRect(x: page.minX, y: topBarFrame.maxY - barOffset, width: page.width, height: BookmarksBarView.chipHeight)
     }
 
     /// Where the pages go: under the bar, or up into its room as Autohide takes it out (#359).
-    static func pageArea(in bounds: NSRect, sidebarVisible: Bool, sidebarWidth: CGFloat, edgeToEdge: Bool, borderless: Bool, topBar: Bool,
-                         barInset: CGFloat = 0, barOffset: CGFloat = 0, onRight: Bool = false, bookmarks: Bool = false,
-                         barHeight: CGFloat = TopBarView.height) -> NSRect {
+    static func pageArea(
+        in bounds: NSRect, sidebarVisible: Bool, sidebarWidth: CGFloat, edgeToEdge: Bool, borderless: Bool, topBar: Bool,
+        barInset: CGFloat = 0, barOffset: CGFloat = 0, onRight: Bool = false, bookmarks: Bool = false,
+        barHeight: CGFloat = TopBarView.height, bookmarksHeight: CGFloat = BookmarksBarView.chipHeight
+    ) -> NSRect {
         let inset = Tokens.Metric.cardInset
         var area: NSRect
         if edgeToEdge {
@@ -2921,16 +2945,18 @@ final class BrowserRootView: SpaceFrameView {
             area = bounds.insetBy(dx: inset, dy: inset)
         }
         area = mirrored(area, in: bounds, if: onRight)
+        // The bar and the Bookmarks Bar's row leave the page's room on the same offset, and the page keeps the frame's
+        // inset at the end of it (#1100). By itself the row keeps the sidebar's top row's line.
+        let row = bookmarks ? bookmarksHeight : 0
         if topBar {
-            let top = max(area.minY, bounds.minY + barInset + barHeight - barOffset)
+            let top = max(area.minY, bounds.minY + barInset + barHeight + row - barOffset)
+            area.size.height = max(0, area.maxY - top)
+            area.origin.y = top
+        } else if bookmarks {
+            let top = bounds.minY + BookmarksBarView.heightAlone
             area.size.height = max(0, area.maxY - top)
             area.origin.y = top
         }
-        guard bookmarks else { return area }
-        // The Bookmarks Bar's row is its chips' own height: the page starts where the row ends, no gap either side.
-        let top = (topBar ? area.minY : bounds.minY) + BookmarksBarView.chipHeight
-        area.size.height = max(0, area.maxY - top)
-        area.origin.y = top
         return area
     }
 
@@ -3663,8 +3689,8 @@ final class BrowserRootView: SpaceFrameView {
     /// A framed bar keeps moving past the card's top. Only the part within the card changes
     /// the page's room (`pageArea`, `paneCardLayout`).
     func pageRise(from old: CGFloat, to new: CGFloat) -> CGFloat {
-        let height = topBarGeometry.height
-        let change = min(new, height) - min(old, height)
+        let rise = topBarGeometry.height + bookmarksRowTravel
+        let change = min(new, rise) - min(old, rise)
         return tiles == nil ? card.pageRise(forRoomChange: change) : change
     }
 
@@ -3696,12 +3722,12 @@ final class BrowserRootView: SpaceFrameView {
         return targets.firstIndex { $0.contains(point) }
     }
 
-    /// Whether `point` is in the band at the window's top that a pane's Autohide bar has left.
+    /// Whether `point` is in the band at the window's top that a pane's Autohide bar, and its Bookmarks Bar row, left.
     func isWhereBarWent(_ point: NSPoint) -> Bool {
         guard showsTopBar, let index = paneIndex(at: point) else { return false }
-        let offset = autohideOffset(at: index)
-        guard offset > 0.5, autohideTravel(at: index) == topBarFrame.maxY else { return false }
-        return point.y >= topBarFrame.maxY - offset && point.y < topBarFrame.maxY
+        let offset = autohideOffset(at: index), travel = autohideTravel(at: index)
+        guard offset > 0.5, travel == maxBarOffset else { return false }
+        return point.y >= travel - offset && point.y < travel
     }
 
     /// Whether the pointer is on what shows of one pane's own bar, wherever Autohide has it: its strip in the row, or
