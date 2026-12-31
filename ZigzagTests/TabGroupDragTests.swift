@@ -28,8 +28,7 @@ struct CrossWindowGroupJoiningTests {
         manager.select(before)
         let window = BrowserWindowController(tabManager: manager,
                                              frame: NSRect(x: 900, y: 0, width: 700, height: 700))
-        window.window?.setFrame(NSRect(x: 900, y: 0, width: 700, height: 700), display: false)
-        window.window?.orderFront(nil)
+        positionTabDropWindow(try #require(window.window))
         window.sidebar.list.reload(animated: false)
         window.sidebar.layoutSubtreeIfNeeded()
         return Target(space: space, manager: manager, window: window, group: group,
@@ -161,7 +160,7 @@ struct CrossWindowGroupJoiningTests {
         let targetWindow = BrowserWindowController(tabManager: targetManager,
                                                    frame: NSRect(x: 900, y: 0, width: 700, height: 700))
         defer { targetManager.invalidate(); targetWindow.window?.close() }
-        targetWindow.window?.orderFront(nil)
+        positionTabDropWindow(try #require(targetWindow.window))
         targetWindow.sidebar.list.reload(animated: false)
         targetWindow.sidebar.layoutSubtreeIfNeeded()
         let sourceManager = TabManager(spaceID: personal)
@@ -205,7 +204,7 @@ struct CrossWindowGroupJoiningTests {
         let targetWindow = BrowserWindowController(tabManager: targetManager,
                                                    frame: NSRect(x: 900, y: 0, width: 700, height: 700))
         defer { targetManager.invalidate(); targetWindow.window?.close() }
-        targetWindow.window?.orderFront(nil)
+        positionTabDropWindow(try #require(targetWindow.window))
         targetWindow.sidebar.list.reload(animated: false)
         targetWindow.sidebar.layoutSubtreeIfNeeded()
         let sourceManager = TabManager(spaceID: sourceSpace)
@@ -246,7 +245,7 @@ struct CrossWindowGroupJoiningTests {
         let targetWindow = BrowserWindowController(tabManager: targetManager,
                                                    frame: NSRect(x: 900, y: 0, width: 700, height: 700))
         defer { targetManager.invalidate(); targetWindow.window?.close() }
-        targetWindow.window?.orderFront(nil)
+        positionTabDropWindow(try #require(targetWindow.window))
         targetWindow.sidebar.list.reload(animated: false)
         targetWindow.sidebar.layoutSubtreeIfNeeded()
         let sourceManager = TabManager(spaceID: sourceSpace)
