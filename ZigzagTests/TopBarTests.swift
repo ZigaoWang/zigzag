@@ -297,10 +297,12 @@ struct TopBarTests {
         #expect(!root.topBar.grip.targetBadge.isHidden)
         #expect(root.topBar.grip.targetLabel.stringValue == "Compact")
         #expect(UserDefaults.standard.string(forKey: key) == TopBarSize.full.rawValue)
-        // The pointer clamps to the presets, and no height is saved until release.
+        // The pointer clamps to the presets, and no height is saved until release. Past Full with the
+        // bookmarks bar hidden the cue offers the bar (#1093); the preview still clamps at Full.
         root.resizeTopBar(to: NSPoint(x: bar.midX, y: bar.maxY + 100))
         #expect(root.topBar.frame.height == geometry.fullHeight)
-        #expect(root.topBar.grip.targetLabel.stringValue == "Full")
+        #expect(root.topBar.grip.targetSize == .full && root.topBar.grip.offersBookmarksBar)
+        #expect(root.topBar.grip.targetLabel.stringValue == "Show bookmarks bar")
         #expect(UserDefaults.standard.string(forKey: key) == TopBarSize.full.rawValue)
         root.resizeTopBar(to: NSPoint(x: bar.midX, y: bar.maxY - 100))
         #expect(root.topBar.frame.height == geometry.compactHeight)
@@ -657,6 +659,246 @@ struct TopBarTests {
             #expect(a.topBar.frame.height == geometry.compactHeight)
             #expect(b.topBar.frame.height == geometry.compactHeight)
             #expect(a.cardFrame.minY == a.topBar.frame.maxY && b.cardFrame.minY == b.topBar.frame.maxY)
+        }
+    }
+
+    /// Pulling the grip past Full while the bar is hidden offers it and reveals it at Full on release (#1093).
+    @Test func pullingTheGripPastFullOffersAndShowsTheBookmarksBar() async throws {
+        await BookmarkStoreTests.loaded()
+        let restore = BookmarksBarTests.preparePull(place: .always, size: .compact)
+        defer { restore() }
+        let (controller, done) = BookmarkStoreTests.window()
+        defer { done() }
+        controller.placeAddress()
+        let root = controller.root
+        root.layoutSubtreeIfNeeded()
+        let geometry = root.topBarGeometry
+        #expect(abs(root.topBar.frame.height - geometry.compactHeight) < 0.5)
+        #expect(!root.showsBookmarksBar && root.bookmarksBar.isHidden)
+        #expect(!root.topBar.grip.isHidden)
+        let bar = root.topBar.frame
+        root.beginTopBarResize(at: NSPoint(x: bar.midX, y: bar.maxY))
+        let drag = geometry.fullHeight + BrowserRootView.bookmarksPullThreshold + 2 - geometry.compactHeight
+        root.resizeTopBar(to: NSPoint(x: bar.midX, y: bar.maxY + drag))
+        root.layoutSubtreeIfNeeded()
+        // The bar stops at Full; the pointer overshoot drives the cue, not a free height.
+        #expect(abs(root.topBar.frame.height - geometry.fullHeight) < 0.5)
+        #expect(root.topBar.previewHeight == geometry.fullHeight)
+        #expect(root.topBar.grip.isDragging && root.topBar.grip.offersBookmarksBar)
+        #expect(root.topBar.grip.targetLabel.stringValue == "Show bookmarks bar")
+        #expect(!root.topBar.grip.targetBadge.isHidden)
+        // Nothing is saved while dragging.
+        #expect(TopBarView.size == .compact && UserDefaults.standard.string(forKey: TopBarView.sizeKey) == TopBarSize.compact.rawValue)
+        #expect(!BookmarksBar.isShown && !root.showsBookmarksBar)
+        root.endTopBarResize()
+        root.layoutSubtreeIfNeeded()
+        #expect(root.showsBookmarksBar && !root.bookmarksBar.isHidden)
+        #expect(TopBarView.size == .full && UserDefaults.standard.string(forKey: TopBarView.sizeKey) == TopBarSize.full.rawValue)
+        #expect(root.topBar.previewHeight == nil && !root.topBar.grip.isDragging)
+        #expect(root.topBar.grip.targetSize == nil && !root.topBar.grip.offersBookmarksBar)
+        #expect(root.topBar.grip.targetLabel.stringValue.isEmpty && root.topBar.grip.targetBadge.isHidden)
+        #expect(abs(root.topBar.frame.height - geometry.fullHeight) < 0.5)
+        #expect(root.bookmarksBar.frame.height == BookmarksBarView.chipHeight)
+        #expect(abs(root.bookmarksBar.frame.minY - root.topBar.frame.maxY) < 0.5)
+        #expect(root.cardFrame.minY == root.bookmarksBar.frame.maxY)
+    }
+
+    /// Pulling past Full and back above the threshold before release cancels the offer and snaps as usual.
+    @Test func pullingPastFullAndBackCancelsTheOffer() {
+        withPull(size: .full, bookmarks: false) {
+            let (root, _) = gripRoot()
+            root.showsBookmarksBar = false
+            root.layoutSubtreeIfNeeded()
+            let geometry = root.topBarGeometry, bar = root.topBar.frame
+            let gap = geometry.fullHeight - geometry.compactHeight
+            let back = gap * 0.25
+            root.beginTopBarResize(at: NSPoint(x: bar.midX, y: bar.maxY))
+            root.resizeTopBar(to: NSPoint(x: bar.midX, y: bar.maxY + geometry.fullHeight + BrowserRootView.bookmarksPullThreshold + 4))
+            #expect(root.topBar.grip.targetLabel.stringValue == "Show bookmarks bar")
+            root.resizeTopBar(to: NSPoint(x: bar.midX, y: bar.maxY - back))
+            root.layoutSubtreeIfNeeded()
+            #expect(root.topBar.grip.targetSize == .full && !root.topBar.grip.offersBookmarksBar)
+            #expect(root.topBar.grip.targetLabel.stringValue == "Full")
+            #expect(abs(root.topBar.frame.height - (geometry.fullHeight - back)) < 0.5)
+            root.endTopBarResize()
+            root.layoutSubtreeIfNeeded()
+            #expect(!BookmarksBar.isShown && !root.showsBookmarksBar && root.bookmarksBar.isHidden)
+            #expect(TopBarView.size == .full && root.topBar.previewHeight == nil)
+            #expect(abs(root.topBar.frame.height - geometry.fullHeight) < 0.5)
+            #expect(root.topBar.grip.targetLabel.stringValue.isEmpty && root.topBar.grip.targetBadge.isHidden)
+        }
+    }
+
+    /// Releasing below the threshold from Compact cancels the offer and snaps to the nearer preset (Full).
+    @Test func releasingBelowTheThresholdCancelsAndSnapsToTheNearestHeight() {
+        withPull(size: .compact, bookmarks: false) {
+            let (root, _) = gripRoot()
+            root.showsBookmarksBar = false
+            root.layoutSubtreeIfNeeded()
+            let geometry = root.topBarGeometry, bar = root.topBar.frame
+            let start = geometry.compactHeight
+            let raw = geometry.fullHeight + BrowserRootView.bookmarksPullThreshold - 1
+            root.beginTopBarResize(at: NSPoint(x: bar.midX, y: bar.maxY))
+            // Below Compact there is no over-drag or latch either: it clamps at Compact, no offer.
+            root.resizeTopBar(to: NSPoint(x: bar.midX, y: bar.maxY - 100))
+            root.layoutSubtreeIfNeeded()
+            #expect(abs(root.topBar.frame.height - geometry.compactHeight) < 0.5)
+            #expect(root.topBar.grip.targetSize == .compact && !root.topBar.grip.offersBookmarksBar)
+            #expect(root.topBar.grip.targetLabel.stringValue == "Compact")
+            root.resizeTopBar(to: NSPoint(x: bar.midX, y: bar.maxY + raw - start))
+            root.layoutSubtreeIfNeeded()
+            #expect(abs(root.topBar.frame.height - geometry.fullHeight) < 0.5)
+            #expect(root.topBar.grip.targetSize == .full && !root.topBar.grip.offersBookmarksBar)
+            #expect(root.topBar.grip.targetLabel.stringValue == "Full")
+            #expect(root.topBar.grip.targetBadge.isHidden == false)
+            #expect(!BookmarksBar.isShown && !root.showsBookmarksBar)
+            root.endTopBarResize()
+            root.layoutSubtreeIfNeeded()
+            #expect(TopBarView.size == .full)
+            #expect(!BookmarksBar.isShown && !root.showsBookmarksBar && root.bookmarksBar.isHidden)
+            #expect(root.topBar.previewHeight == nil && root.topBar.grip.targetLabel.stringValue.isEmpty)
+        }
+    }
+
+    /// With the bookmarks bar already shown, the drag stops at Full and offers no toggle.
+    @Test func draggingPastFullWithBookmarksShownStopsAtFull() {
+        withPull(size: .full, bookmarks: true) {
+            let (root, _) = gripRoot()
+            root.showsBookmarksBar = true
+            root.layoutSubtreeIfNeeded()
+            #expect(!root.bookmarksBar.isHidden && root.bookmarksBar.frame.height == BookmarksBarView.chipHeight)
+            let geometry = root.topBarGeometry, bar = root.topBar.frame
+            root.beginTopBarResize(at: NSPoint(x: bar.midX, y: bar.maxY))
+            root.resizeTopBar(to: NSPoint(x: bar.midX, y: bar.maxY + BrowserRootView.bookmarksPullThreshold + 20))
+            root.layoutSubtreeIfNeeded()
+            #expect(abs(root.topBar.frame.height - geometry.fullHeight) < 0.5)
+            #expect(root.topBar.grip.targetSize == .full && !root.topBar.grip.offersBookmarksBar)
+            #expect(root.topBar.grip.targetLabel.stringValue == "Full")
+            #expect(!root.topBar.grip.targetBadge.isHidden)
+            root.endTopBarResize()
+            root.layoutSubtreeIfNeeded()
+            #expect(BookmarksBar.isShown && root.showsBookmarksBar && !root.bookmarksBar.isHidden)
+            #expect(TopBarView.size == .full && root.topBar.previewHeight == nil)
+            #expect(abs(root.topBar.frame.height - geometry.fullHeight) < 0.5)
+            #expect(root.bookmarksBar.frame.height == BookmarksBarView.chipHeight)
+            #expect(root.cardFrame.minY == root.bookmarksBar.frame.maxY)
+        }
+    }
+
+    /// In a split, a release past Full reveals the shared row under the full bar; both panes start under it.
+    @Test func pullingPastFullInSplitShowsTheSharedRow() {
+        withPull(size: .full, bookmarks: false) {
+            let (root, _) = splitRoot()
+            root.showsBookmarksBar = false
+            root.layoutSubtreeIfNeeded()
+            let geometry = root.topBarGeometry, bar = root.topBar.frame
+            root.beginTopBarResize(at: NSPoint(x: bar.midX, y: bar.maxY))
+            root.resizeTopBar(to: NSPoint(x: bar.midX, y: bar.maxY + BrowserRootView.bookmarksPullThreshold + 2))
+            #expect(root.topBar.grip.targetLabel.stringValue == "Show bookmarks bar")
+            root.endTopBarResize()
+            root.layoutSubtreeIfNeeded()
+            #expect(root.showsBookmarksBar && !root.bookmarksBar.isHidden)
+            #expect(abs(root.topBar.frame.height - geometry.fullHeight) < 0.5)
+            #expect(root.bookmarksBar.frame.height == BookmarksBarView.chipHeight)
+            #expect(abs(root.bookmarksBar.frame.minY - root.topBar.frame.maxY) < 0.5)
+            for card in [root.card, root.secondCard] { #expect(card.pageFrame.minY == root.bookmarksBar.frame.maxY) }
+        }
+    }
+
+    /// Framed or borderless, sidebar on either side and shown or hidden, the pull reveals the same intrinsic row
+    /// under the full bar with the page starting where the row ends.
+    @Test func pullingPastFullShowsTheBarInEveryLayout() {
+        for borderless in [true, false] {
+            withBorderless(borderless) {
+                for onRight in [false, true] {
+                    for visible in [true, false] {
+                        withPull(size: .full, bookmarks: false) {
+                            let (root, _) = gripRoot()
+                            root.showsBookmarksBar = false
+                            root.setSidebarOnRight(onRight, animated: false)
+                            root.setSidebarVisible(visible, animated: false)
+                            root.layoutSubtreeIfNeeded()
+                            let bar = root.topBar.frame
+                            root.beginTopBarResize(at: NSPoint(x: bar.midX, y: bar.maxY))
+                            root.resizeTopBar(to: NSPoint(x: bar.midX, y: bar.maxY + BrowserRootView.bookmarksPullThreshold + 2))
+                            root.endTopBarResize()
+                            root.layoutSubtreeIfNeeded()
+                            #expect(root.showsBookmarksBar && !root.bookmarksBar.isHidden, "borderless \(borderless), right \(onRight), visible \(visible)")
+                            #expect(root.bookmarksBar.frame.height == BookmarksBarView.chipHeight)
+                            #expect(abs(root.bookmarksBar.frame.minY - root.topBar.frame.maxY) < 0.5)
+                            #expect(root.cardFrame.minY == root.bookmarksBar.frame.maxY)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// With Autohide at rest, a pull reveals the row and leaves the bar on screen at Full.
+    @Test func pullingTheGripPastFullWithAutohideShowsTheBarWithoutPuttingItAway() async throws {
+        await BookmarkStoreTests.loaded()
+        withPull(size: .full, bookmarks: false) {
+            let (controller, manager, _) = autohideWindow("pull-bookmarks")
+            defer { controller.window?.close(); manager.invalidate() }
+            let root = controller.root
+            root.showsBookmarksBar = false
+            root.layoutSubtreeIfNeeded()
+            let geometry = root.topBarGeometry, bar = root.topBar.frame
+            root.beginTopBarResize(at: NSPoint(x: bar.midX, y: bar.maxY))
+            root.resizeTopBar(to: NSPoint(x: bar.midX, y: bar.maxY + BrowserRootView.bookmarksPullThreshold + 2))
+            #expect(root.topBar.grip.targetLabel.stringValue == "Show bookmarks bar")
+            root.endTopBarResize()
+            root.layoutSubtreeIfNeeded()
+            #expect(root.showsBookmarksBar && !root.bookmarksBar.isHidden)
+            #expect(abs(root.topBar.frame.height - geometry.fullHeight) < 0.5)
+            #expect(root.bookmarksBar.frame.height == BookmarksBarView.chipHeight)
+            #expect(root.barOffset == 0 && !root.barPutAway && root.barOnScreen)
+            #expect(root.cardFrame.minY == root.bookmarksBar.frame.maxY)
+        }
+    }
+
+    /// The Whole Screen's revealed bar still drags between sizes but never offers a row it cannot show.
+    @Test func theWholeScreenDoesNotOfferTheBookmarksBarOnAPull() {
+        withPull(size: .compact, bookmarks: false) {
+            let (root, _) = gripRoot()
+            root.showsBookmarksBar = false
+            root.isImmersive = true
+            root.debugRevealTopBar(true)
+            root.layoutSubtreeIfNeeded()
+            #expect(root.chromeBarShown && !root.topBar.grip.isHidden)
+            let geometry = root.topBarGeometry, bar = root.topBar.frame
+            root.beginTopBarResize(at: NSPoint(x: bar.midX, y: bar.maxY))
+            root.resizeTopBar(to: NSPoint(x: bar.midX, y: bar.maxY + (geometry.fullHeight - geometry.compactHeight) + BrowserRootView.bookmarksPullThreshold + 2))
+            root.layoutSubtreeIfNeeded()
+            #expect(root.topBar.grip.targetSize == .full && !root.topBar.grip.offersBookmarksBar)
+            #expect(root.topBar.grip.targetLabel.stringValue == "Full")
+            root.endTopBarResize()
+            root.layoutSubtreeIfNeeded()
+            #expect(!BookmarksBar.isShown && !root.showsBookmarksBar)
+            #expect(TopBarView.size == .full && root.topBar.previewHeight == nil)
+            #expect(root.bookmarksBar.isHidden)
+        }
+    }
+
+    /// Reduce Motion changes transitions, not the pull result: the row appears at its height and the bar is Full.
+    @Test func pullingTheGripPastFullWithReduceMotionShowsTheBarAtFull() {
+        let reduce = Tokens.Motion.debugReduceMotion
+        defer { Tokens.Motion.debugReduceMotion = reduce }
+        Tokens.Motion.debugReduceMotion = true
+        withPull(size: .compact, bookmarks: false) {
+            let (root, _) = gripRoot()
+            root.showsBookmarksBar = false
+            root.layoutSubtreeIfNeeded()
+            let geometry = root.topBarGeometry, bar = root.topBar.frame
+            root.beginTopBarResize(at: NSPoint(x: bar.midX, y: bar.maxY))
+            root.resizeTopBar(to: NSPoint(x: bar.midX, y: bar.maxY + (geometry.fullHeight - geometry.compactHeight) + BrowserRootView.bookmarksPullThreshold + 2))
+            root.endTopBarResize()
+            root.layoutSubtreeIfNeeded()
+            #expect(root.showsBookmarksBar && !root.bookmarksBar.isHidden)
+            #expect(TopBarView.size == .full && root.topBar.previewHeight == nil)
+            #expect(abs(root.topBar.frame.height - geometry.fullHeight) < 0.5)
+            #expect(root.bookmarksBar.frame.height == BookmarksBarView.chipHeight)
+            #expect(root.cardFrame.minY == root.bookmarksBar.frame.maxY)
         }
     }
 
@@ -1286,6 +1528,12 @@ struct TopBarTests {
         }
         TopBarView.size = size
         try body()
+    }
+
+    private func withPull(size: TopBarSize, bookmarks: Bool, _ body: () -> Void) {
+        let restore = BookmarksBarTests.showing(bookmarks)
+        defer { restore() }
+        BookmarksBarTests.withTopBarSize(size, body)
     }
 
     /// Framed, each pane whose strip is up in the bar is one card with it: the card reaches up to the bar's top, its
