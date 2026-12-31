@@ -10,6 +10,7 @@
 ## [Unreleased]
 
 ### 新功能
+- 將頂端工具列的控點向上拖過「緊湊」位置即可隱藏工具列。按一下「復原」、從視窗頂端向下拖曳，或選擇「顯示」›「顯示頂端工具列」即可恢復。感謝 [Lakeland97](https://github.com/Lakeland97)。([#1096](https://github.com/ZigaoWang/zigzag/issues/1096))
 - 網站要求使用相機、麥克風或位置、傳送通知或共享螢幕時，可以選擇只允許一天。也可以在「網站設定」或「設定」›「隱私」›「網站權限」中提前撤銷授權。感謝 [Lakeland97](https://github.com/Lakeland97)。([#1018](https://github.com/ZigaoWang/zigzag/issues/1018))
 - 選擇「輔助說明 › 開始偵錯記錄（10 秒）」可記錄 Zigzag 在問題發生時的運作情形。記錄只會儲存在你的 Mac 上，是否分享由你決定。若要隨報告一併送出，請將檔案從 Finder 拖到電子郵件或 GitHub 議題中。感謝 [Lakeland97](https://github.com/Lakeland97)。([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
 - 在「設定 › 外觀 › 側邊欄外觀」中，選擇「系統」可跟隨 Mac 的外觀，也可以統一設為「淺色」或「深色」。切回「依空間」即可恢復各空間儲存的色調。([#1085](https://github.com/ZigaoWang/zigzag/issues/1085))

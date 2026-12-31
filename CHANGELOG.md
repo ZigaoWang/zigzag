@@ -6,6 +6,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 ## [Unreleased]
 
 ### New
+- Drag the top bar’s grip up past Compact to hide it. Choose Undo, drag down from the top edge, or choose View › Show Top Bar to bring it back. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#1096](https://github.com/ZigaoWang/zigzag/issues/1096))
 - You can give a site access to your camera, microphone, location, notifications or screen for one day. Revoke access early in Site Controls or Settings › Privacy › Site Permissions. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#1018](https://github.com/ZigaoWang/zigzag/issues/1018))
 - Help › Start Debug Recording (10 Seconds) saves a short record of what Zigzag was doing when something went wrong. It stays on your Mac until you share it. To include it in a report, drag it from Finder into your email or GitHub issue. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
 - In Settings › Appearance › Sidebar appearance, choose System to match your Mac, Light or Dark for all spaces, or Per Space to use each space’s saved shade. ([#1085](https://github.com/ZigaoWang/zigzag/issues/1085))

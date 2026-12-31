@@ -1550,6 +1550,208 @@ struct TopBarTests {
         }
     }
 
+    @Test func collapsingShowsOneToastWithUndo() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let reduce = Tokens.Motion.debugReduceMotion
+        defer { Tokens.Motion.debugReduceMotion = reduce }
+        Tokens.Motion.debugReduceMotion = true
+        try withAddressPlace(.always) {
+            try withTopBarSize(.full) {
+                let (a, managerA, _) = topBarWindow("toast-a")
+                let (b, managerB, _) = topBarWindow("toast-b")
+                defer {
+                    Toast.hide(in: a)
+                    Toast.hide(in: b)
+                    a.window?.close()
+                    b.window?.close()
+                    managerA.invalidate()
+                    managerB.invalidate()
+                }
+                #expect(toast(in: a) == nil && toast(in: b) == nil)
+                #expect(Toast.owner(in: a) == nil && Toast.owner(in: b) == nil)
+                var heard: [String] = []
+                let listening = Announcement.debugPosted.observe { heard.append($0) }
+                defer { listening.cancel() }
+
+                collapseTopBar(of: a)
+                a.root.layoutSubtreeIfNeeded()
+                b.root.layoutSubtreeIfNeeded()
+                #expect(BrowserRootView.topBarCollapsed && a.root.isTopBarCollapsed && b.root.isTopBarCollapsed)
+                #expect(BrowserRootView.addressBarPlace == .always)
+                #expect(UserDefaults.standard.string(forKey: "addressBarPlace") == "always")
+                #expect(UserDefaults.standard.bool(forKey: "addressAbovePage"))
+                #expect(TopBarView.size == .full)
+
+                let shown = try #require(toast(in: a))
+                #expect(toast(in: b) == nil)
+                #expect(shown.label.stringValue == "Top bar hidden. Drag down from the top to bring it back.")
+                #expect(shown.actionButton.title == "Undo")
+                #expect(!shown.actionButton.isHidden && shown.secondaryButton.isHidden && shown.secondaryButton.onClick == nil)
+                #expect(!shown.closeButton.isHidden)
+                #expect(Toast.owner(in: a) === a)
+                let words = "Top bar hidden. Drag down from the top to bring it back."
+                #expect(heard.filter { $0 == words }.count == 1)
+
+                a.placeAddress()
+                let (c, managerC, _) = topBarWindow("toast-c")
+                defer { Toast.hide(in: c); c.window?.close(); managerC.invalidate() }
+                c.root.layoutSubtreeIfNeeded()
+                #expect(c.root.isTopBarCollapsed && toast(in: c) == nil && Toast.owner(in: c) == nil)
+                #expect(heard.filter { $0 == words }.count == 1)
+            }
+        }
+    }
+
+    @Test func undoRestoresThePreviousPlacement() async throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let reduce = Tokens.Motion.debugReduceMotion
+        defer { Tokens.Motion.debugReduceMotion = reduce }
+        Tokens.Motion.debugReduceMotion = true
+        let key = TopBarView.sizeKey, savedSize = UserDefaults.standard.object(forKey: key)
+        defer {
+            if let savedSize { UserDefaults.standard.set(savedSize, forKey: key) } else { UserDefaults.standard.removeObject(forKey: key) }
+            NotificationCenter.default.post(name: TopBarView.sizeChanged, object: nil)
+        }
+        TopBarView.size = .full
+        let beforePlace = BrowserRootView.addressBarPlace
+        let beforeCollapsed = BrowserRootView.topBarCollapsed
+        defer {
+            BrowserRootView.addressBarPlace = beforePlace
+            BrowserRootView.topBarCollapsed = beforeCollapsed
+        }
+        let settingsWindow = NSWindow(contentRect: NSRect(x: -6000, y: 200, width: 960, height: 640),
+                                      styleMask: [.borderless], backing: .buffered, defer: false)
+        settingsWindow.isReleasedWhenClosed = false
+        defer { settingsWindow.close() }
+        let settings = SettingsView(pane: .appearance)
+        settings.frame = NSRect(x: 0, y: 0, width: 960, height: 640)
+        settingsWindow.contentView?.addSubview(settings)
+        settings.layoutSubtreeIfNeeded()
+        let bar = settings.debugAddressBarToggle, hide = settings.debugAddressHideToggle
+        let defaults = UserDefaults.standard
+        for place in [AddressBarPlace.always, .autohide] {
+            BrowserRootView.addressBarPlace = place
+            settings.layoutSubtreeIfNeeded()
+            #expect(bar.isOn && hide.isOn == (place == .autohide))
+            let syncedBefore = SyncPreferences.read(from: defaults, profiles: [])
+            #expect(SyncPreferences.owner("addressBarPlace").carried && SyncPreferences.owner("addressAbovePage").carried)
+            #expect(syncedBefore["addressBarPlace"] == .string(place.rawValue) && syncedBefore["addressAbovePage"] == .bool(true))
+            do {
+                let (controller, manager, _) = topBarWindow("undo-\(place.rawValue)")
+                let (other, otherManager, _) = topBarWindow("undo-other-\(place.rawValue)")
+                defer {
+                    Toast.hide(in: controller)
+                    Toast.hide(in: other)
+                    controller.window?.close()
+                    other.window?.close()
+                    manager.invalidate()
+                    otherManager.invalidate()
+                }
+                let root = controller.root, otherRoot = other.root
+                otherRoot.layoutSubtreeIfNeeded()
+                #expect(otherRoot.showsTopBar && otherRoot.barHoldsAddress)
+                var heard: [String] = []
+                let listening = Announcement.debugPosted.observe { heard.append($0) }
+                defer { listening.cancel() }
+
+                collapseTopBar(of: controller)
+                root.layoutSubtreeIfNeeded()
+                otherRoot.layoutSubtreeIfNeeded()
+                #expect(otherRoot.isTopBarCollapsed && !otherRoot.showsTopBar && otherRoot.sidebarContainer.sidebar.holdsAddress)
+                let shown = try #require(toast(in: controller))
+                #expect(shown.secondaryButton.isHidden && shown.secondaryButton.onClick == nil)
+                try await Task.sleep(for: .milliseconds(600))
+                if place == .always {
+                    let access = InteractiveView.debugKeyboardAccess
+                    InteractiveView.debugKeyboardAccess = true
+                    defer { InteractiveView.debugKeyboardAccess = access }
+                    let window = try #require(controller.window)
+                    try #require(shown.actionButton.canBecomeKeyView && window.makeFirstResponder(shown.actionButton))
+                    let space = try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [],
+                                                            timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+                                                            context: nil, characters: " ", charactersIgnoringModifiers: " ", isARepeat: false, keyCode: 49))
+                    shown.actionButton.keyDown(with: space)
+                } else {
+                    #expect(shown.actionButton.accessibilityPerformPress())
+                }
+                root.layoutSubtreeIfNeeded()
+                otherRoot.layoutSubtreeIfNeeded()
+                settings.layoutSubtreeIfNeeded()
+
+                #expect(!BrowserRootView.topBarCollapsed && !root.isTopBarCollapsed && !otherRoot.isTopBarCollapsed)
+                #expect(root.showsTopBar && root.barHoldsAddress && !root.sidebarContainer.sidebar.holdsAddress)
+                #expect(otherRoot.showsTopBar && otherRoot.barHoldsAddress && !otherRoot.sidebarContainer.sidebar.holdsAddress)
+                #expect(root.autohidesBar == (place == .autohide))
+                #expect(otherRoot.autohidesBar == (place == .autohide))
+                #expect(BrowserRootView.addressBarPlace == place)
+                #expect(defaults.string(forKey: "addressBarPlace") == place.rawValue)
+                #expect(defaults.bool(forKey: "addressAbovePage"))
+                let syncedAfter = SyncPreferences.read(from: defaults, profiles: [])
+                #expect(syncedAfter["addressBarPlace"] == syncedBefore["addressBarPlace"])
+                #expect(syncedAfter["addressAbovePage"] == syncedBefore["addressAbovePage"])
+                #expect(bar.isOn && hide.isOn == (place == .autohide))
+                #expect(Toast.owner(in: controller) == nil && toast(in: controller) == nil)
+                #expect(heard.contains("Top bar restored"))
+            }
+        }
+    }
+
+    @Test func restoringTheBarFromAnotherWindowDismissesUndo() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        try withAddressPlace(.autohide) {
+            try withTopBarSize(.compact) {
+                let (a, managerA, _) = topBarWindow("toast-restore-a")
+                let (b, managerB, _) = topBarWindow("toast-restore-b")
+                defer { a.window?.close(); b.window?.close(); managerA.invalidate(); managerB.invalidate() }
+                collapseTopBar(of: a)
+                try #require(toast(in: a) != nil)
+                b.restoreTopBar(nil)
+                #expect(toast(in: a) == nil && !BrowserRootView.topBarCollapsed)
+                #expect(a.root.barOnScreen && b.root.barOnScreen)
+                collapseTopBar(of: a)
+                try #require(toast(in: a) != nil)
+                let button = try #require(b.root.accessibilityChildren()?.compactMap { $0 as? TopBarPeekElement }.first)
+                #expect(button.accessibilityPerformPress())
+                #expect(toast(in: a) == nil && !BrowserRootView.topBarCollapsed)
+                #expect(a.root.barOnScreen && b.root.barOnScreen)
+                #expect(TopBarView.size == .compact && BrowserRootView.addressBarPlace == .autohide)
+            }
+        }
+    }
+
+    @Test func dismissingTheToastLeavesCollapseAndStoredPlacement() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let reduce = Tokens.Motion.debugReduceMotion
+        defer { Tokens.Motion.debugReduceMotion = reduce }
+        Tokens.Motion.debugReduceMotion = true
+        try withAddressPlace(.always) {
+            try withTopBarSize(.full) {
+                let (controller, manager, _) = topBarWindow("dismiss-toast")
+                defer { Toast.hide(in: controller); controller.window?.close(); manager.invalidate() }
+                let root = controller.root
+                collapseTopBar(of: controller)
+                let shown = try #require(toast(in: controller))
+                #expect(shown.secondaryButton.isHidden && shown.secondaryButton.onClick == nil)
+                shown.closeButton.onClick?(NSEvent())
+                root.layoutSubtreeIfNeeded()
+
+                #expect(BrowserRootView.topBarCollapsed && root.isTopBarCollapsed && !root.showsTopBar)
+                #expect(BrowserRootView.addressBarPlace == .always)
+                #expect(UserDefaults.standard.string(forKey: "addressBarPlace") == "always")
+                #expect(UserDefaults.standard.bool(forKey: "addressAbovePage"))
+                #expect(root.sidebarContainer.sidebar.holdsAddress)
+                #expect(toast(in: controller) == nil)
+                // The transient collapse is still recoverable through the top-edge peek.
+                root.updateTopBarPeek(at: topBarPeekPoint(root))
+                #expect(!root.topBarPeek.isHidden)
+            }
+        }
+    }
+
     @Test func topBarPeekGeometryIsCenteredBelowTheTopEdge() {
         #expect(TopBarPeek.topInset >= 4 && TopBarPeek.topInset <= 6)
         let bounds = NSRect(x: 0, y: 0, width: 900, height: 600)
@@ -2649,6 +2851,22 @@ struct TopBarTests {
         let restore = BookmarksBarTests.showing(bookmarks)
         defer { restore() }
         BookmarksBarTests.withTopBarSize(size, body)
+    }
+
+    private func toast(in controller: BrowserWindowController) -> ToastView? {
+        controller.root.overlay.subviews.compactMap { $0 as? ToastView }.last { !$0.dismissing }
+    }
+
+    private func collapseTopBar(of controller: BrowserWindowController) {
+        let root = controller.root
+        root.layoutSubtreeIfNeeded()
+        let geometry = root.topBarGeometry
+        let bar = root.topBar.frame
+        let start = NSPoint(x: bar.midX, y: bar.maxY)
+        root.beginTopBarResize(at: start)
+        root.resizeTopBar(to: NSPoint(x: start.x, y: start.y + (geometry.compactHeight - geometry.fullHeight) - TopBarCollapseDrag.threshold - 1))
+        root.endTopBarResize()
+        root.layoutSubtreeIfNeeded()
     }
 
     private func topBarPeekFrame(_ root: BrowserRootView) -> NSRect {

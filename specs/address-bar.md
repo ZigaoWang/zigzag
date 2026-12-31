@@ -99,6 +99,24 @@
   Test: TopBarTests.topBarPeekAccessibilityPressRestoresTheBar
   Test: TopBarTests.topBarPeekIsReachableWithoutHovering
 
+## The collapse toast
+- Collapsing the bar shows one brief toast in the window that collapsed, never at launch or in other windows: it
+  says the bar is hidden and how to bring it back by dragging down from the top, with Undo as its only action.
+  Dismissing or ignoring it leaves the bar collapsed, recoverable from the top edge, and leaves the stored
+  placement unchanged. In the narrowest window with a longer translation, its words and Undo fit.
+  Test: TopBarTests.collapsingShowsOneToastWithUndo
+  Test: TopBarTests.dismissingTheToastLeavesCollapseAndStoredPlacement
+  Test: PseudoLocalizedLayoutTests.topBarCollapseToastFits
+- Undo brings the bar back in the placement it had before collapsing, with that placement's normal behaviour in
+  every window. It leaves Address bar above the page, Settings' choice, the stored and synced address placement,
+  and other windows' placement unchanged.
+  Restoring from another window through View or VoiceOver dismisses the Undo offer.
+  Test: TopBarTests.undoRestoresThePreviousPlacement
+  Test: TopBarTests.restoringTheBarFromAnotherWindowDismissesUndo
+- Keeping the bar hidden for good is Address bar above the page Off in Settings; the collapse toast never changes
+  the placement for any window.
+  Test: TopBarTests.settingsAddressPlaceRestoresAndClearsTheCollapsedBar
+
 ## What the address shows
 - Settings › Appearance › Address shows › Site only, as it starts → the site alone wherever the address rests: in the
   sidebar, in the bar above the page and in the folded sidebar when widened.

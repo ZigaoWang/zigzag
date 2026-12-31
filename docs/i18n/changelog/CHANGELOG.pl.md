@@ -5,6 +5,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 ## [Unreleased]
 
 ### Nowe
+- Przeciągnij uchwyt górnego paska w górę poza pozycję „Kompaktowa”, aby ukryć pasek. Aby go przywrócić, kliknij „Cofnij”, przeciągnij w dół od górnej krawędzi lub wybierz Widok › Pokaż górny pasek. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#1096](https://github.com/ZigaoWang/zigzag/issues/1096))
 - Możesz na jeden dzień zezwolić witrynie na korzystanie z kamery, mikrofonu lub lokalizacji, wysyłanie powiadomień albo udostępnianie ekranu. Zgodę możesz cofnąć wcześniej w panelu Ustawienia witryny lub w sekcji Ustawienia › Prywatność › Uprawnienia witryn. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#1018](https://github.com/ZigaoWang/zigzag/issues/1018))
 - Opcja „Pomoc › Rozpocznij zapis diagnostyczny (10 sekund)” pozwala przez kilka sekund rejestrować, co robił Zigzag w chwili wystąpienia problemu. Plik zostaje na Macu, dopóki go nie udostępnisz. Aby dołączyć go do raportu, przeciągnij go z Findera do wiadomości e-mail lub zgłoszenia na GitHubie. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
 - W sekcji „Ustawienia › Wygląd › Wygląd paska bocznego” wybierz „Systemowe”, aby dopasować wygląd do Maca, „Jasny” lub „Ciemny” dla wszystkich przestrzeni albo „Dla każdej przestrzeni”, aby użyć zapisanych odcieni. ([#1085](https://github.com/ZigaoWang/zigzag/issues/1085))

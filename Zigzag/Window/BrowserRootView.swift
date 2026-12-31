@@ -3966,6 +3966,7 @@ final class BrowserRootView: SpaceFrameView {
                 (window?.windowController as? BrowserWindowController)?.placeAddress()
             } else {
                 BrowserRootView.topBarCollapsed = true
+                (window?.windowController as? BrowserWindowController)?.showTopBarCollapseToast()
             }
             return
         }

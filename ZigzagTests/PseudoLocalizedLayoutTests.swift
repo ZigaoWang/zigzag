@@ -134,6 +134,43 @@ import Testing
         }
     }
 
+    /// The top bar collapse toast at the narrowest window, with a longer translation: its words, Undo and close fit.
+    @Test func topBarCollapseToastFits() throws {
+        try pseudo {
+            try window { controller in
+                let beforePlace = BrowserRootView.addressBarPlace
+                let beforeCollapsed = BrowserRootView.topBarCollapsed
+                defer {
+                    Toast.hide(in: controller)
+                    BrowserRootView.addressBarPlace = beforePlace
+                    BrowserRootView.topBarCollapsed = beforeCollapsed
+                }
+                BrowserRootView.addressBarPlace = .always
+                BrowserRootView.topBarCollapsed = true
+                controller.root.layoutSubtreeIfNeeded()
+                controller.showTopBarCollapseToast()
+                controller.root.overlay.layoutSubtreeIfNeeded()
+                let toast = try #require(controller.root.overlay.subviews.compactMap { $0 as? ToastView }.last { !$0.dismissing })
+                toast.layoutSubtreeIfNeeded()
+                let undo = String(localized: "Undo", comment: "Button in a toast: takes back what was just done.")
+                #expect(toast.actionButton.title == undo && !toast.actionButton.isHidden)
+                #expect(toast.secondaryButton.isHidden && toast.secondaryButton.onClick == nil)
+                #expect(!toast.closeButton.isHidden)
+                let found = Self.cutOff(under: toast, "top bar collapse toast")
+                #expect(found.isEmpty, "\(found.joined(separator: "\n"))")
+                let whole = (toast.label.stringValue as NSString).boundingRect(
+                    with: NSSize(width: toast.label.frame.width - Label.inset * 2, height: 1000),
+                    options: .usesLineFragmentOrigin, attributes: [.font: try #require(toast.label.font)]).height
+                #expect(toast.label.frame.height >= floor(whole), "\(toast.label.frame) \(whole)")
+                let overlay = controller.root.overlay.bounds
+                #expect(toast.frame.minX >= 0 && toast.frame.maxX <= overlay.maxX + 0.5)
+                #expect(toast.frame.minY >= 0 && toast.frame.maxY <= overlay.maxY + 0.5)
+                #expect(toast.actionButton.frame.minX >= 0 && toast.actionButton.frame.maxX <= toast.bounds.maxX + 0.5)
+                #expect(toast.closeButton.frame.maxX <= toast.bounds.maxX + 0.5)
+            }
+        }
+    }
+
     @Test func theCommandBarFits() {
         pseudo {
             window(width: 900) { controller in

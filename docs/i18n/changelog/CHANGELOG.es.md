@@ -5,6 +5,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 ## [Unreleased]
 
 ### Nuevo
+- Arrastra el tirador de la barra superior hacia arriba más allá de Compacta para ocultarla. Para recuperarla, pulsa Deshacer, arrastra hacia abajo desde el borde superior o elige Visualización › Mostrar barra superior. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#1096](https://github.com/ZigaoWang/zigzag/issues/1096))
 - Puedes permitir que un sitio use la cámara, el micrófono o tu ubicación, te envíe notificaciones o comparta la pantalla durante un día. Puedes revocar el permiso antes en Ajustes del sitio o en Ajustes › Privacidad › Permisos de sitios. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#1018](https://github.com/ZigaoWang/zigzag/issues/1018))
 - Con Ayuda › Iniciar el registro de diagnóstico (10 segundos) puedes guardar un breve registro de lo que hacía Zigzag cuando surgió un problema. El archivo se queda en tu Mac hasta que lo compartas. Para adjuntarlo al informe, arrástralo desde el Finder al correo o a la incidencia de GitHub. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
 - En «Ajustes › Apariencia › Aspecto de la barra lateral», elige Sistema para seguir el aspecto del Mac, Claro u Oscuro para todos los espacios o Por espacio para usar el tono guardado en cada uno. ([#1085](https://github.com/ZigaoWang/zigzag/issues/1085))
