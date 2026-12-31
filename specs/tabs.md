@@ -221,6 +221,8 @@
   Test: SidebarRowMenuTests.aStepBeforeASplitCameBackStillUndoes
   Test: SidebarRowMenuTests.aSplitsLayoutAndATabsIconUndoAfterThePageCameBack
   Test: LinkListTests.redoAfterOneCameBackPutsThemAllBack
+- Reopen a tab and open another page before undoing a pin → Redo pins the original tab and keeps both other pages open.
+  Test: FieldUndoTests.redoingAPinAfterReopeningATabKeepsLaterPages
 - ⌘Z in a page, or Edit › Undo → takes back what you typed there or the sidebar's last step, whichever came last; Edit names it. Never typing in a page you can't see. ⇧⌘Z does each again.
   Test: FieldUndoTests.undoNeverReachesTypingInAnotherTab
   Test: FieldUndoTests.undoAndRedoInAPageGoThroughItsTypingAndTheSidebarInTurn

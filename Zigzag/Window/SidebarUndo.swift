@@ -112,7 +112,7 @@ extension BrowserWindowController {
                     return
                 }
                 Library.shared.restore(after.library, undoing: before.library)
-                controller.tabManager.redo(after.tabs, undoing: restored.tabs)
+                controller.tabManager.redo(after.tabs, undoing: before.tabs)
                 controller.registerPageUndo(name, before: before, after: after, checkingGroupFold: checkingGroupFold,
                                             checkingNestedFold: checkingNestedFold, change)
             }
