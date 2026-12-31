@@ -265,6 +265,12 @@ final class SharedQuestion {
 
     static func all(_ key: String) -> [SharedQuestion] { open.filter { $0.key == key } }
 
+    #if DEBUG
+    static func isWaiting(_ page: WKWebView, on asker: WKWebView) -> Bool {
+        open.contains { $0.page === asker && $0.waiting.contains { $0.page === page } }
+    }
+    #endif
+
     /// The question about `key` that `page` can wait on.
     static func asked(_ key: String, for page: WKWebView?) -> SharedQuestion? {
         open.last { $0.key == key && !$0.load.isOver && $0.isWith(page) }

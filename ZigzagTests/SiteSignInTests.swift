@@ -385,14 +385,17 @@ struct SiteSignInTests {
         }
     }
 
-    /// Both wait on the question, on the first. Its tab goes to the back, and the one left in front asks for itself. What
+    /// Either tab can ask first. Its tab goes to the back, and the one left in front asks for itself. What
     /// you give there signs in both.
     @Test(arguments: [false, true]) func aTabLeftInFrontAsksForItself(proxy: Bool) async throws {
         try await Self.sideBySide { window, tabs in
-            let first = try #require(tabs[0].webView), second = try #require(tabs[1].webView)
+            let pages = try tabs.map { try #require($0.webView) }
             let realm = UUID().uuidString
-            let answers = [first, second].map { signIn(on: $0, in: window, realm: realm, proxy: proxy) }
-            #expect(try await Self.until { PageDialogSheet.isUp(on: first) })
+            let answers = pages.map { signIn(on: $0, in: window, realm: realm, proxy: proxy) }
+            try #require(try await Self.until { pages.contains { PageDialogSheet.isUp(on: $0) } })
+            let first = try #require(pages.first { PageDialogSheet.isUp(on: $0) })
+            let second = try #require(pages.first { $0 !== first })
+            try #require(try await Self.until { SharedQuestion.isWaiting(second, on: first) })
             #expect(!PageDialogSheet.isUp(on: second))
             first.removeFromSuperview()
             try #require(try await Self.until { PageDialogSheet.isUp(on: second) }, "waits on a question out of sight")

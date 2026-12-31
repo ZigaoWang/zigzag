@@ -222,10 +222,12 @@ struct ClientCertificatesTests {
         ClientCertificates.search = { _ in [found] }
         defer { ClientCertificates.search = search }
         try await SiteSignInTests.sideBySide { window, tabs in
-            let first = try #require(tabs[0].webView), second = try #require(tabs[1].webView)
+            let pages = try tabs.map { try #require($0.webView) }
             let host = "\(UUID().uuidString.lowercased()).example"
-            let answers = [first, second].map { certificate(for: host, on: $0, in: window) }
-            #expect(try await SiteSignInTests.until { PageDialogSheet.isUp(on: first) })
+            let answers = pages.map { certificate(for: host, on: $0, in: window) }
+            try #require(try await SiteSignInTests.until { pages.contains { PageDialogSheet.isUp(on: $0) } })
+                let first = try #require(pages.first { PageDialogSheet.isUp(on: $0) })
+                let second = try #require(pages.first { $0 !== first })
             #expect(!PageDialogSheet.isUp(on: second))
             tabs[0].stopLoading()
             try #require(!PageDialogSheet.isUp(on: first), "still asking")
@@ -251,7 +253,7 @@ struct ClientCertificatesTests {
         try await body()
     }
 
-    /// Both wait on the question, on the first. Its tab goes to the back, and the one left in front asks for itself. What
+    /// Either tab can ask first. Its tab goes to the back, and the one left in front asks for itself. What
     /// you choose there goes for both.
     @Test func aTabLeftInFrontAsksForItself() async throws {
         try await withIdentity {
@@ -260,6 +262,7 @@ struct ClientCertificatesTests {
                 let host = "\(UUID().uuidString.lowercased()).example"
                 let answers = [first, second].map { certificate(for: host, on: $0, in: window) }
                 #expect(try await SiteSignInTests.until { PageDialogSheet.isUp(on: first) })
+                try #require(try await SiteSignInTests.until { SharedQuestion.isWaiting(second, on: first) })
                 #expect(!PageDialogSheet.isUp(on: second))
                 first.removeFromSuperview()
                 try #require(try await SiteSignInTests.until { PageDialogSheet.isUp(on: second) }, "waits on a question out of sight")
