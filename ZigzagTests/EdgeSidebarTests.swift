@@ -715,11 +715,12 @@ struct EdgeSidebarTests {
             let pages = try marks.map { try #require(manager.bookmarkTab(for: $0.id)) }
             EdgeSidebar.shared.show(on: display, for: controller)
             #expect(controller.edgeSidebar?.pinnedTiles.onHoverPage != nil)
-            #expect(controller.sidebar.pinnedTiles.onHoverPage == nil)
+            #expect(controller.sidebar.pinnedTiles.onHoverPage != nil)
             let a = try tileOnScreen(marks[0].id, in: controller.edgeSidebar?.pinnedTiles)
             EdgeSidebar.debugPointer = NSPoint(x: a.midX, y: a.midY)
             EdgeSidebar.shared.hover(nil, in: controller)
             #expect(await until(3) { EdgeSidebar.shared.pagePreview?.tab === pages[0] })
+            #expect(!controller.previews.isShowing, "The edge panel shows its own preview without a second card in the browser.")
 
             // Made one split tile: its right part is B's page.
             controller.dropOnMiddle(.pinned(marks[1].id), onto: .pinned(marks[0].id), onRight: true)

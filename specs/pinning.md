@@ -260,6 +260,8 @@
 - A favorite or pinned page removed in another window and put back there with ⌘Z → the page it left here goes back in it, a pinned split whole; one you've moved, nested, grouped or put in a split since stays a tab, also once you take it out again.
   Test: TabCloseSelectionTests.aPinPutBackTakesItsPageBackInTheOtherWindow
   Test: TabCloseSelectionTests.aPinnedSplitPutBackIsWholeInTheOtherWindow
+- Hover over a pinned tile in the window sidebar → the same preview as a pinned row. A saved page stays unloaded and the preview goes away when the pointer leaves. (#1112)
+  Test: FolderPeekTests.hoveringAPinnedTilePreviewsItsPageWithoutOpeningIt
 - A favorite or pinned tile whose icon isn't saved yet → asks for it only while its tile is in view; icons that arrive fill the tile in place, and scrolling to tiles asks for their icons then.
   Test: FolderPeekTests.onlyVisibleFavoriteTilesAskForIcons
   Test: FolderPeekTests.onlyVisiblePinnedTilesAskForIcons

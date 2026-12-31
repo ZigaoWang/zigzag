@@ -893,6 +893,35 @@ struct FolderPeekTests {
         }
     }
 
+    @Test func hoveringAPinnedTilePreviewsItsPageWithoutOpeningIt() async throws {
+        let saved = SidebarView.pinnedTabsAsTiles
+        let buttons = SidebarView.pressedButtons
+        defer {
+            SidebarView.pinnedTabsAsTiles = saved
+            SidebarView.pressedButtons = buttons
+        }
+        SidebarView.pinnedTabsAsTiles = true
+        SidebarView.pressedButtons = { 0 }
+        try await inWindow { controller, _, _ in
+            let window = try #require(controller.window)
+            window.alphaValue = 0
+            window.orderFrontRegardless()
+            let pin = try #require(Library.shared.addBookmark(url: URL(string: "https://example.org/preview")!, title: "Preview", to: space))
+            controller.reloadPinnedTiles()
+            controller.root.layoutSubtreeIfNeeded()
+            let tile = try #require(controller.sidebar.pinnedTiles.tile(for: pin.id) as? FavoriteTile)
+            controller.previews.debugRow = tile
+            defer { controller.previews.hide() }
+            tile.isHovered = true
+            try await Task.sleep(for: .seconds(Tokens.Motion.previewDelay + 0.3))
+            #expect(controller.previews.isShowing)
+            #expect(controller.tabManager.bookmarkTab(for: pin.id) == nil)
+            tile.isHovered = false
+            try await Task.sleep(for: .milliseconds(400))
+            #expect(!controller.previews.isShowing)
+        }
+    }
+
     /// The pinned tile grid asks for icons only while its tiles are in view.
     @Test func onlyVisiblePinnedTilesAskForIcons() async throws {
         let saved = UserDefaults.standard.object(forKey: SidebarView.pinnedTilesKey)
