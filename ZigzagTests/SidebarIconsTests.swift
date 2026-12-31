@@ -2806,6 +2806,12 @@ struct SidebarIconsTests {
         defer { close() }
         let (second, other, theirs, closeSecond) = try foldedWindow(["X", "Y"], frame: NSRect(x: 700, y: 0, width: 640, height: 600), addressed: true)
         defer { closeSecond() }
+        // AppKit can fit a new window entirely on a small display, putting its column over the source.
+        let source = try #require(first.window), destination = try #require(second.window as? BrowserWindow)
+        destination.isParked = true
+        destination.setFrameOrigin(NSPoint(x: source.frame.maxX + 60, y: source.frame.minY))
+        destination.isParked = false
+        try #require(!source.frame.intersects(destination.frame))
         settle(first)
         settle(second)
         let start = try grab({ first.sidebar.list.row(for: tabs[1]) }, out: out, in: first)

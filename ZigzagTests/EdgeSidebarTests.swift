@@ -291,7 +291,7 @@ struct EdgeSidebarTests {
         EdgeSidebar.debugHoldsOpen = false
         try await Task.sleep(for: .milliseconds(200))
         #expect(EdgeSidebar.shared.isShowing)
-        window.setFrame(window.frame.offsetBy(dx: screen.width + 200, dy: 0), display: false)
+        try moveOff(controller)
         #expect(window.isVisible)
         #expect(await until(2) { !EdgeSidebar.shared.isShowing })
     }
@@ -309,7 +309,7 @@ struct EdgeSidebarTests {
         #expect(window.isVisible)
         EdgeSidebar.debugPointer = NSPoint(x: panel.frame.midX, y: panel.frame.midY)
         EdgeSidebar.debugHoldsOpen = false
-        window.setFrame(window.frame.offsetBy(dx: screen.width + 200, dy: 0), display: false)
+        try moveOff(controller)
         try await Task.sleep(for: .milliseconds(300))
         #expect(EdgeSidebar.shared.isShowing)
     }
@@ -482,8 +482,12 @@ struct EdgeSidebarTests {
 
     /// Puts a window well away from the test's display, whatever size the real screen is.
     private func moveOff(_ controller: BrowserWindowController) throws {
-        let window = try #require(controller.window)
-        window.setFrame(NSRect(x: screen.maxX + 20_000, y: 100, width: 600, height: 500), display: false)
+        let window = try #require(controller.window as? BrowserWindow)
+        // On smaller displays AppKit otherwise clamps the window back onto the test screen.
+        let wasParked = window.isParked
+        window.isParked = true
+        window.setFrame(window.frame.offsetBy(dx: screen.maxX + 20_000 - window.frame.minX, dy: 0), display: false)
+        window.isParked = wasParked
         try #require(!window.frame.intersects(screen))
     }
 
