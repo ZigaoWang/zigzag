@@ -222,6 +222,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             self?.swipeSpace(by: offset, from: sidebar) ?? false
         }
         sidebar.onSwipeLook = { [weak self] space, share, side in self?.swipeLook(toward: space, share: share, side: side) }
+        sidebar.onSwipeSettle = { [weak self] id, settle in self?.landSwipeLook(on: id, like: settle) }
         sidebar.selectedFavorite = { [weak self] space in self?.selectedFavorite(in: space) }
         sidebar.selectedTab = { [weak self] space in self?.tabManager.selectedTab(in: space) }
         sidebar.dressAddress = { [weak self] field, space in self?.dressAddress(field, for: self?.tabManager.selectedTab(in: space), in: space) }
@@ -1625,7 +1626,6 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         // it (#649, #650); when the picture coming in isn't of the page landed on, they go once it has switched.
         let target = spaces.firstIndex { $0.id == before.id }.flatMap { spaces.indices.contains($0 + offset) ? spaces[$0 + offset].id : nil }
         let arriving = target.flatMap { tabManager.selectedTab(in: $0) }
-        if let target { landSwipeLook(on: target, like: list?.landingSettle) }
         let early = target != nil && root.landsEarly(arriving: arriving?.id)
         if early {
             root.landPages(side: side, leaving: leaving, split: leavingSplit, of: before, like: list?.landingSlide, arrived: arriving, early: true,
@@ -1664,16 +1664,17 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     /// The space and share the window's look was last drawn toward mid-swipe.
     private var swipeLookShown: (space: UUID, share: CGFloat)?
 
-    /// The fingers lifted to land on `id`: the window's look goes the rest of the way on the render server, on the
-    /// lists' clock, so it never waits on the switch's work and then catches up all at once (#649).
-    private func landSwipeLook(on id: UUID, like settle: (began: CFTimeInterval, duration: TimeInterval, progress: (TimeInterval) -> CGFloat)?) {
-        guard showsSwipeLook, let settle, let shown = swipeLookShown, shown.space == id, let next = Library.shared.space(id) else { return }
-        let space = tabManager.currentSpace
+    /// Called off, the same blend runs back to the current space, including the tint over the floating sidebar.
+    private func landSwipeLook(on id: UUID?, like settle: SidebarView.SwipeSettle) {
+        guard showsSwipeLook, let shown = swipeLookShown, id == nil || shown.space == id,
+              let neighbor = Library.shared.space(shown.space) else { return }
+        let current = tabManager.currentSpace
+        let (space, next, share) = id == nil ? (neighbor, current, 1 - shown.share) : (current, neighbor, shown.share)
         // One transaction: where the look ends and the way there reach the screen together, never the end alone.
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         defer { CATransaction.commit() }
-        let looks = root.landPaint(space, toward: next, from: shown.share, began: settle.began, duration: settle.duration, progress: settle.progress)
+        let looks = root.landPaint(space, toward: next, from: share, began: settle.began, duration: settle.duration, progress: settle.progress)
         let floating = looks.map { look in
             (tint: look.color, gradient: look.end.map { ($0, look.share < 0.5 ? space.gradientAngle : next.gradientAngle) },
              grain: (space.grain ?? 0) * (1 - Double(look.share)) + (next.grain ?? 0) * Double(look.share))
@@ -7485,6 +7486,7 @@ extension BrowserWindowController {
         mirror.showsTheirSpace = { [weak self] in self.map { Headless.switcherShowsTheirSpace(in: $0.tabManager) } ?? false }
         mirror.onShowTheirSpace = { [weak self] in Headless.showWindow(over: self) }
         mirror.onSwipeLook = { [weak self] space, share, side in self?.swipeLook(toward: space, share: share, side: side) }
+        mirror.onSwipeSettle = { [weak self] id, settle in self?.landSwipeLook(on: id, like: settle) }
         mirror.selectedFavorite = { [weak self] space in self?.selectedFavorite(in: space) }
         mirror.selectedTab = { [weak self] space in self?.tabManager.selectedTab(in: space) }
         mirror.favorites.onOpen = { [weak self] favorite in

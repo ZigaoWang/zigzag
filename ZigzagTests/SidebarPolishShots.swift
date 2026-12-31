@@ -46,15 +46,26 @@ struct SidebarPolishShots {
 
     /// Ink of a symbol button's glyph in the rendered window, in 2x pixels: columns and rows that differ from the
     /// button's own corner pixel.
-    private func ink(in rep: NSBitmapImageRep, rect: NSRect, in content: NSView) -> (minX: Int, maxX: Int, minY: Int, maxY: Int)? {
+    private func ink(in rep: NSBitmapImageRep, rect: NSRect, in content: NSView,
+                     relativeToPeak: Bool = false) -> (minX: Int, maxX: Int, minY: Int, maxY: Int)? {
         let top = content.isFlipped ? rect.minY : content.bounds.height - rect.maxY
         let x0 = Int(rect.minX * 2), x1 = Int(rect.maxX * 2), y0 = Int(top * 2), y1 = Int((top + rect.height) * 2)
         guard let ground = rep.colorAt(x: x0 + 1, y: y0 + 1)?.usingColorSpace(.deviceRGB) else { return nil }
+        func contrast(_ x: Int, _ y: Int) -> CGFloat {
+            guard let c = rep.colorAt(x: x, y: y)?.usingColorSpace(.deviceRGB) else { return 0 }
+            return abs(c.redComponent - ground.redComponent) + abs(c.greenComponent - ground.greenComponent) + abs(c.blueComponent - ground.blueComponent)
+        }
+        var threshold: CGFloat = 0.25
+        if relativeToPeak {
+            // Hover and selection change the contrast of the same antialiased edge. Compare at a quarter
+            // of each glyph's peak contrast, keeping the visibility floor even for a faint or missing glyph.
+            var peak: CGFloat = 0
+            for y in y0..<y1 { for x in x0..<x1 { peak = max(peak, contrast(x, y)) } }
+            threshold = max(threshold, peak * 0.25)
+        }
         var box: (minX: Int, maxX: Int, minY: Int, maxY: Int)?
         for y in y0..<y1 { for x in x0..<x1 {
-            guard let c = rep.colorAt(x: x, y: y)?.usingColorSpace(.deviceRGB) else { continue }
-            let d = abs(c.redComponent - ground.redComponent) + abs(c.greenComponent - ground.greenComponent) + abs(c.blueComponent - ground.blueComponent)
-            guard d > 0.25 else { continue }
+            guard contrast(x, y) > threshold else { continue }
             if let b = box { box = (min(b.minX, x), max(b.maxX, x), min(b.minY, y), max(b.maxY, y)) } else { box = (x, x, y, y) }
         } }
         return box
@@ -356,7 +367,8 @@ struct SidebarPolishShots {
                     try save(crop(rep, frame, in: content), name)
                     func row(_ tab: Tab) throws -> TabRowView { try #require(list.row(for: tab) as? TabRowView) }
                     func box(_ view: NSView) throws -> Box {
-                        try #require(ink(in: rep, rect: view.convert(view.bounds, to: content).insetBy(dx: 1, dy: 1), in: content))
+                        let rect = view.convert(view.bounds, to: content).insetBy(dx: 1, dy: 1)
+                        return try #require(ink(in: rep, rect: rect, in: content, relativeToPeak: true))
                     }
                     let shown = [(shortRest, "rest"), (longRest, "rest"), (shortHover, "hover"), (longHover, "hover"),
                                  (selectShort ? shortSelected : longSelected, "selected")]

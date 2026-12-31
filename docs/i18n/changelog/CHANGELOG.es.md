@@ -10,36 +10,6 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Arrastra el tirador del borde inferior de la barra superior para alternar entre Compacta y Normal. Haz doble clic en él para volver a Normal. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#1092](https://github.com/ZigaoWang/zigzag/issues/1092))
 - Arrastra el tirador hacia abajo más allá de Normal y suéltalo para mostrar la barra de marcadores en todas las ventanas. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#1093](https://github.com/ZigaoWang/zigzag/issues/1093))
 - Arrastra el tirador de la barra superior hacia arriba más allá de Compacta para ocultarla. Para recuperarla, pulsa Deshacer, arrastra hacia abajo desde el borde superior o elige Visualización › Mostrar barra superior. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#1096](https://github.com/ZigaoWang/zigzag/issues/1096))
-- Puedes permitir que un sitio use la cámara, el micrófono o tu ubicación, te envíe notificaciones o comparta la pantalla durante un día. Puedes revocar el permiso antes en Ajustes del sitio o en Ajustes › Privacidad › Permisos de sitios. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#1018](https://github.com/ZigaoWang/zigzag/issues/1018))
-- Con Ayuda › Iniciar el registro de diagnóstico (10 segundos) puedes guardar un breve registro de lo que hacía Zigzag cuando surgió un problema. El archivo se queda en tu Mac hasta que lo compartas. Para adjuntarlo al informe, arrástralo desde el Finder al correo o a la incidencia de GitHub. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
-- En «Ajustes › Apariencia › Aspecto de la barra lateral», elige Sistema para seguir el aspecto del Mac, Claro u Oscuro para todos los espacios o Por espacio para usar el tono guardado en cada uno. ([#1085](https://github.com/ZigaoWang/zigzag/issues/1085))
-- Activa «Mostrar solo los iconos de los marcadores» en Ajustes › Apariencia para ocultar los nombres en la barra de marcadores sin borrarlos. Los nombres de las carpetas siguen visibles. ([#1089](https://github.com/ZigaoWang/zigzag/issues/1089))
-- Para reducir la altura de la barra superior, elige Compacta en Ajustes › Apariencia › Altura de la barra superior. La opción predeterminada sigue siendo Normal. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#1090](https://github.com/ZigaoWang/zigzag/pull/1090))
-
-### Correcciones
-- Al pulsar ⌘ y hacer clic en una fila seleccionada de la barra lateral, solo se desmarca esa fila. Los favoritos y los mosaicos fijados siguen seleccionados. Gracias a [datarip](https://github.com/datarip). ([#1110](https://github.com/ZigaoWang/zigzag/pull/1110))
-- La prevención del rastreo entre sitios vuelve a estar activa en todos los perfiles. En Ajustes del sitio puedes permitir el inicio de sesión integrado o bloquear todas las cookies de terceros para ese sitio. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#801](https://github.com/ZigaoWang/zigzag/issues/801))
-- En pantalla completa, los botones de la ventana flotan sobre la barra o la página sin una franja gris. Si la barra de direcciones se oculta automáticamente, aparece y desaparece con ellos. ([#1083](https://github.com/ZigaoWang/zigzag/issues/1083))
-- Si WebKit detiene una página mientras ves un vídeo, Zigzag puede volver al punto aproximado donde te quedaste. El mismo vídeo debe estar listo cuando termine de recargarse la página. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
-- Si cambias de pestaña mientras Zigzag borra las cookies, la pestaña a la que cambias ya no se vuelve a cargar.
-- Las carpetas fijadas con muchos elementos se abren más rápido. Zigzag solo carga los iconos de los sitios visibles en la barra lateral y en la vista previa de las carpetas. Gracias a [datarip](https://github.com/datarip). ([#1101](https://github.com/ZigaoWang/zigzag/pull/1101))
-- Al arrastrar el icono de una extensión fijada para cambiarlo de posición, la ventana ya no se mueve. ([#1105](https://github.com/ZigaoWang/zigzag/issues/1105))
-- Pasa el puntero sobre un mosaico fijado en la barra lateral para ver una vista previa de la página. ([#1112](https://github.com/ZigaoWang/zigzag/issues/1112))
-- Las pestañas que solo usan el micrófono o la cámara ya no muestran el icono del altavoz.
-- En el Historial, la flecha, el icono y el título de cada grupo aparecen en la misma línea.
-- En Split View, puedes arrastrar un panel desde el espacio vacío bajo su dirección en la barra superior. ([#1088](https://github.com/ZigaoWang/zigzag/issues/1088))
-- Si haces clic fuerte en un enlace para ver una vista previa, al levantar el dedo ya no se abre el enlace en la pestaña original. ([#1086](https://github.com/ZigaoWang/zigzag/issues/1086))
-- En una ventana de Zigzag Mini, la barra de herramientas oculta solo aparece si dejas el puntero un momento en el borde superior. Así puedes hacer clic en los botones de la parte superior de la página. ([#1115](https://github.com/ZigaoWang/zigzag/issues/1115))
-- La barra lateral se queda en el borde de la pantalla al arrastrar la cabecera o una zona vacía. Al cambiar de espacio, los clics en la página en blanco ya no pasan a la ventana de detrás. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#1117](https://github.com/ZigaoWang/zigzag/issues/1117), [#1119](https://github.com/ZigaoWang/zigzag/issues/1119))
-- Fuera de Split View, la barra de marcadores se oculta y vuelve a aparecer junto con la barra de direcciones. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#1100](https://github.com/ZigaoWang/zigzag/issues/1100))
-- Al ampliar la barra lateral plegada, la pestaña seleccionada ya no se oscurece un instante. Si una página se reactiva al cambiar de espacio, ya no se superpone a la barra lateral.
-- En Split View, el icono del sitio queda más separado del borde de la pestaña seleccionada en la barra lateral.
-- Si deshaces la eliminación de una pestaña fijada o un favorito y editas la página, Zigzag te pide confirmación antes de cerrarla al elegir Rehacer. Si vuelves a fijar una pestaña con Rehacer, las que abriste después siguen abiertas.
-- Cuando autorizas a Zigzag a usar tus llaves de acceso, las sugerencias solo vuelven a aparecer si sigues en el mismo campo y no has escrito nada.
-- Cuando caduca el permiso temporal de un sitio, ya no puede enviarte notificaciones.
-- Si cambias de pestaña justo después de pulsar «Reproducir», el vídeo puede seguir en el minirreproductor aunque la página aún no haya avisado de que ha empezado a reproducirse.
-- Si abres el panel lateral de una extensión mientras se inicia y el inicio falla, ahora puedes volver a intentarlo. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
-- Al guardar varias páginas a la vez con extensiones como SingleFile, algunas descargas podían quedar incompletas. ([#623](https://github.com/ZigaoWang/zigzag/issues/623))
 
 ## [1.1.0] - 2026-12-18
 
@@ -93,6 +63,11 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Ahora puedes estrechar la barra lateral sin perder de vista el inicio del título de cada pestaña. Si la estrechas un poco más, solo verás los iconos.
 - Ahora puedes usar AppleScript para crear grupos de pestañas y cambiarles el nombre, añadir o quitar pestañas y consultar los grupos guardados sin abrir sus páginas. ([#1077](https://github.com/ZigaoWang/zigzag/issues/1077))
 - Con ⌘-clic o ⇧-clic puedes seleccionar favoritos, mosaicos fijados y filas de la barra lateral a la vez. Arrástralos a otra sección, ventana, espacio o perfil. Pulsa ⌘Z una vez para deshacer el cambio. Gracias a [datarip](https://github.com/datarip). ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009), [#569](https://github.com/ZigaoWang/zigzag/issues/569))
+- Puedes permitir que un sitio use la cámara, el micrófono o tu ubicación, te envíe notificaciones o comparta la pantalla durante un día. Puedes revocar el permiso antes en Ajustes del sitio o en Ajustes › Privacidad › Permisos de sitios. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#1018](https://github.com/ZigaoWang/zigzag/issues/1018))
+- Con Ayuda › Iniciar el registro de diagnóstico (10 segundos) puedes guardar un breve registro de lo que hacía Zigzag cuando surgió un problema. El archivo se queda en tu Mac hasta que lo compartas. Para adjuntarlo al informe, arrástralo desde el Finder al correo o a la incidencia de GitHub. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
+- En «Ajustes › Apariencia › Aspecto de la barra lateral», elige Sistema para seguir el aspecto del Mac, Claro u Oscuro para todos los espacios o Por espacio para usar el tono guardado en cada uno. ([#1085](https://github.com/ZigaoWang/zigzag/issues/1085))
+- Activa «Mostrar solo los iconos de los marcadores» en Ajustes › Apariencia para ocultar los nombres en la barra de marcadores sin borrarlos. Los nombres de las carpetas siguen visibles. ([#1089](https://github.com/ZigaoWang/zigzag/issues/1089))
+- Para reducir la altura de la barra superior, elige Compacta en Ajustes › Apariencia › Altura de la barra superior. La opción predeterminada sigue siendo Normal. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#1090](https://github.com/ZigaoWang/zigzag/pull/1090))
 
 ### Cambios
 - Al arrastrar páginas fijadas y carpetas en la barra lateral, caen justo donde muestra la línea. Suelta justo bajo el nombre de una carpeta abierta y la fila entra arriba del todo; bajo su última fila, mueve un paso a la derecha para quedarte dentro. Una carpeta cerrada se abre si mantienes el arrastre sobre ella, la lista se desplaza al acercarte a su borde superior o inferior, una carpeta vacía conserva su sitio y un ⌘Z deshace el movimiento. Gracias a [datarip](https://github.com/datarip). ([#729](https://github.com/ZigaoWang/zigzag/pull/729))
@@ -943,6 +918,31 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Las ventanas emergentes conservan los permisos del perfil original si mueves la pestaña que las abrió a otro perfil.
 - Si una extensión no se inicia, Zigzag vuelve a intentarlo una vez cuando su panel lateral la necesita. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 - Tras reactivar una pestaña, al avanzar o retroceder a un capítulo de un vídeo o pódcast, Zigzag ya no recarga la página si el reproductor salta a ese capítulo.
+- Al pulsar ⌘ y hacer clic en una fila seleccionada de la barra lateral, solo se desmarca esa fila. Los favoritos y los mosaicos fijados siguen seleccionados. Gracias a [datarip](https://github.com/datarip). ([#1110](https://github.com/ZigaoWang/zigzag/pull/1110))
+- La prevención del rastreo entre sitios vuelve a estar activa en todos los perfiles. En Ajustes del sitio puedes permitir el inicio de sesión integrado o bloquear todas las cookies de terceros para ese sitio. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#801](https://github.com/ZigaoWang/zigzag/issues/801))
+- En pantalla completa, los botones de la ventana flotan sobre la barra o la página sin una franja gris. Si la barra de direcciones se oculta automáticamente, aparece y desaparece con ellos. ([#1083](https://github.com/ZigaoWang/zigzag/issues/1083))
+- Si WebKit detiene una página mientras ves un vídeo, Zigzag puede volver al punto aproximado donde te quedaste. El mismo vídeo debe estar listo cuando termine de recargarse la página. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
+- Si cambias de pestaña mientras Zigzag borra las cookies, la pestaña a la que cambias ya no se vuelve a cargar.
+- Las carpetas fijadas con muchos elementos se abren más rápido. Zigzag solo carga los iconos de los sitios visibles en la barra lateral y en la vista previa de las carpetas. Gracias a [datarip](https://github.com/datarip). ([#1101](https://github.com/ZigaoWang/zigzag/pull/1101))
+- Al arrastrar el icono de una extensión fijada para cambiarlo de posición, la ventana ya no se mueve. ([#1105](https://github.com/ZigaoWang/zigzag/issues/1105))
+- Pasa el puntero sobre un mosaico fijado en la barra lateral para ver una vista previa de la página. ([#1112](https://github.com/ZigaoWang/zigzag/issues/1112))
+- Las pestañas que solo usan el micrófono o la cámara ya no muestran el icono del altavoz.
+- En el Historial, la flecha, el icono y el título de cada grupo aparecen en la misma línea.
+- En Split View, puedes arrastrar un panel desde el espacio vacío bajo su dirección en la barra superior. ([#1088](https://github.com/ZigaoWang/zigzag/issues/1088))
+- Si haces clic fuerte en un enlace para ver una vista previa, al levantar el dedo ya no se abre el enlace en la pestaña original. ([#1086](https://github.com/ZigaoWang/zigzag/issues/1086))
+- En una ventana de Zigzag Mini, la barra de herramientas oculta solo aparece si dejas el puntero un momento en el borde superior. Así puedes hacer clic en los botones de la parte superior de la página. ([#1115](https://github.com/ZigaoWang/zigzag/issues/1115))
+- La barra lateral se queda en el borde de la pantalla al arrastrar la cabecera o una zona vacía. Al cambiar de espacio, los clics en la página en blanco ya no pasan a la ventana de detrás. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#1117](https://github.com/ZigaoWang/zigzag/issues/1117), [#1119](https://github.com/ZigaoWang/zigzag/issues/1119))
+- Fuera de Split View, la barra de marcadores se oculta y vuelve a aparecer junto con la barra de direcciones. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#1100](https://github.com/ZigaoWang/zigzag/issues/1100))
+- Al ampliar la barra lateral plegada, la pestaña seleccionada ya no se oscurece un instante. Si una página se reactiva al cambiar de espacio, ya no se superpone a la barra lateral.
+- En Split View, el icono del sitio queda más separado del borde de la pestaña seleccionada en la barra lateral.
+- Si deshaces la eliminación de una pestaña fijada o un favorito y editas la página, Zigzag te pide confirmación antes de cerrarla al elegir Rehacer. Si vuelves a fijar una pestaña con Rehacer, las que abriste después siguen abiertas.
+- Cuando autorizas a Zigzag a usar tus llaves de acceso, las sugerencias solo vuelven a aparecer si sigues en el mismo campo y no has escrito nada.
+- Cuando caduca el permiso temporal de un sitio, ya no puede enviarte notificaciones.
+- Si cambias de pestaña justo después de pulsar «Reproducir», el vídeo puede seguir en el minirreproductor aunque la página aún no haya avisado de que ha empezado a reproducirse.
+- Si abres el panel lateral de una extensión mientras se inicia y el inicio falla, ahora puedes volver a intentarlo. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
+- Al guardar varias páginas a la vez con extensiones como SingleFile, algunas descargas podían quedar incompletas. ([#623](https://github.com/ZigaoWang/zigzag/issues/623))
+- Si cambias de pestaña y pulsas Limpiar enseguida, las páginas con cambios sin guardar ahora piden confirmación antes de cerrarse.
+- Si sueltas a mitad de un deslizamiento entre espacios, la barra lateral flotante ahora cambia de color al mismo tiempo que la ventana.
 
 ## [1.0.1] - 2026-12-20
 

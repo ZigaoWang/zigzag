@@ -545,7 +545,10 @@ final class CopiedBadge: NSView {
             view.layer?.cornerRadius = r
         }
         let x = Self.side
-        check.frame = NSRect(x: x, y: (bounds.height - Self.mark) / 2, width: Self.mark, height: Self.mark)
+        let scale = window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2
+        let offset = check.image.map { Tokens.Symbol.inkWeightOffset(of: $0, key: "capture-checkmark-bold", scale: scale).height } ?? 0
+        let y = ((r - Self.mark / 2 + offset) * scale).rounded() / scale
+        check.frame = NSRect(x: x, y: y, width: Self.mark, height: Self.mark)
         label.frame = NSRect(x: check.frame.maxX + Tokens.Space.x1 - Label.inset, y: label.centeredY(in: bounds.height),
                              width: label.inkWidth + Label.inset * 2, height: label.lineHeight)
     }

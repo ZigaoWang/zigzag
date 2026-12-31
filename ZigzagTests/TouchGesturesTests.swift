@@ -2250,7 +2250,12 @@ struct TouchMovesTests {
         #expect(root.sidebarRevealed && root.isTouchHeld)
     }
 
-    @Test func aTapOnTheBarsToggleDocksTheSidebar() {
+    @Test(arguments: [false, true])
+    func aTapOnTheBarsToggleDocksTheSidebar(folded: Bool) {
+        let defaults = BrowserRootView.defaults, key = SidebarClosedForm.defaultsKey
+        let saved = defaults.object(forKey: key)
+        defer { defaults.set(saved, forKey: key) }
+        BrowserRootView.closedForm = folded ? .folded : .hidden
         let manager = TabManager(spaceID: Library.shared.spaces[0].id)
         defer { manager.invalidate() }
         let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 900, height: 600))
@@ -2262,7 +2267,7 @@ struct TouchMovesTests {
         // The same button as the docked toggle: a tap shows the sidebar in the window, as a click does.
         #expect(root.sidebarVisible && !root.sidebarRevealed && !root.isTouchHeld)
         controller.toggleBrowserSidebar(nil)
-        #expect(!root.sidebarVisible)
+        if folded { #expect(root.isFolded) } else { #expect(!root.sidebarVisible) }
         controller.toggleBrowserSidebar(nil)
         #expect(root.sidebarVisible)
     }
@@ -2277,7 +2282,12 @@ struct TouchMovesTests {
         }
     }
 
-    @Test func aTapThatOpensTheSidebarDoesNothingElse() {
+    @Test(arguments: [false, true])
+    func aTapThatOpensTheSidebarDoesNothingElse(folded: Bool) {
+        let defaults = BrowserRootView.defaults, key = SidebarClosedForm.defaultsKey
+        let saved = defaults.object(forKey: key)
+        defer { defaults.set(saved, forKey: key) }
+        BrowserRootView.closedForm = folded ? .folded : .hidden
         let manager = TabManager(spaceID: Library.shared.spaces[0].id)
         defer { manager.invalidate() }
         let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 900, height: 600))
@@ -2304,12 +2314,12 @@ struct TouchMovesTests {
         if let event = TouchPress.mouseDown(at: inWindow, in: window) { window.touchTapped(event, downAt: now) }
         #expect(root.sidebarVisible)
         #expect(!controller.commandBar.isVisible)
-        // A mouse's click on the toggle a moment later is the toggle's, as always: it hides the sidebar.
+        // A mouse's click on the toggle a moment later is the toggle's, as always: it closes the sidebar.
         TouchPress.landedAt = nil
         let toggle = root.sidebarContainer.sidebar.sidebarButton
         let onToggle = toggle.convert(NSPoint(x: toggle.bounds.midX, y: toggle.bounds.midY), to: nil)
         click(at: onToggle, in: window, time: ProcessInfo.processInfo.systemUptime)
-        #expect(!root.sidebarVisible)
+        if folded { #expect(root.isFolded) } else { #expect(!root.sidebarVisible) }
     }
 
     @Test func theTapThatShowsTheGroupClicksNothing() {

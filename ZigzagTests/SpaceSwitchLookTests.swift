@@ -8,9 +8,37 @@ import WebKit
 @MainActor
 struct SpaceSwitchLookTests {
     @Test(arguments: [false, true])
+    func aCardApproachingFromAcrossTheWindowKeepsItsShadow(_ onRight: Bool) throws {
+        let root = BrowserRootView(sidebar: SidebarView())
+        root.frame = NSRect(x: 0, y: 0, width: 1000, height: 640)
+        root.restoreSidebar(shown: true, folded: false)
+        root.setSidebarOnRight(onRight, animated: false)
+        root.layoutSubtreeIfNeeded()
+        root.appearance = NSAppearance(named: onRight ? .darkAqua : .aqua)
+        var space = SpaceInfo(name: "Across", color: .sage)
+        space.appearance = onRight ? "light" : "dark"
+        let tab = Tab(url: nil, title: "Page", spaceID: space.id)
+        let side: CGFloat = onRight ? 1 : -1
+        root.slidePages(share: 0.9, side: -side, incoming: tab, of: space)
+        let picture = try #require(root.swipeIncoming.layer)
+        #expect(picture.mask != nil)
+        root.slidePages(share: 0.9, side: side, incoming: tab, of: space)
+        #expect(picture.mask == nil)
+        let incoming = root.swipeIncoming
+        #expect(incoming.worn.shadowColor == incoming.cgColor(root.card.isAttached ? Tokens.Color.sheetContact : Tokens.Color.cardShadow))
+        #expect(incoming.worn.ambientColor == incoming.cgColor(Tokens.Color.sheetShadow))
+        root.landPages(side: side, leaving: nil, of: space, like: nil, arrived: tab)
+        #expect(picture.mask == nil)
+    }
+
+    @Test(arguments: [false, true])
     func aLandingKeepsTheWidenedSidebarClearWhileThePageLoads(_ onRight: Bool) async throws {
         let root = BrowserRootView(sidebar: SidebarView())
         root.frame = NSRect(x: 0, y: 0, width: 1000, height: 640)
+        // Restoring a folded window can seed the preference for all subsequent windows.
+        let defaults = BrowserRootView.defaults, key = SidebarClosedForm.defaultsKey
+        let saved = defaults.object(forKey: key)
+        defer { defaults.set(saved, forKey: key) }
         root.restoreSidebar(shown: true, folded: true)
         root.setSidebarOnRight(onRight, animated: false)
         root.layoutSubtreeIfNeeded()
@@ -319,6 +347,52 @@ struct SpaceSwitchLookTests {
         let back = try #require(looks.last)
         #expect(back.0 == nil)
         #expect(back.1 == 0)
+    }
+
+    /// The floating sidebar's tint starts with the window wash, before the switch, or back toward home on cancel.
+    @Test(arguments: [false, true])
+    func theFloatingSidebarFollowsTheWashAtLift(cancelled: Bool) throws {
+        guard !Tokens.Motion.reduceMotion else { return }
+        let here = Library.shared.addSpace(name: "Here", color: .ink)
+        let there = Library.shared.addSpace(name: "There", color: .sky)
+        defer { Library.shared.removeSpace(here.id); Library.shared.removeSpace(there.id); HoverHold.release() }
+        let manager = TabManager(spaceID: here.id)
+        defer { manager.invalidate() }
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 1100, height: 700))
+        defer { controller.window?.close() }
+        let root = controller.root, sidebar = controller.sidebar
+        root.setSidebarVisible(false, animated: false)
+        root.layoutSubtreeIfNeeded()
+        root.reveal(true)
+        root.layoutSubtreeIfNeeded()
+        try #require(root.sidebarContainer.isFloating)
+        _ = sidebar.handleSwipe(try #require(scroll(0, phase: 1)))
+        try pull(sidebar, from: 0, to: cancelled ? 0.25 : 0.6)
+        let held = rgba(root.sidebarContainer.tint, in: sidebar.effectiveAppearance)
+        var wash: CAKeyframeAnimation?, tint: CAKeyframeAnimation?
+        func readLanding() {
+            wash = root.layer?.animation(forKey: "swipeLandingbackgroundColor") as? CAKeyframeAnimation
+            tint = sidebar.layer?.sublayers?.compactMap {
+                $0.animation(forKey: "swipeLandingbackgroundColor") as? CAKeyframeAnimation
+            }.first
+        }
+        let swipe = sidebar.onSwipeSpace
+        defer { sidebar.onSwipeSpace = swipe }
+        sidebar.onSwipeSpace = { direction in
+            readLanding()
+            return swipe?(direction) ?? false
+        }
+        _ = sidebar.handleSwipe(try #require(scroll(0, phase: cancelled ? 8 : 4)))
+        if cancelled { readLanding() }
+        #expect(manager.currentSpaceID == (cancelled ? here.id : there.id))
+        let windowWash = try #require(wash), floatingTint = try #require(tint)
+        #expect(windowWash.beginTime == floatingTint.beginTime)
+        #expect(windowWash.duration == floatingTint.duration)
+        let frames = try #require(floatingTint.values as? [CGColor])
+        try #require(frames.count > 2)
+        let first = rgba(frames.first), last = rgba(frames.last)
+        #expect(close(Array(first.prefix(3)), Array(held.prefix(3))))
+        #expect(cancelled ? first[2] > last[2] : first[2] < last[2])
     }
 
     /// Fingers that pull the next space all the way over, hold, and lift: the controls are already in its look, and

@@ -848,7 +848,7 @@ final class BrowserRootView: SpaceFrameView {
     func readyLeaving(_ tab: Tab?, split: (panes: [Tab], shape: TileShape)?, of space: SpaceInfo) {
         guard swipeLeaving.isHidden, !pagesSlid, tab != nil else { return }
         show(tab, panes: restingPanes(split, focused: tab), of: space, in: swipeLeaving)
-        swipeLeaving.wear(cardLook)
+        wearCardLook(swipeLeaving)
     }
 
     /// What the incoming page was last drawn ahead as, for each side: drawn again only once that changes.
@@ -902,7 +902,7 @@ final class BrowserRootView: SpaceFrameView {
             self.stack(self.swipeIncoming, empty: tab == nil)
             self.show(tab, panes: panes, of: space, in: self.swipeIncoming)
         }))
-        steps.append(("wear page", { [weak self] in self.map { $0.swipeIncoming.wear($0.cardLook) } }))
+        steps.append(("wear page", { [weak self] in self.map { $0.wearCardLook($0.swipeIncoming) } }))
         // Drawn on the next turn, so dressing and drawing don't hold one turn together.
         steps.append(("draw page", { [weak self] in self.map { SwipeAhead.draw($0.swipeIncoming) } }))
         let idle = aheadSteps.isEmpty
@@ -940,6 +940,16 @@ final class BrowserRootView: SpaceFrameView {
         return rect
     }
 
+    /// Each picture carries its own space's shadow, even before the window changes appearance.
+    private func wearCardLook(_ picture: SwipePageView) {
+        var look = cardLook
+        if picture.effectiveAppearance.isDark != card.effectiveAppearance.isDark {
+            look.shadowColor = picture.cgColor(card.isAttached ? Tokens.Color.sheetContact : Tokens.Color.cardShadow)
+            look.ambientColor = picture.cgColor(Tokens.Color.sheetShadow)
+        }
+        picture.wear(look)
+    }
+
     /// Mid-swipe: the page `share` of the way out on the side the list moves (`side`, 1 right), and `tab` of `space`
     /// (its empty page when nil) as far in beside it.
     func slidePages(share: CGFloat, side: CGFloat, incoming tab: Tab?, split: (panes: [Tab], shape: TileShape)? = nil, of space: SpaceInfo) {
@@ -952,7 +962,7 @@ final class BrowserRootView: SpaceFrameView {
         swipeIncoming.isHidden = false
         swipeIncoming.layer?.removeAnimation(forKey: "fade")
         show(tab, panes: restingPanes(split, focused: tab), of: space, in: swipeIncoming)
-        swipeIncoming.wear(cardLook)
+        wearCardLook(swipeIncoming)
         // A page slides as a card. An empty space has no card to slide: the frame is its page, blending under the
         // fingers, and only its wordmark changes, the one going fading out where it is as the one coming fades in.
         for view in livePageViews {
@@ -1005,6 +1015,7 @@ final class BrowserRootView: SpaceFrameView {
     /// move; coming to an empty space, they stay out of sight under its wordmark, which then fades over them.
     func joinEarlyLanding(arrivingEmpty: Bool) {
         guard !arrivingEmpty else { return }
+        wearCardLook(swipeIncoming)
         // Every page in sight again, the ones that showed before the switch too.
         for view in paneCards + emptyViews { view.layer?.removeAnimation(forKey: Self.fadeKey) }
         guard let lead = swipeIncoming.layer?.animation(forKey: Self.slideKey) as? CABasicAnimation else { return }
@@ -1032,7 +1043,7 @@ final class BrowserRootView: SpaceFrameView {
         stack(swipeLeaving, empty: leaving == nil)
         swipeLeaving.isHidden = false
         show(leaving, panes: restingPanes(split, focused: leaving), of: old, in: swipeLeaving)
-        swipeLeaving.wear(cardLook)
+        wearCardLook(swipeLeaving)
         var duration: TimeInterval
         // The page left: a card goes on out the way it was going; an empty space's wordmark finishes fading where it is.
         if leaving == nil {
@@ -1080,7 +1091,7 @@ final class BrowserRootView: SpaceFrameView {
                 for view in self.livePageViews { self.fade(view, at: 0) }
                 // At rest, its shadow reaches past the column as the live card's does, in the card's look here now.
                 self.unhold(self.swipeIncoming)
-                self.swipeIncoming.wear(self.cardLook)
+                self.wearCardLook(self.swipeIncoming)
             }
             self.unhold(self.swipeLeaving)
             self.swipeLeaving.isHidden = true
@@ -1246,7 +1257,14 @@ final class BrowserRootView: SpaceFrameView {
 
     /// Masks `view` to the page's column, the mask moving back as `slide` moves the view, so its edge stays put.
     private func clip(_ view: NSView, moving slide: CABasicAnimation) {
-        guard let layer = view.layer else { return }
+        guard let layer = view.layer, let from = slide.fromValue as? NSNumber, let to = slide.toValue as? NSNumber else { return }
+        // A card coming from the far edge never crosses the sidebar. Let its shadow travel with it
+        // instead of cutting it off until the last frame. A widened sidebar overlaps the card itself.
+        if view === swipeIncoming, !showsWidened, !sidebarContainer.isFloating,
+           sidebarOnRight ? max(from.doubleValue, to.doubleValue) <= 0 : min(from.doubleValue, to.doubleValue) >= 0 {
+            if layer.mask?.name == Self.slideKey { layer.mask = nil }
+            return
+        }
         let mask: CALayer
         if let shown = layer.mask, shown.name == Self.slideKey {
             mask = shown
@@ -1277,7 +1295,7 @@ final class BrowserRootView: SpaceFrameView {
                 parts[2].frame = NSRect(x: 0, y: page.maxY, width: rect.width, height: max(0, rect.height - page.maxY))
             }
         }
-        guard let back = slide.copy() as? CABasicAnimation, let from = slide.fromValue as? NSNumber, let to = slide.toValue as? NSNumber else { return }
+        guard let back = slide.copy() as? CABasicAnimation else { return }
         back.fromValue = -from.doubleValue
         back.toValue = -to.doubleValue
         mask.add(back, forKey: Self.slideKey)

@@ -32,6 +32,8 @@
   Test: EverydayFlowsTests.swipingTheSidebarShowsTheNextSpace
 - Mid-swipe, the window is one surface: its color, or its glass and wash, blends across all of it from one space's to the next with the fingers, never split into strips. Each space's list keeps its own light or dark and colors, sliding inside the sidebar, off the window's edge or under the page; the address belongs to its space as the rows do: each space's own field, in its own light or dark and showing the page its tab is on, slides with its list, the one coming in beside the one going out, never faded, swapped or redrawn on the way. The row of buttons above it, the bottom bar's buttons and dots and the favorites stay put and never fade away: their ink and the favorites' look move from this space's light or dark to the next's continuously with the fingers, as the color under them does, back and forward showing as on or off as the page there is, and the favorite you're on there lit, so held at the end they look as they will once landed, and going back and forth never flickers. Letting go, however quickly, the rest of it rides the lists' own settle: the controls and the window's color have turned the moment the lists arrive, and nothing changes after. A swipe keeps the display's frame rate: no frame is dropped while the fingers move or as it lands. Nothing else switches at a point either: the gradient turns between the two angles and the grain keeps its texture. The glass keeps the window's rounded corners on every frame. With a see-through space on either side, the glass is under the whole window while pages slide, so nothing behind it shows sharp between or beside them. Clear glass is the same live glass, at the same size, kind and strength, before, through and after a swipe: nothing about it changes as the fingers lift or the landing ends.
   Test: SpaceSwipeShots.crossingHalfwayNeverJumps
+  Test: SpaceSwitchLookTests.theFloatingSidebarFollowsTheWashAtLift
+  Test: SpaceSwipeShots.releasingOverTheWidenedSidebarNeverFlashes
   Test: SpaceSwitchLookTests.aSwipeDrawsEachSpaceInItsOwnColors
   Test: SpaceSwitchLookTests.aSwipeSlidesTheNextSpacesPageIn
   Test: SpaceSwipeShots.aSwipeIsOneSurface
@@ -62,6 +64,7 @@
   Test: SpaceSwipeShots.aSwipeIsOneSurface
 - The pages a space swipe slides in and out look exactly like the page card on every frame: its corner radius and curve, its edge and shadows, the content clipped to them, light and dark, with the sidebar docked left or right or hidden, and in a split.
   Test: SpaceSwitchLookTests.theSlidingPagesLookLikeThePageCardEveryFrame
+  Test: SpaceSwitchLookTests.aCardApproachingFromAcrossTheWindowKeepsItsShadow
 - While a switch slides the lists under a pointer that isn't moving, no row lights up or opens a preview, until the pointer moves; then the row under it lights, with its ×.
   Test: SpaceSwitchLookTests.aSwipeSlidesTheNextSpacesPageIn
 - Press a row while a switch still slides the lists → it's the row of the space you went to, never one of the list sliding away.

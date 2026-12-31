@@ -382,6 +382,8 @@ enum FramePacing {
           post({ still: true, playing: playing() }).then((more) => {
             if (more !== true && more !== 'wait') return;
             done = false; settling = more === 'wait';
+            // Waiting confirms playback even in a closed shadow root or another frame.
+            if (settling) played = true;
             listen(true);
             // A hide during the round trip had no listener. Retry once for that transition.
             if (settling && !wasHidden && document.hidden) left();
