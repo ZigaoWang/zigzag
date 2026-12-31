@@ -62,6 +62,25 @@
   Test: TopBarTests.collapsingAndPullingOutInOneWindowMovesEveryWindow
   Test: TopBarTests.settingsAddressPlaceRestoresAndClearsTheCollapsedBar
 
+## Peeking at a collapsed bar
+- With a windowed bar above the page collapsed, a small centered peek sits about 5 pt below the top edge; the
+  top band stays usable for native window resizing and titlebar behavior. Only the small centered grip is a hit
+  target and shows the row-resize cursor, not a full-width hover strip over page content or scrollbars. The peek is
+  an overlay: the page does not move until the grip is dragged, and moving away hides it.
+  Test: TopBarTests.topBarPeekGeometryIsCenteredBelowTheTopEdge
+  Test: TopBarTests.topBarPeekIsOnlySmallCenteredOverlay
+  Test: TopBarTests.topBarPeekRetractsWhenThePointerLeaves
+- The peek is offered only where the top bar is in use (Always or Hide automatically), never with Off, in full
+  screen or in The Whole Screen, and in every window sharing the collapsed state. Grabbing it pulls the bar back out
+  through the collapsed bar's Compact/Full pull-out, restoring the chosen placement and split strips; traffic lights
+  stay reachable. Keep Hidden in #1096 is the existing Off placement, so this same Off gate already excludes it and
+  layout/placement refresh retracts a visible peek.
+  Test: TopBarTests.topBarPeekIsOfferedOnlyForCollapsedInUseWindows
+  Test: TopBarTests.topBarPeekIsShownInEveryCollapsedWindow
+  Test: TopBarTests.topBarPeekPullsTheCollapsedBarBackOut
+  Test: TopBarTests.topBarPeekInSplitViewPullsBackThePanesStrips
+  Test: TopBarTests.topBarPeekStaysClearOfTrafficLights
+
 ## What the address shows
 - Settings › Appearance › Address shows › Site only, as it starts → the site alone wherever the address rests: in the
   sidebar, in the bar above the page and in the folded sidebar when widened.

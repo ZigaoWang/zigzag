@@ -176,6 +176,11 @@
   collapse it in either placement, and pulling it back returns to the same choice; choosing a placement here
   clears the collapsed bar.
   Test: TopBarTests.settingsAddressPlaceRestoresAndClearsTheCollapsedBar
+- While the Address bar above the page is collapsed, its windowed top-edge peek follows the same placement choice:
+  Always and Hide automatically offer it; Off does not. In full screen and The Whole Screen the native title bar or
+  menu bar is used instead.
+  Test: TopBarTests.topBarPeekIsOfferedOnlyForCollapsedInUseWindows
+  Test: TopBarTests.topBarPeekPullsTheCollapsedBarBackOut
 - Top bar size Full or Compact (specs/address-bar.md) → changes every window at once, the Settings control follows changes from elsewhere, the grip at the bar's bottom edge names the current size, and the choice travels with Settings in iCloud sync and backups.
   Test: SettingsPageTests.topBarSizeSettingFollowsAndTravels
   Test: TopBarTests.theGripIsASliderBetweenTwoSizes
