@@ -7,14 +7,17 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 ### Nieuw
 - Je kunt een site één dag toestemming geven om je camera, microfoon of locatie te gebruiken, meldingen te sturen of je scherm te delen. Je kunt de toestemming eerder intrekken in Website-instellingen of in Instellingen › Privacy › Websitetoestemmingen. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#1018](https://github.com/ZigaoWang/zigzag/issues/1018))
 - Met Help › Start diagnostische opname (10 seconden) leg je kort vast wat Zigzag deed toen er iets misging. Het bestand blijft op je Mac totdat je het deelt. Sleep het vanuit de Finder naar je e-mail of GitHub-issue om het aan je melding toe te voegen. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
+- Kies Compact in Instellingen › Uiterlijk › Hoogte van de bovenbalk voor een lagere balk. Normaal blijft de standaardinstelling. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#1090](https://github.com/ZigaoWang/zigzag/pull/1090))
 
 ### Opgelost
-- Als je met ⌘-klik een rij in de navigatiekolom deselecteert, blijven je favorieten en vastgezette tegels geselecteerd. Met dank aan [datarip](https://github.com/datarip).
+- Als je met ⌘-klik een rij in de navigatiekolom deselecteert, blijven je favorieten en vastgezette tegels geselecteerd. Met dank aan [datarip](https://github.com/datarip). ([#1110](https://github.com/ZigaoWang/zigzag/pull/1110))
 - Preventie van cross-sitetracking staat weer aan voor alle profielen. In Website-instellingen kun je per website ingesloten aanmelding toestaan of alle cookies van derden blokkeren. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#801](https://github.com/ZigaoWang/zigzag/issues/801))
 - In volledig scherm zweven de vensterknoppen boven de balk of de pagina zonder grijze strook. De automatisch verborgen adresbalk verschijnt en verdwijnt samen met de knoppen. ([#1083](https://github.com/ZigaoWang/zigzag/issues/1083))
 - Als WebKit een pagina stopt terwijl je een video bekijkt, kan Zigzag de video terugzetten tot ongeveer waar je was. Dezelfde video moet klaarstaan zodra de pagina opnieuw geladen is. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - Als je tijdens het wissen van cookies van tabblad wisselt, laadt Zigzag het gekozen tabblad niet meer opnieuw.
-- Grote vastgezette mappen openen sneller. Zigzag laadt alleen pictogrammen voor sites die zichtbaar zijn in de navigatiekolom en in mapvoorvertoningen. Met dank aan [datarip](https://github.com/datarip).
+- Grote vastgezette mappen openen sneller. Zigzag laadt alleen pictogrammen voor sites die zichtbaar zijn in de navigatiekolom en in mapvoorvertoningen. Met dank aan [datarip](https://github.com/datarip). ([#1101](https://github.com/ZigaoWang/zigzag/pull/1101))
+- Als je het pictogram van een vastgezette extensie versleept om de volgorde te wijzigen, blijft het venster op zijn plaats. ([#1105](https://github.com/ZigaoWang/zigzag/issues/1105))
+- Beweeg de aanwijzer over een vastgezette tegel in de navigatiekolom voor een voorvertoning van de pagina. ([#1112](https://github.com/ZigaoWang/zigzag/issues/1112))
 
 ## [1.1.0] - 2026-12-18
 

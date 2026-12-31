@@ -7,14 +7,17 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 ### Nuevo
 - Puedes permitir que un sitio use la cámara, el micrófono o tu ubicación, te envíe notificaciones o comparta la pantalla durante un día. Puedes revocar el permiso antes en Ajustes del sitio o en Ajustes › Privacidad › Permisos de sitios. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#1018](https://github.com/ZigaoWang/zigzag/issues/1018))
 - Con Ayuda › Iniciar el registro de diagnóstico (10 segundos) puedes guardar un breve registro de lo que hacía Zigzag cuando surgió un problema. El archivo se queda en tu Mac hasta que lo compartas. Para adjuntarlo al informe, arrástralo desde el Finder al correo o a la incidencia de GitHub. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
+- Para reducir la altura de la barra superior, elige Compacta en Ajustes › Apariencia › Altura de la barra superior. La opción predeterminada sigue siendo Normal. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#1090](https://github.com/ZigaoWang/zigzag/pull/1090))
 
 ### Correcciones
-- Al pulsar ⌘ y hacer clic en una fila seleccionada de la barra lateral, solo se desmarca esa fila. Los favoritos y los mosaicos fijados siguen seleccionados. Gracias a [datarip](https://github.com/datarip).
+- Al pulsar ⌘ y hacer clic en una fila seleccionada de la barra lateral, solo se desmarca esa fila. Los favoritos y los mosaicos fijados siguen seleccionados. Gracias a [datarip](https://github.com/datarip). ([#1110](https://github.com/ZigaoWang/zigzag/pull/1110))
 - La prevención del rastreo entre sitios vuelve a estar activa en todos los perfiles. En Ajustes del sitio puedes permitir el inicio de sesión integrado o bloquear todas las cookies de terceros para ese sitio. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#801](https://github.com/ZigaoWang/zigzag/issues/801))
 - En pantalla completa, los botones de la ventana flotan sobre la barra o la página sin una franja gris. Si la barra de direcciones se oculta automáticamente, aparece y desaparece con ellos. ([#1083](https://github.com/ZigaoWang/zigzag/issues/1083))
 - Si WebKit detiene una página mientras ves un vídeo, Zigzag puede volver al punto aproximado donde te quedaste. El mismo vídeo debe estar listo cuando termine de recargarse la página. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - Si cambias de pestaña mientras Zigzag borra las cookies, la pestaña a la que cambias ya no se vuelve a cargar.
-- Las carpetas fijadas con muchos elementos se abren más rápido. Zigzag solo carga los iconos de los sitios visibles en la barra lateral y en la vista previa de las carpetas. Gracias a [datarip](https://github.com/datarip).
+- Las carpetas fijadas con muchos elementos se abren más rápido. Zigzag solo carga los iconos de los sitios visibles en la barra lateral y en la vista previa de las carpetas. Gracias a [datarip](https://github.com/datarip). ([#1101](https://github.com/ZigaoWang/zigzag/pull/1101))
+- Al arrastrar el icono de una extensión fijada para cambiarlo de posición, la ventana ya no se mueve. ([#1105](https://github.com/ZigaoWang/zigzag/issues/1105))
+- Pasa el puntero sobre un mosaico fijado en la barra lateral para ver una vista previa de la página. ([#1112](https://github.com/ZigaoWang/zigzag/issues/1112))
 
 ## [1.1.0] - 2026-12-18
 

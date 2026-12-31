@@ -12,14 +12,17 @@
 ### 新功能
 - 網站要求使用相機、麥克風或位置、傳送通知或共享螢幕時，可以選擇只允許一天。也可以在「網站設定」或「設定」›「隱私」›「網站權限」中提前撤銷授權。感謝 [Lakeland97](https://github.com/Lakeland97)。([#1018](https://github.com/ZigaoWang/zigzag/issues/1018))
 - 選擇「輔助說明 › 開始偵錯記錄（10 秒）」可記錄 Zigzag 在問題發生時的運作情形。記錄只會儲存在你的 Mac 上，是否分享由你決定。若要隨報告一併送出，請將檔案從 Finder 拖到電子郵件或 GitHub 議題中。感謝 [Lakeland97](https://github.com/Lakeland97)。([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
+- 在「設定 › 外觀 › 頂端工具列高度」中選擇「緊湊」，即可降低工具列的高度。預設仍為「標準」。感謝 [Lakeland97](https://github.com/Lakeland97)。([#1090](https://github.com/ZigaoWang/zigzag/pull/1090))
 
 ### 修正
-- 按住 ⌘ 並點一下側邊欄中已選取的項目，現在只會取消選取該項目。喜好項目和釘選磚塊仍會保持選取。感謝 [datarip](https://github.com/datarip)。
+- 按住 ⌘ 並點一下側邊欄中已選取的項目，現在只會取消選取該項目。喜好項目和釘選磚塊仍會保持選取。感謝 [datarip](https://github.com/datarip)。([#1110](https://github.com/ZigaoWang/zigzag/pull/1110))
 - 所有個人資料都已重新開啟跨網站追蹤防護。你可以在「網站設定」中選擇允許內嵌式登入，或阻擋這個網站的所有第三方 Cookie。感謝 [Lakeland97](https://github.com/Lakeland97)。([#801](https://github.com/ZigaoWang/zigzag/issues/801))
 - 全螢幕時，視窗按鈕直接浮在工具列或網頁上，背後不再有灰色橫條。網址列設為自動隱藏時，會跟著視窗按鈕一起出現和收起。 ([#1083](https://github.com/ZigaoWang/zigzag/issues/1083))
 - 看影片時如果 WebKit 停止了網頁，重新載入完成時只要同一部影片已經就緒，Zigzag 就能將進度調回剛才看到的位置附近。 ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - 清除 Cookie 時切換到其他分頁，新選取的分頁不會再跟著重新載入。
-- 含有大量網頁的釘選檔案夾現在開啟得更快。側邊欄和檔案夾預覽只會載入目前看得到的網站圖像。感謝 [datarip](https://github.com/datarip)。
+- 含有大量網頁的釘選檔案夾現在開啟得更快。側邊欄和檔案夾預覽只會載入目前看得到的網站圖像。感謝 [datarip](https://github.com/datarip)。([#1101](https://github.com/ZigaoWang/zigzag/pull/1101))
+- 拖移已釘選的延伸功能圖像來調整順序時，視窗不會再跟著移動。([#1105](https://github.com/ZigaoWang/zigzag/issues/1105))
+- 將指標移到側邊欄的釘選磚塊上，即可預覽網頁。([#1112](https://github.com/ZigaoWang/zigzag/issues/1112))
 
 ## [1.1.0] - 2026-12-18
 

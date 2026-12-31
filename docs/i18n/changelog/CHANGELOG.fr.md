@@ -7,14 +7,17 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 ### Nouveautés
 - Vous pouvez autoriser un site à utiliser la caméra, le micro ou votre position, à envoyer des notifications ou à partager votre écran pendant une journée. Vous pouvez retirer cette autorisation à tout moment dans Réglages du site ou dans Réglages › Confidentialité › Autorisations des sites. Merci à [Lakeland97](https://github.com/Lakeland97). ([#1018](https://github.com/ZigaoWang/zigzag/issues/1018))
 - Avec Aide › Démarrer l’enregistrement de diagnostic (10 secondes), vous pouvez enregistrer brièvement l’activité de Zigzag au moment où un problème survient. Le fichier reste sur votre Mac tant que vous ne le partagez pas. Pour le joindre à votre rapport, faites-le glisser du Finder vers votre e-mail ou votre ticket GitHub. Merci à [Lakeland97](https://github.com/Lakeland97). ([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
+- Pour réduire la hauteur de la barre supérieure, choisissez Compacte dans Réglages › Apparence › Hauteur de la barre supérieure. Normale reste l’option par défaut. Merci à [Lakeland97](https://github.com/Lakeland97). ([#1090](https://github.com/ZigaoWang/zigzag/pull/1090))
 
 ### Corrections
-- Un ⌘-clic sur une ligne sélectionnée de la barre latérale désélectionne uniquement cette ligne. Les favoris et les vignettes épinglées restent sélectionnés. Merci à [datarip](https://github.com/datarip).
+- Un ⌘-clic sur une ligne sélectionnée de la barre latérale désélectionne uniquement cette ligne. Les favoris et les vignettes épinglées restent sélectionnés. Merci à [datarip](https://github.com/datarip). ([#1110](https://github.com/ZigaoWang/zigzag/pull/1110))
 - La prévention du suivi intersite est de nouveau activée pour tous les profils. Dans Réglages du site, vous pouvez autoriser la connexion intégrée ou bloquer tous les cookies tiers pour ce site. Merci à [Lakeland97](https://github.com/Lakeland97). ([#801](https://github.com/ZigaoWang/zigzag/issues/801))
 - En plein écran, les boutons de la fenêtre flottent au-dessus de la barre ou de la page sans bande grise. Si la barre d’adresse est masquée automatiquement, elle apparaît et disparaît avec eux. ([#1083](https://github.com/ZigaoWang/zigzag/issues/1083))
 - Si WebKit arrête une page pendant la lecture d’une vidéo, Zigzag peut retrouver à peu près où vous en étiez. Il faut que la même vidéo soit prête à la fin du rechargement de la page. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - Si vous changez d’onglet pendant la suppression des cookies, Zigzag ne recharge plus l’onglet que vous venez de sélectionner.
-- Les dossiers épinglés contenant de nombreux éléments s’ouvrent plus vite. Zigzag ne charge les icônes que pour les sites visibles dans la barre latérale et les aperçus des dossiers. Merci à [datarip](https://github.com/datarip).
+- Les dossiers épinglés contenant de nombreux éléments s’ouvrent plus vite. Zigzag ne charge les icônes que pour les sites visibles dans la barre latérale et les aperçus des dossiers. Merci à [datarip](https://github.com/datarip). ([#1101](https://github.com/ZigaoWang/zigzag/pull/1101))
+- La fenêtre reste en place quand vous faites glisser l’icône d’une extension épinglée. ([#1105](https://github.com/ZigaoWang/zigzag/issues/1105))
+- Survolez une vignette épinglée dans la barre latérale pour afficher un aperçu de la page. ([#1112](https://github.com/ZigaoWang/zigzag/issues/1112))
 
 ## [1.1.0] - 2026-12-18
 

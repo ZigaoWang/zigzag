@@ -7,14 +7,17 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 ### 新機能
 - サイトによるカメラ、マイク、位置情報の使用、通知の送信、画面共有を1日だけ許可できます。期限が切れる前でも「サイトコントロール」または「設定」›「プライバシー」›「サイトのアクセス許可」で取り消せます。[Lakeland97](https://github.com/Lakeland97) さんに感謝します。([#1018](https://github.com/ZigaoWang/zigzag/issues/1018))
 - 「ヘルプ › 診断データの記録を開始（10秒間）」で、問題が起きたときのZigzagの動作を短時間記録できます。記録は自分で共有するまでMacの中だけに保存されます。報告に添付するには、FinderからメールやGitHubのIssueにファイルをドラッグしてください。[Lakeland97](https://github.com/Lakeland97)さん、ありがとうございます。([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
+- 「設定」›「外観」›「上部バーの高さ」で「コンパクト」を選ぶと、バーが低くなります。デフォルトは「標準」のままです。[Lakeland97](https://github.com/Lakeland97) さんに感謝します。([#1090](https://github.com/ZigaoWang/zigzag/pull/1090))
 
 ### 修正
-- サイドバーで選択中の行を⌘キーを押しながらクリックすると、その行だけが選択解除され、お気に入りと固定タイルの選択は維持されます。 [datarip](https://github.com/datarip) さん、ありがとうございます。
+- サイドバーで選択中の行を⌘キーを押しながらクリックすると、その行だけが選択解除され、お気に入りと固定タイルの選択は維持されます。 [datarip](https://github.com/datarip) さん、ありがとうございます。([#1110](https://github.com/ZigaoWang/zigzag/pull/1110))
 - すべてのプロファイルでサイト越えトラッキングの防止が再び有効になりました。「サイトコントロール」でサイトごとに埋め込みログインを許可するか、サードパーティCookieをすべてブロックできます。[Lakeland97](https://github.com/Lakeland97) に感謝します。([#801](https://github.com/ZigaoWang/zigzag/issues/801))
 - フルスクリーンでウインドウのボタンがバーやページの上に表示され、灰色の帯が出なくなりました。自動的に隠す設定のアドレスバーもボタンと一緒に表示されます。 ([#1083](https://github.com/ZigaoWang/zigzag/issues/1083))
 - 動画の視聴中に WebKit がページを停止した場合、ページの再読み込みが終わった時点で同じ動画が再生できる状態なら、視聴していた位置の近くまで戻ります。 ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - Cookie の削除中にタブを切り替えても、切り替え先のタブが再読み込みされなくなりました。
-- 項目の多い固定フォルダがすばやく開くようになりました。サイドバーとフォルダのプレビューでは、表示中のサイトのアイコンだけを読み込みます。 [datarip](https://github.com/datarip) さん、ありがとうございます。
+- 項目の多い固定フォルダがすばやく開くようになりました。サイドバーとフォルダのプレビューでは、表示中のサイトのアイコンだけを読み込みます。 [datarip](https://github.com/datarip) さん、ありがとうございます。([#1101](https://github.com/ZigaoWang/zigzag/pull/1101))
+- 固定した拡張機能のアイコンをドラッグして並べ替えても、ウインドウが動かなくなりました。([#1105](https://github.com/ZigaoWang/zigzag/issues/1105))
+- サイドバーの固定タイルにポインタを合わせると、ページのプレビューが表示されます。([#1112](https://github.com/ZigaoWang/zigzag/issues/1112))
 
 ## [1.1.0] - 2026-12-18
 
