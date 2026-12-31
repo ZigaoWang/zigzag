@@ -43,24 +43,146 @@ struct BookmarksBarTests {
         root.layoutSubtreeIfNeeded()
         #expect(!root.bookmarksBar.isHidden)
         let bar = root.bookmarksBar.frame
-        // Over the page, across its width, on the traffic lights' line.
+        // Over the page, across its width, on the traffic lights' and sidebar address's line.
         #expect(bar.minX == root.card.frame.minX && bar.width == root.card.frame.width)
         #expect(bar.minY == 0 && bar.height == BookmarksBarView.heightAlone)
         #expect(bar.midY == Tokens.Sidebar.addressTop / 2)
         #expect(root.cardFrame.minY == bar.maxY)
         #expect(root.card.frame.maxY == without.maxY)
-        // Under the bar above the page.
+        // Under the bar above the page, directly below it, its chips' own height.
         BrowserRootView.addressBarPlace = .always
         controller.placeAddress()
         root.layoutSubtreeIfNeeded()
         #expect(abs(root.bookmarksBar.frame.minY - root.topBar.frame.maxY) < 0.5)
-        #expect(root.bookmarksBar.topBarHeight == root.topBarGeometry.height)
-        #expect(root.bookmarksBar.frame.height == root.bookmarksBar.heightUnderBarForBar)
-        #expect(root.bookmarksBar.heightUnderBarForBar == BookmarksBarView.chipHeight + root.bookmarksBar.rowGapForBar)
+        #expect(root.bookmarksBar.frame.height == BookmarksBarView.chipHeight)
         #expect(root.cardFrame.minY == root.bookmarksBar.frame.maxY)
         BookmarksBar.isShown = false
         root.layoutSubtreeIfNeeded()
         #expect(root.bookmarksBar.isHidden)
+    }
+
+    /// Runs `body` with Borderless page set for this process only (the arguments domain), then as it was.
+    private static func withBorderless(_ borderless: Bool, _ body: () throws -> Void) rethrows {
+        let defaults = UserDefaults.standard
+        let before = defaults.volatileDomain(forName: UserDefaults.argumentDomain)
+        var arguments = before
+        arguments["borderlessPage"] = borderless
+        defaults.setVolatileDomain(arguments, forName: UserDefaults.argumentDomain)
+        defer { defaults.setVolatileDomain(before, forName: UserDefaults.argumentDomain) }
+        try body()
+    }
+
+    /// Runs `body` with the top bar at `size` for this test, then as it was.
+    private static func withTopBarSize(_ size: TopBarSize, _ body: () throws -> Void) rethrows {
+        let key = TopBarView.sizeKey, saved = UserDefaults.standard.object(forKey: key)
+        defer {
+            if let saved { UserDefaults.standard.set(saved, forKey: key) } else { UserDefaults.standard.removeObject(forKey: key) }
+            NotificationCenter.default.post(name: TopBarView.sizeChanged, object: nil)
+        }
+        TopBarView.size = size
+        try body()
+    }
+
+    /// Under the bar above the page the row is exactly its chips' 26pt height, directly below the bar; with nothing
+    /// above it, it keeps the sidebar's top row's line and height, the page starting where its address does (#1091).
+    @Test func theUnderBarRowIsItsChipsHeightAndStandaloneKeepsItsLine() async throws {
+        await BookmarkStoreTests.loaded()
+        let restore = Self.showing(true)
+        defer { restore() }
+        let place = BrowserRootView.addressBarPlace
+        defer { BrowserRootView.addressBarPlace = place }
+        let (controller, done) = BookmarkStoreTests.window()
+        defer { done() }
+        Self.fill(controller, 3)
+        let root = controller.root
+        for borderless in [true, false] {
+            Self.withBorderless(borderless) {
+                for choice in [AddressBarPlace.off, .always] {
+                    BrowserRootView.addressBarPlace = choice
+                    controller.placeAddress()
+                    root.needsLayout = true
+                    root.layoutSubtreeIfNeeded()
+                    let bar = root.bookmarksBar, frame = bar.frame
+                    let label = "\(choice), borderless \(borderless)"
+                    #expect(bar.chips.count == 3, "\(label)")
+                    for chip in bar.chips {
+                        #expect(chip.frame.height == BookmarksBarView.chipHeight, "\(label)")
+                    }
+                    if choice == .always {
+                        #expect(frame.height == BookmarksBarView.chipHeight, "\(label)")
+                        #expect(abs(frame.minY - root.topBar.frame.maxY) < 0.5, "\(label)")
+                        for chip in bar.chips { #expect(abs(chip.frame.minY) < 0.5, "\(label)") }
+                    } else {
+                        #expect(frame.minY == 0 && frame.height == BookmarksBarView.heightAlone, "\(label)")
+                        for chip in bar.chips { #expect(abs(chip.frame.midY - BookmarksBarView.heightAlone / 2) < 0.5, "\(label)") }
+                    }
+                    #expect(root.cardFrame.minY == frame.maxY, "\(label)")
+                }
+            }
+        }
+        // Reduce motion changes transitions, not the row's layout: the same 26pt row and flush page with it on.
+        let reduce = Tokens.Motion.debugReduceMotion
+        defer { Tokens.Motion.debugReduceMotion = reduce }
+        Tokens.Motion.debugReduceMotion = true
+        BrowserRootView.addressBarPlace = .always
+        controller.placeAddress()
+        root.needsLayout = true
+        root.layoutSubtreeIfNeeded()
+        #expect(root.bookmarksBar.frame.height == BookmarksBarView.chipHeight, "reduce motion")
+        #expect(root.cardFrame.minY == root.bookmarksBar.frame.maxY, "reduce motion")
+    }
+
+    /// The Bookmarks Bar's row is part of the bar's travel: a fully hidden bar takes the row out too and leaves the
+    /// page at the frame's top with no residual row height, framed or edge to edge, and comes back flush with it
+    /// (#1091, #1100).
+    @Test(arguments: [TopBarSize.full, .compact], [false, true])
+    func theBookmarksRowRidesTheBarOutAndLeavesNoGap(size: TopBarSize, autohide: Bool) async throws {
+        await BookmarkStoreTests.loaded()
+        let restore = Self.showing(true)
+        defer { restore() }
+        let place = BrowserRootView.addressBarPlace
+        defer { BrowserRootView.addressBarPlace = place }
+        BrowserRootView.addressBarPlace = .always
+        Self.withTopBarSize(size) {
+            for borderless in [false, true] {
+                Self.withBorderless(borderless) {
+                    let (controller, done) = BookmarkStoreTests.window()
+                    defer { done() }
+                    Self.fill(controller, 3)
+                    controller.placeAddress()
+                    let root = controller.root
+                    root.showsTopBar = true
+                    root.barHoldsAddress = true
+                    root.autohidesBar = autohide
+                    root.layoutSubtreeIfNeeded()
+                    let label = "\(size), autohide \(autohide), borderless \(borderless)"
+                    let top = root.topBar.frame, row = root.bookmarksBar.frame
+                    let rowHeight = BookmarksBarView.chipHeight
+                    #expect(top.height == root.topBarGeometry.height, "\(label)")
+                    #expect(row.height == rowHeight, "\(label)")
+                    #expect(abs(row.minY - top.maxY) < 0.5, "\(label)")
+                    #expect(abs(root.cardFrame.minY - row.maxY) < 0.5, "\(label)")
+                    #expect(root.autohideTravel(at: 0) == top.maxY + rowHeight, "\(label)")
+                    #expect(root.maxBarOffset == top.maxY + rowHeight, "\(label)")
+                    guard autohide else { return }
+                    root.setBarOffset(root.maxBarOffset, animated: false)
+                    root.layoutSubtreeIfNeeded()
+                    #expect(root.barOffset == root.maxBarOffset, "\(label)")
+                    #expect(root.barPutAway && !root.barOnScreen, "\(label)")
+                    #expect(root.topBar.frame.maxY <= root.bounds.minY + 0.5, "\(label)")
+                    #expect(root.bookmarksBar.frame.maxY <= root.bounds.minY + 0.5, "\(label)")
+                    let cardTop = borderless ? 0 : Tokens.Metric.cardInset
+                    #expect(abs(root.cardFrame.minY - cardTop) < 0.5, "\(label): no residual gap above the page")
+                    #expect(abs(root.card.pageFrame.minY - cardTop) < 0.5, "\(label): page rises to the frame's top")
+                    // Back together, exactly where they were.
+                    root.setBarOffset(0, animated: false)
+                    root.layoutSubtreeIfNeeded()
+                    #expect(abs(root.bookmarksBar.frame.minY - root.topBar.frame.maxY) < 0.5, "\(label)")
+                    #expect(abs(root.cardFrame.minY - root.bookmarksBar.frame.maxY) < 0.5, "\(label)")
+                    #expect(root.bookmarksBar.frame.height == rowHeight, "\(label)")
+                }
+            }
+        }
     }
 
     /// The space you're in moved to another profile: that profile's bookmarks at once, no other space needed.
@@ -88,6 +210,9 @@ struct BookmarksBarTests {
     @Test func iconsOnlyKeepsNamesInEveryWindow() async throws {
         await BookmarkStoreTests.loaded()
         let restore = Self.showing(false)
+        let place = BrowserRootView.addressBarPlace
+        defer { BrowserRootView.addressBarPlace = place }
+        BrowserRootView.addressBarPlace = .off
         let defaults = UserDefaults.standard, saved = defaults.object(forKey: BookmarksBar.iconsOnlyKey)
         defer { defaults.set(saved, forKey: BookmarksBar.iconsOnlyKey); restore() }
         BookmarksBar.iconsOnly = false
@@ -116,6 +241,8 @@ struct BookmarksBarTests {
             bar.layoutSubtreeIfNeeded()
             try #require(bar.chips.count == 3)
             let chip = bar.chips[0]
+            #expect(bar.frame.height == BookmarksBarView.heightAlone)
+            #expect(chip.frame.height == BookmarksBarView.chipHeight)
             #expect(!chip.isHidden && chip.isIconOnly && chip.frame.width == BookmarksBarView.chipHeight)
             #expect(chip.toolTip == "Example" && chip.accessibilityLabel() == "Example")
             #expect(!bar.chips[2].isIconOnly)
@@ -126,6 +253,8 @@ struct BookmarksBarTests {
         #expect(!toggle.isOn)
         for bar in bars {
             bar.layoutSubtreeIfNeeded()
+            #expect(bar.frame.height == BookmarksBarView.heightAlone)
+            #expect(bar.chips[0].frame.height == BookmarksBarView.chipHeight)
             #expect(!bar.chips[0].isIconOnly && bar.chips[0].frame.width > bar.chips[0].frame.height)
             #expect(bar.chips[1].isIconOnly)
         }

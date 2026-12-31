@@ -1655,8 +1655,7 @@ final class BrowserRootView: SpaceFrameView {
     /// How much further than the bar the Bookmarks Bar's row travels when it is under the bar (#1100).
     private var bookmarksRowTravel: CGFloat {
         guard bookmarksBarShown, showsTopBar else { return 0 }
-        bookmarksBar.topBarHeight = topBarGeometry.height
-        return bookmarksBar.heightUnderBarForBar
+        return BookmarksBarView.chipHeight
     }
     /// The bar's whole travel: until its bottom edge leaves the window's top, and the Bookmarks Bar's row with it (#1100).
     var maxBarOffset: CGFloat { showsTopBar ? topBarFrame.maxY + bookmarksRowTravel : 0 }
@@ -2862,18 +2861,13 @@ final class BrowserRootView: SpaceFrameView {
     private var pageAreaFrame: NSRect { pageAreaFrame(showingBar: showsTopBar) }
 
     private func pageAreaFrame(showingBar: Bool) -> NSRect {
-        let geometry = topBarGeometry
-        bookmarksBar.topBarHeight = geometry.height
         return Self.pageArea(in: bounds, sidebarVisible: chromeSidebarShown, sidebarWidth: dockedWidth, edgeToEdge: isEdgeToEdge,
                              borderless: Self.isBorderless, topBar: !isImmersive && showingBar, barInset: topBarInset, barOffset: barOffset,
-                             onRight: sidebarOnRight, bookmarks: bookmarksBarShown, barHeight: geometry.height,
-                             bookmarksHeight: bookmarksBar.heightUnderBarForBar)
+                             onRight: sidebarOnRight, bookmarks: bookmarksBarShown, barHeight: topBarGeometry.height)
     }
 
-    /// The Bookmarks Bar's row on the grid the rows above the page keep: its chips on the traffic lights' line (or a
-    /// second row under the bar's, as far from its buttons as they are from its edges), its first icon on the
-    /// column of what leads the row above, and its » ending where that row's last button does. The column is the
-    /// one the bar above the page would have, whether it's there or not, so turning it on moves the chips down only.
+    /// Keep the first icon and overflow button aligned with the toolbar. With no bar above the page,
+    /// the chips sit on the sidebar's top row. Under the bar they fill their own row.
     private func placeBookmarksBar() {
         let frame = bookmarksBarFrame.offsetBy(dx: 0, dy: barBounce)
         bookmarksBar.frame = frame
@@ -2916,13 +2910,13 @@ final class BrowserRootView: SpaceFrameView {
             return NSRect(x: page.minX, y: bounds.minY, width: page.width, height: max(0, page.minY - bounds.minY))
         }
         return NSRect(x: page.minX, y: topBarFrame.maxY - barOffset, width: page.width,
-                      height: bookmarksBar.heightUnderBarForBar)
+                      height: BookmarksBarView.chipHeight)
     }
 
     /// Where the pages go: under the bar, or up into its room as Autohide takes it out (#359).
     static func pageArea(in bounds: NSRect, sidebarVisible: Bool, sidebarWidth: CGFloat, edgeToEdge: Bool, borderless: Bool, topBar: Bool,
                          barInset: CGFloat = 0, barOffset: CGFloat = 0, onRight: Bool = false, bookmarks: Bool = false,
-                         barHeight: CGFloat = TopBarView.height, bookmarksHeight: CGFloat = BookmarksBarView.heightUnderBar) -> NSRect {
+                         barHeight: CGFloat = TopBarView.height) -> NSRect {
         let inset = Tokens.Metric.cardInset
         var area: NSRect
         if edgeToEdge {
@@ -2937,7 +2931,7 @@ final class BrowserRootView: SpaceFrameView {
         area = mirrored(area, in: bounds, if: onRight)
         // The bar and the Bookmarks Bar's row leave the page's room on the same offset, and the page keeps the frame's
         // inset at the end of it (#1100).
-        let row = bookmarks ? bookmarksHeight : 0
+        let row = bookmarks ? BookmarksBarView.chipHeight : 0
         if topBar {
             let top = max(area.minY, bounds.minY + barInset + barHeight + row - barOffset)
             area.size.height = max(0, area.maxY - top)

@@ -9,7 +9,7 @@
   Test: TopBarTests.theThreeAddressBarChoicesPlaceTheBar
 - The old Address bar above the page switch turned on → Always; the switch is still written, so an older Zigzag keeps the bar.
   Test: TopBarTests.theOldSwitchIsAlwaysAndStillWrittenForAnOlderZigzag
-- Settings › Appearance › Top bar size › Compact → the bar is shorter, with its buttons, address and split strips centered on its line; the sidebar's top row and toggle, the page, Autohide's travel and the bookmarks row follow. It still fits the address at every Sidebar size, and Full keeps the usual height.
+- Settings › Appearance › Top bar size › Compact → the bar is shorter, with its buttons, address and split strips centered on its line; the sidebar's top row and toggle, the page and Autohide's travel follow. The bar still fits the address at every Sidebar size, and Full keeps the usual height. The bookmarks row directly under either bar stays 26pt high.
   Test: TopBarTests.compactTopBarCentersItsControlsAndEveryRowFollows
 - Autohide turned off with the bar away → it comes straight back.
   Test: TopBarTests.turningAutohideOffBringsTheBarBack

@@ -56,15 +56,15 @@ struct TopBarTests {
         // A split's strips in the bar are the bar's height, with their controls on its line.
         let strips = TopBarView.stripFrames(panes: [0...499, 500...999], trafficLightsWidth: 0, leadingInset: 0, inset: 0)
         #expect(strips.allSatisfy { $0.frame.height == height && $0.frame.midY == TopBarView.midY })
-        // Autohide travels the whole bar, and the bookmarks row keeps its gaps around the shorter bar.
+        // Autohide travels the whole bar and the bookmarks row under it.
         #expect(root.autohideTravel(at: 0) == root.topBarFrame.maxY)
         root.showsBookmarksBar = true
         root.layoutSubtreeIfNeeded()
-        #expect(root.bookmarksBar.topBarHeight == root.topBarGeometry.height)
-        #expect(root.autohideTravel(at: 0) == root.topBarFrame.maxY + root.bookmarksBar.heightUnderBarForBar)
-        #expect(root.bookmarksBar.frame.height == root.bookmarksBar.heightUnderBarForBar)
-        #expect(root.bookmarksBar.heightUnderBarForBar == BookmarksBarView.chipHeight + root.bookmarksBar.rowGapForBar)
-        #expect(BookmarksBarView.heightUnderBar == BookmarksBarView.chipHeight + BookmarksBarView.rowGap)
+        #expect(root.bookmarksBar.rowCenter == BookmarksBarView.chipHeight / 2)
+        #expect(root.autohideTravel(at: 0) == root.topBarFrame.maxY + BookmarksBarView.chipHeight)
+        #expect(root.bookmarksBar.frame.height == BookmarksBarView.chipHeight)
+        #expect(abs(root.bookmarksBar.frame.minY - root.topBar.frame.maxY) < 0.5)
+        #expect(root.cardFrame.minY == root.bookmarksBar.frame.maxY)
         // At a tall Sidebar size the address grows too, and either size of bar makes room for it.
         let defaults = UserDefaults.standard
         let savedSize = defaults.object(forKey: "SidebarSize"), savedPercent = defaults.object(forKey: "SidebarSizePercent")
@@ -1073,12 +1073,12 @@ struct TopBarTests {
                 try #require(travel > 0)
                 root.setAutohideOffset(travel, at: 0)
                 root.showsBookmarksBar = true
-                #expect(root.bookmarksBar.topBarHeight == root.topBarGeometry.height)
-                #expect(root.maxBarOffset == root.topBarFrame.maxY + root.bookmarksBar.heightUnderBarForBar)
+                #expect(root.bookmarksBarFrame.height == BookmarksBarView.chipHeight)
+                #expect(root.maxBarOffset == root.topBarFrame.maxY + BookmarksBarView.chipHeight)
                 controller.debugScrollsBack.removeAll()
                 controller.pageScrolled(to: 200, trusted: true, editing: false, tab: tab)
                 root.layoutSubtreeIfNeeded()
-                #expect(root.bookmarksBar.frame.height == root.bookmarksBar.heightUnderBarForBar)
+                #expect(root.bookmarksBar.frame.height == BookmarksBarView.chipHeight)
                 controller.pageScrolled(to: 300, trusted: true, editing: false, tab: tab)
                 #expect(controller.debugScrollsBack.isEmpty)
                 #expect(root.barOnScreen && !root.barPutAway)
@@ -1938,9 +1938,9 @@ struct TopBarTests {
                 root.paintTopBar(.systemRed)
                 root.layoutSubtreeIfNeeded()
                 let travel = root.autohideTravel(at: 0), row = root.bookmarksBar.frame
-                #expect(root.bookmarksBar.topBarHeight == root.topBarGeometry.height)
-                #expect(row.height == root.bookmarksBar.heightUnderBarForBar)
-                #expect(travel == root.topBarFrame.maxY + root.bookmarksBar.heightUnderBarForBar)
+                #expect(root.bookmarksBar.rowCenter == BookmarksBarView.chipHeight / 2)
+                #expect(row.height == BookmarksBarView.chipHeight)
+                #expect(travel == root.topBarFrame.maxY + BookmarksBarView.chipHeight)
                 Tokens.Motion.debugAnimationsOn = true
                 root.setBarOffset(travel, animated: true)
                 #expect(root.bookmarksBar.frame == row.offsetBy(dx: 0, dy: -travel))
@@ -1970,9 +1970,9 @@ struct TopBarTests {
                 root.showsBookmarksBar = true
                 root.layoutSubtreeIfNeeded()
                 let inset = edgeToEdge ? 0 : Tokens.Metric.cardInset
-                let shown = root.cardFrame, rowHeight = root.bookmarksBar.heightUnderBarForBar
-                #expect(root.bookmarksBar.topBarHeight == root.topBarGeometry.height)
-                #expect(rowHeight == BookmarksBarView.chipHeight + root.bookmarksBar.rowGapForBar)
+                let shown = root.cardFrame, rowHeight = BookmarksBarView.chipHeight
+                #expect(root.bookmarksBar.rowCenter == BookmarksBarView.chipHeight / 2)
+                #expect(rowHeight == Tokens.Sidebar.button)
                 #expect(root.bookmarksBar.frame.height == rowHeight)
                 #expect(root.autohideTravel(at: 0) == root.topBarFrame.maxY + rowHeight)
                 #expect(root.bookmarksBar.frame.minY == root.topBar.frame.maxY)
@@ -2017,9 +2017,9 @@ struct TopBarTests {
                 root.paintTopBar(.systemRed)
                 root.layoutSubtreeIfNeeded()
                 let travel = root.autohideTravel(at: 0), row = root.bookmarksBar.frame
-                #expect(root.bookmarksBar.topBarHeight == root.topBarGeometry.height)
-                #expect(travel == root.topBarFrame.maxY + root.bookmarksBar.heightUnderBarForBar)
-                #expect(row.height == root.bookmarksBar.heightUnderBarForBar)
+                #expect(root.bookmarksBar.rowCenter == BookmarksBarView.chipHeight / 2)
+                #expect(travel == root.topBarFrame.maxY + BookmarksBarView.chipHeight)
+                #expect(row.height == BookmarksBarView.chipHeight)
                 root.setBarOffset(travel, animated: false)
                 #expect(root.bookmarksBar.frame.maxY <= root.bounds.minY + 0.5)
                 Tokens.Motion.debugAnimationsOn = true
@@ -2043,9 +2043,9 @@ struct TopBarTests {
             root.showsBookmarksBar = true
             root.layoutSubtreeIfNeeded()
             let shownTop = root.topBar.frame, shownRow = root.bookmarksBar.frame, travel = root.autohideTravel(at: 0)
-            #expect(root.bookmarksBar.topBarHeight == root.topBarGeometry.height)
-            #expect(travel == root.topBarFrame.maxY + root.bookmarksBar.heightUnderBarForBar)
-            #expect(shownRow.height == root.bookmarksBar.heightUnderBarForBar)
+            #expect(root.bookmarksBar.rowCenter == BookmarksBarView.chipHeight / 2)
+            #expect(travel == root.topBarFrame.maxY + BookmarksBarView.chipHeight)
+            #expect(shownRow.height == BookmarksBarView.chipHeight)
             Tokens.Motion.debugReduceMotion = true
             root.setBarOffset(travel, animated: true)
             #expect(root.barOffset == travel)
@@ -2075,8 +2075,8 @@ struct TopBarTests {
             root.layoutSubtreeIfNeeded()
             #expect(tab.webView != nil)
             let travel = root.autohideTravel(at: 0), shown = root.cardFrame
-            #expect(root.bookmarksBar.topBarHeight == root.topBarGeometry.height)
-            #expect(travel == root.topBarFrame.maxY + root.bookmarksBar.heightUnderBarForBar)
+            #expect(root.bookmarksBar.rowCenter == BookmarksBarView.chipHeight / 2)
+            #expect(travel == root.topBarFrame.maxY + BookmarksBarView.chipHeight)
             controller.pageScrolled(to: 300, trusted: false, editing: false, tab: tab)
             controller.debugPointerInWindow = NSPoint(x: 450, y: 100)
             controller.noteScrollGesture(try fingers(1), inPane: 0)
@@ -2113,8 +2113,8 @@ struct TopBarTests {
                 #expect(root.barOffset == root.topBarFrame.maxY)
                 root.showsBookmarksBar = true
                 root.layoutSubtreeIfNeeded()
-                let row = root.bookmarksBar.heightUnderBarForBar
-                #expect(root.bookmarksBar.topBarHeight == root.topBarGeometry.height)
+                let row = BookmarksBarView.chipHeight
+                #expect(root.bookmarksBar.rowCenter == BookmarksBarView.chipHeight / 2)
                 #expect(root.barPutAway)
                 #expect(root.maxBarOffset == root.topBarFrame.maxY + row)
                 #expect(root.barOffset == root.maxBarOffset)
@@ -2155,8 +2155,8 @@ struct TopBarTests {
             root.showsBookmarksBar = true
             root.layoutSubtreeIfNeeded()
             let travel = root.autohideTravel(at: 0)
-            #expect(root.bookmarksBar.topBarHeight == root.topBarGeometry.height)
-            #expect(travel == root.topBarFrame.maxY + root.bookmarksBar.heightUnderBarForBar)
+            #expect(root.bookmarksBar.rowCenter == BookmarksBarView.chipHeight / 2)
+            #expect(travel == root.topBarFrame.maxY + BookmarksBarView.chipHeight)
             root.setBarOffset(travel, animated: false)
             let whereRowWas = NSPoint(x: 450, y: travel - 4)
             #expect(root.isWhereBarWent(whereRowWas))
@@ -2209,8 +2209,8 @@ struct TopBarTests {
                 root.layoutSubtreeIfNeeded()
                 let shownCard = root.cardFrame
                 if bookmarks {
-                    #expect(root.bookmarksBar.topBarHeight == root.topBarGeometry.height)
-                    #expect(root.bookmarksBar.frame.height == root.bookmarksBar.heightUnderBarForBar)
+                    #expect(root.bookmarksBar.rowCenter == BookmarksBarView.chipHeight / 2)
+                    #expect(root.bookmarksBar.frame.height == BookmarksBarView.chipHeight)
                 }
                 controller.pageScrolled(to: 300, trusted: false, editing: false, tab: tab)
                 func top() -> CGFloat { webView.convert(webView.bounds, to: root).minY }
