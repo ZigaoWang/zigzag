@@ -1219,6 +1219,210 @@ struct TopBarTests {
         }
     }
 
+    @Test func keepHiddenSurvivesRelaunchNewWindowsSyncAndBackups() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let defaults = UserDefaults.standard
+        let savedPlace = defaults.object(forKey: "addressBarPlace")
+        let savedAbove = defaults.object(forKey: "addressAbovePage")
+        let savedCollapsed = BrowserRootView.topBarCollapsed
+        defer {
+            if let savedPlace { defaults.set(savedPlace, forKey: "addressBarPlace") } else { defaults.removeObject(forKey: "addressBarPlace") }
+            if let savedAbove { defaults.set(savedAbove, forKey: "addressAbovePage") } else { defaults.removeObject(forKey: "addressAbovePage") }
+            NotificationCenter.default.post(name: BrowserRootView.addressPlaceChanged, object: nil)
+            if BrowserRootView.topBarCollapsed != savedCollapsed { BrowserRootView.topBarCollapsed = savedCollapsed }
+        }
+
+        BrowserRootView.addressBarPlace = .always
+        let (controller, manager, _) = topBarWindow("keep-hidden-persist")
+        defer { Toast.hide(in: controller); controller.window?.close(); manager.invalidate() }
+        let root = controller.root
+        #expect(root.showsTopBar && root.barHoldsAddress)
+
+        BrowserRootView.addressBarPlace = .off
+        root.layoutSubtreeIfNeeded()
+        #expect(defaults.string(forKey: "addressBarPlace") == "off")
+        #expect(defaults.object(forKey: "addressAbovePage") as? Bool == false)
+        #expect(BrowserRootView.addressBarPlace == .off)
+        #expect(!root.showsTopBar && !root.isTopBarCollapsed)
+        #expect(root.sidebarContainer.sidebar.holdsAddress && !root.barHoldsAddress)
+        #expect(toast(in: controller) == nil)
+
+        let (second, manager2, _) = topBarWindow("keep-hidden-new")
+        defer { Toast.hide(in: second); second.window?.close(); manager2.invalidate() }
+        second.root.layoutSubtreeIfNeeded()
+        #expect(!second.root.showsTopBar && second.root.sidebarContainer.sidebar.holdsAddress)
+        #expect(toast(in: second) == nil && Toast.owner(in: second) == nil)
+
+        BrowserRootView.topBarCollapsed = false
+        let (third, manager3, _) = topBarWindow("keep-hidden-relaunch")
+        defer { Toast.hide(in: third); third.window?.close(); manager3.invalidate() }
+        third.root.layoutSubtreeIfNeeded()
+        #expect(!third.root.showsTopBar && third.root.sidebarContainer.sidebar.holdsAddress)
+        #expect(toast(in: third) == nil)
+        #expect(BrowserRootView.addressBarPlace == .off)
+
+        let name = "TopBarTests.\(UUID().uuidString)"
+        let scratch = try #require(UserDefaults(suiteName: name))
+        defer { scratch.removeScratchSuite(name) }
+        #expect(BrowserRootView.addressBarPlace(in: scratch) == .off)
+        scratch.set(true, forKey: "addressAbovePage")
+        #expect(BrowserRootView.addressBarPlace(in: scratch) == .always)
+        scratch.set(false, forKey: "addressAbovePage")
+        #expect(BrowserRootView.addressBarPlace(in: scratch) == .off)
+        scratch.set("off", forKey: "addressBarPlace")
+        scratch.set(true, forKey: "addressAbovePage")
+        #expect(BrowserRootView.addressBarPlace(in: scratch) == .off)
+        scratch.set("future", forKey: "addressBarPlace")
+        scratch.set(true, forKey: "addressAbovePage")
+        #expect(BrowserRootView.addressBarPlace(in: scratch) == .always)
+        BrowserRootView.setAddressBarPlace(.off, in: scratch)
+        #expect(scratch.string(forKey: "addressBarPlace") == "off")
+        #expect(scratch.object(forKey: "addressAbovePage") as? Bool == false)
+
+        #expect(SyncPreferences.owner("addressBarPlace").carried && SyncPreferences.owner("addressAbovePage").carried)
+        #expect(ZigzagBackup.settingOwner("addressBarPlace").carried && ZigzagBackup.settingOwner("addressAbovePage").carried)
+        #expect(ZigzagBackup.settingKeys.contains("addressBarPlace") && ZigzagBackup.settingKeys.contains("addressAbovePage"))
+        let backup = ZigzagBackup.settings(from: scratch, profiles: [])
+        #expect(backup.values["addressBarPlace"] == .string("off"))
+        #expect(backup.values["addressAbovePage"] == .bool(false))
+        let read = SyncPreferences.read(from: scratch, profiles: [])
+        #expect(read["addressBarPlace"] == .string("off"))
+        #expect(read["addressAbovePage"] == .bool(false))
+
+        BrowserRootView.addressBarPlace = .always
+        let (syncController, syncManager, _) = topBarWindow("keep-hidden-sync")
+        defer { Toast.hide(in: syncController); syncController.window?.close(); syncManager.invalidate() }
+        let syncRoot = syncController.root
+        syncRoot.layoutSubtreeIfNeeded()
+        #expect(syncRoot.showsTopBar && syncRoot.barHoldsAddress)
+        let alwaysBefore: [String: SettingValue?] = ["addressBarPlace": .string("always"), "addressAbovePage": .bool(true)]
+        defaults.set("off", forKey: "addressBarPlace")
+        defaults.set(false, forKey: "addressAbovePage")
+        SyncedPreferenceEffects.apply(changed: ["addressBarPlace", "addressAbovePage"], before: alwaysBefore)
+        syncRoot.layoutSubtreeIfNeeded()
+        #expect(!syncRoot.showsTopBar && syncRoot.sidebarContainer.sidebar.holdsAddress)
+        let offBefore: [String: SettingValue?] = ["addressBarPlace": .string("off"), "addressAbovePage": .bool(false)]
+        defaults.set("always", forKey: "addressBarPlace")
+        defaults.set(true, forKey: "addressAbovePage")
+        SyncedPreferenceEffects.apply(changed: ["addressBarPlace", "addressAbovePage"], before: offBefore)
+        syncRoot.layoutSubtreeIfNeeded()
+        #expect(syncRoot.showsTopBar && syncRoot.barHoldsAddress && !syncRoot.sidebarContainer.sidebar.holdsAddress)
+    }
+
+    @Test func keepHiddenHidesInSplitBorderlessAndRightSidebar() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let beforePlace = BrowserRootView.addressBarPlace
+        let beforeCollapsed = BrowserRootView.topBarCollapsed
+        defer {
+            BrowserRootView.addressBarPlace = beforePlace
+            BrowserRootView.topBarCollapsed = beforeCollapsed
+        }
+        BrowserRootView.addressBarPlace = .off
+        for borderless in [false, true] {
+            try withBorderless(borderless) {
+                for onRight in [false, true] {
+                    let (controller, manager, _) = topBarWindow("keep-hidden-layout-\(borderless)-\(onRight)")
+                    defer { Toast.hide(in: controller); controller.window?.close(); manager.invalidate() }
+                    let root = controller.root
+                    root.setSidebarVisible(true, animated: false)
+                    root.setSidebarForm(.full, animated: false)
+                    root.setSidebarOnRight(onRight, animated: false)
+                    controller.placeAddress()
+                    root.layoutSubtreeIfNeeded()
+                    #expect(!root.showsTopBar && !root.isTopBarCollapsed)
+                    #expect(root.sidebarContainer.sidebar.holdsAddress && !root.barHoldsAddress)
+                    #expect(root.topBar.grip.isHidden && !root.canCollapseTopBar && !root.canShowTopBarPeek)
+                    #expect(root.cardFrame.minY == (borderless ? 0 : Tokens.Metric.cardInset))
+                    #expect(toast(in: controller) == nil)
+                    root.updateTopBarPeek(at: topBarPeekPoint(root))
+                    #expect(root.topBarPeek.isHidden)
+                }
+            }
+        }
+
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let tabs = (0..<2).map {
+            Tab(url: URL(string: "https://example.com/split-keep-hidden/\($0)")!, title: "\($0)", spaceID: space)
+        }
+        manager.adopt(tabs, in: space)
+        manager.makeSplit(tabs[0], with: tabs[1])
+        manager.select(tabs[0])
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 900, height: 600))
+        defer { Toast.hide(in: controller); controller.window?.close() }
+        let root = controller.root
+        root.setSidebarVisible(true, animated: false)
+        controller.placeAddress()
+        root.layoutSubtreeIfNeeded()
+        #expect(root.tiles != nil && !root.showsTopBar && !root.barHoldsAddress)
+        #expect(root.sidebarContainer.sidebar.holdsAddress)
+        #expect(!root.stripsInBar)
+        #expect(root.topBar.grip.isHidden && !root.canCollapseTopBar && !root.canShowTopBarPeek)
+        #expect(toast(in: controller) == nil)
+        root.updateTopBarPeek(at: topBarPeekPoint(root))
+        #expect(root.topBarPeek.isHidden)
+    }
+
+    @Test func settingsAlwaysAndHideAutomaticallyClearKeepHiddenButSizeDoesNot() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let beforePlace = BrowserRootView.addressBarPlace
+        let beforeCollapsed = BrowserRootView.topBarCollapsed
+        defer {
+            BrowserRootView.addressBarPlace = beforePlace
+            BrowserRootView.topBarCollapsed = beforeCollapsed
+        }
+        BrowserRootView.addressBarPlace = .off
+        try withTopBarSize(.full) {
+            let (controller, manager, _) = topBarWindow("keep-hidden-settings")
+            defer { Toast.hide(in: controller); controller.window?.close(); manager.invalidate() }
+            let root = controller.root
+            let settingsWindow = NSWindow(contentRect: NSRect(x: -6000, y: 200, width: 960, height: 640),
+                                          styleMask: [.borderless], backing: .buffered, defer: false)
+            settingsWindow.isReleasedWhenClosed = false
+            defer { settingsWindow.close() }
+            let settings = SettingsView(pane: .appearance)
+            settings.frame = NSRect(x: 0, y: 0, width: 960, height: 640)
+            settingsWindow.contentView?.addSubview(settings)
+            settings.layoutSubtreeIfNeeded()
+            let menu = settings.debugAddressPlaceMenu
+            #expect(menu.selectedIndex == AddressBarPlace.off.menuIndex)
+            #expect(!root.showsTopBar && root.sidebarContainer.sidebar.holdsAddress)
+            #expect(BrowserRootView.addressBarPlace == .off)
+
+            try withTopBarSize(.compact) {
+                #expect(BrowserRootView.addressBarPlace == .off)
+                #expect(!root.showsTopBar && root.sidebarContainer.sidebar.holdsAddress)
+                #expect(menu.selectedIndex == AddressBarPlace.off.menuIndex)
+            }
+            try withTopBarSize(.full) {
+                #expect(BrowserRootView.addressBarPlace == .off)
+                #expect(!root.showsTopBar && root.sidebarContainer.sidebar.holdsAddress)
+                #expect(menu.selectedIndex == AddressBarPlace.off.menuIndex)
+            }
+
+            menu.onSelect?(AddressBarPlace.always.menuIndex)
+            root.layoutSubtreeIfNeeded()
+            #expect(BrowserRootView.addressBarPlace == .always)
+            #expect(root.showsTopBar && root.barHoldsAddress && !root.sidebarContainer.sidebar.holdsAddress)
+            #expect(menu.selectedIndex == AddressBarPlace.always.menuIndex)
+
+            BrowserRootView.addressBarPlace = .off
+            root.layoutSubtreeIfNeeded()
+            #expect(BrowserRootView.addressBarPlace == .off && !root.showsTopBar)
+            #expect(menu.selectedIndex == AddressBarPlace.off.menuIndex)
+
+            menu.onSelect?(AddressBarPlace.autohide.menuIndex)
+            root.layoutSubtreeIfNeeded()
+            #expect(BrowserRootView.addressBarPlace == .autohide)
+            #expect(root.showsTopBar && root.autohidesBar && !root.sidebarContainer.sidebar.holdsAddress)
+            #expect(menu.selectedIndex == AddressBarPlace.autohide.menuIndex)
+        }
+    }
+
     @Test func topBarPeekGeometryIsCenteredBelowTheTopEdge() {
         #expect(TopBarPeek.topInset >= 4 && TopBarPeek.topInset <= 6)
         let bounds = NSRect(x: 0, y: 0, width: 900, height: 600)
