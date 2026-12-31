@@ -1597,12 +1597,15 @@ struct TopBarTests {
 
     /// With the pointer resting near the window's top, the bar follows a scroll up as anywhere else, comes in under
     /// the pointer, isn't taken from under it, and left part way there slides all the way in.
-    @Test func aPartShownBarUnderThePointerComesAllTheWayIn() throws {
+    @Test(arguments: [false, true])
+    func aPartShownBarUnderThePointerComesAllTheWayIn(bookmarks: Bool) throws {
         let before = Library.shared.snapshot
         defer { Library.shared.restore(before) }
         let (controller, manager, _) = autohideWindow("pointer-band")
         defer { controller.window?.close(); manager.invalidate() }
         let root = controller.root
+        root.showsBookmarksBar = bookmarks
+        root.layoutSubtreeIfNeeded()
         let travel = root.autohideTravel(at: 0), bottom = travel * 4
         func point(_ y: CGFloat) -> NSPoint { root.convert(NSPoint(x: 450, y: y), to: nil) }
         // Gone with the pointer lower down, which then goes to where the bar was.
@@ -2125,6 +2128,19 @@ struct TopBarTests {
                 #expect(root.topBar.frame.maxY <= root.bounds.minY + 0.5)
             }
         }
+    }
+
+    @Test func aScrollImmediatelyAfterShowingBookmarksKeepsItsOffset() {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let (controller, manager, _) = autohideWindow("row-toggle-scroll")
+        defer { controller.window?.close(); manager.invalidate() }
+        let root = controller.root
+        let partial = root.maxBarOffset + 4
+        root.showsBookmarksBar = true
+        root.setBarOffset(partial, animated: false)
+        #expect(root.barOffset == partial)
+        #expect(!root.barPutAway)
     }
 
     /// A finger where the bar and the Bookmarks Bar's row went brings them back (#1100).

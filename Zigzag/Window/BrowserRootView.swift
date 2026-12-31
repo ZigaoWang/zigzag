@@ -1609,19 +1609,8 @@ final class BrowserRootView: SpaceFrameView {
     var showsBookmarksBar = false {
         didSet {
             guard oldValue != showsBookmarksBar else { return }
-            bookmarksBar.topBarHeight = topBarGeometry.height
-            let oldRow = oldValue && !isImmersive && showsTopBar ? bookmarksBar.heightUnderBarForBar : 0
-            let oldTravel = showsTopBar ? topBarFrame.maxY + oldRow : 0
-            let wasAway = tiles == nil && showsTopBar && barOffset >= oldTravel - 0.5
+            if showsTopBar, tiles == nil { reconcileAutohide() }
             refreshBookmarksBar()
-            guard showsTopBar, tiles == nil else { return }
-            // The row and the bar are one: turning the row on or off while the bar is away keeps both away (#1100).
-            if wasAway || barOffset > maxBarOffset {
-                barOffset = maxBarOffset
-                needsLayout = true
-                refreshGlassFrame()
-                refreshGlassOcclusion()
-            }
         }
     }
     /// Shown, except while a page takes The Whole Screen.
@@ -3774,7 +3763,9 @@ final class BrowserRootView: SpaceFrameView {
             bar.size.height += bar.minY
             bar.origin.y = 0
         }
-        guard tiles != nil else { return bar.contains(point) }
+        guard tiles != nil else {
+            return bar.contains(point) || (bookmarksBarShown && bookmarksBar.frame.contains(point))
+        }
         guard paneCards.indices.contains(index) else { return false }
         if cardsForBar.contains(where: { $0 === paneCards[index] }) {
             let pane = tileFrames.indices.contains(index) ? tileFrames[index] : .zero
