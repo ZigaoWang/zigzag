@@ -1912,6 +1912,8 @@ import WebKit
                 typealias Set = @convention(c) (AnyObject, Selector, Bool) -> Void
                 unsafeBitCast(prefs.method(for: noCache), to: Set.self)(prefs, noCache, false)
             }
+            // A load can finish before the first frame is visible to capture for Back.
+            try #require(await until { tab.pageShows && tab.hasLoadedOnce })
             tab.load(second, by: .you)
             #expect(await settled(tab, at: second))
             let before = try #require(page.backForwardList.backItem)
