@@ -2231,7 +2231,12 @@ final class DropdownButton: InteractiveView {
         updateButtonShadowPath()
         var x = Self.textInset
         if reservesIcon {
-            icon.frame = NSRect(x: x, y: (bounds.height - Self.iconSide) / 2, width: Self.iconSide, height: Self.iconSide)
+            // Center an odd-height symbol on the same pixel grid as the title. In a taller image view
+            // AppKit rounds the spare pixel up while the label rounds down on a 1× screen.
+            let scale = window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2
+            let height = icon.image.flatMap { $0.isTemplate ? min($0.size.height, Self.iconSide) : nil } ?? Self.iconSide
+            let y = ((bounds.midY - height / 2) * scale).rounded() / scale
+            icon.frame = NSRect(x: x, y: y, width: Self.iconSide, height: height)
             x = icon.frame.maxX + Tokens.Space.x2
         }
         chevron.frame = NSRect(x: bounds.width - Self.textInset - 10, y: (bounds.height - 14) / 2, width: 10, height: 14)
