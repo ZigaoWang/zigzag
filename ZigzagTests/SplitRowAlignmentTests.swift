@@ -41,6 +41,39 @@ import Testing
         }
     }
 
+    @Test(arguments: [2, 3, 4]) func hoverAndZoomLeaveRoomAroundEachPagesIcon(parts: Int) throws {
+        let space = UUID()
+        let tabs = (0..<parts).map { Tab(url: URL(string: "https://example.com/\($0)"), title: "Page \($0)", spaceID: space) }
+        let row = TabRowView(frame: NSRect(x: 0, y: 0, width: 361, height: Tokens.Sidebar.rowHeight))
+        row.configure(tab: tabs[0])
+        row.configure(parts: tabs.dropFirst().map { TabRowView.Part(page: $0) })
+        row.layoutSubtreeIfNeeded()
+        let resting = icons(of: row)
+        try #require(resting.count == parts)
+        let spans = TabRowView.splitParts(count: parts, end: row.bounds.width)
+        for (i, icon) in resting.enumerated() {
+            let span = spans[i]
+            let part = NSRect(x: span.start, y: 0, width: span.end - span.start, height: row.bounds.height)
+            let expected = part.insetBy(dx: 2, dy: Tokens.Metric.dropInset)
+            #expect(icon.minX - expected.minX == 4)
+            func checkHighlight() {
+                row.layoutSubtreeIfNeeded()
+                // The drag target is laid out even when fully transparent.
+                let fills = row.subviews.compactMap { $0 as? ColorView }.filter { !$0.isHidden && $0.alphaValue > 0 && $0.frame.contains(icon) }
+                #expect(fills.map(\.frame) == [expected])
+                #expect(icons(of: row) == resting)
+            }
+            row.isHovered = true
+            row.debugPoint(atPart: i)
+            checkHighlight()
+            row.debugPoint(atPart: nil)
+            row.isHovered = false
+            row.zoomedPart = i
+            checkHighlight()
+            row.zoomedPart = nil
+        }
+    }
+
     /// A tab title's fade is applied once per layout at its final position.
     @Test func aTabsTitleIsFadedOnceALayout() {
         let row = row(parts: 1, width: 220)

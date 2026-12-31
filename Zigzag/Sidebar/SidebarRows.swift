@@ -656,7 +656,7 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
     var focusedHalf = 0 { didSet { if oldValue != focusedHalf { refreshTitleColor(); refreshAccessories() } } }
     /// The part whose page is zoomed over the rest of its split or group (`half(at:)`'s numbering), lit; nil for none.
     var zoomedPart: Int? { didSet { if oldValue != zoomedPart { needsLayout = true } } }
-    /// The light under the zoomed part: the row's own pressed fill, inset as the split drop's half is.
+    /// The light under the zoomed part: the row's own pressed fill.
     /// Made the first time a part of this row is zoomed.
     private var zoomMarkView: ColorView?
 
@@ -682,7 +682,7 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
         let span = spans[spatial]
         // The row's own ends keep the row's inset; between parts, the middle of the gap.
         zoomMark.frame = iconOnly ? NSRect(x: inset, y: span.start + inset, width: bounds.width - inset * 2, height: max(0, span.end - span.start - inset * 2))
-            : NSRect(x: span.start + inset, y: inset, width: max(0, span.end - span.start - inset * 2), height: bounds.height - inset * 2)
+            : partWashFrame(span)
         // The page you're in, the row's hover wash; one zoomed over the rest, its pressed fill.
         zoomMark.color = zoomedPart == nil ? Tokens.Color.hoverFill : Tokens.Color.pressedFill
         zoomMark.isHidden = false
@@ -861,6 +861,12 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
     /// The part the × is in, lit with the row's hover wash; made the first time it shows.
     private var partWash: ColorView?
 
+    /// Leave four points before the favicon without moving it out of the tabs' column.
+    private func partWashFrame(_ span: (start: CGFloat, end: CGFloat)) -> NSRect {
+        let x = Self.inset - Tokens.Space.x1, y = Tokens.Metric.dropInset
+        return NSRect(x: span.start + x, y: y, width: max(0, span.end - span.start - x * 2), height: bounds.height - y * 2)
+    }
+
     /// Lights the part spanning `span` (nil: none), inset as the zoomed part's light is, unless that light is there.
     private func layoutPartWash(_ span: (start: CGFloat, end: CGFloat)?, lit: Bool) {
         guard let span, !lit, !closeButton.isHidden else { partWash?.isHidden = true; return }
@@ -872,8 +878,7 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
             partWash = wash
             return wash
         }()
-        let inset = Tokens.Metric.dropInset
-        wash.frame = NSRect(x: span.start + inset, y: inset, width: max(0, span.end - span.start - inset * 2), height: bounds.height - inset * 2)
+        wash.frame = partWashFrame(span)
         wash.isHidden = false
     }
     /// The part the × is on, in `half(at:)`'s numbering: in a row of several pages, tabs or pinned, it closes one page
