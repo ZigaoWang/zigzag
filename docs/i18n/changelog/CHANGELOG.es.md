@@ -35,6 +35,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Si cambias de pestaña justo después de pulsar «Reproducir», el vídeo puede seguir en el minirreproductor aunque la página aún no haya avisado de que ha empezado a reproducirse.
 - Si abres el panel lateral de una extensión mientras se inicia y el inicio falla, ahora puedes volver a intentarlo. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 - Al guardar varias páginas a la vez con extensiones como SingleFile, algunas descargas podían quedar incompletas. ([#623](https://github.com/ZigaoWang/zigzag/issues/623))
+- Si cambias de pestaña y pulsas Limpiar enseguida, las páginas con cambios sin guardar ahora piden confirmación antes de cerrarse.
 
 ## [1.1.0] - 2026-12-18
 

@@ -35,6 +35,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Si vous changez d’onglet juste après avoir cliqué sur « Lire », la vidéo peut désormais continuer dans le mini-lecteur, même si la page n’a pas encore signalé le début de la lecture.
 - Si vous ouvrez le panneau latéral d’une extension en cours de démarrage et que celui-ci échoue, vous pouvez désormais réessayer. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 - Lors de l’enregistrement de plusieurs pages à la fois avec une extension comme SingleFile, certains téléchargements pouvaient rester inachevés. ([#623](https://github.com/ZigaoWang/zigzag/issues/623))
+- Si vous changez d’onglet et cliquez aussitôt sur Effacer, une page avec des modifications non enregistrées demande désormais confirmation avant de se fermer.
 
 ## [1.1.0] - 2026-12-18
 

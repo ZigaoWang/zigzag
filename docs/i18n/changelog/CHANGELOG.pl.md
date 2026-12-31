@@ -35,6 +35,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Jeśli przełączysz kartę zaraz po kliknięciu „Odtwórz”, wideo może teraz trafić do miniodtwarzacza, nawet jeśli strona nie zgłosiła jeszcze rozpoczęcia odtwarzania.
 - Jeśli otworzysz panel boczny podczas uruchamiania rozszerzenia, a uruchomienie się nie powiedzie, możesz teraz spróbować ponownie. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 - Podczas zapisywania kilku stron naraz za pomocą rozszerzeń takich jak SingleFile niektóre pliki mogły nie pobrać się do końca. ([#623](https://github.com/ZigaoWang/zigzag/issues/623))
+- Jeśli zaraz po zmianie karty klikniesz Wyczyść, strona z niezapisanymi zmianami poprosi teraz o potwierdzenie przed zamknięciem.
 
 ## [1.1.0] - 2026-12-18
 

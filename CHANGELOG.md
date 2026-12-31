@@ -36,6 +36,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - If you switch tabs as soon as you press Play, the video can now follow you into the mini player even if the page hasn’t reported it yet.
 - If you open an extension’s side panel before it finishes starting up, you can now try again if startup fails. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 - Saving several pages at once with extensions like SingleFile could leave some downloads unfinished. ([#623](https://github.com/ZigaoWang/zigzag/issues/623))
+- If you switch tabs and immediately click Clear, a page with unsaved changes now asks before closing.
 
 ## [1.1.0] - 2026-12-18
 

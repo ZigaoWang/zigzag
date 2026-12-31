@@ -35,6 +35,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Se cambi pannello subito dopo aver premuto «Riproduci», il video può continuare nel mini player anche se la pagina non ha ancora segnalato l’inizio della riproduzione.
 - Se apri il riquadro laterale di un’estensione mentre si avvia e l’avvio non riesce, ora puoi riprovare. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 - Salvando più pagine contemporaneamente con estensioni come SingleFile, alcuni download potevano rimanere incompleti. ([#623](https://github.com/ZigaoWang/zigzag/issues/623))
+- Se cambi pannello e fai subito clic su Svuota, le pagine con modifiche non salvate ora chiedono conferma prima di chiudersi.
 
 ## [1.1.0] - 2026-12-18
 
