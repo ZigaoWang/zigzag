@@ -426,7 +426,11 @@ struct CookieBannersTests {
                 document.addEventListener('input', event => { typed = event.isTrusted }, { once: true });
                 \(edit)
                 const box = new DOMParser().parseFromString(html, 'text/html').querySelector('.c-cookie-popup');
-                document.body.appendChild(document.importNode(box, true));
+                const banner = document.importNode(box, true);
+                // Time the actual click from insertion, including the first round trip back to Swift.
+                const start = performance.now();
+                banner.addEventListener('click', () => { window.elapsed = performance.now() - start }, { capture: true, once: true });
+                document.body.appendChild(banner);
                 return typed;
                 """, arguments: ["html": Self.popup], in: nil, contentWorld: .page)
             try #require(first as? Bool == true)
@@ -436,7 +440,10 @@ struct CookieBannersTests {
                 _ = try await webView.callAsyncJavaScript(edit, arguments: [:], in: nil, contentWorld: .page)
                 if try await answer(webView) != nil { break }
             }
-            #expect(ContinuousClock.now - start >= .seconds(1))
+            let elapsed = try await webView.callAsyncJavaScript("return window.elapsed", contentWorld: .page)
+            let milliseconds = try #require(elapsed as? Double)
+            #expect(milliseconds >= 1000)
+            #expect(milliseconds < 8000)
             #expect(try await answer(webView) == "refused")
         }
     }
