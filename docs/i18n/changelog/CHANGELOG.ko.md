@@ -5,6 +5,10 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 ## [Unreleased]
 
 ### 새로운 기능
+- 설정 › 모양에서 ‘페이지 위에 주소 막대 표시’를 켜세요. ‘자동으로 가리기’도 켜면 아래로 스크롤할 때 주소 막대가 가려집니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#1099](https://github.com/ZigaoWang/zigzag/issues/1099))
+- 상단 막대 아래에 있는 책갈피 막대의 높이가 줄어 페이지가 더 넓게 보입니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#1091](https://github.com/ZigaoWang/zigzag/issues/1091))
+- 상단 막대 아래쪽 가장자리의 손잡이를 드래그해 ‘컴팩트’와 ‘기본’ 사이를 전환하세요. 손잡이를 이중 클릭하면 ‘기본’으로 돌아갑니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#1092](https://github.com/ZigaoWang/zigzag/issues/1092))
+- 손잡이를 ‘기본’ 위치보다 아래로 드래그한 다음 놓으면 모든 창에 책갈피 막대가 표시됩니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#1093](https://github.com/ZigaoWang/zigzag/issues/1093))
 - 상단 막대의 손잡이를 ‘컴팩트’ 위치보다 위로 드래그하면 막대가 가려집니다. 다시 보려면 ‘실행 취소’를 클릭하거나 창 위쪽 가장자리에서 아래로 드래그하거나 보기 › 상단 막대 보기를 선택하세요. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#1096](https://github.com/ZigaoWang/zigzag/issues/1096))
 - 사이트에 카메라 사용, 마이크 사용, 위치 접근, 알림 전송 또는 화면 공유를 하루 동안만 허용할 수 있습니다. 기한이 지나기 전에도 사이트 제어 또는 설정 › 개인정보 보호 › 사이트 권한에서 허용을 취소할 수 있습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#1018](https://github.com/ZigaoWang/zigzag/issues/1018))
 - 도움말 메뉴에서 ‘진단 기록 시작(10초)’을 선택하면 문제가 발생했을 때 Zigzag가 어떤 작업을 하고 있었는지 잠시 기록합니다. 직접 공유하기 전까지 기록은 Mac에만 저장됩니다. 보고서에 첨부하려면 Finder에서 이메일이나 GitHub 이슈로 파일을 끌어다 놓으세요. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))

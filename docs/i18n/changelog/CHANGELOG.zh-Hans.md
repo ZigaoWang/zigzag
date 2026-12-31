@@ -13,6 +13,10 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 ## [Unreleased]
 
 ### 新功能
+- 在“设置”›“外观”中打开“地址栏放在页面上方”。如果同时打开“自动隐藏”，向下滚动时地址栏就会隐藏。感谢 [Lakeland97](https://github.com/Lakeland97)。([#1099](https://github.com/ZigaoWang/zigzag/issues/1099))
+- 顶部栏下方的书签栏占用的空间更少，网页能显示更多内容。感谢 [Lakeland97](https://github.com/Lakeland97)。([#1091](https://github.com/ZigaoWang/zigzag/issues/1091))
+- 拖动顶部栏底部的把手，可在“紧凑”和“标准”之间切换。连按两下把手即可恢复为“标准”。感谢 [Lakeland97](https://github.com/Lakeland97)。([#1092](https://github.com/ZigaoWang/zigzag/issues/1092))
+- 将把手向下拖过“标准”位置后松开，即可在所有窗口中显示书签栏。感谢 [Lakeland97](https://github.com/Lakeland97)。([#1093](https://github.com/ZigaoWang/zigzag/issues/1093))
 - 将顶部栏的把手向上拖过“紧凑”位置即可隐藏顶部栏。点按“撤销”、从窗口顶部向下拖动，或选择“显示”›“显示顶部栏”即可恢复。感谢 [Lakeland97](https://github.com/Lakeland97)。([#1096](https://github.com/ZigaoWang/zigzag/issues/1096))
 - 网站请求使用摄像头、麦克风或位置，发送通知或共享屏幕时，可以选择只允许一天。也可以在“网站设置”或“设置”›“隐私”›“网站权限”中提前撤销授权。感谢 [Lakeland97](https://github.com/Lakeland97)。([#1018](https://github.com/ZigaoWang/zigzag/issues/1018))
 - 选择“帮助 › 开始调试记录（10 秒）”可以记录问题发生时 Zigzag 的运行情况。记录只保存在你的 Mac 上，是否共享由你决定。要随报告一起提交，请将文件从“访达”拖进电子邮件或 GitHub 议题。感谢 [Lakeland97](https://github.com/Lakeland97)。([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))

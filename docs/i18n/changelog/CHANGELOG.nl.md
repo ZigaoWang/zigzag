@@ -5,6 +5,10 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 ## [Unreleased]
 
 ### Nieuw
+- Schakel in Instellingen › Uiterlijk ‘Adresbalk boven de pagina’ in. Met ‘Automatisch verbergen’ verdwijnt de balk als je omlaag scrolt. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#1099](https://github.com/ZigaoWang/zigzag/issues/1099))
+- De bladwijzerbalk onder de bovenbalk neemt minder ruimte in. Zo blijft er meer ruimte over voor de pagina. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#1091](https://github.com/ZigaoWang/zigzag/issues/1091))
+- Sleep de greep aan de onderkant van de bovenbalk om te wisselen tussen ‘Compact’ en ‘Normaal’. Dubbelklik op de greep om terug te gaan naar ‘Normaal’. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#1092](https://github.com/ZigaoWang/zigzag/issues/1092))
+- Sleep de greep omlaag tot voorbij ‘Normaal’ en laat los om de bladwijzerbalk in alle vensters te tonen. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#1093](https://github.com/ZigaoWang/zigzag/issues/1093))
 - Sleep de greep van de bovenbalk omhoog tot voorbij ‘Compact’ om de balk te verbergen. Klik op ‘Maak ongedaan’, sleep vanaf de bovenrand omlaag of kies Weergave › Toon bovenbalk om de balk terug te halen. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#1096](https://github.com/ZigaoWang/zigzag/issues/1096))
 - Je kunt een site één dag toestemming geven om je camera, microfoon of locatie te gebruiken, meldingen te sturen of je scherm te delen. Je kunt de toestemming eerder intrekken in Website-instellingen of in Instellingen › Privacy › Websitetoestemmingen. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#1018](https://github.com/ZigaoWang/zigzag/issues/1018))
 - Met Help › Start diagnostische opname (10 seconden) leg je kort vast wat Zigzag deed toen er iets misging. Het bestand blijft op je Mac totdat je het deelt. Sleep het vanuit de Finder naar je e-mail of GitHub-issue om het aan je melding toe te voegen. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))

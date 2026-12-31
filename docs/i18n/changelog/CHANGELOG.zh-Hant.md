@@ -10,6 +10,10 @@
 ## [Unreleased]
 
 ### 新功能
+- 在「設定」›「外觀」中開啟「在網頁上方顯示網址列」。如果也開啟「自動隱藏」，向下捲動時就會隱藏網址列。感謝 [Lakeland97](https://github.com/Lakeland97)。([#1099](https://github.com/ZigaoWang/zigzag/issues/1099))
+- 頂端工具列下方的書籤列占用的空間更少，網頁能顯示更多內容。感謝 [Lakeland97](https://github.com/Lakeland97)。([#1091](https://github.com/ZigaoWang/zigzag/issues/1091))
+- 拖曳頂端工具列下緣的控點，即可在「緊湊」和「標準」之間切換。按兩下控點即可回到「標準」。感謝 [Lakeland97](https://github.com/Lakeland97)。([#1092](https://github.com/ZigaoWang/zigzag/issues/1092))
+- 將控點向下拖過「標準」位置後放開，即可在所有視窗中顯示書籤列。感謝 [Lakeland97](https://github.com/Lakeland97)。([#1093](https://github.com/ZigaoWang/zigzag/issues/1093))
 - 將頂端工具列的控點向上拖過「緊湊」位置即可隱藏工具列。按一下「復原」、從視窗頂端向下拖曳，或選擇「顯示」›「顯示頂端工具列」即可恢復。感謝 [Lakeland97](https://github.com/Lakeland97)。([#1096](https://github.com/ZigaoWang/zigzag/issues/1096))
 - 網站要求使用相機、麥克風或位置、傳送通知或共享螢幕時，可以選擇只允許一天。也可以在「網站設定」或「設定」›「隱私」›「網站權限」中提前撤銷授權。感謝 [Lakeland97](https://github.com/Lakeland97)。([#1018](https://github.com/ZigaoWang/zigzag/issues/1018))
 - 選擇「輔助說明 › 開始偵錯記錄（10 秒）」可記錄 Zigzag 在問題發生時的運作情形。記錄只會儲存在你的 Mac 上，是否分享由你決定。若要隨報告一併送出，請將檔案從 Finder 拖到電子郵件或 GitHub 議題中。感謝 [Lakeland97](https://github.com/Lakeland97)。([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))

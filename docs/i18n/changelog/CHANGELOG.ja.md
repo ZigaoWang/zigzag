@@ -5,6 +5,10 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 ## [Unreleased]
 
 ### 新機能
+- 「設定」›「外観」で「アドレスバーをページの上に表示」をオンにします。「自動的に隠す」もオンにすると、下にスクロールしたときにバーが隠れます。[Lakeland97](https://github.com/Lakeland97) さんに感謝します。([#1099](https://github.com/ZigaoWang/zigzag/issues/1099))
+- 上部バーのすぐ下にあるブックマークバーの高さを抑え、ページをより広く表示できるようにしました。[Lakeland97](https://github.com/Lakeland97) さんに感謝します。([#1091](https://github.com/ZigaoWang/zigzag/issues/1091))
+- 上部バーの下端にあるつまみをドラッグすると、「コンパクト」と「標準」を切り替えられます。つまみをダブルクリックすると「標準」に戻ります。[Lakeland97](https://github.com/Lakeland97) さんに感謝します。([#1092](https://github.com/ZigaoWang/zigzag/issues/1092))
+- つまみを「標準」の位置より下にドラッグして放すと、すべてのウインドウにブックマークバーが表示されます。[Lakeland97](https://github.com/Lakeland97) さんに感謝します。([#1093](https://github.com/ZigaoWang/zigzag/issues/1093))
 - 上部バーのつまみを「コンパクト」の位置より上にドラッグすると、バーが隠れます。「取り消す」をクリックするか、ウインドウの上端から下にドラッグするか、「表示」›「上部バーを表示」を選ぶと元に戻ります。[Lakeland97](https://github.com/Lakeland97) さんに感謝します。([#1096](https://github.com/ZigaoWang/zigzag/issues/1096))
 - サイトによるカメラ、マイク、位置情報の使用、通知の送信、画面共有を1日だけ許可できます。期限が切れる前でも「サイトコントロール」または「設定」›「プライバシー」›「サイトのアクセス許可」で取り消せます。[Lakeland97](https://github.com/Lakeland97) さんに感謝します。([#1018](https://github.com/ZigaoWang/zigzag/issues/1018))
 - 「ヘルプ › 診断データの記録を開始（10秒間）」で、問題が起きたときのZigzagの動作を短時間記録できます。記録は自分で共有するまでMacの中だけに保存されます。報告に添付するには、FinderからメールやGitHubのIssueにファイルをドラッグしてください。[Lakeland97](https://github.com/Lakeland97)さん、ありがとうございます。([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
