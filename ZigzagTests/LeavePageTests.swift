@@ -1237,6 +1237,63 @@ import WebKit
         }
     }
 
+    @Test func deletingPickedRowsDoesNotCloseAPinOpenedDuringTheQuestion() async throws {
+        try await inWindow(["/plain", "/draft"]) { controller, tabs in
+            let manager = controller.tabManager
+            let url = try #require(tabs[0].url)
+            let pin = try #require(Library.shared.addBookmark(url: url, title: "Pin", to: space))
+            try await use([tabs[1]], in: manager)
+            controller.listRemove([.bookmark(pin.id), .tab(tabs[1].id)])
+            try #require(await until { asking(controller) })
+            let opened = manager.pageTab(for: pin)
+            let draft = try #require(tabs[1].webView)
+            PageDialogSheet.debugConfirm()
+            try #require(await until { !asking(controller) })
+            _ = try await draft.evaluateJavaScript("document.readyState")
+            #expect(manager.bookmarkTab(for: pin.id) === opened)
+            #expect(Library.shared.bookmark(pin.id) != nil)
+            #expect(!tabs[1].isClosed)
+        }
+    }
+
+    @Test func redoingMixedRemovalKeepsBothPagesAndRedoOnStay() async throws {
+        try await inWindow(["/plain", "/plain", "/draft"]) { controller, tabs in
+            let manager = controller.tabManager, undo = controller.sidebarUndo
+            try await use([tabs[2]], in: manager)
+            manager.bookmarkTab(tabs[1], in: space)
+            let pin = try #require(tabs[1].bookmarkID)
+            controller.listRemove([.bookmark(pin), .tab(tabs[2].id)])
+            try #require(await until { asking(controller) })
+            PageDialogSheet.debugConfirm()
+            try #require(await until { tabs[1].isClosed && tabs[2].isClosed })
+            undo.undo()
+            let pinned = try #require(manager.bookmarkTab(for: pin))
+            let draft = try #require(manager.tabNow(tabs[2].id))
+            manager.select(draft)
+            try #require(await until { draft.webView?.isLoading == false && draft.webView?.title == "draft" })
+            try await use([draft], in: manager)
+            manager.select(tabs[0])
+
+            let turn = undo.turn(redo: true)
+            undo.redo()
+            try #require(await until { asking(controller) })
+            #expect(manager.bookmarkTab(for: pin) === pinned)
+            PageDialogSheet.debugCancel()
+            try #require(await until { !asking(controller) })
+            #expect(manager.bookmarkTab(for: pin) === pinned)
+            #expect(Library.shared.bookmark(pin) != nil)
+            #expect(manager.tab(with: draft.id) === draft)
+            try #require(undo.canRedo && undo.turn(redo: true) == turn)
+
+            try await use([draft], in: manager)
+            manager.select(tabs[0])
+            undo.redo()
+            try #require(await until { asking(controller) })
+            PageDialogSheet.debugConfirm()
+            #expect(await until { pinned.isClosed && draft.isClosed && Library.shared.bookmark(pin) == nil })
+        }
+    }
+
     @Test func aPageThatNeverAsksClosesAtOnce() async throws {
         try await inWindow(["/plain"]) { controller, tabs in
             let tab = tabs[0]

@@ -796,7 +796,13 @@ extension BrowserWindowController {
         }
     }
 
-    private func closeApprovedPages(_ tabs: [Tab], copies approved: [Tab], leavingSpaceEmpty: Bool, then done: (() -> Void)?) {
+    /// Delete on picked rows has already asked both the pinned pages and the ordinary tabs.
+    func closePickedTabs(_ tabs: [Tab], removingPins pins: [UUID]) {
+        closeApprovedPages(tabs, copies: [], leavingSpaceEmpty: false, removingPins: pins, then: nil)
+    }
+
+    private func closeApprovedPages(_ tabs: [Tab], copies approved: [Tab], leavingSpaceEmpty: Bool,
+                                    removingPins pins: [UUID]? = nil, then done: (() -> Void)?) {
         // One may have closed or moved to another window while another asked.
         let closing = tabs.filter { tabManager.tab(with: $0.id) === $0 }
         let idsApproved = Set(approved.map(ObjectIdentifier.init))
@@ -822,10 +828,20 @@ extension BrowserWindowController {
                 }
             }
             if let selected { controller.tabManager.select(selected) }
+            let restored = reopened.map(\.id)
             controller.sidebarUndo.registerUndo(withTarget: controller) { controller in
-                controller.closeManyWithUndo(reopened.compactMap { controller.tabManager.tabNow($0.id) })
+                let pages = restored.compactMap(controller.tabManager.tabNow)
+                if let pins { controller.closePickedTabs(pages, removingPins: pins) }
+                else { controller.closeManyWithUndo(pages) }
             }
             controller.sidebarUndo.setActionName(String(localized: "Close Tabs", comment: "Undo action name, shown in the Edit menu as Undo Close Tabs."))
+            if let pins {
+                // Undo restored the pins first. Ask for the whole selection before Redo
+                // runs either half, so Stay also keeps the pins and the Redo step.
+                controller.askBeforeReplay(requiring: nil, tabs: nil) { manager in
+                    pins.compactMap(manager.bookmarkTab(for:)) + restored.compactMap(manager.tabNow)
+                }
+            }
         }
         sidebarUndo.setActionName(String(localized: "Close Tabs", comment: "Undo action name, shown in the Edit menu as Undo Close Tabs."))
         done?()

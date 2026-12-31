@@ -121,6 +121,10 @@
   Test: LeavePageTests.removingAnOpenPinnedPageOrFavoriteAsksAndStayKeepsIt
 - Undo the removal of a pin or favorite, then edit its page, even if you first opened it after Undo → Redo asks before closing it. Stay keeps the page and leaves Redo available.
   Test: LeavePageTests.redoingRemovalAsksTheRestoredPage
+- Undo deleting a selection of pins and tabs, then edit a restored tab → Redo asks before removing anything. Stay keeps the whole selection and leaves Redo available.
+  Test: LeavePageTests.redoingMixedRemovalKeepsBothPagesAndRedoOnStay
+- Open a selected pin while another selected page is asking to leave → Delete stops without closing the newly opened page or the rest of the selection.
+  Test: LeavePageTests.deletingPickedRowsDoesNotCloseAPinOpenedDuringTheQuestion
 - A page that asks as it closes with the tab overview up → the overview goes and the page shows, with its question.
   Test: LeavePageTests.aPageThatAsksUnderTheOverviewShows
 - ⌫ or ⌘W on a card in the tab overview → its tab closes and the arrow keys go on to the next card, or the one before at the end. Pressed again before its page has asked → no other tab closes.

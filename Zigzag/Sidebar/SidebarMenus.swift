@@ -1151,11 +1151,15 @@ extension BrowserWindowController {
         let pins = removablePins(items)
         let tabs = markedTabs(items)
         // Asked before the first step, so both come in one event and one ⌘Z.
-        askToLeave(markedPinPages(pins).compactMap(tabManager.bookmarkTab(for:)) + tabs) { [weak self] in
-            guard let self else { return }
+        let pages = markedPinPages(pins)
+        let openPins = pages.compactMap(tabManager.bookmarkTab(for:))
+        askToLeave(openPins + tabs) { [weak self] in
+            // A split can change or an unloaded pin can open while a tab asks.
+            guard let self, markedPinPages(removablePins(items)) == pages,
+                  pages.compactMap(tabManager.bookmarkTab(for:)).elementsEqual(openPins, by: { $0 === $1 }) else { return }
             let tabs = tabs.filter { !$0.isClosed }
             // The pins last: ⌘Z starts with them, and puts an open one back only while the tabs are as they left them.
-            closeManyWithUndo(tabs, asking: false)
+            closePickedTabs(tabs, removingPins: pages)
             removePinnedWithUndo(pins, asking: false)
             // Named for the tabs, so the toast's Undo (Close Tabs) takes back both: they're one step.
             guard !tabs.isEmpty else { return }
