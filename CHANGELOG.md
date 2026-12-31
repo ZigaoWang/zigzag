@@ -10,6 +10,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Help › Start Debug Recording (10 Seconds) saves a short record of what Zigzag was doing when something went wrong. It stays on your Mac until you share it. To include it in a report, drag it from Finder into your email or GitHub issue. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
 
 ### Fixed
+- ⌘-clicking an already picked sidebar row now removes only that row, keeping picked favorite cards and pinned tiles selected.
 - Cross-site tracking prevention is back on for every profile. In Site Controls you can allow embedded sign-in or block all third-party cookies for a site. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#801](https://github.com/ZigaoWang/zigzag/issues/801))
 - In full screen, the traffic lights float over Zigzag’s own bar or the page instead of drawing a grey strip, and an Autohide address bar returns and leaves with them. ([#1083](https://github.com/ZigaoWang/zigzag/issues/1083))
 - If WebKit stops a page while you’re watching a video, Zigzag can now put it back near where you left off. This works when the same video is ready as the page finishes reloading. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
