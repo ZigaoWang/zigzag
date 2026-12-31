@@ -470,10 +470,14 @@ final class DownloadManager: NSObject {
     /// The folder the last save sheet was pointed at, to start there next time.
     private var lastFolder: URL?
 
-    /// Where a download was already told to go (Save Page As picked the place), so it isn't asked again.
-    private var chosenDestinations: [ObjectIdentifier: URL] = [:]
-    /// The file an extension saved at that place, which the download may replace only while it is still that file.
-    private var ownedDestinations: [ObjectIdentifier: FileIdentity] = [:]
+    enum Replacement {
+        case savePanel
+        case owned(FileIdentity)
+        case uniquify
+    }
+
+    /// The permission to replace a file travels with the chosen name, including across a blob retry.
+    private var chosenDestinations: [ObjectIdentifier: (url: URL, replacement: Replacement)] = [:]
     /// Downloads from a page a rule opened; that rule mustn't take the file too.
     private var ruleOpenedDownloads: Set<ObjectIdentifier> = []
     /// Downloads whose handoff question was put off; don't ask the same rule again.
@@ -602,15 +606,14 @@ final class DownloadManager: NSObject {
     }
 
 @discardableResult
-    func track(_ download: WKDownload, window: NSWindow?, saveTo destination: URL? = nil, replacing owned: FileIdentity? = nil,
+    func track(_ download: WKDownload, window: NSWindow?, saveTo destination: URL? = nil, replacing replacement: Replacement = .savePanel,
                extensionBlob: Bool = false, openedByRule: Bool = false, rulesAlreadyDeclined: Bool = false,
                addonsFile: ExtensionStore.PublishedAddonsFile? = nil, link: PageLink? = nil, profile: UUID? = nil, isForgotten: Bool = false) -> DownloadItem {
         let identifier = ObjectIdentifier(download)
         if let addonsFile { addonsFiles[identifier] = addonsFile } else { addonsFiles.removeValue(forKey: identifier) }
         if openedByRule { ruleOpenedDownloads.insert(identifier) } else { ruleOpenedDownloads.remove(identifier) }
         if rulesAlreadyDeclined { ruleDeclinedDownloads.insert(identifier) } else { ruleDeclinedDownloads.remove(identifier) }
-        if let destination { chosenDestinations[ObjectIdentifier(download)] = destination }
-        if let owned { ownedDestinations[ObjectIdentifier(download)] = owned }
+        chosenDestinations[identifier] = destination.map { ($0, replacement) }
         download.delegate = self
         if let window { windows[ObjectIdentifier(download)] = window }
         let referrer = download.originalRequest?.value(forHTTPHeaderField: "Referer").flatMap { URL(string: $0) }
@@ -1386,25 +1389,27 @@ extension DownloadManager: WKDownloadDelegate {
         var opensWhenFinished = false
         if let folder = Self.aiAppsFolder(for: item(for: download)) {
             // AI apps' files stay in their profile's own folder, and no one is asked where.
-            let chosen = chosenDestinations.removeValue(forKey: ObjectIdentifier(download))
-            ownedDestinations.removeValue(forKey: ObjectIdentifier(download))
-            destination = Self.uniqueDestination(for: chosen?.lastPathComponent ?? name, in: folder, avoiding: inProgress)
-        } else if let chosen = chosenDestinations.removeValue(forKey: ObjectIdentifier(download)) {
-            destination = chosen
-            // A name chosen ahead (an extension's download with "overwrite") only ever replaces a plain file there,
-            // never a folder or a link: anything else there keeps its place and the download takes a new name.
-            let claim = ownedDestinations.removeValue(forKey: ObjectIdentifier(download))
-            if FileManager.default.fileExists(atPath: chosen.path) {
-                // An extension's claim is checked again here, so a file that took the name since keeps its place (#815).
-                if Self.isPlainFile(chosen), claim.map({ $0 == FileIdentity(chosen) }) ?? true {
+            let chosen = chosenDestinations.removeValue(forKey: identifier)
+            destination = Self.uniqueDestination(for: chosen?.url.lastPathComponent ?? name, in: folder, avoiding: inProgress)
+        } else if let choice = chosenDestinations.removeValue(forKey: identifier) {
+            let chosen = choice.url
+            switch choice.replacement {
+            case .savePanel:
+                if Self.isPlainFile(chosen) { replacing = chosen }
+            case .owned(let claim):
+                if Self.isPlainFile(chosen), claim == FileIdentity(chosen) {
                     replacing = chosen
-                    // The claim travels with the replacement, checked again when the download finishes.
                     owned = claim
-                } else {
-                    // Beside the file the extension chose, never in Downloads instead.
-                    destination = Self.uniqueDestination(for: chosen.lastPathComponent, in: chosen.deletingLastPathComponent(),
-                                                         avoiding: inProgress)
                 }
+            case .uniquify:
+                break
+            }
+            // The name may have been taken while the extension was waiting for the response.
+            if replacing == nil, FileManager.default.fileExists(atPath: chosen.path) || inProgress.contains(chosen.path) {
+                destination = Self.uniqueDestination(for: chosen.lastPathComponent, in: chosen.deletingLastPathComponent(),
+                                                     avoiding: inProgress)
+            } else {
+                destination = chosen
             }
         } else if let handoff = fileHandoff, let folder = Self.handoffDestinationFolder(for: handoff.rule, ensuringFolder: true) {
             // Temporary Files: the file never enters the downloads folder.
@@ -1802,26 +1807,30 @@ extension DownloadManager: WKDownloadDelegate {
 
         let old = ObjectIdentifier(download)
         let destination = chosenDestinations.removeValue(forKey: old)
-        let owner = ownedDestinations.removeValue(forKey: old)
         let window = windows.removeValue(forKey: old)
         let link = links.removeValue(forKey: old)
         item.blobRetry = .starting
         item.progressObservation = nil
         item.download = nil
-        page.startDownload(using: request) { [weak self] replacement in
+        // The registration and the download reach WebKit over different connections. An immediate
+        // retry can beat the registration too, particularly when an extension saves a batch.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
             guard let self, item.blobRetry == .starting, item.isStarting,
-                  items.contains(where: { $0 === item }) else {
-                Task { _ = await replacement.cancel() }
-                return
+                  items.contains(where: { $0 === item }) else { return }
+            page.startDownload(using: request) { [weak self] replacement in
+                guard let self, item.blobRetry == .starting, item.isStarting,
+                      items.contains(where: { $0 === item }) else {
+                    Task { _ = await replacement.cancel() }
+                    return
+                }
+                item.blobRetry = .none
+                let key = ObjectIdentifier(replacement)
+                chosenDestinations[key] = destination
+                windows[key] = window
+                links[key] = link
+                replacement.delegate = self
+                attach(replacement, to: item)
             }
-            item.blobRetry = .none
-            let key = ObjectIdentifier(replacement)
-            chosenDestinations[key] = destination
-            ownedDestinations[key] = owner
-            windows[key] = window
-            links[key] = link
-            replacement.delegate = self
-            attach(replacement, to: item)
         }
         #if DEBUG
         debugRetryingBlob?(item)
@@ -1839,7 +1848,6 @@ extension DownloadManager: WKDownloadDelegate {
         links.removeValue(forKey: ObjectIdentifier(download))
         windows.removeValue(forKey: ObjectIdentifier(download))
         chosenDestinations.removeValue(forKey: ObjectIdentifier(download))
-        ownedDestinations.removeValue(forKey: ObjectIdentifier(download))
         addonsFiles.removeValue(forKey: ObjectIdentifier(download))
         guard let item = item(for: download) else { return }
         stopAsking(item)

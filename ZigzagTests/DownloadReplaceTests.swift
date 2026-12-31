@@ -221,6 +221,22 @@ struct DownloadBesideTests {
             return try #require(item)
         }
 
+        // The extension picked a free name. Another save takes it before WebKit asks for the destination.
+        let automaticView = WKWebView(frame: .zero)
+        defer { automaticView.stopLoading() }
+        let automatic: DownloadItem = try await withCheckedThrowingContinuation { done in
+            automaticView.startDownload(using: URLRequest(url: site.appendingPathComponent("early"))) { download in
+                let item = DownloadManager.shared.track(download, window: nil, saveTo: target, replacing: .uniquify)
+                done.resume(with: Result {
+                    try Data("mine".utf8).write(to: target, options: .withoutOverwriting)
+                    return item
+                })
+            }
+        }
+        try expectKept(await finished(automatic))
+        DownloadManager.shared.remove(automatic)
+        try FileManager.default.removeItem(at: target)
+
         // The file changes before the server answers: the destination is chosen when it does.
         try Data("theirs".utf8).write(to: target)
         let early = try #require(FileIdentity(target))
@@ -228,7 +244,7 @@ struct DownloadBesideTests {
         let firstView = WKWebView(frame: .zero)
         defer { firstView.stopLoading() }
         firstView.startDownload(using: URLRequest(url: site.appendingPathComponent("early"))) { download in
-            first = DownloadManager.shared.track(download, window: nil, saveTo: target, replacing: early)
+            first = DownloadManager.shared.track(download, window: nil, saveTo: target, replacing: .owned(early))
         }
         for _ in 0..<200 where first == nil { try await Task.sleep(for: .milliseconds(10)) }
         _ = try #require(first)
@@ -246,7 +262,7 @@ struct DownloadBesideTests {
         let secondView = WKWebView(frame: .zero)
         defer { secondView.stopLoading() }
         secondView.startDownload(using: URLRequest(url: site.appendingPathComponent("late"))) { download in
-            second = DownloadManager.shared.track(download, window: nil, saveTo: target, replacing: late)
+            second = DownloadManager.shared.track(download, window: nil, saveTo: target, replacing: .owned(late))
         }
         for _ in 0..<200 where second?.destination == nil { try await Task.sleep(for: .milliseconds(20)) }
         let started = try #require(second)

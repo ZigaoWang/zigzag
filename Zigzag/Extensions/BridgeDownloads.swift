@@ -148,13 +148,15 @@ final class BridgeDownloads: BridgeNamespace {
         // A name the extension gave: only a file name, inside Downloads (its folders, if it names some, are flattened).
         // "overwrite" only replaces this extension's own files; otherwise uniquify, so your files are kept.
         var destination: URL?
-        var replacing: FileIdentity?
+        var replacing: DownloadManager.Replacement = .uniquify
         if let name = options.string("filename").map(Self.safeName), !name.isEmpty {
             let target = DownloadManager.folder.appendingPathComponent(name)
             let overwrite = options.string("conflictAction") == "overwrite" && Self.mayOverwrite(target, savedBefore: savedByExtension[extensionID, default: [:]])
             destination = overwrite ? target : DownloadManager.uniqueDestination(for: name)
             // Which file it may replace: that same one, checked again when the bytes have come (#815).
-            if overwrite { replacing = FileIdentity(target) }
+            if overwrite, let saved = savedByExtension[extensionID]?[target.standardizedFileURL.path] {
+                replacing = .owned(saved)
+            }
         }
         if options["saveAs"] as? Bool == true, let window = askingWindow {
             let panel = NSSavePanel()
@@ -162,7 +164,7 @@ final class BridgeDownloads: BridgeNamespace {
             guard await panel.beginSheetModal(for: window) == .OK, let chosen = panel.url else { throw BridgeError("Download canceled") }
             destination = chosen
             // The sheet's answer is the one to replace by, not the name the extension asked for.
-            replacing = nil
+            replacing = .savePanel
         }
         let webView = try await downloadView(for: url, extensionID: extensionID)
         let window = WindowManager.shared.keyController?.window

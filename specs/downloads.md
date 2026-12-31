@@ -408,6 +408,8 @@
   Test: ExtensionBridgeTests.blobDownloadsKnowWhichExtensionMadeThem
 - An extension's blob: or data: download, one or several at once → saved whole under its name, and the extension hears it's complete (onChanged, search).
   Test: ExtensionDownloadsTests.aSingleFileStyleSaveFinishesAndSaysSo
+  Test: ExtensionDownloadsTests.freshBlobsOnAWarmExtensionPage
+  Test: ExtensionDownloadsTests.aMissingBlobRetriesOnceOnTheSameRowUnlessCancelled
 - An extension → sees only its own profile's downloads, and a private window's only when allowed there.
   Test: ExtensionBridgeTests.privateDownloadsOnlyToAnExtensionAllowedThere
 - An extension's search or erase → takes only the downloads every filter it gives matches, so clearing old ones leaves today's and paused ones.
