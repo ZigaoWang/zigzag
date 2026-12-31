@@ -1495,7 +1495,7 @@ final class SidebarView: NSView {
             let change = CABasicAnimation(keyPath: "opacity")
             change.fromValue = shown
             change.toValue = end
-            change.duration = max(0.001, (leaving ? fadeTime(name.frame, from: from, to: to, curve: curve) : Tokens.Motion.crossfade) * slow)
+            change.duration = max(Tokens.Motion.minimumDuration, (leaving ? fadeTime(name.frame, from: from, to: to, curve: curve) : Tokens.Motion.crossfade) * slow)
             // From the moment the edge starts, however late it's drawn.
             change.beginTime = layer.convertTime(now, from: nil)
             change.fillMode = .both
@@ -3184,10 +3184,10 @@ final class SidebarView: NSView {
         pulse.keyTimes = [0, 0.12, 0.7, 1]
         pulse.timingFunctions = [CAMediaTimingFunction(name: .easeOut), CAMediaTimingFunction(name: .linear),
                                  CAMediaTimingFunction(name: .easeIn)]
-        pulse.duration = 1.1
+        pulse.duration = Tokens.Motion.handoffPulse
         downloadsRing.add(pulse, forKey: "handoffPulse")
         // Back to rest for the next download, unless one started meanwhile.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.1) { [weak self] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + pulse.duration) { [weak self] in
             guard let self, !self.wasDownloading, self.pulseGeneration == generation else { return }
             Tokens.Motion.withoutAnimation {
                 self.downloadsRing.opacity = 0
