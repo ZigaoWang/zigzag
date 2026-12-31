@@ -864,23 +864,31 @@ struct FolderPeekTests {
             let sidebar = controller.sidebar
             sidebar.favorites.reload(favorites: favorites, selectedID: nil)
             sidebar.layoutSubtreeIfNeeded()
-            for _ in 0..<40 {
-                if !hosts.isEmpty { break }
+            let grid = sidebar.favorites
+            let visible = visibleHosts(of: favorites.map(\.0), in: grid)
+            let bottom = favorites[59].0
+            let bottomHost = try #require(bottom.url.host())
+            let bottomTile = try #require(grid.tile(for: bottom.id))
+            #expect(visible.count > 0 && visible.count < favorites.count)
+            #expect(!bottomTile.frame.intersects(grid.visibleRect))
+            for _ in 0..<80 {
+                if hosts == visible { break }
                 try await Task.sleep(for: .milliseconds(50))
             }
-            #expect(hosts.count > 0)
-            #expect(hosts.count < favorites.count)
-            let first = hosts.count
+            // The whole first viewport is done; the bottom tile is still out of sight and unfetched.
+            #expect(hosts == visible)
+            #expect(!hosts.contains(bottomHost))
             let scroll = sidebar.favoritesScroll
             let clip = scroll.contentView
-            clip.scroll(to: NSPoint(x: 0, y: max(0, sidebar.favorites.bounds.height - clip.bounds.height)))
+            clip.scroll(to: NSPoint(x: 0, y: max(0, grid.bounds.height - clip.bounds.height)))
             scroll.reflectScrolledClipView(clip)
             NotificationCenter.default.post(name: NSView.boundsDidChangeNotification, object: clip)
-            for _ in 0..<40 {
-                if hosts.count > first { break }
+            #expect(bottomTile.frame.intersects(grid.visibleRect))
+            for _ in 0..<80 {
+                if hosts.contains(bottomHost) { break }
                 try await Task.sleep(for: .milliseconds(50))
             }
-            #expect(hosts.count > first)
+            #expect(hosts.contains(bottomHost))
             #expect(hosts.count < favorites.count)
         }
     }
@@ -914,12 +922,32 @@ struct FolderPeekTests {
         controller.reloadPinnedTiles()
         controller.root.layoutSubtreeIfNeeded()
         controller.sidebar.layoutSubtreeIfNeeded()
-        for _ in 0..<40 {
-            if !hosts.isEmpty { break }
+        let grid = controller.sidebar.pinnedTiles
+        let visible = visibleHosts(of: pins, in: grid)
+        let bottom = pins[59]
+        let bottomHost = try #require(bottom.url.host())
+        let bottomTile = try #require(grid.tile(for: bottom.id))
+        #expect(controller.sidebar.pinnedTiles.tileIDs.count == pins.count)
+        #expect(visible.count > 0 && visible.count < pins.count)
+        #expect(!bottomTile.frame.intersects(grid.visibleRect))
+        for _ in 0..<80 {
+            if hosts == visible { break }
             try await Task.sleep(for: .milliseconds(50))
         }
-        #expect(controller.sidebar.pinnedTiles.tileIDs.count == pins.count)
-        #expect(hosts.count > 0)
+        // The first viewport is done; the bottom tile is still out of sight and unfetched.
+        #expect(hosts == visible)
+        #expect(!hosts.contains(bottomHost))
+        let scroll = controller.sidebar.favoritesScroll
+        let clip = scroll.contentView
+        clip.scroll(to: NSPoint(x: 0, y: max(0, controller.sidebar.favorites.bounds.height - clip.bounds.height)))
+        scroll.reflectScrolledClipView(clip)
+        NotificationCenter.default.post(name: NSView.boundsDidChangeNotification, object: clip)
+        #expect(bottomTile.frame.intersects(grid.visibleRect))
+        for _ in 0..<80 {
+            if hosts.contains(bottomHost) { break }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        #expect(hosts.contains(bottomHost))
         #expect(hosts.count < pins.count)
     }
 
@@ -1204,6 +1232,14 @@ struct FolderPeekTests {
             if let scroll = scrollView(in: child) { return scroll }
         }
         return nil
+    }
+
+    /// The hosts of the grid's tiles whose frames intersect the part of the grid its scroll view shows.
+    private func visibleHosts(of items: [Bookmark], in grid: FavoritesView) -> Set<String> {
+        Set(items.compactMap { item -> String? in
+            guard let tile = grid.tile(for: item.id), let host = item.url.host() else { return nil }
+            return tile.convert(tile.bounds, to: grid).intersects(grid.visibleRect) ? host : nil
+        })
     }
 
     @Test func textBeingTypedKeepsTheKeyboard() async throws {
