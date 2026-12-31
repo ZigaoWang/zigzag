@@ -31,6 +31,8 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Se você desfizer a remoção de uma aba fixada ou de um favorito e editar a página, o Zigzag pedirá confirmação antes de fechá-la ao refazer a remoção. Refazer a fixação também mantém abertas as abas que você abriu depois.
 - Depois que você permite o acesso às chaves de acesso, as sugestões só reaparecem se você continuar no mesmo campo e não tiver digitado nada.
 - Um site não pode mais enviar notificações depois que a permissão temporária expira.
+- Se você trocar de aba assim que clicar em Reproduzir, o vídeo agora pode continuar no mini player mesmo que a página ainda não tenha avisado que a reprodução começou.
+- Se você abrir o painel lateral de uma extensão enquanto ela ainda estiver iniciando e houver uma falha na inicialização, agora é possível tentar novamente. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 
 ## [1.1.0] - 2026-12-18
 

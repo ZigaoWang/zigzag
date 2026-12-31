@@ -31,6 +31,8 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Si deshaces la eliminación de una pestaña fijada o un favorito y editas la página, Zigzag te pide confirmación antes de cerrarla al elegir Rehacer. Si vuelves a fijar una pestaña con Rehacer, las que abriste después siguen abiertas.
 - Cuando autorizas a Zigzag a usar tus llaves de acceso, las sugerencias solo vuelven a aparecer si sigues en el mismo campo y no has escrito nada.
 - Cuando caduca el permiso temporal de un sitio, ya no puede enviarte notificaciones.
+- Si cambias de pestaña justo después de pulsar «Reproducir», el vídeo puede seguir en el minirreproductor aunque la página aún no haya avisado de que ha empezado a reproducirse.
+- Si abres el panel lateral de una extensión mientras se inicia y el inicio falla, ahora puedes volver a intentarlo. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 
 ## [1.1.0] - 2026-12-18
 

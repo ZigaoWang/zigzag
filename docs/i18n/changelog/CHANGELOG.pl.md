@@ -31,6 +31,8 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Jeśli cofniesz usunięcie przypiętej karty lub ulubionej strony i wprowadzisz na niej zmiany, przy ponowieniu operacji Zigzag zapyta, czy zamknąć stronę. Ponowienie przypięcia nie zamyka kart otwartych później.
 - Po zezwoleniu na dostęp do kluczy dostępu podpowiedzi wrócą tylko wtedy, gdy kursor nadal jest w tym samym polu i niczego nie wpisano.
 - Po wygaśnięciu tymczasowego zezwolenia witryna nie może już wysyłać powiadomień.
+- Jeśli przełączysz kartę zaraz po kliknięciu „Odtwórz”, wideo może teraz trafić do miniodtwarzacza, nawet jeśli strona nie zgłosiła jeszcze rozpoczęcia odtwarzania.
+- Jeśli otworzysz panel boczny podczas uruchamiania rozszerzenia, a uruchomienie się nie powiedzie, możesz teraz spróbować ponownie. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 
 ## [1.1.0] - 2026-12-18
 

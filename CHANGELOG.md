@@ -32,6 +32,8 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - If you undo removing a pinned tab or favorite and edit the page, Redo asks before closing it. Redoing a pin also keeps tabs you opened later.
 - After you allow access to passkeys, suggestions return only if you’re still in the same field and haven’t typed anything.
 - A site can no longer send notifications after its temporary permission expires.
+- If you switch tabs as soon as you press Play, the video can now follow you into the mini player even if the page hasn’t reported it yet.
+- If you open an extension’s side panel before it finishes starting up, you can now try again if startup fails. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 
 ## [1.1.0] - 2026-12-18
 

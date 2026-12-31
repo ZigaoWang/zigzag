@@ -31,6 +31,8 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Si vous annulez la suppression d’un onglet épinglé ou d’un favori et modifiez la page, Zigzag vous demande confirmation avant de la fermer quand vous choisissez Rétablir. Si vous rétablissez l’épinglage d’un onglet, ceux que vous avez ouverts depuis restent ouverts.
 - Une fois l’accès aux clés d’identification autorisé, les suggestions ne réapparaissent que si vous êtes toujours dans le même champ et n’avez rien saisi.
 - Un site ne peut plus vous envoyer de notifications une fois son autorisation temporaire expirée.
+- Si vous changez d’onglet juste après avoir cliqué sur « Lire », la vidéo peut désormais continuer dans le mini-lecteur, même si la page n’a pas encore signalé le début de la lecture.
+- Si vous ouvrez le panneau latéral d’une extension en cours de démarrage et que celui-ci échoue, vous pouvez désormais réessayer. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 
 ## [1.1.0] - 2026-12-18
 

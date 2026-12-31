@@ -31,6 +31,8 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Wenn du das Entfernen eines fixierten Tabs oder eines Favoriten widerrufst und die Seite bearbeitest, fragt Zigzag bei „Wiederholen“ vor dem Schließen nach. Wiederholst du das Fixieren eines Tabs, bleiben später geöffnete Tabs erhalten.
 - Nachdem du den Zugriff auf Passkeys erlaubt hast, erscheinen die Vorschläge nur wieder, wenn du noch im selben Feld bist und nichts eingegeben hast.
 - Sobald die vorübergehende Berechtigung abläuft, kann die Website keine Mitteilungen mehr senden.
+- Wenn du gleich nach einem Klick auf „Wiedergabe“ den Tab wechselst, kann das Video jetzt im Mini-Player weiterlaufen, auch wenn die Seite den Start der Wiedergabe noch nicht gemeldet hat.
+- Öffnest du den Seitenbereich einer Erweiterung, die noch startet, kannst du es jetzt erneut versuchen, falls der Start fehlschlägt. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 
 ## [1.1.0] - 2026-12-18
 

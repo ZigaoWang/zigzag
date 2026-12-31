@@ -31,6 +31,8 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Se annulli la rimozione di un pannello fissato o di un preferito e modifichi la pagina, quando scegli Ripeti Zigzag ti chiede conferma prima di chiuderla. Se usi Ripeti per fissare di nuovo un pannello, quelli aperti in seguito restano aperti.
 - Dopo aver autorizzato l’accesso alle passkey, i suggerimenti ricompaiono solo se sei ancora nello stesso campo e non hai digitato nulla.
 - Un sito non può più inviarti notifiche dopo la scadenza dell’autorizzazione temporanea.
+- Se cambi pannello subito dopo aver premuto «Riproduci», il video può continuare nel mini player anche se la pagina non ha ancora segnalato l’inizio della riproduzione.
+- Se apri il riquadro laterale di un’estensione mentre si avvia e l’avvio non riesce, ora puoi riprovare. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 
 ## [1.1.0] - 2026-12-18
 

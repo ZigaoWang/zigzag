@@ -31,6 +31,8 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Sabitlenmiş bir sekmeyi veya favoriyi kaldırmayı geri alıp sayfada değişiklik yaparsanız işlemi yinelediğinizde Zigzag sayfayı kapatmadan önce onay ister. Sabitleme işlemini yinelediğinizde sonradan açtığınız sekmeler de açık kalır.
 - Geçiş anahtarlarına erişim izni verdiğinizde öneriler yalnızca hâlâ aynı alandaysanız ve hiçbir şey yazmadıysanız geri gelir.
 - Geçici izninin süresi dolan siteler artık bildirim gönderemez.
+- “Oynat” düğmesine basar basmaz sekme değiştirirseniz sayfa oynatmanın başladığını henüz bildirmemiş olsa bile video artık mini oynatıcıda devam edebilir.
+- Bir genişletme başlatılırken yan panelini açarsanız ve başlatma başarısız olursa artık yeniden deneyebilirsiniz. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 
 ## [1.1.0] - 2026-12-18
 

@@ -31,6 +31,8 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Als je een verwijderd vastgezet tabblad of een verwijderde favoriet terugzet en de pagina bewerkt, vraagt Zigzag bij ‘Opnieuw’ eerst of je de pagina wilt sluiten. Als je het vastzetten opnieuw uitvoert, blijven later geopende tabbladen open.
 - Nadat je toegang tot passkeys hebt toegestaan, verschijnen de suggesties alleen weer als je nog in hetzelfde veld staat en niets hebt getypt.
 - Een site kan geen meldingen meer sturen als de tijdelijke toestemming is verlopen.
+- Als je meteen na een klik op ‘Speel af’ van tabblad wisselt, kan de video nu verder spelen in de minispeler, ook als de pagina nog niet heeft gemeld dat de video speelt.
+- Als je het zijpaneel opent terwijl een extensie nog opstart, kun je het nu opnieuw proberen als het opstarten mislukt. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 
 ## [1.1.0] - 2026-12-18
 
