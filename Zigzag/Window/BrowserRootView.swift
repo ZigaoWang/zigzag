@@ -1008,6 +1008,7 @@ final class BrowserRootView: SpaceFrameView {
     /// move; coming to an empty space, they stay out of sight under its wordmark, which then fades over them.
     func joinEarlyLanding(arrivingEmpty: Bool) {
         guard !arrivingEmpty else { return }
+        swipeIncoming.wear(cardLook)
         // Every page in sight again, the ones that showed before the switch too.
         for view in paneCards + emptyViews { view.layer?.removeAnimation(forKey: Self.fadeKey) }
         guard let lead = swipeIncoming.layer?.animation(forKey: Self.slideKey) as? CABasicAnimation else { return }
@@ -1249,7 +1250,14 @@ final class BrowserRootView: SpaceFrameView {
 
     /// Masks `view` to the page's column, the mask moving back as `slide` moves the view, so its edge stays put.
     private func clip(_ view: NSView, moving slide: CABasicAnimation) {
-        guard let layer = view.layer else { return }
+        guard let layer = view.layer, let from = slide.fromValue as? NSNumber, let to = slide.toValue as? NSNumber else { return }
+        // A card coming from the far edge never crosses the sidebar. Let its shadow travel with it
+        // instead of cutting it off until the last frame. A widened sidebar overlaps the card itself.
+        if view === swipeIncoming, !showsWidened, !sidebarContainer.isFloating,
+           sidebarOnRight ? max(from.doubleValue, to.doubleValue) <= 0 : min(from.doubleValue, to.doubleValue) >= 0 {
+            if layer.mask?.name == Self.slideKey { layer.mask = nil }
+            return
+        }
         let mask: CALayer
         if let shown = layer.mask, shown.name == Self.slideKey {
             mask = shown
@@ -1280,7 +1288,7 @@ final class BrowserRootView: SpaceFrameView {
                 parts[2].frame = NSRect(x: 0, y: page.maxY, width: rect.width, height: max(0, rect.height - page.maxY))
             }
         }
-        guard let back = slide.copy() as? CABasicAnimation, let from = slide.fromValue as? NSNumber, let to = slide.toValue as? NSNumber else { return }
+        guard let back = slide.copy() as? CABasicAnimation else { return }
         back.fromValue = -from.doubleValue
         back.toValue = -to.doubleValue
         mask.add(back, forKey: Self.slideKey)

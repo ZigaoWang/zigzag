@@ -8,9 +8,32 @@ import WebKit
 @MainActor
 struct SpaceSwitchLookTests {
     @Test(arguments: [false, true])
+    func aCardApproachingFromAcrossTheWindowKeepsItsShadow(_ onRight: Bool) throws {
+        let root = BrowserRootView(sidebar: SidebarView())
+        root.frame = NSRect(x: 0, y: 0, width: 1000, height: 640)
+        root.restoreSidebar(shown: true, folded: false)
+        root.setSidebarOnRight(onRight, animated: false)
+        root.layoutSubtreeIfNeeded()
+        let space = Library.shared.spaces[0]
+        let tab = Tab(url: nil, title: "Page", spaceID: space.id)
+        let side: CGFloat = onRight ? 1 : -1
+        root.slidePages(share: 0.9, side: -side, incoming: tab, of: space)
+        let picture = try #require(root.swipeIncoming.layer)
+        #expect(picture.mask != nil)
+        root.slidePages(share: 0.9, side: side, incoming: tab, of: space)
+        #expect(picture.mask == nil)
+        root.landPages(side: side, leaving: nil, of: space, like: nil, arrived: tab)
+        #expect(picture.mask == nil)
+    }
+
+    @Test(arguments: [false, true])
     func aLandingKeepsTheWidenedSidebarClearWhileThePageLoads(_ onRight: Bool) async throws {
         let root = BrowserRootView(sidebar: SidebarView())
         root.frame = NSRect(x: 0, y: 0, width: 1000, height: 640)
+        // Restoring a folded window can seed the preference for all subsequent windows.
+        let defaults = BrowserRootView.defaults, key = SidebarClosedForm.defaultsKey
+        let saved = defaults.object(forKey: key)
+        defer { defaults.set(saved, forKey: key) }
         root.restoreSidebar(shown: true, folded: true)
         root.setSidebarOnRight(onRight, animated: false)
         root.layoutSubtreeIfNeeded()
