@@ -1744,18 +1744,19 @@ struct MiniPlayerDockTests {
             #expect(video.isWatched() == oldRule, "\(what): \(video)")
             let own = MainThreadTime()
             defer { own.stop() }
-            var shown: Date?, ownAtShown = 0.0, still = false
-            player.debugRevealed = { shown = Date(); ownAtShown = own.now; still = player.card?.debugStill != nil }
+            var shown: TimeInterval?, ownAtShown = 0.0, still = false
+            player.debugRevealed = { shown = CACurrentMediaTime(); ownAtShown = own.now; still = player.card?.debugStill != nil }
             let heard = tab.isPlayingAudio, looks = player.debugSecondLooks
             let watch = MainThreadWatch()
             watch.start()
-            let left = Date(), ownAtLeft = own.now
+            let left = CACurrentMediaTime(), ownAtLeft = own.now
             manager.select(other)
-            let switched = Date().timeIntervalSince(left)
+            let switched = CACurrentMediaTime() - left
             try await wait("\(what): the first leave shows the video", seconds: 1) { player.holds(tab) && shown != nil }
             let held = await watch.stop()
             // On screen within a tenth of a second, where the choice says, with a picture in it.
-            let took = shown.map { $0.timeIntervalSince(left) } ?? 9
+            let took = shown.map { $0 - left } ?? 9
+            let afterSwitch = max(0, took - switched)
             shownAfter.append(took)
             let how = "the tab \(heard ? "heard" : "not heard yet") as you left, \(player.debugSecondLooks > looks ? "the page asked again" : "shown at once"), \(still ? "a still" : "no still") in its first frame"
             holds.append(held)
@@ -1765,8 +1766,10 @@ struct MiniPlayerDockTests {
             // Within a tenth of a second, unless the switch itself held the main thread (a page with a video in a
             // layer of its own holds it as it leaves the window's page area, longer on a busy Mac), or the Mac kept
             // the main thread waiting for a CPU. The median of the rounds below has no excuse.
-            let detail = "\(how); the switch took \(Int(switched * 1000)) ms, the main thread was held \(Int(held * 1000)) ms at most, kept waiting for a CPU \(Int(kept * 1000)) ms"
+            let detail = "\(how); the switch took \(Int(switched * 1000)) ms, reveal took another \(Int(afterSwitch * 1000)) ms, the main thread was held \(Int(held * 1000)) ms at most, kept waiting for a CPU \(Int(kept * 1000)) ms"
             if took >= 0.1 { print("MiniPlayerDockTests first leave \(what): on screen after \(Int(took * 1000)) ms, \(detail)") }
+            // The spec starts at switch completion. Keep the stricter end-to-end budget below.
+            #expect(afterSwitch < 0.1, "\(what): \(detail)")
             // Only a hold from outside the player excuses it: its own work as it starts is taken off.
             #expect(took < 0.1 || held - player.debugStartTime > 0.05 || kept > 0.05, "\(what): the card showed after \(Int(took * 1000)) ms (\(detail), the player's own start \(Int(player.debugStartTime * 1000)) ms)")
             // The player's own start in the main thread's own time; its wall time only as a hang guard.
