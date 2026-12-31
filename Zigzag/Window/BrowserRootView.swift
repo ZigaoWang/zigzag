@@ -3863,24 +3863,51 @@ final class BrowserRootView: SpaceFrameView {
         layoutSubtreeIfNeeded()
     }
 
+    func beginCollapsedTopBarResize(at point: NSPoint) {
+        guard isTopBarCollapsed, BrowserRootView.addressBarPlace != .off, !isImmersive, !isInFullScreen,
+              topBarSettleLink == nil, topBarDrag == nil else { return }
+        topBarDrag = TopBarDragState(startHeight: 0, startY: point.y, fromCollapsed: true, entered: false, target: .collapsed)
+    }
+
     func resizeTopBar(to point: NSPoint) {
         guard var drag = topBarDrag else { return }
         let geometry = TopBarView.geometry(for: window)
         let dy = point.y - drag.startY
-        let target: TopBarDragTarget
-        let height: CGFloat
-        if canCollapseTopBar {
-            let result = TopBarCollapseDrag.expanded(startHeight: drag.startHeight, dy: dy, in: geometry)
-            target = result.target
-            height = result.height
+        if drag.fromCollapsed {
+            if !drag.entered {
+                guard let result = TopBarCollapseDrag.pullOut(dy: dy, in: geometry) else { return }
+                drag.entered = true
+                drag.target = result.target
+                topBarDrag = drag
+                isRevealingCollapsedTopBar = true
+                topBar.previewHeight = result.height
+                (window?.windowController as? BrowserWindowController)?.placeAddress()
+                updateTopBarGripTarget(result.target)
+            } else {
+                let raw = geometry.compactHeight + (dy - TopBarCollapseDrag.threshold)
+                let height = min(geometry.fullHeight, max(geometry.compactHeight, raw))
+                let target = TopBarDragTarget.preset(TopBarSize.nearest(to: height, in: geometry))
+                topBar.previewHeight = height
+                drag.target = target
+                topBarDrag = drag
+                updateTopBarGripTarget(target)
+            }
         } else {
-            height = min(geometry.fullHeight, max(geometry.compactHeight, drag.startHeight + dy))
-            target = .preset(TopBarSize.nearest(to: height, in: geometry))
+            let target: TopBarDragTarget
+            let height: CGFloat
+            if canCollapseTopBar {
+                let result = TopBarCollapseDrag.expanded(startHeight: drag.startHeight, dy: dy, in: geometry)
+                target = result.target
+                height = result.height
+            } else {
+                height = min(geometry.fullHeight, max(geometry.compactHeight, drag.startHeight + dy))
+                target = .preset(TopBarSize.nearest(to: height, in: geometry))
+            }
+            topBar.previewHeight = height
+            drag.target = target
+            topBarDrag = drag
+            updateTopBarGripTarget(target)
         }
-        topBar.previewHeight = height
-        drag.target = target
-        topBarDrag = drag
-        updateTopBarGripTarget(target)
         needsLayout = true
         layoutSubtreeIfNeeded()
         (window?.windowController as? BrowserWindowController)?.layoutTrafficLights()
@@ -3890,6 +3917,19 @@ final class BrowserRootView: SpaceFrameView {
         guard let drag = topBarDrag else { return }
         topBarDrag = nil
         let geometry = TopBarView.geometry(for: window)
+        if drag.fromCollapsed {
+            guard drag.entered else {
+                topBar.previewHeight = nil
+                clearTopBarGrip()
+                needsLayout = true
+                layoutSubtreeIfNeeded()
+                return
+            }
+            let height = topBar.previewHeight ?? geometry.compactHeight
+            let target = TopBarSize.nearest(to: height, in: geometry)
+            settleTopBar(to: target, from: height)
+            return
+        }
         if drag.target == .collapsed, canCollapseTopBar {
             topBar.previewHeight = nil
             clearTopBarGrip()
@@ -4004,6 +4044,8 @@ final class BrowserRootView: SpaceFrameView {
         TopBarView.size = size
         clearTopBarGrip()
         topBar.grip.currentSize = size
+        if isRevealingCollapsedTopBar { BrowserRootView.topBarCollapsed = false }
+        isRevealingCollapsedTopBar = false
         needsLayout = true
         layoutSubtreeIfNeeded()
         (window?.windowController as? BrowserWindowController)?.layoutTrafficLights()
