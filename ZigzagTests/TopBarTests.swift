@@ -1739,6 +1739,71 @@ struct TopBarTests {
         }
     }
 
+    @Test func keepHiddenSetsOffClearsPeekAndKeepsAddressInSidebar() async throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let reduce = Tokens.Motion.debugReduceMotion
+        defer { Tokens.Motion.debugReduceMotion = reduce }
+        Tokens.Motion.debugReduceMotion = true
+        let key = TopBarView.sizeKey, savedSize = UserDefaults.standard.object(forKey: key)
+        defer {
+            if let savedSize { UserDefaults.standard.set(savedSize, forKey: key) } else { UserDefaults.standard.removeObject(forKey: key) }
+            NotificationCenter.default.post(name: TopBarView.sizeChanged, object: nil)
+        }
+        TopBarView.size = .full
+        let beforePlace = BrowserRootView.addressBarPlace
+        let beforeCollapsed = BrowserRootView.topBarCollapsed
+        defer {
+            BrowserRootView.addressBarPlace = beforePlace
+            BrowserRootView.topBarCollapsed = beforeCollapsed
+        }
+        BrowserRootView.addressBarPlace = .always
+        let (controller, manager, _) = topBarWindow("keep-hidden-peek")
+        defer { Toast.hide(in: controller); controller.window?.close(); manager.invalidate() }
+        let root = controller.root
+        var heard: [String] = []
+        let listening = Announcement.debugPosted.observe { heard.append($0) }
+        defer { listening.cancel() }
+
+        collapseTopBar(of: controller)
+        #expect(BrowserRootView.topBarCollapsed && root.isTopBarCollapsed)
+        let shown = try #require(toast(in: controller))
+        root.updateTopBarPeek(at: topBarPeekPoint(root))
+        #expect(!root.topBarPeek.isHidden)
+        try await Task.sleep(for: .milliseconds(600))
+        shown.secondaryButton.onClick?(NSEvent())
+        root.layoutSubtreeIfNeeded()
+
+        #expect(BrowserRootView.addressBarPlace == .off)
+        #expect(UserDefaults.standard.string(forKey: "addressBarPlace") == "off")
+        #expect(UserDefaults.standard.object(forKey: "addressAbovePage") as? Bool == false)
+        #expect(!BrowserRootView.topBarCollapsed && !root.isTopBarCollapsed)
+        #expect(!root.showsTopBar && root.topBar.isHidden)
+        #expect(root.sidebarContainer.sidebar.holdsAddress && !root.barHoldsAddress)
+        #expect(root.topBar.grip.isHidden)
+        #expect(Toast.owner(in: controller) == nil && toast(in: controller) == nil)
+        #expect(heard.contains("Top bar stays hidden. Choose it in Settings to bring it back."))
+        root.updateTopBarPeek(at: topBarPeekPoint(root))
+        root.layoutSubtreeIfNeeded()
+        #expect(root.topBarPeek.isHidden && !root.canShowTopBarPeek && !root.canCollapseTopBar)
+        #expect(root.sidebarContainer.sidebar.holdsAddress && !root.barHoldsAddress)
+
+        // An existing visible peek retracts when the placement becomes Off.
+        BrowserRootView.addressBarPlace = .always
+        root.layoutSubtreeIfNeeded()
+        collapseTopBar(of: controller)
+        #expect(root.isTopBarCollapsed)
+        root.updateTopBarPeek(at: topBarPeekPoint(root))
+        #expect(!root.topBarPeek.isHidden)
+        BrowserRootView.addressBarPlace = .off
+        root.layoutSubtreeIfNeeded()
+        #expect(root.topBarPeek.isHidden && !root.canShowTopBarPeek)
+        root.updateTopBarPeek(at: topBarPeekPoint(root))
+        #expect(root.topBarPeek.isHidden)
+        #expect(root.sidebarContainer.sidebar.holdsAddress && !root.barHoldsAddress)
+        #expect(toast(in: controller) == nil)
+    }
+
     @Test func buttonsThenTheAddressToThePagesEdge() {
         let frames = TopBarView.frames(width: 1000, buttons: 3, trafficLightsWidth: 0, trailingInset: inset)
         #expect(frames.buttons.count == 3)
