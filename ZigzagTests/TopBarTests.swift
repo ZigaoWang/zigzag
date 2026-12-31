@@ -19,6 +19,207 @@ struct TopBarTests {
         #expect(frames.address.height == Tokens.Sidebar.addressHeight)
     }
 
+    /// Settings › Appearance › Top bar size (#495): Compact follows the controls through the bar, the sidebar's
+    /// top row, split strips, Autohide and the bookmarks row, and still fits the address at every sidebar size.
+    @Test func compactTopBarCentersItsControlsAndEveryRowFollows() throws {
+        let key = TopBarView.sizeKey, saved = UserDefaults.standard.object(forKey: key)
+        defer {
+            if let saved { UserDefaults.standard.set(saved, forKey: key) } else { UserDefaults.standard.removeObject(forKey: key) }
+            NotificationCenter.default.post(name: TopBarView.sizeChanged, object: nil)
+        }
+        // The sidebar's top row, its toggle and the page under the bar keep the bar's middle line.
+        let sidebar = SidebarView()
+        let root = BrowserRootView(sidebar: sidebar)
+        root.frame = window
+        sidebar.holdsAddress = false
+        root.topBar.hold(buttons: sidebar.addressButtons, address: sidebar.address)
+        root.showsTopBar = true
+        root.barHoldsAddress = true
+        root.layoutSubtreeIfNeeded()
+        UserDefaults.standard.set("standard", forKey: key)
+        #expect(TopBarView.size == .full)
+        let full = TopBarView.height
+        #expect(root.topBar.frame.height == full)
+        TopBarView.size = .compact
+        #expect(TopBarView.isCompact && UserDefaults.standard.string(forKey: key) == TopBarSize.compact.rawValue)
+        let height = TopBarView.height
+        #expect(height < Tokens.Sidebar.lightsCenter * 2 || (NSScreen.screens.map(\.safeAreaInsets.top).max() ?? 0) > 0)
+        #expect(height >= Tokens.Sidebar.addressHeight && height >= Tokens.Sidebar.button)
+        let frames = TopBarView.frames(width: 1000, buttons: 3, sidebarButton: true, trafficLightsWidth: 52, trailingInset: inset)
+        #expect(frames.address.height <= height)
+        for rect in frames.buttons + [frames.address] + [frames.sidebarButton].compactMap({ $0 }) { #expect(rect.midY == TopBarView.midY) }
+        // The open window follows at once: its bar, page, sidebar row and toggle.
+        #expect(root.topBar.frame.height == height && root.cardFrame.minY == root.topBar.frame.maxY)
+        let line = root.topBar.frame.minY + TopBarView.midY
+        let toggle = sidebar.sidebarButton.convert(sidebar.sidebarButton.bounds, to: root)
+        #expect(abs(toggle.midY - line) <= 0.5 && abs(sidebar.trafficLightCenterY - line) <= 0.5)
+        // A split's strips in the bar are the bar's height, with their controls on its line.
+        let strips = TopBarView.stripFrames(panes: [0...499, 500...999], trafficLightsWidth: 0, leadingInset: 0, inset: 0)
+        #expect(strips.allSatisfy { $0.frame.height == height && $0.frame.midY == TopBarView.midY })
+        // Autohide travels the whole bar, and the bookmarks row keeps its gaps around the shorter bar.
+        #expect(root.autohideTravel(at: 0) == root.topBarFrame.maxY)
+        root.showsBookmarksBar = true
+        root.layoutSubtreeIfNeeded()
+        #expect(root.bookmarksBar.frame.height == BookmarksBarView.heightUnderBar)
+        #expect(BookmarksBarView.heightUnderBar == BookmarksBarView.chipHeight + BookmarksBarView.rowGap)
+        // At a tall Sidebar size the address grows too, and either size of bar makes room for it.
+        let defaults = UserDefaults.standard
+        let savedSize = defaults.object(forKey: "SidebarSize"), savedPercent = defaults.object(forKey: "SidebarSizePercent")
+        defer {
+            Tokens.Sidebar.size = .medium
+            Tokens.Sidebar.customScale = 1
+            if let savedSize { defaults.set(savedSize, forKey: "SidebarSize") } else { defaults.removeObject(forKey: "SidebarSize") }
+            if let savedPercent { defaults.set(savedPercent, forKey: "SidebarSizePercent") } else { defaults.removeObject(forKey: "SidebarSizePercent") }
+            NotificationCenter.default.post(name: Tokens.Sidebar.sizeChanged, object: nil)
+        }
+        Tokens.Sidebar.size = .custom
+        Tokens.Sidebar.customScale = 1.5
+        #expect(TopBarView.height >= Tokens.Sidebar.addressHeight)
+        #expect(TopBarView.fullHeight >= Tokens.Sidebar.addressHeight)
+        #expect(TopBarView.compactHeight >= Tokens.Sidebar.addressHeight)
+    }
+
+    /// The owner's review of #1090: hide the Compact bar in one window, switch to Full while another window is
+    /// open, and the hidden bar must follow the new travel rather than leaving the difference showing at the top.
+    @Test func aHiddenBarStaysHiddenWhenAnotherWindowGrowsItsTravel() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        try withTopBarSize(.compact) {
+            let (hiddenWindow, hiddenManager, _) = autohideWindow("grow-hidden")
+            let (otherWindow, otherManager, _) = autohideWindow("grow-other")
+            defer {
+                hiddenWindow.window?.close()
+                otherWindow.window?.close()
+                hiddenManager.invalidate()
+                otherManager.invalidate()
+            }
+            let hidden = hiddenWindow.root
+            let other = otherWindow.root
+            hidden.setBarPutAway(true, animated: false)
+            hidden.layoutSubtreeIfNeeded()
+            let compact = hidden.maxBarOffset
+            try #require(hidden.barPutAway)
+            #expect(!other.barPutAway && other.barOnScreen && other.barOffset == 0)
+
+            TopBarView.size = .full
+            hidden.layoutSubtreeIfNeeded()
+            other.layoutSubtreeIfNeeded()
+            let full = hidden.maxBarOffset
+            try #require(full > compact)
+            #expect(hidden.barOffset == full)
+            #expect(hidden.barPutAway && !hidden.barOnScreen)
+            #expect(abs(hidden.topBar.frame.maxY) <= 0.01)
+            #expect(!other.barPutAway && other.barOnScreen && other.barOffset == 0)
+            #expect(other.topBar.frame.height == other.topBarGeometry.height)
+            #expect(other.topBar.frame.minY >= 0)
+        }
+    }
+
+    /// Compact follows the address's height, so Settings › Sidebar › Sidebar size changes the travel without a
+    /// Top bar size notification; a hidden bar must follow that too.
+    @Test func aHiddenBarFollowsACompactHeightThatChangesWithTheSidebarSize() throws {
+        let defaults = UserDefaults.standard
+        let savedSize = defaults.object(forKey: "SidebarSize"), savedPercent = defaults.object(forKey: "SidebarSizePercent")
+        defer {
+            Tokens.Sidebar.size = .medium
+            Tokens.Sidebar.customScale = 1
+            if let savedSize { defaults.set(savedSize, forKey: "SidebarSize") } else { defaults.removeObject(forKey: "SidebarSize") }
+            if let savedPercent { defaults.set(savedPercent, forKey: "SidebarSizePercent") } else { defaults.removeObject(forKey: "SidebarSizePercent") }
+            NotificationCenter.default.post(name: Tokens.Sidebar.sizeChanged, object: nil)
+        }
+        try withTopBarSize(.compact) {
+            Tokens.Sidebar.size = .medium
+            let root = BrowserRootView(sidebar: SidebarView())
+            autohideBar(of: root)
+            root.setBarPutAway(true, animated: false)
+            root.layoutSubtreeIfNeeded()
+            let before = root.maxBarOffset
+
+            Tokens.Sidebar.customScale = 1.2
+            Tokens.Sidebar.size = .custom
+            root.layoutSubtreeIfNeeded()
+            let after = root.maxBarOffset
+            try #require(after > before)
+            #expect(root.barOffset == after)
+            #expect(root.barPutAway && !root.barOnScreen)
+            #expect(abs(root.topBar.frame.maxY) <= 0.01)
+        }
+    }
+
+    /// A bar part way out keeps its offset when the travel changes; one near the old travel is pulled into a
+    /// shorter travel rather than leaving a sliver.
+    @Test func aPartlyOutBarKeepsItsPlaceWhenTheTravelChanges() throws {
+        try withTopBarSize(.full) {
+            let root = BrowserRootView(sidebar: SidebarView())
+            autohideBar(of: root)
+            let full = root.maxBarOffset
+            let part = (full / 2).rounded()
+            root.setBarOffset(part, animated: false)
+            root.layoutSubtreeIfNeeded()
+
+            TopBarView.size = .compact
+            root.layoutSubtreeIfNeeded()
+            try #require(part < root.maxBarOffset)
+            #expect(root.barOffset == part)
+            #expect(!root.barPutAway)
+
+            TopBarView.size = .full
+            root.layoutSubtreeIfNeeded()
+            root.setBarOffset(root.maxBarOffset - 2, animated: false)
+            root.layoutSubtreeIfNeeded()
+            TopBarView.size = .compact
+            root.layoutSubtreeIfNeeded()
+            #expect(root.barOffset == root.maxBarOffset)
+            #expect(root.barPutAway)
+        }
+    }
+
+    /// #495's Compact height measures its own window's display and chrome, not every screen attached to the Mac, and
+    /// leaves a draggable strip with a wide address and split panes.
+    @Test func topBarGeometryFollowsWindowChromeAndLeavesGrabRoom() throws {
+        let key = TopBarView.sizeKey, saved = UserDefaults.standard.object(forKey: key)
+        defer {
+            if let saved { UserDefaults.standard.set(saved, forKey: key) } else { UserDefaults.standard.removeObject(forKey: key) }
+            NotificationCenter.default.post(name: TopBarView.sizeChanged, object: nil)
+        }
+        UserDefaults.standard.removeObject(forKey: key)
+        TopBarView.size = .compact
+        let bare = TopBarView.geometry(size: .compact, screenInset: 0, chromeInset: 0)
+        let notch = TopBarView.geometry(size: .compact, screenInset: 38, chromeInset: 0)
+        let chrome = TopBarView.geometry(size: .compact, screenInset: 0, chromeInset: 40)
+        #expect(bare.height == max(36, Tokens.Sidebar.addressHeight + 4))
+        #expect(notch.height == max(bare.height, 38))
+        #expect(chrome.height == max(bare.height, 40))
+        #expect(bare.midY == bare.height / 2)
+        let full = TopBarView.geometry(size: .full, screenInset: 38, chromeInset: 40)
+        #expect(full.height == max(Tokens.Sidebar.lightsCenter * 2, Tokens.Sidebar.addressHeight + 6, 40))
+        #expect(TopBarView.geometry(for: nil).height == bare.height)
+
+        let wide = AddressOptions.isWide
+        defer { AddressOptions.isWide = wide }
+        AddressOptions.isWide = true
+        let sidebar = SidebarView()
+        let root = BrowserRootView(sidebar: sidebar)
+        root.frame = window
+        sidebar.holdsAddress = false
+        root.topBar.hold(buttons: sidebar.addressButtons, address: sidebar.address)
+        root.showsTopBar = true
+        root.barHoldsAddress = true
+        root.layoutSubtreeIfNeeded()
+        let barHeight = root.topBarGeometry.height
+        #expect(root.topBar.frame.height == barHeight)
+        let top = root.topBar
+        #expect(top.hitTest(NSPoint(x: top.frame.midX, y: top.frame.minY + 1)) === top)
+        #expect(top.hitTest(NSPoint(x: top.frame.midX, y: top.frame.maxY - 1)) === top)
+
+        let (split, _) = splitRoot()
+        let strip = split.card.header
+        split.layoutSubtreeIfNeeded()
+        #expect(split.topBarGeometry.height == barHeight)
+        #expect(strip.isInBar && strip.frame.height == barHeight && strip.mouseDownCanMoveWindow)
+        #expect(strip.hitTest(NSPoint(x: strip.frame.midX, y: strip.frame.minY + 1)) === strip)
+    }
+
     @Test func buttonsThenTheAddressToThePagesEdge() {
         let frames = TopBarView.frames(width: 1000, buttons: 3, trafficLightsWidth: 0, trailingInset: inset)
         #expect(frames.buttons.count == 3)
@@ -624,6 +825,17 @@ struct TopBarTests {
         try body()
     }
 
+    /// Runs `body` with Top bar size set to `size`, then puts the setting back and tells every window.
+    private func withTopBarSize(_ size: TopBarSize, _ body: () throws -> Void) throws {
+        let key = TopBarView.sizeKey, saved = UserDefaults.standard.object(forKey: key)
+        defer {
+            if let saved { UserDefaults.standard.set(saved, forKey: key) } else { UserDefaults.standard.removeObject(forKey: key) }
+            NotificationCenter.default.post(name: TopBarView.sizeChanged, object: nil)
+        }
+        TopBarView.size = size
+        try body()
+    }
+
     /// Framed, each pane whose strip is up in the bar is one card with it: the card reaches up to the bar's top, its
     /// page starts under the bar, and the gap between the panes stays open up to the window's top.
     @Test func framedEachPaneInTheBarIsOneCardWithItsStrip() {
@@ -778,6 +990,60 @@ struct TopBarTests {
             #expect(!root.barPutAway && root.barOnScreen)
             for i in 0..<2 { #expect(root.paneCards[i].pageFrame == root.tileFrames[i]) }
         }
+    }
+
+    /// The owner's review asked for individual split panes: growing the bar moves a fully hidden pane's strip to
+    /// the new travel while the visible pane stays, and shrinking keeps every hidden pane fully away.
+    @Test func eachSplitPanesHiddenBarStaysHiddenWhenTheTravelGrows() throws {
+        try withTopBarSize(.compact) {
+            let (root, _) = splitRoot()
+            root.autohidesBar = true
+            root.barHoldsAddress = true
+            root.layoutSubtreeIfNeeded()
+            let compact = root.autohideTravel(at: 0)
+            root.setAutohideOffset(compact, at: 0)
+            root.layoutSubtreeIfNeeded()
+            #expect(root.autohideOffset(at: 0) == compact && root.autohideOffset(at: 1) == 0)
+
+            TopBarView.size = .full
+            root.layoutSubtreeIfNeeded()
+            let full = root.autohideTravel(at: 0)
+            try #require(full > compact)
+            #expect(root.autohideOffset(at: 0) == full)
+            #expect(root.autohideOffset(at: 1) == 0)
+            #expect(!root.barPutAway)
+            #expect(abs(root.card.header.convert(root.card.header.bounds, to: root).maxY) <= 0.01)
+
+            root.setAutohideOffset(full, at: 1)
+            root.layoutSubtreeIfNeeded()
+            #expect(root.barPutAway && !root.barOnScreen)
+
+            TopBarView.size = .compact
+            root.layoutSubtreeIfNeeded()
+            for index in 0..<2 {
+                #expect(root.autohideOffset(at: index) == root.autohideTravel(at: index))
+            }
+            #expect(root.barPutAway && !root.barOnScreen)
+        }
+    }
+
+    /// The shared Bookmarks row takes every pane's travel to zero and gives it back; a visible bar must not be
+    /// put away from stale bookkeeping when it returns.
+    @Test func aVisibleSplitBarStaysVisibleWhenItsTravelComesBack() {
+        let (root, _) = splitRoot()
+        root.autohidesBar = true
+        root.barHoldsAddress = true
+        root.layoutSubtreeIfNeeded()
+        let travel = root.autohideTravel(at: 0)
+        root.setAutohideOffset(travel, at: 0)
+        root.showsBookmarksBar = true
+        root.layoutSubtreeIfNeeded()
+        #expect(root.autohideTravel(at: 0) == 0 && root.autohideOffset(at: 0) == 0)
+        root.showsBookmarksBar = false
+        root.layoutSubtreeIfNeeded()
+        #expect(root.autohideTravel(at: 0) == travel)
+        #expect(root.autohideOffset(at: 0) == 0)
+        #expect(!root.barPutAway)
     }
 
     /// Hide one address strip in a side-by-side split, show the Bookmarks Bar, then scroll

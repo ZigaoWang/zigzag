@@ -1314,7 +1314,7 @@ final class SidebarView: NSView {
             guard showsAddressRow != oldValue else { return }
             holdsAddress = showsAddressRow
             (addressViews + [sidebarButton]).forEach { $0.isHidden = !showsAddressRow }
-            contentTop = showsAddressRow ? TopBarView.height : Tokens.Space.x2
+            contentTop = showsAddressRow ? TopBarView.geometry(for: window).height : Tokens.Space.x2
         }
     }
     /// The screen edge's sidebar answers hover while another app is in front.
@@ -1894,7 +1894,7 @@ final class SidebarView: NSView {
 
     /// The y position (from the top) where the traffic lights should be centered: midway down to the address when the
     /// sidebar holds it, so the row has as much room above as below; on the bar's line when the bar holds it.
-    var trafficLightCenterY: CGFloat { (holdsAddress ? Tokens.Sidebar.addressTop / 2 : Tokens.Sidebar.lightsCenter) + topRowDrop }
+    var trafficLightCenterY: CGFloat { (holdsAddress ? Tokens.Sidebar.addressTop / 2 : TopBarView.geometry(for: window).midY) + topRowDrop }
     /// How far the top row sits below its usual line: framed, the bar above the page starts the frame's inset down,
     /// and the lights and the sidebar's toggle stay on its middle line with its buttons (set by the window).
     var topRowDrop: CGFloat = 0 { didSet { if topRowDrop != oldValue { needsLayout = true } } }

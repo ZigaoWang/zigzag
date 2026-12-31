@@ -8,9 +8,59 @@ import AppKit
 ///
 /// Pages can add tools at the trailing end (`accessory`), after the address. With the address in the sidebar, the bar
 /// holds only those.
+/// The bar's height, from Settings › Appearance › Top bar size (#495). Full is Zigzag's usual 44pt line; Compact
+/// brings it down to the controls' own height, while still fitting the address at every Sidebar size and clearing a
+/// notched display's top.
+enum TopBarSize: String, CaseIterable {
+    case full, compact
+}
+
+/// One bar's measured height for its own window: Full is Zigzag's usual side of the traffic lights' line; Compact
+/// fits the controls, the address at the Sidebar size set, and the display/window chrome this bar is drawn under.
+struct TopBarGeometry: Equatable {
+    let size: TopBarSize
+    let fullHeight: CGFloat
+    let compactHeight: CGFloat
+    let height: CGFloat
+
+    var midY: CGFloat { height / 2 }
+}
+
 final class TopBarView: NSView {
-    /// Twice the traffic lights' center line: the lights, the sidebar's toggle and everything here sit on one line.
-    static let height: CGFloat = Tokens.Sidebar.lightsCenter * 2
+    /// Settings › Appearance › Top bar size (#495). Full until changed.
+    static let sizeKey = "TopBarSize"
+    static let sizeChanged = Notification.Name("TopBarSizeChanged")
+    static var size: TopBarSize {
+        get { UserDefaults.standard.string(forKey: sizeKey).flatMap(TopBarSize.init(rawValue:)) ?? .full }
+        set {
+            guard newValue != size else { return }
+            UserDefaults.standard.set(newValue.rawValue, forKey: sizeKey)
+            NotificationCenter.default.post(name: sizeChanged, object: nil)
+        }
+    }
+    static var isCompact: Bool { size == .compact }
+
+    /// The bar's geometry for a window: Compact clears the window's own display notch and native chrome inset rather
+    /// than the largest inset found on any attached screen. With no window, only the controls and address count.
+    static func geometry(for window: NSWindow?) -> TopBarGeometry {
+        geometry(screenInset: window?.screen?.safeAreaInsets.top ?? 0,
+                 chromeInset: window?.contentView?.safeAreaInsets.top ?? 0)
+    }
+
+    /// A bar's geometry for measured insets. `screenInset` is the display's notch/safe-area top; `chromeInset` is the
+    /// window's native titlebar safe area. Both are points from the top of the window.
+    static func geometry(size: TopBarSize = TopBarView.size, screenInset: CGFloat = 0, chromeInset: CGFloat = 0) -> TopBarGeometry {
+        let full = max(Tokens.Sidebar.lightsCenter * 2, Tokens.Sidebar.addressHeight + 6, chromeInset)
+        let compact = min(full, max(36, Tokens.Sidebar.addressHeight + 4, screenInset, chromeInset))
+        return TopBarGeometry(size: size, fullHeight: full, compactHeight: compact, height: size == .compact ? compact : full)
+    }
+
+    /// The bar's height with no window measurement; views with a window use `geometry(for:)`.
+    static var height: CGFloat { geometry().height }
+    /// The bar's middle line, from its top: where its controls and a split pane's lifted strip center.
+    static var midY: CGFloat { geometry().midY }
+    static var fullHeight: CGFloat { geometry().fullHeight }
+    static var compactHeight: CGFloat { geometry().compactHeight }
 
     /// The chrome metrics for this bar's lights: `lightsX` where they start from its leading edge, and the measured
     /// `trafficLightsWidth` they take there (0 while they're elsewhere or in full screen's own title bar).
@@ -113,8 +163,10 @@ final class TopBarView: NSView {
     /// The middle of the control at the bar's leading end (the sidebar's toggle, or Back), from the bar's leading
     /// edge; nil with none there. The bookmarks bar's first icon goes under it.
     var leadingControlMidX: CGFloat? {
+        let height = TopBarView.geometry(for: window).height
         let laid = Self.frames(width: bounds.width, buttons: buttons.count, sidebarButton: showsSidebarButton, onRight: sidebarOnRight,
-                               trafficLightsWidth: chrome.trafficLightsWidth, lightsX: chrome.lightsX, leadingInset: leadingInset, trailingInset: trailingInset)
+                               trafficLightsWidth: chrome.trafficLightsWidth, lightsX: chrome.lightsX, leadingInset: leadingInset, trailingInset: trailingInset,
+                               height: height)
         if showsSidebarButton, !sidebarOnRight, let toggle = laid.sidebarButton { return toggle.midX }
         return holdsAddress ? laid.buttons.first?.midX : nil
     }
@@ -250,7 +302,8 @@ final class TopBarView: NSView {
     /// field's width; `wide`: to Address bar width's Wide.
     static func frames(width: CGFloat, buttons: Int, sidebarButton: Bool = false, onRight: Bool = false, trafficLightsWidth: CGFloat,
                        lightsX: CGFloat = Tokens.Sidebar.lightsX, leadingInset: CGFloat = Tokens.Sidebar.edge, trailingInset: CGFloat, accessory: CGFloat = 0,
-                       addressWidth: CGFloat? = nil, pill: CGFloat? = nil, pillCenter: CGFloat? = nil, onCard: Bool = false, wide: Bool = false) -> Frames {
+                       addressWidth: CGFloat? = nil, pill: CGFloat? = nil, pillCenter: CGFloat? = nil, onCard: Bool = false, wide: Bool = false,
+                       height: CGFloat = TopBarView.height) -> Frames {
         let mid = height / 2, b = Tokens.Sidebar.button
         let leads = sidebarButton && !onRight
         var x = leadX(sidebarButton: leads, trafficLightsWidth: trafficLightsWidth, lightsX: lightsX, leadingInset: leadingInset)
@@ -260,7 +313,7 @@ final class TopBarView: NSView {
         }
         let first = leads ? next() : nil
         let rects = (0..<buttons).map { _ in next() }
-        let last = sidebarButton && onRight ? trailingToggle(width: width) : nil
+        let last = sidebarButton && onRight ? trailingToggle(width: width, height: height) : nil
         // The gap is after what stands before it: with nothing there, the tools start at the inset they end at.
         let start = x + (leads || buttons > 0 || trafficLightsWidth > 0 ? Tokens.Space.x2 : 0), h = Tokens.Sidebar.addressHeight
         let end = min(width - trailingInset, last.map { $0.minX - Tokens.Space.x2 } ?? .infinity)
@@ -279,7 +332,7 @@ final class TopBarView: NSView {
     /// The toggle at the bar's trailing end, for a sidebar on the right: `Sidebar.edge` in from the window's edge
     /// (the bar reaches it while the sidebar is hidden), where the sidebar's own sits in its top row
     /// (`SidebarView.topRowFrames`), so it stays put as the sidebar comes and goes, framed or not.
-    private static func trailingToggle(width: CGFloat) -> NSRect {
+    private static func trailingToggle(width: CGFloat, height: CGFloat = TopBarView.height) -> NSRect {
         let b = Tokens.Sidebar.button
         return NSRect(x: width - Tokens.Sidebar.edge - b, y: height / 2 - b / 2, width: b, height: b)
     }
@@ -350,11 +403,12 @@ final class TopBarView: NSView {
     /// own would be. For a sidebar on the right the toggle is at the row's trailing end instead (`frames`), and the
     /// last strip ends where it starts.
     static func stripFrames(panes: [ClosedRange<CGFloat>], sidebarButton: Bool = false, onRight: Bool = false, width: CGFloat = 0,
-                            trafficLightsWidth: CGFloat, lightsX: CGFloat = Tokens.Sidebar.lightsX, leadingInset: CGFloat, inset: CGFloat) -> [Strip] {
+                            trafficLightsWidth: CGFloat, lightsX: CGFloat = Tokens.Sidebar.lightsX, leadingInset: CGFloat, inset: CGFloat,
+                            height: CGFloat = TopBarView.height) -> [Strip] {
         let leads = sidebarButton && !onRight
         let start = leadX(sidebarButton: leads, trafficLightsWidth: trafficLightsWidth, lightsX: lightsX, leadingInset: leadingInset)
             + (leads ? Tokens.Sidebar.button : 0)
-        let end = sidebarButton && onRight ? trailingToggle(width: width).minX : .infinity
+        let end = sidebarButton && onRight ? trailingToggle(width: width, height: height).minX : .infinity
         return panes.map { pane in
             let minX = max(pane.lowerBound + inset, start), maxX = max(minX, min(pane.upperBound - inset, end))
             return Strip(frame: NSRect(x: minX, y: 0, width: maxX - minX, height: height),
@@ -374,11 +428,13 @@ final class TopBarView: NSView {
         let buttons = holdsAddress ? self.buttons : []
         // A path can run on for the whole bar; a site's name alone never has.
         let fitting = pill.full == nil ? pill.fittingWidth : min(pill.fittingWidth, PaneHeaderView.addressMaxWidth)
+        let height = TopBarView.geometry(for: window).height
         func frames(accessory: CGFloat, alone: Bool = false) -> Frames {
             Self.frames(width: bounds.width, buttons: buttons.count, sidebarButton: showsSidebarButton, onRight: sidebarOnRight,
                         trafficLightsWidth: chrome.trafficLightsWidth, lightsX: chrome.lightsX, leadingInset: leadingInset, trailingInset: trailingInset, accessory: accessory,
                         addressWidth: alone ? nil : (address as? AddressView)?.buttonsWidth,
-                        pill: holdsAddress && !alone ? fitting : nil, pillCenter: addressCenter, onCard: isOverPage, wide: AddressOptions.isWide)
+                        pill: holdsAddress && !alone ? fitting : nil, pillCenter: addressCenter, onCard: isOverPage, wide: AddressOptions.isWide,
+                        height: height)
         }
         // The page's tools take what they ask for of the room the address has, less what the address keeps while
         // it's here; with the panes' strips in the row (a split), there are none.
@@ -413,7 +469,8 @@ final class TopBarView: NSView {
 
     private var stripPlaces: [Strip] {
         Self.stripFrames(panes: stripPanes, sidebarButton: showsSidebarButton, onRight: sidebarOnRight, width: bounds.width,
-                         trafficLightsWidth: chrome.trafficLightsWidth, lightsX: chrome.lightsX, leadingInset: leadingInset, inset: stripInset)
+                         trafficLightsWidth: chrome.trafficLightsWidth, lightsX: chrome.lightsX, leadingInset: leadingInset, inset: stripInset,
+                         height: TopBarView.geometry(for: window).height)
     }
 
     private func centerStripAddresses() {

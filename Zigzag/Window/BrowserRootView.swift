@@ -731,7 +731,7 @@ final class BrowserRootView: SpaceFrameView {
         let lifted = splitDropsToolbar ? [] : barPanes(frames, zoomed: nil)
         return frames.indices.map { i in
             let up = lifted.contains(i), out = live ? autohideOffset(at: i) : 0
-            let layout = Self.paneCardLayout(frames[i], lifted: up, barTop: !splitDropsToolbar && splitWouldJoinBar ? topBarFrame.minY : nil, expansion: min(out, TopBarView.height))
+            let layout = Self.paneCardLayout(frames[i], lifted: up, barTop: !splitDropsToolbar && splitWouldJoinBar ? topBarFrame.minY : nil, expansion: min(out, topBarGeometry.height))
             // A strip the pointer has brought over the live page is over it in the picture too.
             let strip = up ? nil : PageCardView.Strip(offset: min(out, PaneHeaderView.height), floats: !PaneStrips.shown,
                                                       revealed: live && paneCards[i].stripRevealed)
@@ -1634,6 +1634,10 @@ final class BrowserRootView: SpaceFrameView {
     }
     /// How far Autohide has moved the bar up with the page: 0 there, `maxBarOffset` away (#359).
     private(set) var barOffset: CGFloat = 0
+    /// The travel `barOffset` was last laid out in, so a fully hidden bar can follow a new travel.
+    private var lastBarTravel: CGFloat?
+    /// The same for each pane's own bar in a split.
+    private var lastPaneTravels: [CGFloat] = []
     /// How far below its place the bar is, going down with a page pulled past its top (#1059). Only it and the
     /// Bookmarks Bar move: the page's own pull is what it goes with.
     var barBounce: CGFloat = 0 {
@@ -1889,6 +1893,7 @@ final class BrowserRootView: SpaceFrameView {
     private var borderlessToken: NSObjectProtocol?
     private var shortFloatingToken: NSObjectProtocol?
     private var sidebarSizeToken: NSObjectProtocol?
+    private var topBarSizeToken: NSObjectProtocol?
     /// Testing: keeps the floating sidebar open.
     var holdReveal = false
     /// Also keeps it open: a panel that came out of it (the site panel, downloads, the space editor) is still showing.
@@ -2030,6 +2035,14 @@ final class BrowserRootView: SpaceFrameView {
         // Settings › Sidebar › Sidebar size: folded, the column takes its new width and the page starts there.
         sidebarSizeToken = NotificationCenter.default.addObserver(forName: Tokens.Sidebar.sizeChanged, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.needsLayout = true }
+        }
+        // Settings › Appearance › Top bar size: the bar, the page, the sidebar's top row and the bookmarks row follow.
+        topBarSizeToken = NotificationCenter.default.addObserver(forName: TopBarView.sizeChanged, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                // The bar, its pages and every pane's Autohide offset follow the new travel in layout.
+                self?.needsLayout = true
+                self?.layoutSubtreeIfNeeded()
+            }
         }
         for name in [NSMenu.didBeginTrackingNotification, NSMenu.didEndTrackingNotification] {
             menuTrackingTokens.append(NotificationCenter.default.addObserver(forName: name, object: nil, queue: nil) { [weak self] note in
@@ -2751,18 +2764,24 @@ final class BrowserRootView: SpaceFrameView {
         return NSRect(x: bounds.minX + bounds.maxX - rect.maxX, y: rect.minY, width: rect.width, height: rect.height)
     }
 
+    /// This window's measured top bar geometry: Compact follows this window's screen and native chrome, not every
+    /// display attached to the Mac.
+    var topBarGeometry: TopBarGeometry { TopBarView.geometry(for: window) }
+
     /// The bar above the page: from the sidebar's edge, or the window's with the sidebar hidden, to the window's other
     /// edge. `inset`: framed, the bar starts the frame's inset down, the top of the card it makes with the page, so its
     /// buttons and address sit in that card's middle.
-    static func topBarFrame(in bounds: NSRect, sidebarVisible: Bool, sidebarWidth: CGFloat, inset: CGFloat = 0, onRight: Bool = false) -> NSRect {
+    static func topBarFrame(in bounds: NSRect, sidebarVisible: Bool, sidebarWidth: CGFloat, inset: CGFloat = 0, onRight: Bool = false,
+                            barHeight: CGFloat = TopBarView.height) -> NSRect {
         let x = sidebarVisible ? sidebarWidth : 0
         let y = min(bounds.height, inset)
-        let bar = NSRect(x: bounds.minX + x, y: y, width: max(0, bounds.width - x), height: min(bounds.height - y, TopBarView.height))
+        let bar = NSRect(x: bounds.minX + x, y: y, width: max(0, bounds.width - x), height: min(bounds.height - y, barHeight))
         return mirrored(bar, in: bounds, if: onRight)
     }
 
     var topBarFrame: NSRect {
-        Self.topBarFrame(in: bounds, sidebarVisible: chromeSidebarShown, sidebarWidth: dockedWidth, inset: topBarInset, onRight: sidebarOnRight)
+        Self.topBarFrame(in: bounds, sidebarVisible: chromeSidebarShown, sidebarWidth: dockedWidth, inset: topBarInset, onRight: sidebarOnRight,
+                         barHeight: topBarGeometry.height)
     }
 
     /// Where the bar is drawn now: its usual frame, moved up by however far Autohide has taken it out.
@@ -2775,14 +2794,14 @@ final class BrowserRootView: SpaceFrameView {
 
     /// Where the traffic lights start in the bar, from its leading edge (the window's). Framed, the bar is the top of
     /// the page's card, so they keep as far from the card's leading edge as from its top (#727).
-    static func barLightsX(cardLead: CGFloat, lightHeight: CGFloat) -> CGFloat {
-        cardLead > 0 ? round(cardLead + Tokens.Sidebar.lightsCenter - lightHeight / 2) : WindowChromeMetrics.defaultLightsX
+    static func barLightsX(cardLead: CGFloat, lightHeight: CGFloat, midY: CGFloat = TopBarView.midY) -> CGFloat {
+        cardLead > 0 ? round(cardLead + midY - lightHeight / 2) : WindowChromeMetrics.defaultLightsX
     }
 
     /// The same for this window now; full screen keeps AppKit's place for them.
     func barLightsX(lightHeight: CGFloat) -> CGFloat {
         let lead = barLightsFramed ? pageAreaFrame.minX - topBarFrame.minX : 0
-        return Self.barLightsX(cardLead: lead, lightHeight: lightHeight)
+        return Self.barLightsX(cardLead: lead, lightHeight: lightHeight, midY: topBarGeometry.midY)
     }
 
     /// Framed and in a window: with the sidebar hidden the lights in the bar sit further in than the docked sidebar's.
@@ -2835,9 +2854,12 @@ final class BrowserRootView: SpaceFrameView {
     private var pageAreaFrame: NSRect { pageAreaFrame(showingBar: showsTopBar) }
 
     private func pageAreaFrame(showingBar: Bool) -> NSRect {
-        Self.pageArea(in: bounds, sidebarVisible: chromeSidebarShown, sidebarWidth: dockedWidth, edgeToEdge: isEdgeToEdge,
-                      borderless: Self.isBorderless, topBar: !isImmersive && showingBar, barInset: topBarInset, barOffset: barOffset,
-                      onRight: sidebarOnRight, bookmarks: bookmarksBarShown)
+        let geometry = topBarGeometry
+        bookmarksBar.topBarHeight = geometry.height
+        return Self.pageArea(in: bounds, sidebarVisible: chromeSidebarShown, sidebarWidth: dockedWidth, edgeToEdge: isEdgeToEdge,
+                             borderless: Self.isBorderless, topBar: !isImmersive && showingBar, barInset: topBarInset, barOffset: barOffset,
+                             onRight: sidebarOnRight, bookmarks: bookmarksBarShown, barHeight: geometry.height,
+                             bookmarksHeight: bookmarksBar.heightUnderBarForBar)
     }
 
     /// The Bookmarks Bar's row on the grid the rows above the page keep: its chips on the traffic lights' line (or a
@@ -2881,13 +2903,15 @@ final class BrowserRootView: SpaceFrameView {
     /// The Bookmarks Bar's row: across the page's width, from the window's top (or the bar's foot) to the page.
     var bookmarksBarFrame: NSRect {
         let page = pageAreaFrame
-        let top = isImmersive || !showsTopBar ? bounds.minY : page.minY - BookmarksBarView.heightUnderBar
+        let height = bookmarksBar.heightUnderBarForBar
+        let top = isImmersive || !showsTopBar ? bounds.minY : page.minY - height
         return NSRect(x: page.minX, y: top, width: page.width, height: max(0, page.minY - top))
     }
 
     /// Where the pages go: under the bar, or up into its room as Autohide takes it out (#359).
     static func pageArea(in bounds: NSRect, sidebarVisible: Bool, sidebarWidth: CGFloat, edgeToEdge: Bool, borderless: Bool, topBar: Bool,
-                         barInset: CGFloat = 0, barOffset: CGFloat = 0, onRight: Bool = false, bookmarks: Bool = false) -> NSRect {
+                         barInset: CGFloat = 0, barOffset: CGFloat = 0, onRight: Bool = false, bookmarks: Bool = false,
+                         barHeight: CGFloat = TopBarView.height, bookmarksHeight: CGFloat = BookmarksBarView.heightUnderBar) -> NSRect {
         let inset = Tokens.Metric.cardInset
         var area: NSRect
         if edgeToEdge {
@@ -2901,13 +2925,13 @@ final class BrowserRootView: SpaceFrameView {
         }
         area = mirrored(area, in: bounds, if: onRight)
         if topBar {
-            let top = max(area.minY, bounds.minY + barInset + TopBarView.height - barOffset)
+            let top = max(area.minY, bounds.minY + barInset + barHeight - barOffset)
             area.size.height = max(0, area.maxY - top)
             area.origin.y = top
         }
         guard bookmarks else { return area }
         // The Bookmarks Bar's row takes the top: on the traffic lights' line by itself, or a row under the bar.
-        let top = topBar ? area.minY + BookmarksBarView.heightUnderBar : bounds.minY + BookmarksBarView.heightAlone
+        let top = topBar ? area.minY + bookmarksHeight : bounds.minY + BookmarksBarView.heightAlone
         area.size.height = max(0, area.maxY - top)
         area.origin.y = top
         return area
@@ -3055,7 +3079,7 @@ final class BrowserRootView: SpaceFrameView {
         ensurePaneBarOffsets()
         guard paneCards.indices.contains(index) else { return (pane, 0) }
         let lifted = cardsForBar.contains { $0 === paneCards[index] }
-        return Self.paneCardLayout(pane, lifted: lifted, barTop: splitJoinsBar ? topBarFrame.minY : nil, expansion: min(autohideOffset(at: index), TopBarView.height))
+        return Self.paneCardLayout(pane, lifted: lifted, barTop: splitJoinsBar ? topBarFrame.minY : nil, expansion: min(autohideOffset(at: index), topBarGeometry.height))
     }
 
     /// A split pane's card frame and band. One whose strip is up in the bar (`lifted`) reaches up to `barTop` when
@@ -3493,6 +3517,7 @@ final class BrowserRootView: SpaceFrameView {
 
     override func layout() {
         super.layout()
+        reconcileAutohide()
         placeStrips(animated: false)
         layoutCards()
         layoutTopBar()
@@ -3639,10 +3664,43 @@ final class BrowserRootView: SpaceFrameView {
         return bookmarksBarShown ? 0 : topBarFrame.maxY
     }
 
+    /// Keeps Autohide's offsets against the travel they were set in when that travel changes: a bar fully away
+    /// stays fully away (Top bar size, the Sidebar's scale, a display's notch, the window's chrome), and one
+    /// part way out stays where the page left it, pulled in if the travel shrank. Every split pane's bar does.
+    private func reconcileAutohide() {
+        let travel = maxBarOffset
+        if let lastBarTravel, abs(travel - lastBarTravel) > 0.01 {
+            barOffset = Self.offsetKept(barOffset, from: lastBarTravel, to: travel)
+        } else {
+            barOffset = min(barOffset, travel)
+        }
+        lastBarTravel = travel
+
+        ensurePaneBarOffsets()
+        let travels = (0..<autohidePaneCount).map { autohideTravel(at: $0) }
+        if lastPaneTravels.count == travels.count {
+            for index in travels.indices {
+                paneBarOffsets[index] = abs(travels[index] - lastPaneTravels[index]) > 0.01
+                    ? Self.offsetKept(paneBarOffsets[index], from: lastPaneTravels[index], to: travels[index])
+                    : min(paneBarOffsets[index], travels[index])
+            }
+        }
+        lastPaneTravels = travels
+    }
+
+    /// An offset kept against `travel` when its bar's travel was `before`: fully away stays fully away, anything
+    /// else is pulled in.
+    private static func offsetKept(_ offset: CGFloat, from before: CGFloat, to travel: CGFloat) -> CGFloat {
+        guard offset > 0 else { return 0 }
+        guard before > 0, offset >= before - 0.5 else { return min(offset, travel) }
+        return travel
+    }
+
     /// A framed bar keeps moving past the card's top. Only the part within the card changes
     /// the page's room (`pageArea`, `paneCardLayout`).
     func pageRise(from old: CGFloat, to new: CGFloat) -> CGFloat {
-        let change = min(new, TopBarView.height) - min(old, TopBarView.height)
+        let height = topBarGeometry.height
+        let change = min(new, height) - min(old, height)
         return tiles == nil ? card.pageRise(forRoomChange: change) : change
     }
 
@@ -4351,6 +4409,7 @@ final class BrowserRootView: SpaceFrameView {
         if let borderlessToken { NotificationCenter.default.removeObserver(borderlessToken) }
         if let shortFloatingToken { NotificationCenter.default.removeObserver(shortFloatingToken) }
         if let sidebarSizeToken { NotificationCenter.default.removeObserver(sidebarSizeToken) }
+        if let topBarSizeToken { NotificationCenter.default.removeObserver(topBarSizeToken) }
         menuTrackingTokens.forEach(NotificationCenter.default.removeObserver)
         if let touchListener { TouchPress.stopListening(touchListener) }
         grabberHideWork?.cancel()

@@ -4658,7 +4658,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             : (atDock && !(folded && floating) ? dockedMinX : container.minX) + metrics.lightsX
         // In the bar, on its middle line, wherever the bar starts or Autohide has it: not the sidebar's line, which is
         // still the docked one while it slides away.
-        let center = inBar ? root.barTop + Tokens.Sidebar.lightsCenter : (atDock ? 0 : container.minY) + sidebar.trafficLightCenterY
+        let center = inBar ? root.barTop + root.topBarGeometry.midY : (atDock ? 0 : container.minY) + sidebar.trafficLightCenterY
         let y = center - lightHeight / 2
         window.trafficLightOrigin = NSPoint(x: x, y: y)
         // Not for the folded column, which widens with the lights where they are (#1010).
@@ -4698,6 +4698,12 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
 
     func windowDidResize(_ notification: Notification) { layoutTrafficLights(); onStateChange?() }
     func windowDidMove(_ notification: Notification) { onStateChange?() }
+    func windowDidChangeScreen(_ notification: Notification) {
+        root.needsLayout = true
+        root.layoutSubtreeIfNeeded()
+        layoutTrafficLights()
+        onStateChange?()
+    }
     func windowDidEndLiveResize(_ notification: Notification) { layoutTrafficLights() }
 
     // MARK: Full screen in the page (#462)
@@ -7543,7 +7549,7 @@ extension BrowserWindowController: CommandBarHost {
         let page = focusedPaneFrame
         let row = root.topBarFrame
         let height = Tokens.Sidebar.addressHeight
-        let y = round(row.minY + TopBarView.height / 2 - height / 2)
+        let y = round(row.minY + root.topBarGeometry.midY - height / 2)
         var lead = page.minX + Tokens.Space.x8
         let trail = page.maxX - Tokens.Space.x8
         if let zoom = browserWindow.standardWindowButton(.zoomButton), !zoom.isHiddenOrHasHiddenAncestor, browserWindow.trafficLightsOnScreen {
