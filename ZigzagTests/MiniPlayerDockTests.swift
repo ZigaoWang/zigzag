@@ -1356,15 +1356,19 @@ struct MiniPlayerDockTests {
                 let asked = player.debugStillsAsked, used = player.debugStillsUsed, dropped = player.debugStillsDropped
                 manager.select(other)
                 try await wait("a still is asked for (\(round))", seconds: 2) { player.debugStillsAsked > asked || !player.holds(tab) }
-                guard player.debugStillsAsked > asked else { continue }
+                guard player.debugStillsAsked > asked else {
+                    // A card can go live without a still. Start the next switch on the video tab.
+                    manager.select(tab)
+                    continue
+                }
                 inFlight += 1
                 // Gone while WebKit is still making it.
                 if round.isMultiple(of: 2) { manager.select(tab) } else { player.close(); manager.select(tab) }
                 #expect(player.card == nil)
                 try await wait("the still comes (\(round))", seconds: 2) { player.debugStillsUsed + player.debugStillsDropped > used + dropped }
                 #expect(player.debugStillsUsed == used && player.debugStillsDropped == dropped + 1, "a still was used on a card that had gone")
-                // Closing the card paused it.
-                _ = try await tab.webView?.callAsyncJavaScript("document.getElementById('v').play(); return true", contentWorld: .page)
+                // Closing the card paused it. Wait for playback before trusting a cached report.
+                _ = try await tab.webView?.callAsyncJavaScript("await document.getElementById('v').play(); return true", contentWorld: .page)
                 try await wait("the video plays again (\(round))") {
                     tab.webView.flatMap { PageVideos.shared.frames(in: $0).first(where: \.isMain)?.videos.first }?.isPlaying == true
                 }
@@ -2376,30 +2380,30 @@ struct MiniPlayerDockTests {
             try await beforeLeaving(docked: docked, reduceMotion: false) { session, player, other in
                 let tab = session.tab, sidebar = session.controller.sidebar
                 sidebar.layoutSubtreeIfNeeded()
-                struct First { var at: Date; var own: Double; var frame: NSRect; var still: (red: CGFloat, green: CGFloat, blue: CGFloat)?; var docked: Bool }
+                struct First { var at: TimeInterval; var own: Double; var frame: NSRect; var still: (red: CGFloat, green: CGFloat, blue: CGFloat)?; var docked: Bool }
                 var first: First?
                 let own = MainThreadTime()
                 defer { own.stop() }
                 player.debugRevealed = {
                     guard let card = player.card else { return }
-                    first = First(at: Date(), own: own.now, frame: card.globalFrame, still: card.debugStill.map { self.middle(of: $0.image) }, docked: card.isDocked)
+                    first = First(at: CACurrentMediaTime(), own: own.now, frame: card.globalFrame, still: card.debugStill.map { self.middle(of: $0.image) }, docked: card.isDocked)
                 }
                 defer { player.debugRevealed = nil }
                 struct Sample { var at: Double; var frame: NSRect; var size: CGSize; var opacity: Float; var still: Bool; var live: Bool; var showsLive: Bool }
                 var samples: [Sample] = []
                 let watch = MainThreadWatch()
                 watch.start()
-                let left = Date(), ownAtLeft = own.now
+                let left = CACurrentMediaTime(), ownAtLeft = own.now
                 session.manager.select(other)
-                let switched = Date().timeIntervalSince(left)
+                let switched = CACurrentMediaTime() - left
                 var held = 0.0, watching = true
-                while Date().timeIntervalSince(left) < 1.2 {
-                    if watching, Date().timeIntervalSince(left) > 0.15 {
+                while CACurrentMediaTime() - left < 1.2 {
+                    if watching, CACurrentMediaTime() - left > 0.15 {
                         watching = false
                         held = await watch.stop()
                     }
                     if let card = player.card, !player.debugCardHidden {
-                        samples.append(Sample(at: Date().timeIntervalSince(left), frame: card.globalFrame, size: card.bounds.size,
+                        samples.append(Sample(at: CACurrentMediaTime() - left, frame: card.globalFrame, size: card.bounds.size,
                                               opacity: card.layer?.presentation()?.opacity ?? card.layer?.opacity ?? 0,
                                               still: card.debugStill != nil, live: player.isLive, showsLive: player.debugShowsLive))
                     }
@@ -2407,7 +2411,7 @@ struct MiniPlayerDockTests {
                 }
                 let shown = try #require(first, "\(docked): the card never showed")
                 let last = try #require(samples.last)
-                let after = shown.at.timeIntervalSince(left)
+                let after = shown.at - left
                 let solid = samples.first { $0.opacity > 0.99 }?.at ?? 9
                 let took = samples.first { $0.live }?.at ?? 9, handed = samples.first { $0.showsLive }?.at ?? 9
                 print("MiniPlayerDockTests at once \(docked ? "docked" : "floating"): switch \(Int(switched * 1000)) ms, the main thread held \(Int(held * 1000)) ms at most, start \(Int(player.debugStartTime * 1000)) ms (CPU \(Int(player.debugStartCPU * 1000)) ms), card on screen after \(Int(after * 1000)) ms, solid after \(Int(solid * 1000)) ms, page taken at \(Int(took * 1000)) ms, live at \(Int(handed * 1000)) ms, still \(String(describing: shown.still)), frame \(shown.frame)")
@@ -2419,6 +2423,8 @@ struct MiniPlayerDockTests {
                 // The player's own start in the main thread's own time; its wall time only as a hang guard.
                 #expect(player.debugStartCPU < 0.03, "\(docked): the player held the switch \(Int(player.debugStartCPU * 1000)) ms of the main thread")
                 #expect(player.debugStartTime < 0.25, "\(docked): the player held the switch \(Int(player.debugStartTime * 1000)) ms")
+                let afterSwitch = max(0, after - switched)
+                #expect(afterSwitch < 0.1, "\(docked): the card showed \(Int(afterSwitch * 1000)) ms after the switch")
                 #expect(after < 0.1 || busy, "\(docked): the card showed after \(Int(after * 1000)) ms, the main thread held \(Int(held * 1000)) ms, kept waiting for a CPU \(Int(kept * 1000)) ms")
                 #expect(shown.docked == docked && player.isDocked == docked, "\(docked)")
                 #expect(solid - after <= 0.2, "\(docked): solid \(Int((solid - after) * 1000)) ms after it showed")
