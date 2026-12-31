@@ -109142,10 +109142,82 @@
     "Drag to resize the top bar. Double-click for Full." : {
       "comment" : "Tooltip and VoiceOver help of the grip at the bottom edge of the bar above the page.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ziehe, um die Höhe der oberen Leiste zu ändern. Mit einem Doppelklick wählst du „Standard“."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrastra para ajustar la altura de la barra superior. Haz doble clic para elegir «Normal»."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Faites glisser pour régler la hauteur de la barre supérieure. Double-cliquez pour choisir « Normale »."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trascina per regolare l’altezza della barra superiore. Fai doppio clic per scegliere «Normale»."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ドラッグして上部バーの高さを調整します。ダブルクリックすると「標準」に戻ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "드래그하여 상단 막대 높이를 조절합니다. 이중 클릭하면 ‘기본’으로 돌아갑니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sleep om de hoogte van de bovenbalk aan te passen. Klik dubbel om ‘Normaal’ te kiezen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przeciągnij, aby zmienić wysokość górnego paska. Kliknij dwukrotnie, aby wybrać „Standardowa”."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arraste para ajustar a altura da barra superior. Clique duas vezes para escolher “Normal”."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перетащите край верхней панели, чтобы изменить её высоту. Дважды щёлкните, чтобы выбрать «Обычная»."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Üst çubuğun yüksekliğini ayarlamak için sürükleyin. “Standart”ı seçmek için çift tıklayın."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "拖动可调整顶部栏高度，双击可恢复为“标准”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拖移可調整頂端工具列高度，按兩下可回到「標準」。"
           }
         }
       }
