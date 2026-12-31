@@ -285,6 +285,11 @@ extension BrowserWindowController: NSMenuItemValidation {
         onStateChange?()
     }
 
+    /// View › Show Top Bar: brings the collapsed bar above the page back without a pointer hover (#1095).
+    @objc func restoreTopBar(_ sender: Any?) {
+        root.restoreCollapsedTopBar()
+    }
+
     /// View › Sidebar › Open, Folded or Hidden, and the same in the toggle's menu (#1010): the item's tag is the form.
     @objc func chooseSidebarForm(_ sender: Any?) {
         guard !root.isImmersive, let tag = (sender as? NSMenuItem)?.tag, let form = BrowserRootView.SidebarForm(rawValue: tag) else { return }
@@ -1157,6 +1162,8 @@ extension BrowserWindowController: NSMenuItemValidation {
             item.title = shown ? String(localized: "Hide Sidebar", comment: "Menu bar item: hides the sidebar.")
                                : String(localized: "Show Sidebar", comment: "Menu bar item: shows the sidebar.")
             return true
+        case #selector(restoreTopBar(_:)):
+            return root.isTopBarCollapsed
         case #selector(chooseSidebarForm(_:)):
             item.state = root.sidebarForm.rawValue == item.tag ? .on : .off
             return !root.isImmersive

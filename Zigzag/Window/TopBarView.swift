@@ -775,6 +775,9 @@ enum TopBarPeek {
     static let hoverSlop: CGFloat = 4
     static let lineWidth: CGFloat = 30
     static let lineHeight: CGFloat = 2
+    static var label: String {
+        String(localized: "Show top bar", comment: "Accessibility label and tooltip for the top-edge grip that pulls a collapsed top bar back down.")
+    }
 
     static func frame(in bounds: NSRect, bar: NSRect) -> NSRect {
         let width = min(hitWidth, bounds.width)
@@ -807,7 +810,7 @@ final class TopBarPeekView: InteractiveView {
         addSubview(line)
         setAccessibilityElement(true)
         setAccessibilityRole(.button)
-        let label = String(localized: "Show top bar", comment: "Accessibility label and tooltip for the top-edge grip that pulls a collapsed top bar back down.")
+        let label = TopBarPeek.label
         setAccessibilityLabel(label)
         setAccessibilityHelp(label)
         toolTip = label
@@ -838,6 +841,23 @@ final class TopBarPeekView: InteractiveView {
         line.frame = NSRect(x: (bounds.width - TopBarPeek.lineWidth) / 2, y: 2,
                             width: TopBarPeek.lineWidth, height: TopBarPeek.lineHeight)
         line.layer?.cornerRadius = 1
+    }
+}
+
+/// The collapsed bar's “Show top bar” button for VoiceOver while the visual peek is hidden until hovered (#1095).
+nonisolated final class TopBarPeekElement: NSAccessibilityElement {
+    var place: (@MainActor () -> NSRect)?
+    var press: (@MainActor () -> Void)?
+
+    override func accessibilityFrame() -> NSRect {
+        let place = place
+        return MainActor.assumeIsolated { place?() ?? .zero }
+    }
+
+    override func accessibilityPerformPress() -> Bool {
+        guard let press else { return false }
+        MainActor.assumeIsolated { press() }
+        return true
     }
 }
 

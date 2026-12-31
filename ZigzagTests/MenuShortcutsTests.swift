@@ -217,7 +217,7 @@ import Testing
                                   "Close Tab", "Close Other Tabs", "Close Window", "-",
                                   "Share…", "Save Page As…", "Export as PDF…", "Capture…", "Print…", "-",
                                   "Import from Another Browser…", DataExport.title])
-        #expect(outline(view) == ["Hide Sidebar", "Sidebar ›", "Move Sidebar to Right", "Show All Tabs", "-",
+        #expect(outline(view) == ["Hide Sidebar", "Sidebar ›", "Move Sidebar to Right", "Show All Tabs", "Show Top Bar", "-",
                                   "Back", "Forward", "Reload Page", DeveloperTool.reloadIgnoringCache.title, "Stop", "-",
                                   "Actual Size", "Zoom In", "Zoom Out", "-",
                                   "Show Reader", "Reader Text and Colors", "Translate Page", BrowserWindowController.siteControlsMenuTitle, "Mute Tab", "Picture in Picture", "-",

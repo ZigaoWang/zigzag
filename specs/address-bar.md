@@ -80,6 +80,12 @@
   Test: TopBarTests.topBarPeekPullsTheCollapsedBarBackOut
   Test: TopBarTests.topBarPeekInSplitViewPullsBackThePanesStrips
   Test: TopBarTests.topBarPeekStaysClearOfTrafficLights
+- VoiceOver's press on the peek, or on its Show top bar button exposed while the visual peek waits for the pointer,
+  restores the collapsed bar to its saved size and placement (Always or Autohide) as releasing a pull-out drag does,
+  without latching Autohide open. View › Show Top Bar does the same without hovering and is available only while the
+  bar is collapsed.
+  Test: TopBarTests.topBarPeekAccessibilityPressRestoresTheBar
+  Test: TopBarTests.topBarPeekIsReachableWithoutHovering
 
 ## What the address shows
 - Settings › Appearance › Address shows › Site only, as it starts → the site alone wherever the address rests: in the

@@ -1412,6 +1412,117 @@ struct TopBarTests {
         }
     }
 
+    /// VoiceOver's press on the collapsed bar's peek brings the saved bar back without a drag, in Always and in
+    /// Autohide (after a scroll put the bar away), keeping the chosen size and placement.
+    @Test func topBarPeekAccessibilityPressRestoresTheBar() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let collapse = BrowserRootView.topBarCollapsed
+        defer { BrowserRootView.topBarCollapsed = collapse }
+        let reduce = Tokens.Motion.debugReduceMotion
+        defer { Tokens.Motion.debugReduceMotion = reduce }
+        Tokens.Motion.debugReduceMotion = true
+        let label = String(localized: "Show top bar", comment: "Accessibility label and tooltip for the top-edge grip that pulls a collapsed top bar back down.")
+        for place in [AddressBarPlace.always, .autohide] {
+            for size in [TopBarSize.full, .compact] {
+                try withAddressPlace(place) {
+                    try withTopBarSize(size) {
+                        let (controller, manager, tab) = topBarWindow("peek-press-\(place.rawValue)-\(size.rawValue)")
+                        defer { controller.window?.close(); manager.invalidate() }
+                        let root = controller.root
+                        if place == .autohide {
+                            controller.debugPointerInWindow = NSPoint(x: 450, y: 300)
+                            defer { controller.debugPointerInWindow = nil }
+                            controller.pageScrolled(to: 100, trusted: false, editing: false, tab: tab)
+                            controller.pageScrolled(to: 500, by: 400, trusted: true, editing: false, tab: tab)
+                            root.layoutSubtreeIfNeeded()
+                            #expect(root.barPutAway && !root.barOnScreen)
+                        }
+                        BrowserRootView.topBarCollapsed = true
+                        root.layoutSubtreeIfNeeded()
+                        #expect(root.isTopBarCollapsed && root.topBar.isHidden && root.topBarPeek.isHidden)
+                        let peek = root.topBarPeek
+                        #expect(peek.isAccessibilityElement() && peek.accessibilityRole() == .button)
+                        #expect(peek.accessibilityLabel() == label && peek.accessibilityHelp() == label)
+                        #expect(peek.accessibilityPerformPress())
+                        root.layoutSubtreeIfNeeded()
+                        #expect(!BrowserRootView.topBarCollapsed && !root.isTopBarCollapsed)
+                        #expect(root.showsTopBar && root.barOnScreen && root.barOffset == 0)
+                        #expect(BrowserRootView.addressBarPlace == place && root.autohidesBar == (place == .autohide))
+                        #expect(TopBarView.size == size)
+                        #expect(abs(root.topBar.frame.height - root.topBarGeometry.height(for: size)) < 0.5)
+                        #expect(root.topBarPeek.isHidden)
+                        // Restored as normal Autohide or Always, not latched by the press.
+                        root.setBarPutAway(true, animated: false)
+                        root.layoutSubtreeIfNeeded()
+                        #expect(root.barPutAway == (place == .autohide))
+                        if place == .autohide {
+                            #expect(!root.barOnScreen)
+                            root.setBarPutAway(false, animated: false)
+                            root.layoutSubtreeIfNeeded()
+                            #expect(root.barOnScreen)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// A collapsed bar's peek is reachable without hovering: VoiceOver gets its Show top bar button while the visual
+    /// peek is hidden, and View › Show Top Bar restores the saved bar in Always and in Autohide.
+    @Test func topBarPeekIsReachableWithoutHovering() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let collapse = BrowserRootView.topBarCollapsed
+        defer { BrowserRootView.topBarCollapsed = collapse }
+        let reduce = Tokens.Motion.debugReduceMotion
+        defer { Tokens.Motion.debugReduceMotion = reduce }
+        Tokens.Motion.debugReduceMotion = true
+        let main = MainMenu.build()
+        func find(_ menu: NSMenu) -> NSMenuItem? {
+            for item in menu.items {
+                if item.action == #selector(BrowserWindowController.restoreTopBar(_:)) { return item }
+                if let sub = item.submenu, let found = find(sub) { return found }
+            }
+            return nil
+        }
+        let item = try #require(find(main))
+        #expect(item.title == "Show Top Bar")
+        #expect(item.action == #selector(BrowserWindowController.restoreTopBar(_:)))
+        for place in [AddressBarPlace.always, .autohide] {
+            try withAddressPlace(place) {
+                try withTopBarSize(.full) {
+                    let (controller, manager, _) = topBarWindow("peek-route-\(place.rawValue)")
+                    defer { controller.window?.close(); manager.invalidate() }
+                    let root = controller.root
+                    #expect(!controller.validateMenuItem(item))
+                    #expect(!(root.accessibilityChildren() ?? []).contains { $0 is TopBarPeekElement })
+                    BrowserRootView.topBarCollapsed = true
+                    root.layoutSubtreeIfNeeded()
+                    #expect(root.topBarPeek.isHidden)
+                    #expect(controller.validateMenuItem(item))
+                    let element = try #require((root.accessibilityChildren() ?? []).compactMap { $0 as? TopBarPeekElement }.first)
+                    let label = TopBarPeek.label
+                    #expect(element.accessibilityRole() == .button)
+                    #expect(element.accessibilityLabel() == label && element.accessibilityHelp() == label)
+                    #expect(element.accessibilityFrame().width > 0 && element.accessibilityFrame().height > 0)
+                    #expect(element.accessibilityPerformPress())
+                    root.layoutSubtreeIfNeeded()
+                    #expect(!BrowserRootView.topBarCollapsed && root.showsTopBar && root.barOnScreen)
+                    #expect(BrowserRootView.addressBarPlace == place && root.autohidesBar == (place == .autohide))
+                    // The menu command is the keyboard and menu route to the same restore.
+                    BrowserRootView.topBarCollapsed = true
+                    root.layoutSubtreeIfNeeded()
+                    #expect(controller.validateMenuItem(item))
+                    _ = controller.perform(try #require(item.action), with: item)
+                    root.layoutSubtreeIfNeeded()
+                    #expect(!BrowserRootView.topBarCollapsed && root.showsTopBar && root.barOnScreen)
+                    #expect(BrowserRootView.addressBarPlace == place && root.autohidesBar == (place == .autohide))
+                }
+            }
+        }
+    }
+
     @Test func buttonsThenTheAddressToThePagesEdge() {
         let frames = TopBarView.frames(width: 1000, buttons: 3, trafficLightsWidth: 0, trailingInset: inset)
         #expect(frames.buttons.count == 3)

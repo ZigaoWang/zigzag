@@ -182357,6 +182357,17 @@
         }
       }
     },
+    "Show Top Bar" : {
+      "comment" : "View menu item: brings the collapsed bar above the page back.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示顶栏"
+          }
+        }
+      }
+    },
     "Show top bar" : {
       "comment" : "Accessibility label and tooltip for the top-edge grip that pulls a collapsed top bar back down.",
       "localizations" : {

@@ -1793,6 +1793,21 @@ final class BrowserRootView: SpaceFrameView {
     let overlay = PassthroughView()
     /// The small top-edge peek offered while the bar above the page is collapsed (#1095).
     let topBarPeek = TopBarPeekView()
+    /// The peek's VoiceOver button while the visual peek waits for the pointer (#1095).
+    private lazy var topBarPeekElement: TopBarPeekElement = {
+        let element = TopBarPeekElement()
+        element.setAccessibilityParent(self)
+        element.setAccessibilityRole(.button)
+        let label = TopBarPeek.label
+        element.setAccessibilityLabel(label)
+        element.setAccessibilityHelp(label)
+        element.place = { [weak self] in
+            guard let self, let window = self.window else { return .zero }
+            return window.convertToScreen(self.topBarPeek.convert(self.topBarPeek.bounds, to: nil))
+        }
+        element.press = { [weak self] in self?.restoreCollapsedTopBar() }
+        return element
+    }()
     private var peekPointer: NSPoint?
     private var peekMonitor: Any?
     private var peekActiveToken: NSObjectProtocol?
@@ -2072,6 +2087,7 @@ final class BrowserRootView: SpaceFrameView {
             self.resizeTopBar(to: self.convert(point, from: nil))
         }
         topBarPeek.onEnd = { [weak self] in self?.endTopBarResize() }
+        topBarPeek.onClick = { [weak self] _ in self?.restoreCollapsedTopBar() }
         peekMonitor = EventMonitors.add(matching: .mouseMoved) { [weak self] event in
             guard let self, event.window === self.window, self.window?.isKeyWindow == true else { return event }
             self.updateTopBarPeek(at: self.convert(event.locationInWindow, from: nil))
@@ -4123,6 +4139,25 @@ final class BrowserRootView: SpaceFrameView {
         let wasHidden = topBarPeek.isHidden
         topBarPeek.isHidden = !shows
         if wasHidden != topBarPeek.isHidden || (moved && shows) { window?.invalidateCursorRects(for: topBarPeek) }
+    }
+
+    /// VoiceOver sees the peek's button while the bar is collapsed, before any pointer hover.
+    override func accessibilityChildren() -> [Any]? {
+        let children = super.accessibilityChildren() ?? []
+        guard canShowTopBarPeek, topBarPeek.isHidden else { return children }
+        return children + [topBarPeekElement]
+    }
+
+    /// Pulls the collapsed bar back to its saved size and placement, as releasing a pull-out drag does (#1095).
+    func restoreCollapsedTopBar() {
+        guard isTopBarCollapsed else { return }
+        hideTopBarPeek()
+        let geometry = TopBarView.geometry(for: window)
+        let start = NSPoint(x: 0, y: 0)
+        let distance = TopBarCollapseDrag.threshold + max(0, geometry.height(for: TopBarView.size) - geometry.compactHeight)
+        beginCollapsedTopBarResize(at: start)
+        resizeTopBar(to: NSPoint(x: start.x, y: start.y + distance))
+        endTopBarResize()
     }
 
     // MARK: Split view under the bar
