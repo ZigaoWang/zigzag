@@ -25,12 +25,13 @@
   Test: TopBarTests.theGripHidesWithTheBarAutohideAndTheFloatingSidebar
   Test: TopBarTests.theGripHidesWhenTheBarHasOneHeight
   Test: TopBarTests.topBarGripIsThereInEveryWindowShape
-- Releasing the grip → the bar moves to the preset nearest the release point with the usual ease-out, or straight there with Reduce Motion, then saves it for every window. Double-clicking the grip resets it to Full. Grabbing it again while it moves starts a new drag at the displayed height.
+- Releasing the grip → the bar moves to the preset nearest the release point with the usual ease-out, or straight there with Reduce Motion, then saves it for every window. Closing the window during the snap saves the chosen size immediately. Double-clicking the grip resets it to Full. Grabbing it again while it moves starts a new drag at the displayed height.
   Test: TopBarTests.grabbingTheGripDuringASettleTakesOverAtTheShownHeight
   Test: TopBarTests.releasingTheGripSnapsAndSavesTheNearerPreset
   Test: TopBarTests.theGripSnapsAtTheReleasePointAfterAReversal
   Test: TopBarTests.doubleClickingTheGripResetsToFull
   Test: TopBarTests.aDragInOneWindowMovesEveryWindowsBar
+  Test: TopBarTests.closingTheWindowFinishesTheTopBarSnap
   Test: TopBarTests.settlingFollowsTheCurveAndSkipsItWithReduceMotion
 - As a slider to VoiceOver → the grip reads “Top bar size”, Full or Compact; incrementing picks Full and decrementing picks Compact, through the same path as Settings.
   Test: TopBarTests.theGripIsASliderBetweenTwoSizes
