@@ -25,6 +25,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Bölünmüş Görünüm’de bir bölmeyi üst çubukta adresin altındaki boş alandan sürükleyebilirsiniz. ([#1088](https://github.com/ZigaoWang/zigzag/issues/1088))
 - Bir bağlantıyı önizlemek için kuvvetli tıkladığınızda parmağınızı kaldırınca bağlantı artık ilk sekmede açılmıyor. ([#1086](https://github.com/ZigaoWang/zigzag/issues/1086))
 - Zigzag Mini penceresindeki gizli araç çubuğu yalnızca işaretçiyi üst kenarda kısa bir süre beklettiğinizde görünüyor. Böylece sayfanın üst kısmındaki düğmelere tıklayabilirsiniz. ([#1115](https://github.com/ZigaoWang/zigzag/issues/1115))
+- Başlığı veya boş bir alanı sürüklediğinizde kenar çubuğu ekranın kenarında sabit kalır. Space değiştirdikten sonra boş sayfaya tıkladığınızda arkadaki pencereye tıklanmaz. [Lakeland97](https://github.com/Lakeland97)’e teşekkürler. ([#1117](https://github.com/ZigaoWang/zigzag/issues/1117), [#1119](https://github.com/ZigaoWang/zigzag/issues/1119))
 - Bölünmüş Görünüm dışında yer işaretleri çubuğu artık adres çubuğuyla birlikte gizlenip yeniden görünür. [Lakeland97](https://github.com/Lakeland97)’e teşekkürler. ([#1100](https://github.com/ZigaoWang/zigzag/issues/1100))
 
 ## [1.1.0] - 2026-12-18

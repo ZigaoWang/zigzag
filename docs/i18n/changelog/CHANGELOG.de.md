@@ -25,6 +25,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - In Split View kannst du einen Bereich an der freien Fläche unter seiner Adresse in der oberen Leiste ziehen. ([#1088](https://github.com/ZigaoWang/zigzag/issues/1088))
 - Wenn du mit einem kräftigen Klick die Vorschau eines Links öffnest und den Finger hebst, öffnet sich der Link nicht mehr zusätzlich im ursprünglichen Tab. ([#1086](https://github.com/ZigaoWang/zigzag/issues/1086))
 - Die ausgeblendete Symbolleiste in einem Zigzag Mini-Fenster erscheint erst, wenn der Zeiger kurz am oberen Rand verweilt. So kannst du oben auf der Seite auf Schaltflächen klicken. ([#1115](https://github.com/ZigaoWang/zigzag/issues/1115))
+- Die Seitenleiste bleibt am Bildschirmrand, wenn du an der Kopfzeile oder einer freien Stelle ziehst. Nach einem Wechsel des Space erreichen Klicks auf die leere Seite nicht mehr das Fenster dahinter. Danke an [Lakeland97](https://github.com/Lakeland97). ([#1117](https://github.com/ZigaoWang/zigzag/issues/1117), [#1119](https://github.com/ZigaoWang/zigzag/issues/1119))
 - Außerhalb von Split View wird die Lesezeichenleiste jetzt zusammen mit der Adressleiste aus- und eingeblendet. Danke an [Lakeland97](https://github.com/Lakeland97). ([#1100](https://github.com/ZigaoWang/zigzag/issues/1100))
 
 ## [1.1.0] - 2026-12-18

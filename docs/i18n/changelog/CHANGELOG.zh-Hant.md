@@ -30,6 +30,7 @@
 - 使用分割顯示時，拖移頂端工具列中網址下方的空白處，即可移動對應的窗格。([#1088](https://github.com/ZigaoWang/zigzag/issues/1088))
 - 用力點按連結來預覽網頁後，放開手指時不會再於原分頁中開啟連結。([#1086](https://github.com/ZigaoWang/zigzag/issues/1086))
 - 在 Zigzag Mini 視窗中，指標移到上緣並稍作停留後，隱藏的工具列才會出現，不再擋住網頁頂端的按鈕。([#1115](https://github.com/ZigaoWang/zigzag/issues/1115))
+- 拖移側邊欄的標題列或空白處時，側邊欄會固定在螢幕邊緣，不再抖動。切換空間後，按一下空白頁也不會誤按後方的視窗。感謝 [Lakeland97](https://github.com/Lakeland97)。([#1117](https://github.com/ZigaoWang/zigzag/issues/1117), [#1119](https://github.com/ZigaoWang/zigzag/issues/1119))
 - 未使用分割顯示時，書籤列會隨網址列一起隱藏和顯示。感謝 [Lakeland97](https://github.com/Lakeland97)。([#1100](https://github.com/ZigaoWang/zigzag/issues/1100))
 
 ## [1.1.0] - 2026-12-18

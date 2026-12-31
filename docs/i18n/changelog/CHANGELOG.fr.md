@@ -25,6 +25,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Dans Split View, faites glisser un volet depuis la zone vide sous son adresse dans la barre supérieure. ([#1088](https://github.com/ZigaoWang/zigzag/issues/1088))
 - Après un clic forcé sur un lien pour en afficher l’aperçu, lever le doigt n’ouvre plus le lien dans l’onglet d’origine. ([#1086](https://github.com/ZigaoWang/zigzag/issues/1086))
 - Dans une fenêtre Zigzag Mini, la barre d’outils masquée ne s’affiche que si le pointeur reste un instant sur le bord supérieur. Vous pouvez ainsi cliquer sur les boutons en haut de la page. ([#1115](https://github.com/ZigaoWang/zigzag/issues/1115))
+- La barre latérale reste au bord de l’écran quand vous faites glisser son en-tête ou une zone vide. Après un changement d’espace, les clics sur la page vide n’atteignent plus la fenêtre derrière elle. Merci à [Lakeland97](https://github.com/Lakeland97). ([#1117](https://github.com/ZigaoWang/zigzag/issues/1117), [#1119](https://github.com/ZigaoWang/zigzag/issues/1119))
 - En dehors de Split View, la barre de signets se masque et réapparaît avec la barre d’adresse. Merci à [Lakeland97](https://github.com/Lakeland97). ([#1100](https://github.com/ZigaoWang/zigzag/issues/1100))
 
 ## [1.1.0] - 2026-12-18

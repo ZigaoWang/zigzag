@@ -26,6 +26,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - In Split View, drag a pane by the empty area below its address in the top bar. ([#1088](https://github.com/ZigaoWang/zigzag/issues/1088))
 - Force clicking a link to preview it no longer opens the link in the original tab when you lift your finger. ([#1086](https://github.com/ZigaoWang/zigzag/issues/1086))
 - In a Zigzag Mini window, the hidden toolbar appears only when you pause at the top edge. You can now click buttons at the top of the page. ([#1115](https://github.com/ZigaoWang/zigzag/issues/1115))
+- The screen-edge sidebar stays put when you drag its header or an empty area. After you switch spaces, clicking the blank page no longer clicks the window behind it. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#1117](https://github.com/ZigaoWang/zigzag/issues/1117), [#1119](https://github.com/ZigaoWang/zigzag/issues/1119))
 - Outside Split View, the Bookmarks Bar now hides and returns with the address bar. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#1100](https://github.com/ZigaoWang/zigzag/issues/1100))
 
 ## [1.1.0] - 2026-12-18

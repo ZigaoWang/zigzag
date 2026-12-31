@@ -25,6 +25,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - Split View에서 상단 막대의 주소 아래 빈 공간을 드래그해 해당 창을 옮길 수 있습니다. ([#1088](https://github.com/ZigaoWang/zigzag/issues/1088))
 - 링크를 세게 클릭해 미리보기를 연 뒤 손가락을 떼도 원래 탭에서 링크가 열리지 않습니다. ([#1086](https://github.com/ZigaoWang/zigzag/issues/1086))
 - Zigzag Mini 창 위쪽 가장자리에 포인터를 잠시 멈춰야 숨겨진 도구 막대가 나타납니다. 페이지 위쪽 버튼을 더 쉽게 클릭할 수 있습니다. ([#1115](https://github.com/ZigaoWang/zigzag/issues/1115))
+- 사이드바의 상단이나 빈 곳을 드래그해도 사이드바가 화면 가장자리에 고정됩니다. 스페이스를 전환한 뒤 빈 페이지를 클릭해도 뒤에 있는 윈도우가 클릭되지 않습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#1117](https://github.com/ZigaoWang/zigzag/issues/1117), [#1119](https://github.com/ZigaoWang/zigzag/issues/1119))
 - Split View를 사용하지 않을 때는 책갈피 막대가 주소 막대와 함께 숨겨졌다가 다시 나타납니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#1100](https://github.com/ZigaoWang/zigzag/issues/1100))
 
 ## [1.1.0] - 2026-12-18

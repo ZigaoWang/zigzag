@@ -25,6 +25,7 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 - Split View で、上部バーのアドレスの下にある余白をドラッグしてペインを移動できます。([#1088](https://github.com/ZigaoWang/zigzag/issues/1088))
 - リンクを強めにクリックしてプレビューを表示したあと、指を離しても元のタブでリンクが開かなくなりました。([#1086](https://github.com/ZigaoWang/zigzag/issues/1086))
 - Zigzag Mini のウインドウでは、上端でポインタを少し止めると非表示のツールバーが現れます。ページ上部のボタンをクリックしやすくなりました。([#1115](https://github.com/ZigaoWang/zigzag/issues/1115))
+- 画面の端から出したサイドバーは、ヘッダーや余白をドラッグしても動かなくなりました。スペースを切り替えたあと、空白のページをクリックしても背後のウインドウにクリックが届きません。[Lakeland97](https://github.com/Lakeland97) さんに感謝します。([#1117](https://github.com/ZigaoWang/zigzag/issues/1117), [#1119](https://github.com/ZigaoWang/zigzag/issues/1119))
 - Split View を使っていないときは、ブックマークバーもアドレスバーと一緒に隠れ、再び表示されます。[Lakeland97](https://github.com/Lakeland97) さんに感謝します。([#1100](https://github.com/ZigaoWang/zigzag/issues/1100))
 
 ## [1.1.0] - 2026-12-18
