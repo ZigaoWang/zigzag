@@ -28,6 +28,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - De zijbalk blijft aan de schermrand staan als je de kop of een leeg gedeelte versleept. Na een wisseling van space komen klikken op de lege pagina niet meer terecht in het venster erachter. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#1117](https://github.com/ZigaoWang/zigzag/issues/1117), [#1119](https://github.com/ZigaoWang/zigzag/issues/1119))
 - Buiten Split View verdwijnen de bladwijzerbalk en de adresbalk tegelijk en komen ze tegelijk terug. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#1100](https://github.com/ZigaoWang/zigzag/issues/1100))
 - Als je de navigatiekolom uitklapt, wordt het geselecteerde tabblad niet meer even donker. Als je van space wisselt, blijft een pagina die opnieuw wordt geladen buiten de navigatiekolom.
+- In Split View is er in de zijbalk meer ruimte tussen het sitepictogram en de rand van het geselecteerde tabblad.
 - Als je een verwijderd vastgezet tabblad of een verwijderde favoriet terugzet en de pagina bewerkt, vraagt Zigzag bij ‘Opnieuw’ eerst of je de pagina wilt sluiten. Als je het vastzetten opnieuw uitvoert, blijven later geopende tabbladen open.
 - Nadat je toegang tot passkeys hebt toegestaan, verschijnen de suggesties alleen weer als je nog in hetzelfde veld staat en niets hebt getypt.
 - Een site kan geen meldingen meer sturen als de tijdelijke toestemming is verlopen.

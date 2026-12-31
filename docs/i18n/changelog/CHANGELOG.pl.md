@@ -28,6 +28,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Pasek boczny pozostaje przy krawędzi ekranu, gdy przeciągasz jego nagłówek lub pusty obszar. Po zmianie przestrzeni kliknięcia na pustej stronie nie trafiają już do okna pod nią. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#1117](https://github.com/ZigaoWang/zigzag/issues/1117), [#1119](https://github.com/ZigaoWang/zigzag/issues/1119))
 - Poza widokiem Split View pasek zakładek znika i pojawia się razem z paskiem adresu. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#1100](https://github.com/ZigaoWang/zigzag/issues/1100))
 - Po rozwinięciu paska bocznego wybrana karta nie ciemnieje już na moment. Po zmianie przestrzeni wybudzana strona nie nachodzi na pasek boczny.
+- W widoku Split View ikona witryny ma teraz większy odstęp od krawędzi wybranej karty na pasku bocznym.
 - Jeśli cofniesz usunięcie przypiętej karty lub ulubionej strony i wprowadzisz na niej zmiany, przy ponowieniu operacji Zigzag zapyta, czy zamknąć stronę. Ponowienie przypięcia nie zamyka kart otwartych później.
 - Po zezwoleniu na dostęp do kluczy dostępu podpowiedzi wrócą tylko wtedy, gdy kursor nadal jest w tym samym polu i niczego nie wpisano.
 - Po wygaśnięciu tymczasowego zezwolenia witryna nie może już wysyłać powiadomień.

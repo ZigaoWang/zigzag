@@ -28,6 +28,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - La barre latérale reste au bord de l’écran quand vous faites glisser son en-tête ou une zone vide. Après un changement d’espace, les clics sur la page vide n’atteignent plus la fenêtre derrière elle. Merci à [Lakeland97](https://github.com/Lakeland97). ([#1117](https://github.com/ZigaoWang/zigzag/issues/1117), [#1119](https://github.com/ZigaoWang/zigzag/issues/1119))
 - En dehors de Split View, la barre de signets se masque et réapparaît avec la barre d’adresse. Merci à [Lakeland97](https://github.com/Lakeland97). ([#1100](https://github.com/ZigaoWang/zigzag/issues/1100))
 - Quand vous déployez la barre latérale repliée, l’onglet sélectionné ne s’assombrit plus brièvement. Une page qui se réactive après un changement d’espace ne recouvre plus la barre latérale.
+- En Split View, l’icône du site est un peu plus éloignée du bord de l’onglet sélectionné dans la barre latérale.
 - Si vous annulez la suppression d’un onglet épinglé ou d’un favori et modifiez la page, Zigzag vous demande confirmation avant de la fermer quand vous choisissez Rétablir. Si vous rétablissez l’épinglage d’un onglet, ceux que vous avez ouverts depuis restent ouverts.
 - Une fois l’accès aux clés d’identification autorisé, les suggestions ne réapparaissent que si vous êtes toujours dans le même champ et n’avez rien saisi.
 - Un site ne peut plus vous envoyer de notifications une fois son autorisation temporaire expirée.

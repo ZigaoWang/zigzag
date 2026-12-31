@@ -28,6 +28,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - A barra lateral fica na borda da tela mesmo quando você arrasta o cabeçalho ou uma área vazia. Depois de mudar de espaço, os cliques na página em branco não atingem mais a janela atrás dela. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#1117](https://github.com/ZigaoWang/zigzag/issues/1117), [#1119](https://github.com/ZigaoWang/zigzag/issues/1119))
 - Fora do Split View, a barra de marcadores se oculta e reaparece junto com a barra de endereços. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#1100](https://github.com/ZigaoWang/zigzag/issues/1100))
 - Ao expandir a barra lateral, a aba selecionada não escurece mais por um instante. Ao trocar de espaço, a página que volta da suspensão não invade a barra lateral.
+- No Split View, há mais espaço entre o ícone do site e a borda da aba selecionada na barra lateral.
 - Se você desfizer a remoção de uma aba fixada ou de um favorito e editar a página, o Zigzag pedirá confirmação antes de fechá-la ao refazer a remoção. Refazer a fixação também mantém abertas as abas que você abriu depois.
 - Depois que você permite o acesso às chaves de acesso, as sugestões só reaparecem se você continuar no mesmo campo e não tiver digitado nada.
 - Um site não pode mais enviar notificações depois que a permissão temporária expira.

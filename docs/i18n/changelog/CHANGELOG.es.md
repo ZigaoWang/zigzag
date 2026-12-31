@@ -28,6 +28,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - La barra lateral se queda en el borde de la pantalla al arrastrar la cabecera o una zona vacía. Al cambiar de espacio, los clics en la página en blanco ya no pasan a la ventana de detrás. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#1117](https://github.com/ZigaoWang/zigzag/issues/1117), [#1119](https://github.com/ZigaoWang/zigzag/issues/1119))
 - Fuera de Split View, la barra de marcadores se oculta y vuelve a aparecer junto con la barra de direcciones. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#1100](https://github.com/ZigaoWang/zigzag/issues/1100))
 - Al ampliar la barra lateral plegada, la pestaña seleccionada ya no se oscurece un instante. Si una página se reactiva al cambiar de espacio, ya no se superpone a la barra lateral.
+- En Split View, el icono del sitio queda más separado del borde de la pestaña seleccionada en la barra lateral.
 - Si deshaces la eliminación de una pestaña fijada o un favorito y editas la página, Zigzag te pide confirmación antes de cerrarla al elegir Rehacer. Si vuelves a fijar una pestaña con Rehacer, las que abriste después siguen abiertas.
 - Cuando autorizas a Zigzag a usar tus llaves de acceso, las sugerencias solo vuelven a aparecer si sigues en el mismo campo y no has escrito nada.
 - Cuando caduca el permiso temporal de un sitio, ya no puede enviarte notificaciones.
