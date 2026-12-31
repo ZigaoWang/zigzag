@@ -73,30 +73,29 @@
 - The peek is offered only where the top bar is in use (Always or Hide automatically), never with Off, in full
   screen or in The Whole Screen, and in every window sharing the collapsed state. Grabbing it pulls the bar back out
   through the collapsed bar's Compact/Full pull-out, restoring the chosen placement and split strips; traffic lights
-  stay reachable. Keep Hidden in #1096 is the existing Off placement, so this same Off gate already excludes it and
-  layout/placement refresh retracts a visible peek.
+  stay reachable. With Address bar above the page Off there is no peek either, and a layout or placement refresh
+  retracts a visible peek.
   Test: TopBarTests.topBarPeekIsOfferedOnlyForCollapsedInUseWindows
   Test: TopBarTests.topBarPeekIsShownInEveryCollapsedWindow
   Test: TopBarTests.topBarPeekPullsTheCollapsedBarBackOut
   Test: TopBarTests.topBarPeekInSplitViewPullsBackThePanesStrips
   Test: TopBarTests.topBarPeekStaysClearOfTrafficLights
 
-## Keeping the bar hidden
+## The collapse toast
 - Collapsing the bar shows one brief toast in the window that collapsed, never at launch or in other windows: it
-  says the bar is hidden and how to bring it back, with Undo and Keep Hidden. Dismissing or ignoring it leaves the
-  bar collapsed, recoverable from the top edge, and leaves the stored placement unchanged.
-  Test: TopBarTests.collapsingShowsOneToastWithUndoAndKeepHidden
+  says the bar is hidden and how to bring it back by dragging down from the top, with Undo as its only action.
+  Dismissing or ignoring it leaves the bar collapsed, recoverable from the top edge, and leaves the stored
+  placement unchanged. In the narrowest window with a longer translation, its words and Undo fit.
+  Test: TopBarTests.collapsingShowsOneToastWithUndo
   Test: TopBarTests.dismissingTheToastLeavesCollapseAndStoredPlacement
-- Undo brings the bar back in the placement it had before collapsing, with that placement's normal behaviour.
+  Test: PseudoLocalizedLayoutTests.topBarCollapseToastFits
+- Undo brings the bar back in the placement it had before collapsing, with that placement's normal behaviour in
+  every window. It leaves Address bar above the page, Settings' choice, the stored and synced address placement,
+  and other windows' placement unchanged.
   Test: TopBarTests.undoRestoresThePreviousPlacement
-- Keep Hidden turns Address bar above the page Off, keeping the address in the sidebar. It stays hidden through
-  relaunch, new windows, Settings sync and backups, with no top-edge peek, grip or drop-down, and in every window
-  layout. It stays Off until Always or Hide automatically is chosen in Settings; changing Top bar size does not
-  bring the bar back. VoiceOver announcements and Reduce Motion are respected.
-  Test: TopBarTests.keepHiddenSetsOffClearsPeekAndKeepsAddressInSidebar
-  Test: TopBarTests.keepHiddenSurvivesRelaunchNewWindowsSyncAndBackups
-  Test: TopBarTests.keepHiddenHidesInSplitBorderlessAndRightSidebar
-  Test: TopBarTests.settingsAlwaysAndHideAutomaticallyClearKeepHiddenButSizeDoesNot
+- Keeping the bar hidden for good is Address bar above the page Off in Settings; the collapse toast never changes
+  the placement for any window.
+  Test: TopBarTests.settingsAddressPlaceRestoresAndClearsTheCollapsedBar
 
 ## What the address shows
 - Settings › Appearance › Address shows › Site only, as it starts → the site alone wherever the address rests: in the

@@ -1514,7 +1514,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     }
     private var paintedPowerSaving = PowerSaving.isOn
 
-    /// Offers Undo or Keep Hidden after a drag collapses the top bar in this window (#1096), and announces the result.
+    /// Offers Undo after a drag collapses the top bar in this window (#1096), and announces the result.
     func showTopBarCollapseToast() {
         guard BrowserRootView.topBarCollapsed, BrowserRootView.addressBarPlace != .off else { return }
         Toast.show(
@@ -1525,13 +1525,6 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
                 BrowserRootView.topBarCollapsed = false
                 Announcement.post(String(localized: "Top bar restored",
                                           comment: "VoiceOver announcement after Undo brings a collapsed top bar back."))
-            }),
-            secondaryAction: (title: String(localized: "Keep Hidden",
-                                            comment: "Button in the toast after dragging the top bar away. Keeps the bar hidden and in the sidebar until a placement is chosen in Settings."), run: {
-                guard BrowserRootView.topBarCollapsed, BrowserRootView.addressBarPlace != .off else { return }
-                BrowserRootView.addressBarPlace = .off
-                Announcement.post(String(localized: "Top bar stays hidden. Choose it in Settings to bring it back.",
-                                          comment: "VoiceOver announcement after choosing Keep Hidden on the top bar's toast."))
             }),
             duration: Toast.undoDuration,
             owner: self,
