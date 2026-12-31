@@ -1609,8 +1609,10 @@ final class BrowserRootView: SpaceFrameView {
     var showsBookmarksBar = false {
         didSet {
             guard oldValue != showsBookmarksBar else { return }
-            let wasAway = showsTopBar && tiles == nil
-                && barOffset >= topBarFrame.maxY + (oldValue ? BookmarksBarView.heightUnderBar : 0) - 0.5
+            bookmarksBar.topBarHeight = topBarGeometry.height
+            let oldRow = oldValue && !isImmersive && showsTopBar ? bookmarksBar.heightUnderBarForBar : 0
+            let oldTravel = showsTopBar ? topBarFrame.maxY + oldRow : 0
+            let wasAway = tiles == nil && showsTopBar && barOffset >= oldTravel - 0.5
             refreshBookmarksBar()
             guard showsTopBar, tiles == nil else { return }
             // The row and the bar are one: turning the row on or off while the bar is away keeps both away (#1100).

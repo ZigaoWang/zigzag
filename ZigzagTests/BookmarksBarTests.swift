@@ -54,7 +54,9 @@ struct BookmarksBarTests {
         controller.placeAddress()
         root.layoutSubtreeIfNeeded()
         #expect(abs(root.bookmarksBar.frame.minY - root.topBar.frame.maxY) < 0.5)
-        #expect(root.bookmarksBar.frame.height == BookmarksBarView.heightUnderBar)
+        #expect(root.bookmarksBar.topBarHeight == root.topBarGeometry.height)
+        #expect(root.bookmarksBar.frame.height == root.bookmarksBar.heightUnderBarForBar)
+        #expect(root.bookmarksBar.heightUnderBarForBar == BookmarksBarView.chipHeight + root.bookmarksBar.rowGapForBar)
         #expect(root.cardFrame.minY == root.bookmarksBar.frame.maxY)
         BookmarksBar.isShown = false
         root.layoutSubtreeIfNeeded()
