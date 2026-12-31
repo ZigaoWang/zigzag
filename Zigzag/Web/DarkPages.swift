@@ -464,6 +464,15 @@ enum DarkPages {
     private static var entries: [ObjectIdentifier: Entry] = [:]
     private static var appearanceObservation: NSKeyValueObservation?
 
+    /// A retired view can outlive its page. Don't run scripts in it after WebKit closes it.
+    static func detach(from webView: WKWebView) {
+        let id = ObjectIdentifier(webView)
+        refreshes.remove(id)
+        guard let entry = entries.removeValue(forKey: id) else { return }
+        entry.observation?.invalidate()
+        entry.recheck?.cancel()
+    }
+
     /// A tab's new web view: it gets the page script and follows the choices from here on.
     static func attach(to webView: WKWebView) {
         let controller = webView.configuration.userContentController
@@ -673,6 +682,7 @@ enum DarkPages {
                 """, asFunction: true, arguments: ["config": config, "wanted": wanted], in: frame, world: world) { result in
                 guard wanted, case .success(let had) = result, (had as? Bool) == false else { return }
                 MainActor.assumeIsolated {
+                    guard entries[ObjectIdentifier(webView)]?.webView === webView else { return }
                     webView.runOwnScript(proxyScript.source, in: frame, world: .page)
                     webView.runOwnScript(libraryScript.source, in: frame, world: world)
                     webView.runOwnScript(script(for: store, url: url).source, in: frame, world: world)

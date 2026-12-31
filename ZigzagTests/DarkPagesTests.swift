@@ -508,6 +508,19 @@ struct DarkPagesTests {
         }
     }
 
+    @Test func aClosedTabStopsFollowingSiteChangesWhileItsViewIsStillHeld() {
+        withDefaults {
+            DarkPages.mode = .always
+            let url = URL(string: "http://localhost:1/")!
+            let tab = Tab(url: url, spaceID: UUID())
+            let page = tab.ensureWebView()
+            #expect(page.appearance?.name == .darkAqua)
+            tab.close()
+            DarkPages.setSiteChoice(.off, for: url)
+            #expect(page.appearance?.name == .darkAqua)
+        }
+    }
+
     /// Zigzag Mini's page (#225) is a tab's like any other: with no choice for its site it follows the setting, and
     /// the choice made in its Site Controls applies to it at once.
     @Test func zigzagMinisPageFollowsTheSettingAndItsSitesChoice() {

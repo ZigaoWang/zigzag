@@ -1076,12 +1076,14 @@ enum PageRetirement {
 
     /// `endingPasskeys`: a waiting passkey request is ended before the page closes, in case closing leaves it with macOS (#348).
     static func retire(_ webView: WKWebView, endingPasskeys: Bool = Passkeys.available) {
+        DarkPages.detach(from: webView)
         guard endingPasskeys else { queue(webView); return }
         Passkeys.endRequests(in: webView) { queue(webView) }
     }
 
     /// Lets go of a web view without closing it once a closing row's animation is done, Screen Time stopped first.
     static func release(_ webView: WKWebView) {
+        DarkPages.detach(from: webView)
         PageHandlers.letGo(webView)
         stopScreenTimeLater(webView)
     }
