@@ -5091,6 +5091,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     func windowWillClose(_ notification: Notification) {
         EdgeSidebar.shared.windowClosed(self)
         windowClosed = true
+        // The display link stops ticking once the window goes away.
+        root.finishTopBarSettle()
         inPageMini.onRecordChanged = nil
         inPageMini.windowClosing()
         removeInPageMiniEscMonitor()

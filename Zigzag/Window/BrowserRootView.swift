@@ -3905,7 +3905,7 @@ final class BrowserRootView: SpaceFrameView {
         let to = geometry.height(for: size)
         let duration = TopBarSettle.duration(reduceMotion: Tokens.Motion.reduceMotion || window == nil)
         if duration == 0 || abs(to - from) <= 0.5 {
-            finishTopBarSettle(size: size)
+            setTopBarSize(size)
             return
         }
         topBarSettleFrom = from
@@ -3941,7 +3941,7 @@ final class BrowserRootView: SpaceFrameView {
         let start = topBarSettleStart ?? now
         let duration = TopBarSettle.duration(reduceMotion: false)
         if now >= start + duration {
-            finishTopBarSettle(size: size)
+            setTopBarSize(size)
             return
         }
         let progress = max(0, (now - start) / duration)
@@ -3967,18 +3967,8 @@ final class BrowserRootView: SpaceFrameView {
     func debugAdvanceTopBarSettle(to now: TimeInterval) { advanceTopBarSettle(to: now) }
     #endif
 
-    private func finishTopBarSettle(size: TopBarSize) {
-        cancelTopBarSettle()
-        topBarDrag = nil
-        topBar.previewHeight = nil
-        TopBarView.size = size
-        topBar.grip.isDragging = false
-        topBar.grip.targetSize = nil
-        topBar.grip.offersBookmarksBar = false
-        topBar.grip.currentSize = size
-        needsLayout = true
-        layoutSubtreeIfNeeded()
-        (window?.windowController as? BrowserWindowController)?.layoutTrafficLights()
+    func finishTopBarSettle() {
+        if let size = topBarSettleSize { setTopBarSize(size) }
     }
 
     func refreshTopBarGrip(geometry injected: TopBarGeometry? = nil) {

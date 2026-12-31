@@ -434,6 +434,26 @@ struct TopBarTests {
         }
     }
 
+    @Test func closingTheWindowFinishesTheTopBarSnap() throws {
+        let before = Library.shared.snapshot, motion = Tokens.Motion.debugAnimationsOn
+        defer {
+            Tokens.Motion.debugAnimationsOn = motion
+            Library.shared.restore(before)
+        }
+        Tokens.Motion.debugAnimationsOn = true
+        try withTopBarSize(.compact) {
+            let (controller, manager, _) = autohideWindow("close-during-snap")
+            defer { manager.invalidate() }
+            let root = controller.root
+            root.resetTopBarSize()
+            #expect(root.debugIsSettlingTopBar && TopBarView.size == .compact)
+            controller.window?.close()
+            try #require(controller.windowClosed)
+            #expect(!root.debugIsSettlingTopBar)
+            #expect(TopBarView.size == .full)
+        }
+    }
+
     @Test func aDragInOneWindowMovesEveryWindowsBar() throws {
         try withTopBarSize(.full) {
             let (a, _) = gripRoot()
