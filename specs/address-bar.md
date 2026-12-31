@@ -61,6 +61,9 @@
 - Settings › Appearance › Address bar width, with the address above the page → Standard, as it starts, or Wide. With
   the address in the sidebar the setting isn't there: it's as wide as the sidebar.
   Test: AddressOptionsTests.theWidthIsOfferedOnlyWithTheAddressAboveThePage
+- Address bar width and Top bar size in Settings open in a second window → both rows hide and return together when
+  Address bar above the page or Hide automatically changes, there or elsewhere.
+  Test: AddressOptionsTests.theWidthAndTopBarSizeRowsComeAndGoTogetherInASecondWindow
 - Wide → the address takes the room between the buttons at the bar's two ends, 960 points at most, centered over the
   page while that leaves it clear of them.
   Test: AddressOptionsTests.wideTakesTheBarsRoomUpToItsLimit

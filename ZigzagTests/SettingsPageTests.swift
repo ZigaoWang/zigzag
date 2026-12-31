@@ -816,7 +816,7 @@ struct SettingsSearchTests {
         BrowserRootView.addressBarPlace = .off
         settings.debugFind("hide automatically")
         #expect(settings.debugFound.contains("Address bar above the page"))
-        settings.debugFind("自动隐藏")
+        settings.debugFind("show hide")
         #expect(settings.debugFound.contains("Address bar above the page"))
 
         BrowserRootView.addressBarPlace = .autohide
@@ -824,8 +824,22 @@ struct SettingsSearchTests {
         #expect(settings.debugFound.contains("Hide automatically"))
         settings.debugFind("autohide")
         #expect(settings.debugFound.contains("Hide automatically"))
-        settings.debugFind("自动隐藏")
-        #expect(settings.debugFound.contains("Hide automatically"))
+
+        // The Chinese aliases live in the zh-Hans keywords, so they find the rows in Chinese.
+        PseudoLocale.install()
+        PseudoLocale.$speaking.withValue("zh-Hans") {
+            let chinese = SettingsView(pane: .general)
+            let address = String(localized: "Address bar above the page", comment: "A setting in Settings › Appearance.")
+            let hide = String(localized: "Hide automatically", comment: "A setting in Settings › Appearance, under “Address bar above the page”: off keeps the bar above the page; on hides it as you scroll down, and brings it back when you scroll up or point at the window’s top.")
+            BrowserRootView.addressBarPlace = .off
+            chinese.debugFind("自动隐藏")
+            #expect(chinese.debugFound.contains(address))
+            BrowserRootView.addressBarPlace = .autohide
+            chinese.debugFind("自动隐藏")
+            #expect(chinese.debugFound.contains(hide))
+            chinese.debugFind("autohide")
+            #expect(chinese.debugFound.contains(hide))
+        }
     }
 
     @Test func numberShortcutsCanSkipUnopenedPages() {

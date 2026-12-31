@@ -104812,7 +104812,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "默认 缩放 大小 放大 缩小 文字"
+            "value" : "默认 缩放 默认缩放 大小 放大 缩小 文字"
           }
         },
         "zh-Hant" : {
@@ -209269,6 +209269,89 @@
         }
       }
     },
+    "autohide hide automatically scroll down up top show" : {
+      "comment" : "Words that find the Hide automatically setting with Find a setting in Settings. Not shown.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "autohide hide automatically scroll down up top show Automatisch ausblenden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "autohide hide automatically scroll down up top show Ocultar automáticamente"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "autohide hide automatically scroll down up top show Masquage automatique"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "autohide hide automatically scroll down up top show Nascondi automaticamente"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "autohide hide automatically scroll down up top show 自動的に隠す"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "autohide hide automatically scroll down up top show 자동으로 가리기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "autohide hide automatically scroll down up top show Automatisch verbergen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "autohide hide automatically scroll down up top show Ukrywaj automatycznie"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "autohide hide automatically scroll down up top show Ocultar automaticamente"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "autohide hide automatically scroll down up top show Автоскрытие"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "autohide hide automatically scroll down up top show Otomatik Gizle"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "autohide hide automatically scroll down up top show 自动隐藏"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "autohide hide automatically scroll down up top show 自動隱藏"
+          }
+        }
+      }
+    },
     "Update ready" : {
       "comment" : "The sidebar's card for an update that's downloaded and ready: Restart installs it.",
       "localizations" : {
@@ -225383,7 +225466,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "双击 新建 标签页 空白 缩放"
+            "value" : "双击 边栏 新建 标签页 空白 缩放"
           }
         },
         "zh-Hant" : {
@@ -230071,6 +230154,255 @@
         }
       }
     },
+    "mcp ai agent automation model context protocol server help docs guide" : {
+      "comment" : "Words that find the How it works row in Settings › Automation with Find a setting in Settings. Not shown.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ai ki agent automation automatisierung model context protocol server help docs guide"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ia agente automatización model context protocol servidor help docs guide"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ia ai agent automatisation model context protocol serveur help docs guide"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ia agente automazione model context protocol server intelligenza artificiale help docs guide"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ai agent automation model context protocol server オートメーション エージェント AI 自動化 サーバ help docs guide"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ai agent automation model context protocol server 에이전트 자동화 서버 help docs guide"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ai agent automatisering model context protocol server help docs guide"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ai agent automatyzacja model context protocol serwer help docs guide"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ia agente automação protocolo de contexto de modelo servidor ai help docs guide"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ии агент автоматизация протокол контекста модели сервер help docs guide"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp yapay zekâ ajan otomasyon model context protocol sunucu help docs guide"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ai agent automation model context protocol server 自动化 智能体 人工智能 代理 模型上下文协议 服务器 help docs guide 帮助 文档 指南"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ai agent automation model context protocol server 自動化 智慧體 人工智慧 代理 模型上下文協議 伺服器 help docs guide"
+          }
+        }
+      }
+    },
+    "mcp ai agent automation model context protocol server json config" : {
+      "comment" : "Words that find the Setup row in Settings › Automation › Connect an App with Find a setting in Settings. Not shown.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ai ki agent automation automatisierung model context protocol server json config"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ia agente automatización model context protocol servidor json config"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ia ai agent automatisation model context protocol serveur json config"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ia agente automazione model context protocol server intelligenza artificiale json config"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ai agent automation model context protocol server オートメーション エージェント AI 自動化 サーバ json config"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ai agent automation model context protocol server 에이전트 자동화 서버 json config"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ai agent automatisering model context protocol server json config"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ai agent automatyzacja model context protocol serwer json config"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ia agente automação protocolo de contexto de modelo servidor ai json config"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ии агент автоматизация протокол контекста модели сервер json config"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp yapay zekâ ajan otomasyon model context protocol sunucu json config"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ai agent automation model context protocol server 自动化 智能体 人工智能 代理 模型上下文协议 服务器 json config 配置"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ai agent automation model context protocol server 自動化 智慧體 人工智慧 代理 模型上下文協議 伺服器 json config"
+          }
+        }
+      }
+    },
+    "mcp ai agent automation model context protocol server sign in cookies take back" : {
+      "comment" : "Words that find a sign-in row in Settings › Automation with Find a setting in Settings. Not shown.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ai ki agent automation automatisierung model context protocol server sign in cookies take back"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ia agente automatización model context protocol servidor sign in cookies take back"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ia ai agent automatisation model context protocol serveur sign in cookies take back"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ia agente automazione model context protocol server intelligenza artificiale sign in cookies take back"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ai agent automation model context protocol server オートメーション エージェント AI 自動化 サーバ sign in cookies take back"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ai agent automation model context protocol server 에이전트 자동화 서버 sign in cookies take back"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ai agent automatisering model context protocol server sign in cookies take back"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ai agent automatyzacja model context protocol serwer sign in cookies take back"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ia agente automação protocolo de contexto de modelo servidor ai sign in cookies take back"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ии агент автоматизация протокол контекста модели сервер sign in cookies take back"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp yapay zekâ ajan otomasyon model context protocol sunucu sign in cookies take back"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ai agent automation model context protocol server 自动化 智能体 人工智能 代理 模型上下文协议 服务器 sign in cookies take back 登录 Cookie 收回"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ai agent automation model context protocol server 自動化 智慧體 人工智慧 代理 模型上下文協議 伺服器 sign in cookies take back"
+          }
+        }
+      }
+    },
     "menu.open-in-mini" : {
       "comment" : "Item in a tab's context menu in the sidebar: moves the tab's page into Zigzag Mini, the small window for one page without the sidebar. Zigzag Mini is a name, kept in Latin letters.",
       "extractionState" : "extracted_with_value",
@@ -233111,7 +233443,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "文字大小 字体 字号 放大 缩小 更大 缩放 界面 text size font bigger scale"
+            "value" : "文字大小 字体 字号 放大 缩小 更大 缩放 界面 边栏 text size font bigger scale"
           }
         },
         "zh-Hant" : {
@@ -233129,6 +233461,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "toolbar symbolleiste top bar adressleiste url location adresse"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "toolbar top bar url location hide automatically autohide show hide"
           }
         },
         "es" : {
@@ -233194,7 +233532,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "工具栏 顶栏 网址 地址 toolbar top bar url location"
+            "value" : "工具栏 顶栏 网址 地址 toolbar top bar url location hide automatically autohide show hide 自动隐藏"
           }
         },
         "zh-Hant" : {
