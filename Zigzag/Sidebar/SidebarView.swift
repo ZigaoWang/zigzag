@@ -4110,6 +4110,9 @@ final class SidebarView: NSView {
     /// Mid-swipe: the space coming in, how far, 0 to 1, and which way the list moves (1 right, -1 left); nil and 0
     /// once the list springs home.
     var onSwipeLook: ((UUID?, CGFloat, CGFloat) -> Void)?
+    /// The window and floating sidebar ride the lists' spring. Nil means the lists are going home.
+    typealias SwipeSettle = (began: CFTimeInterval, duration: TimeInterval, progress: (TimeInterval) -> CGFloat)
+    var onSwipeSettle: ((UUID?, SwipeSettle) -> Void)?
     /// Fingers down on the sidebar, a swipe maybe to come: the spaces either side, to get their pages ready.
     var onSwipeMayStart: (([UUID]) -> Void)?
 
@@ -4575,11 +4578,15 @@ final class SidebarView: NSView {
             startLanding(direction: CGFloat(direction))
             // The rest of the blend rides the same slide, so it's done the moment the lists settle.
             let settle = Tokens.Motion.settling(Tokens.Motion.swipeSettle, offset: side * bounds.width + from, velocity: velocity)
-            finishChromeBlend(to: 1, began: landingStart?.began ?? CACurrentMediaTime(), settle) { [weak self] in self?.endChromeBlend() }
+            let timing: SwipeSettle = (landingStart?.began ?? CACurrentMediaTime(), settle.duration, settle.progress)
+            landingSettle = timing
+            defer { landingSettle = nil }
+            // Send the wash with the lists, before sampling the controls' ink can cost the first frames.
+            onSwipeSettle?(neighbor, timing)
+            if landingStart != nil { CATransaction.flush() }
+            finishChromeBlend(to: 1, began: timing.began, settle) { [weak self] in self?.endChromeBlend() }
             // Already tapped as the fingers crossed to this side; a flick that never crossed taps here.
             let tapped = swipeCrossing.side == direction
-            landingSettle = (landingStart?.began ?? CACurrentMediaTime(), settle.duration, settle.progress)
-            defer { landingSettle = nil }
             if onSwipeSpace?(direction) == true { if !tapped { Haptics.snap() }; return }
             landingVelocity = nil
             landingStart = nil
@@ -4587,12 +4594,14 @@ final class SidebarView: NSView {
         }
         // Called off: back the same way to how they were.
         let settle = Tokens.Motion.settling(Tokens.Motion.swipeSettle, offset: swipeOffset, velocity: velocity)
-        finishChromeBlend(to: 0, began: CACurrentMediaTime(), settle) { [weak self] in self?.endChromeBlend() }
-        settleHome(velocity: velocity)
+        let began = CACurrentMediaTime()
+        onSwipeSettle?(nil, (began, settle.duration, settle.progress))
+        settleHome(velocity: velocity, began: began)
+        finishChromeBlend(to: 0, began: began, settle) { [weak self] in self?.endChromeBlend() }
     }
 
     /// While the fingers' landing is handed to the window: when the lists set off and their settle, for the window's look.
-    private(set) var landingSettle: (began: CFTimeInterval, duration: TimeInterval, progress: (TimeInterval) -> CGFloat)?
+    private(set) var landingSettle: SwipeSettle?
 
     /// When the fingers lift to land, the lists set off at once, before the switch's work: the slides `transitionList`
     /// makes once the space has changed are the same ones, from the same moment, so they carry straight on (#649).
@@ -4613,10 +4622,9 @@ final class SidebarView: NSView {
                             fromKeyboard: true, velocity: landingVelocity ?? 0, began: began)
         Self.slideOut(scrollView, from: from, to: -side * bounds.width, like: incoming.scroll)
         followLists()
-        CATransaction.flush()
     }
 
-    private func settleHome(velocity: CGFloat) {
+    private func settleHome(velocity: CGFloat, began: CFTimeInterval) {
         let offset = swipeOffset
         swipeOffset = 0
         swipeTarget = 0
@@ -4640,9 +4648,10 @@ final class SidebarView: NSView {
             placePanes()
         }
         let curve = Tokens.Motion.swipeSettle
-        Tokens.Motion.slide(scrollView, fromOffsetX: offset, curve: curve, velocity: velocity)
+        defer { CATransaction.flush() }
+        Tokens.Motion.slide(scrollView, fromOffsetX: offset, curve: curve, velocity: velocity, began: began)
         guard let pane = out.first else { followLists(); return }
-        let duration = Tokens.Motion.slide(pane.scroll, fromOffsetX: offset, curve: curve, velocity: velocity)
+        let duration = Tokens.Motion.slide(pane.scroll, fromOffsetX: offset, curve: curve, velocity: velocity, began: began)
         followLists()
         // Hidden once home, unless a new swipe has it out again; it stays filled, and is brought up to date when it
         // next shows.

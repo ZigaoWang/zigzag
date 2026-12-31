@@ -344,6 +344,52 @@ struct SpaceSwitchLookTests {
         #expect(back.1 == 0)
     }
 
+    /// The floating sidebar's tint starts with the window wash, before the switch, or back toward home on cancel.
+    @Test(arguments: [false, true])
+    func theFloatingSidebarFollowsTheWashAtLift(cancelled: Bool) throws {
+        guard !Tokens.Motion.reduceMotion else { return }
+        let here = Library.shared.addSpace(name: "Here", color: .ink)
+        let there = Library.shared.addSpace(name: "There", color: .sky)
+        defer { Library.shared.removeSpace(here.id); Library.shared.removeSpace(there.id); HoverHold.release() }
+        let manager = TabManager(spaceID: here.id)
+        defer { manager.invalidate() }
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 1100, height: 700))
+        defer { controller.window?.close() }
+        let root = controller.root, sidebar = controller.sidebar
+        root.setSidebarVisible(false, animated: false)
+        root.layoutSubtreeIfNeeded()
+        root.reveal(true)
+        root.layoutSubtreeIfNeeded()
+        try #require(root.sidebarContainer.isFloating)
+        _ = sidebar.handleSwipe(try #require(scroll(0, phase: 1)))
+        try pull(sidebar, from: 0, to: cancelled ? 0.25 : 0.6)
+        let held = rgba(root.sidebarContainer.tint, in: sidebar.effectiveAppearance)
+        var wash: CAKeyframeAnimation?, tint: CAKeyframeAnimation?
+        func readLanding() {
+            wash = root.layer?.animation(forKey: "swipeLandingbackgroundColor") as? CAKeyframeAnimation
+            tint = sidebar.layer?.sublayers?.compactMap {
+                $0.animation(forKey: "swipeLandingbackgroundColor") as? CAKeyframeAnimation
+            }.first
+        }
+        let swipe = sidebar.onSwipeSpace
+        defer { sidebar.onSwipeSpace = swipe }
+        sidebar.onSwipeSpace = { direction in
+            readLanding()
+            return swipe?(direction) ?? false
+        }
+        _ = sidebar.handleSwipe(try #require(scroll(0, phase: cancelled ? 8 : 4)))
+        if cancelled { readLanding() }
+        #expect(manager.currentSpaceID == (cancelled ? here.id : there.id))
+        let windowWash = try #require(wash), floatingTint = try #require(tint)
+        #expect(windowWash.beginTime == floatingTint.beginTime)
+        #expect(windowWash.duration == floatingTint.duration)
+        let frames = try #require(floatingTint.values as? [CGColor])
+        try #require(frames.count > 2)
+        let first = rgba(frames.first), last = rgba(frames.last)
+        #expect(close(Array(first.prefix(3)), Array(held.prefix(3))))
+        #expect(cancelled ? first[2] > last[2] : first[2] < last[2])
+    }
+
     /// Fingers that pull the next space all the way over, hold, and lift: the controls are already in its look, and
     /// keep it while the switch that lift starts gives the window that look. Handed back as the fingers lifted, they
     /// showed in the look of the space being left for the frames the switch took (#649).
