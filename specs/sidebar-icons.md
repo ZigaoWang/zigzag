@@ -247,6 +247,8 @@ the update card, the tab numbers) treats the column as without it.
   Test: SidebarIconsTests.itSlidesOutAndBackSmoothly
   Test: SidebarIconsTests.outAndBackInMidWayItTurnsRoundFromWhereItIs
   Test: SidebarIconsTests.withReduceMotionItOnlyFades
+- As the column widens and tucks back, the selected row's shadow stays at its edge. Its fill never flashes darker.
+  Test: SidebarIconsTests.theSelectedRowsShadowStaysAtItsEdge
 - Over the empty card of a space with no page open, the sidebar and the card are the same ground, so the widened
   sidebar's edge is drawn: a hairline and a soft shadow on the card's side, the ones the hidden sidebar's card has over
   the page. They travel with the edge, coming as it sets off and gone as it's home, light or dark as the window is,

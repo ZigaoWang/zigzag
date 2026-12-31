@@ -1511,6 +1511,10 @@ final class SidebarView: NSView {
             func position(_ bounds: NSRect) -> NSPoint { NSPoint(x: layer.position.x + bounds.minX + anchor * bounds.width - home, y: layer.position.y) }
             func shadow(_ bounds: NSRect) -> CGPath {
                 let radius = min(layer.cornerRadius, bounds.width / 2, bounds.height / 2)
+                // A solid shadow shows through a translucent card as the column widens or tucks.
+                if view is SidebarRowView || view is FavoriteTile || view is SelectionCardView {
+                    return Self.cardShadowPath(in: bounds, cornerRadius: radius)
+                }
                 return CGPath(roundedRect: bounds, cornerWidth: radius, cornerHeight: radius, transform: nil)
             }
             var moves: [(String, Any, Any)] = [("bounds", NSValue(rect: start), NSValue(rect: end)), ("position", NSValue(point: position(start)), NSValue(point: position(end)))]

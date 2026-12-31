@@ -46,17 +46,18 @@ extension NSView {
     /// sized; before it has a size, it casts none.
     func refreshCardShadowPath() {
         guard let layer, layer.shadowOpacity > 0 else { return }
-        let b = layer.bounds
-        guard b.width > 4, b.height > 4 else { layer.shadowPath = CGMutablePath(); return }
-        let r = min(layer.cornerRadius, b.height / 2), inner = b.insetBy(dx: 2, dy: 2)
+        layer.shadowPath = Self.cardShadowPath(in: layer.bounds, cornerRadius: layer.cornerRadius)
+    }
+
+    static func cardShadowPath(in b: CGRect, cornerRadius: CGFloat) -> CGPath {
+        guard b.width > 4, b.height > 4 else { return CGMutablePath() }
+        let r = min(cornerRadius, b.width / 2, b.height / 2), inner = b.insetBy(dx: 2, dy: 2)
         let ring = CGMutablePath()
         ring.addRoundedRect(in: b, cornerWidth: r, cornerHeight: r)
         // The inner edge runs the other way round, so the shadow's nonzero fill leaves the middle empty.
-        var flip = CGAffineTransform(translationX: inner.midX * 2, y: 0).scaledBy(x: -1, y: 1)
-        if let reversed = CGPath(roundedRect: inner, cornerWidth: max(0, r - 2), cornerHeight: max(0, r - 2), transform: &flip) as CGPath? {
-            ring.addPath(reversed)
-        }
-        layer.shadowPath = ring
+        let flip = CGAffineTransform(translationX: inner.midX * 2, y: 0).scaledBy(x: -1, y: 1)
+        ring.addRoundedRect(in: inner, cornerWidth: max(0, r - 2), cornerHeight: max(0, r - 2), transform: flip)
+        return ring
     }
 }
 

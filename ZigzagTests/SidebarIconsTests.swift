@@ -2359,6 +2359,31 @@ struct SidebarIconsTests {
         }
     }
 
+    @Test(arguments: [false, true])
+    func theSelectedRowsShadowStaysAtItsEdge(_ onRight: Bool) throws {
+        Tokens.Motion.debugAnimationsOn = true
+        defer { Tokens.Motion.debugAnimationsOn = false }
+        try with(["addressBarPlace": "off", "sidebarOnRight": onRight]) {
+            try window(onRight: onRight) { controller, tabs in
+                fold(controller)
+                controller.window?.orderFrontRegardless()
+                let layer = try #require(controller.sidebar.list.row(for: tabs[2])?.layer)
+                try #require(layer.shadowOpacity > 0)
+                for show in [true, false] {
+                    controller.root.reveal(show)
+                    let move = try #require(layer.animation(forKey: "widen.shadowPath") as? CABasicAnimation)
+                    #expect(move.duration == (show ? Tokens.Motion.columnWiden : Tokens.Motion.columnTuck).duration)
+                    for value in [move.fromValue, move.toValue] {
+                        let path = try #require(value) as! CGPath
+                        let box = path.boundingBoxOfPath
+                        #expect(path.contains(CGPoint(x: box.midX, y: box.minY + 1)))
+                        #expect(!path.contains(CGPoint(x: box.midX, y: box.midY)))
+                    }
+                }
+            }
+        }
+    }
+
     /// Going back, the names fade first and the edge waits for them: none is ever cut by it. The rows' fills end the
     /// rows' inset short of the edge all the way, so they're the tiles when the column is laid out and nothing is
     /// left to vanish then (#1010).
@@ -2437,19 +2462,22 @@ struct SidebarIconsTests {
         Tokens.Motion.debugReduceMotion = true
         defer { Tokens.Motion.debugReduceMotion = false }
         try with(["addressBarPlace": "off"]) {
-            try window { controller, _ in
+            try window { controller, tabs in
                 fold(controller)
                 let root = controller.root
                 controller.window?.orderFrontRegardless()
+                let selected = try #require(controller.sidebar.list.row(for: tabs[2])?.layer)
                 root.reveal(true)
                 let layer = try #require(root.sidebarContainer.layer)
                 // Nothing travels: the widened column is there at once.
+                #expect(selected.animation(forKey: "widen.shadowPath") == nil)
                 #expect(layer.animation(forKey: "slide") == nil && layer.mask == nil)
                 #expect(root.sidebarContainer.frame == root.floatingFrame && controller.sidebar.isWidened)
                 #expect(root.layer?.animation(forKey: kCATransition) is CATransition, "a fade")
                 // Back, the column at once, on a fade.
                 root.reveal(false)
                 root.layoutSubtreeIfNeeded()
+                #expect(selected.animation(forKey: "widen.shadowPath") == nil)
                 #expect(root.sidebarContainer.frame == root.columnFrame && !controller.sidebar.isWidened)
                 #expect(root.layer?.animation(forKey: kCATransition) is CATransition && root.paneCards[0].layer?.mask == nil)
             }
