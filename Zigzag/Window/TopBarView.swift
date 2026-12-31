@@ -619,6 +619,10 @@ final class TopBarGripView: NSView {
     var targetSize: TopBarSize? {
         didSet { refreshTarget() }
     }
+    /// While pulling past Full with the bookmarks bar hidden, the cue offers the bar instead of a size (#1093).
+    var offersBookmarksBar = false {
+        didSet { guard oldValue != offersBookmarksBar else { return }; refreshTarget() }
+    }
     var isDragging = false {
         didSet { refreshTarget() }
     }
@@ -698,8 +702,11 @@ final class TopBarGripView: NSView {
     }
 
     private func refreshTarget() {
-        targetLabel.stringValue = targetSize?.title ?? ""
-        let shows = isDragging && targetSize != nil
+        let cue = offersBookmarksBar
+            ? String(localized: "Show bookmarks bar", comment: "Drag cue under the top bar's grip while pulling past Full with the bookmarks bar hidden.")
+            : targetSize?.title ?? ""
+        targetLabel.stringValue = cue
+        let shows = isDragging && !cue.isEmpty
         targetBadge.isHidden = !shows
         targetLabel.isHidden = !shows
         targetBadge.needsLayout = true
