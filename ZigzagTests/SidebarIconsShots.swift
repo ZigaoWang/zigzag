@@ -562,6 +562,21 @@ struct SidebarIconsShots {
         return NSBitmapImageRep(cgImage: try #require(capture(.null, list, options.rawValue)?.takeRetainedValue()))
     }
 
+    /// A virtual display can stop drawing animations outside its bounds. On a dedicated test
+    /// display keep the pair in view. Elsewhere keep both windows off every screen.
+    private func position(_ window: NSWindow, over backdrop: NSWindow) throws {
+        let onScreen = ProcessInfo.processInfo.environment["ZZ_TEST_DISPLAY"] == "1"
+        let screen = try #require(NSScreen.main).visibleFrame
+        let origin = onScreen
+            ? NSPoint(x: screen.midX - window.frame.width / 2, y: screen.midY - window.frame.height / 2)
+            : NSPoint(x: (NSScreen.screens.map(\.frame.minX).min() ?? 0) - 3000, y: 200)
+        window.setFrameOrigin(origin)
+        backdrop.setFrameOrigin(NSPoint(x: origin.x - 40, y: origin.y - 40))
+        for view in [window, backdrop] {
+            try #require(NSScreen.screens.contains { $0.frame.intersects(view.frame) } == onScreen)
+        }
+    }
+
     /// Closed, loaded and selected (#1028) on solid spaces, on their glass, frosted and clear, over a black, a white and
     /// a busy window, light and dark, normal and with Increase Contrast, as composited: loaded parts from closed and
     /// sits nearer to it than to selected. Pictures: icons-loaded-<look>-<contrast>-<ground>-<folded|widened|open>.
@@ -609,10 +624,7 @@ struct SidebarIconsShots {
                     behind.contentView = backdrops[0].1
                     window.orderFront(nil)
                     behind.order(.below, relativeTo: window.windowNumber)
-                    let far = NSPoint(x: (NSScreen.screens.map(\.frame.minX).min() ?? 0) - 3000, y: 200)
-                    window.setFrameOrigin(far)
-                    behind.setFrameOrigin(NSPoint(x: far.x - 40, y: far.y - 40))
-                    try #require(NSScreen.screens.allSatisfy { !$0.frame.intersects(window.frame) && !$0.frame.intersects(behind.frame) })
+                    try position(window, over: behind)
                     for ground in grounds {
                         // Light or dark as the window takes it: a pale color like coral stays light at night.
                         if dark, ground.look.readableAppearance == "light" { continue }
@@ -679,7 +691,7 @@ struct SidebarIconsShots {
 
     /// The open sidebar, the column and the column widened over the same busy window, as the window server composites
     /// them, glass and all: icons-glass-<look>-<glass>-<page>-<open|rest|widened>. Its windows show at their own
-    /// strength, off every display, and only they are in the picture.
+    /// strength and only they are in the picture.
     @Test(.enabled(if: StayBehind.showsWindows, "Needs ZZ_SHOW_TEST_WINDOWS=1"))
     func glassShots() async throws {
         let restore = try allowOffscreenWindows()
@@ -700,11 +712,7 @@ struct SidebarIconsShots {
                         defer { behind.close() }
                         window.orderFront(nil)
                         behind.order(.below, relativeTo: window.windowNumber)
-                        // Ordered in, AppKit puts a window back on a display: off them all again before it shows.
-                        let far = NSPoint(x: (NSScreen.screens.map(\.frame.minX).min() ?? 0) - 3000, y: 200)
-                        window.setFrameOrigin(far)
-                        behind.setFrameOrigin(NSPoint(x: far.x - 40, y: far.y - 40))
-                        try #require(NSScreen.screens.allSatisfy { !$0.frame.intersects(window.frame) && !$0.frame.intersects(behind.frame) }, "off every display: \(window.frame) \(behind.frame)")
+                        try position(window, over: behind)
                         StayBehind.reveal(behind)
                         StayBehind.reveal(window)
                         let name = "\(dark ? "dark" : "light")-\(liquid ? "liquid" : "frosted")-\(borderless ? "borderless" : "framed")"
