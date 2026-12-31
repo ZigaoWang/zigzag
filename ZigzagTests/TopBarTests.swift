@@ -330,6 +330,70 @@ struct TopBarTests {
         #expect(root.cardFrame.minY == root.topBar.frame.maxY)
     }
 
+    @Test func grabbingTheGripDuringASettleTakesOverAtTheShownHeight() throws {
+        let motion = Tokens.Motion.debugAnimationsOn
+        defer { Tokens.Motion.debugAnimationsOn = motion }
+        Tokens.Motion.debugAnimationsOn = true
+        try withTopBarSize(.full) {
+            UserDefaults.standard.set(TopBarSize.full.rawValue, forKey: TopBarView.sizeKey)
+            NotificationCenter.default.post(name: TopBarView.sizeChanged, object: nil)
+            let (root, _) = gripRoot()
+            let window = NSWindow(contentRect: NSRect(x: -6000, y: 200, width: 1280, height: 800),
+                                  styleMask: [.borderless], backing: .buffered, defer: false)
+            window.isReleasedWhenClosed = false
+            window.contentView = root
+            defer { window.close() }
+            root.layoutSubtreeIfNeeded()
+            let grip = root.topBar.grip, geometry = root.topBarGeometry
+            func event(_ type: NSEvent.EventType, at point: NSPoint) throws -> NSEvent {
+                try #require(NSEvent.mouseEvent(with: type, location: root.convert(point, to: nil), modifierFlags: [],
+                                                timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+                                                context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+            }
+            // Drag down from Full and release: it starts settling toward Compact.
+            let bar = root.topBar.frame
+            let drag = (geometry.fullHeight - geometry.compactHeight) * 0.75
+            let releaseHeight = geometry.fullHeight - drag
+            grip.mouseDown(with: try event(.leftMouseDown, at: NSPoint(x: bar.midX, y: bar.maxY)))
+            grip.mouseDragged(with: try event(.leftMouseDragged, at: NSPoint(x: bar.midX, y: bar.maxY - drag)))
+            #expect(abs(root.topBar.frame.height - releaseHeight) < 0.01)
+            grip.mouseUp(with: try event(.leftMouseUp, at: NSPoint(x: bar.midX, y: bar.maxY - drag)))
+            #expect(root.debugIsSettlingTopBar && grip.targetSize == .compact)
+            // Halfway through the snap, the bar is between the two sizes.
+            let settle = TopBarSettle.duration(reduceMotion: false)
+            let base = CACurrentMediaTime()
+            root.debugAdvanceTopBarSettle(to: base)
+            root.debugAdvanceTopBarSettle(to: base + settle * 0.5)
+            let shown = root.topBar.frame.height
+            #expect(shown > geometry.compactHeight && shown < releaseHeight, "shown \(shown)")
+            #expect(abs(root.topBarGeometry.height - shown) < 0.01)
+            // Pressing the grip again cancels the snap where the bar is shown, with no jump.
+            let regrab = NSPoint(x: root.topBar.frame.midX, y: root.topBar.frame.maxY)
+            grip.mouseDown(with: try event(.leftMouseDown, at: regrab))
+            #expect(!root.debugIsSettlingTopBar)
+            #expect(abs(root.topBar.frame.height - shown) < 0.01)
+            #expect(grip.isDragging && grip.targetSize == TopBarSize.nearest(to: shown, in: geometry))
+            // Drag it taller, toward Full: it follows the pointer from there.
+            let secondHeight = geometry.compactHeight + (geometry.fullHeight - geometry.compactHeight) * 0.75
+            let reach = NSPoint(x: regrab.x, y: regrab.y + secondHeight - shown)
+            grip.mouseDragged(with: try event(.leftMouseDragged, at: reach))
+            #expect(abs(root.topBar.frame.height - secondHeight) < 0.01)
+            #expect(grip.targetSize == .full)
+            // Releasing snaps to Full and leaves no settle behind.
+            grip.mouseUp(with: try event(.leftMouseUp, at: reach))
+            #expect(root.debugIsSettlingTopBar && grip.isDragging && grip.targetSize == .full)
+            let finish = CACurrentMediaTime()
+            root.debugAdvanceTopBarSettle(to: finish)
+            root.debugAdvanceTopBarSettle(to: finish + settle)
+            #expect(!root.debugIsSettlingTopBar)
+            #expect(!grip.isDragging && grip.targetSize == nil && grip.targetBadge.isHidden)
+            #expect(TopBarView.size == .full)
+            #expect(UserDefaults.standard.string(forKey: TopBarView.sizeKey) == TopBarSize.full.rawValue)
+            #expect(root.topBar.frame.height == geometry.fullHeight && root.topBarGeometry.height == geometry.fullHeight)
+            #expect(root.cardFrame.minY == root.topBar.frame.maxY)
+        }
+    }
+
     @Test func aDragInOneWindowMovesEveryWindowsBar() throws {
         try withTopBarSize(.full) {
             let (a, _) = gripRoot()

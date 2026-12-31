@@ -3821,9 +3821,11 @@ final class BrowserRootView: SpaceFrameView {
     // MARK: Top bar grip
 
     func beginTopBarResize(at point: NSPoint) {
-        guard topBarSettleLink == nil, !topBar.grip.isHidden else { return }
+        guard !topBar.grip.isHidden else { return }
+        // A new press takes over a live settle where the bar is shown now, not where it was headed.
+        cancelTopBarSettle()
         layoutSubtreeIfNeeded()
-        let start = topBar.frame.height
+        let start = displayedTopBarHeight
         let geometry = topBar.barGeometry
         topBarDrag = (height: start, y: point.y)
         topBar.previewHeight = start
@@ -3894,11 +3896,22 @@ final class BrowserRootView: SpaceFrameView {
     }
 
     @objc private func stepTopBarSettle(_ link: CADisplayLink) {
+        advanceTopBarSettle(to: CACurrentMediaTime())
+    }
+
+    /// The bar's height as it is shown: its presentation height while it moves in Core Animation, else its frame.
+    private var displayedTopBarHeight: CGFloat {
+        if let layer = topBar.layer, let shown = layer.presentation(), layer.animationKeys()?.isEmpty == false {
+            return shown.bounds.height
+        }
+        return topBar.frame.height
+    }
+
+    private func advanceTopBarSettle(to now: TimeInterval) {
         guard let size = topBarSettleSize else {
             cancelTopBarSettle()
             return
         }
-        let now = CACurrentMediaTime()
         if topBarSettleStart == nil { topBarSettleStart = now }
         let duration = TopBarSettle.duration(reduceMotion: false)
         let progress: CGFloat = duration > 0 ? CGFloat(min(max((now - (topBarSettleStart ?? now)) / duration, 0), 1)) : 1
@@ -3920,6 +3933,13 @@ final class BrowserRootView: SpaceFrameView {
         topBarSettleStart = nil
         topBarSettleSize = nil
     }
+
+    #if DEBUG
+    var debugIsSettlingTopBar: Bool { topBarSettleLink != nil }
+
+    /// Advances a live settle to `now` without waiting for a display frame.
+    func debugAdvanceTopBarSettle(to now: TimeInterval) { advanceTopBarSettle(to: now) }
+    #endif
 
     private func finishTopBarSettle(size: TopBarSize) {
         cancelTopBarSettle()
