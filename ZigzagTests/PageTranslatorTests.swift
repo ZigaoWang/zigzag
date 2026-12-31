@@ -1203,9 +1203,11 @@ extension PageTranslatorTests {
         let keys = ["TranslateInto", "TranslateOffers", "TranslateAlways", "TranslateNever", "TranslateNeverSites"]
         let saved = keys.map { (key: $0, value: defaults.object(forKey: $0)) }
         let library = Library.shared.snapshot, faked = PageTranslator.fakesTranslation
+        let languages = PageTranslator.debugPreferredLanguages
         defer {
             for (key, value) in saved { if let value { defaults.set(value, forKey: key) } else { defaults.removeObject(forKey: key) } }
             PageTranslator.fakesTranslation = faked
+            PageTranslator.debugPreferredLanguages = languages
             Library.shared.restore(library)
         }
         for key in keys { defaults.removeObject(forKey: key) }
@@ -1213,6 +1215,8 @@ extension PageTranslatorTests {
         defaults.set(offers, forKey: "TranslateOffers")
         defaults.set(always, forKey: "TranslateAlways")
         PageTranslator.fakesTranslation = true
+        // This reader knows only the target language, even on Macs that list Dutch.
+        PageTranslator.debugPreferredLanguages = []
         let server = try LocalPageServer { _, path in
             path == "/slow" ? LocalPageServer.Reply(delay: 60)
                 : pages[path].map { LocalPageServer.Reply.html($0) } ?? LocalPageServer.Reply(status: "404 Not Found")
