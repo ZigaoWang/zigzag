@@ -1096,6 +1096,55 @@ struct TopBarTests {
         }
     }
 
+    @Test func pullingCollapsedBarBackToPressPointCancelsInEveryWindow() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let reduce = Tokens.Motion.debugReduceMotion
+        defer { Tokens.Motion.debugReduceMotion = reduce }
+        Tokens.Motion.debugReduceMotion = true
+        try withAddressPlace(.always) {
+            try withTopBarSize(.full) {
+                let (a, managerA, _) = topBarWindow("pullout-cancel-a")
+                let (b, managerB, _) = topBarWindow("pullout-cancel-b")
+                defer { a.window?.close(); b.window?.close(); managerA.invalidate(); managerB.invalidate() }
+                let rootA = a.root, rootB = b.root, geometry = rootA.topBarGeometry
+                let gap = geometry.fullHeight - geometry.compactHeight
+                let savedPlace = BrowserRootView.addressBarPlace
+                let savedSize = TopBarView.size
+                let savedSizeValue = UserDefaults.standard.string(forKey: TopBarView.sizeKey)
+                #expect(savedPlace == .always && savedSize == .full)
+                let bar = rootA.topBar.frame
+                rootA.beginTopBarResize(at: NSPoint(x: bar.midX, y: bar.maxY))
+                rootA.resizeTopBar(to: NSPoint(x: bar.midX, y: bar.maxY + (geometry.compactHeight - geometry.fullHeight) - TopBarCollapseDrag.threshold - 1))
+                rootA.endTopBarResize()
+                rootA.layoutSubtreeIfNeeded(); rootB.layoutSubtreeIfNeeded()
+                #expect(rootA.isTopBarCollapsed && rootB.isTopBarCollapsed)
+                let start = NSPoint(x: 450, y: 10)
+                rootA.beginCollapsedTopBarResize(at: start)
+                rootA.resizeTopBar(to: NSPoint(x: start.x, y: start.y + TopBarCollapseDrag.threshold + gap * 0.75))
+                rootA.layoutSubtreeIfNeeded(); rootB.layoutSubtreeIfNeeded()
+                #expect(rootA.isRevealingCollapsedTopBar && !rootA.topBar.isHidden)
+                #expect(rootB.isTopBarCollapsed && rootB.topBar.isHidden)
+                // Dragging back up to the original press point before releasing cancels the pull-out.
+                rootA.resizeTopBar(to: start)
+                rootA.layoutSubtreeIfNeeded(); rootB.layoutSubtreeIfNeeded()
+                #expect(!rootA.isRevealingCollapsedTopBar && rootA.isTopBarCollapsed && rootA.topBar.isHidden)
+                #expect(!rootA.barHoldsAddress && rootA.sidebarContainer.sidebar.holdsAddress)
+                #expect(rootA.topBar.previewHeight == nil && !rootA.topBar.grip.isDragging)
+                #expect(rootB.isTopBarCollapsed && rootB.topBar.isHidden)
+                rootA.endTopBarResize()
+                rootA.layoutSubtreeIfNeeded(); rootB.layoutSubtreeIfNeeded()
+                #expect(BrowserRootView.topBarCollapsed && rootA.isTopBarCollapsed && rootB.isTopBarCollapsed)
+                #expect(rootA.topBar.isHidden && rootB.topBar.isHidden)
+                #expect(!rootA.barHoldsAddress && !rootB.barHoldsAddress)
+                #expect(rootA.sidebarContainer.sidebar.holdsAddress && rootB.sidebarContainer.sidebar.holdsAddress)
+                #expect(rootA.topBar.previewHeight == nil && !rootA.topBar.grip.isDragging)
+                #expect(TopBarView.size == savedSize && UserDefaults.standard.string(forKey: TopBarView.sizeKey) == savedSizeValue)
+                #expect(BrowserRootView.addressBarPlace == savedPlace && !rootA.autohidesBar)
+            }
+        }
+    }
+
     @Test func buttonsThenTheAddressToThePagesEdge() {
         let frames = TopBarView.frames(width: 1000, buttons: 3, trafficLightsWidth: 0, trailingInset: inset)
         #expect(frames.buttons.count == 3)

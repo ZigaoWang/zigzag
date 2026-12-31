@@ -40,10 +40,13 @@
   Test: TopBarTests.draggingAboveCompactCollapsesOnlyPastTheThreshold
 - Pulling a collapsed bar down brings it back: past a small threshold it enters at Compact and grows toward Full,
   snapping to whichever preset is nearer on release; dragging back above that threshold after it appears leaves it
-  at Compact and snaps there on release. Always comes back open, and Hide automatically keeps its normal hide and
-  return; dragging past Full does not change the choice or latch it open.
+  at Compact and snaps there on release, except dragging back up to the original press point before releasing
+  cancels the pull-out and leaves the bar collapsed in every window with its saved size and placement unchanged.
+  Always comes back open, and Hide automatically keeps its normal hide and return; dragging past Full does not
+  change the choice or latch it open.
   Test: TopBarTests.pullingACollapsedBarDownEntersAtCompactAndSnaps
   Test: TopBarTests.pullOutDraggingBackAboveThresholdSnapsToCompact
+  Test: TopBarTests.pullingCollapsedBarBackToPressPointCancelsInEveryWindow
   Test: TopBarTests.pullOutRestoresAlwaysAndAutohideWithoutLocking
   Test: TopBarTests.overDraggingPastFullDoesNotLatchOrChangePlace
 - Only a bar in use for the address (Always or Hide automatically) is offered the grip and pull-out; with Off

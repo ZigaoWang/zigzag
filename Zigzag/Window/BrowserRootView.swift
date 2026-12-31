@@ -3874,7 +3874,15 @@ final class BrowserRootView: SpaceFrameView {
         let geometry = TopBarView.geometry(for: window)
         let dy = point.y - drag.startY
         if drag.fromCollapsed {
-            if !drag.entered {
+            if drag.entered, dy <= TopBarCollapseDrag.cancelThreshold {
+                drag.entered = false
+                drag.target = .collapsed
+                topBarDrag = drag
+                isRevealingCollapsedTopBar = false
+                topBar.previewHeight = nil
+                clearTopBarGrip()
+                (window?.windowController as? BrowserWindowController)?.placeAddress()
+            } else if !drag.entered {
                 guard let result = TopBarCollapseDrag.pullOut(dy: dy, in: geometry) else { return }
                 drag.entered = true
                 drag.target = result.target

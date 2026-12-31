@@ -74,6 +74,9 @@ enum TopBarCollapseDrag {
         let height = min(geometry.fullHeight, max(geometry.compactHeight, geometry.compactHeight + dy - threshold))
         return (.preset(TopBarSize.nearest(to: height, in: geometry)), height)
     }
+
+    /// Once pulled out, dragging back up to the original press point cancels the pull-out (#1094).
+    static let cancelThreshold: CGFloat = 0
 }
 
 /// The release animation's arithmetic: how long a release takes, and where the bar is part way through it.
