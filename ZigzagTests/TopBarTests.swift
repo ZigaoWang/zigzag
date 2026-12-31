@@ -56,12 +56,13 @@ struct TopBarTests {
         // A split's strips in the bar are the bar's height, with their controls on its line.
         let strips = TopBarView.stripFrames(panes: [0...499, 500...999], trafficLightsWidth: 0, leadingInset: 0, inset: 0)
         #expect(strips.allSatisfy { $0.frame.height == height && $0.frame.midY == TopBarView.midY })
-        // Autohide travels the whole bar, and the bookmarks row keeps its gaps around the shorter bar.
+        // Autohide travels the whole bar; the bookmarks row keeps its own height below it, whatever the bar's size.
         #expect(root.autohideTravel(at: 0) == root.topBarFrame.maxY)
         root.showsBookmarksBar = true
         root.layoutSubtreeIfNeeded()
-        #expect(root.bookmarksBar.frame.height == BookmarksBarView.heightUnderBar)
-        #expect(BookmarksBarView.heightUnderBar == BookmarksBarView.chipHeight + BookmarksBarView.rowGap)
+        #expect(root.bookmarksBar.frame.height == BookmarksBarView.chipHeight)
+        #expect(abs(root.bookmarksBar.frame.minY - root.topBar.frame.maxY) < 0.5)
+        #expect(root.cardFrame.minY == root.bookmarksBar.frame.maxY)
         // At a tall Sidebar size the address grows too, and either size of bar makes room for it.
         let defaults = UserDefaults.standard
         let savedSize = defaults.object(forKey: "SidebarSize"), savedPercent = defaults.object(forKey: "SidebarSizePercent")

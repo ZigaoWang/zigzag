@@ -2874,22 +2874,18 @@ final class BrowserRootView: SpaceFrameView {
 
     private func pageAreaFrame(showingBar: Bool) -> NSRect {
         let geometry = topBarGeometry
-        bookmarksBar.topBarHeight = geometry.height
         return Self.pageArea(in: bounds, sidebarVisible: chromeSidebarShown, sidebarWidth: dockedWidth, edgeToEdge: isEdgeToEdge,
                              borderless: Self.isBorderless, topBar: !isImmersive && showingBar, barInset: topBarInset, barOffset: barOffset,
-                             onRight: sidebarOnRight, bookmarks: bookmarksBarShown, barHeight: geometry.height,
-                             bookmarksHeight: bookmarksBar.heightUnderBarForBar)
+                             onRight: sidebarOnRight, bookmarks: bookmarksBarShown, barHeight: geometry.height)
     }
 
-    /// The Bookmarks Bar's row on the grid the rows above the page keep: its chips on the traffic lights' line (or a
-    /// second row under the bar's, as far from its buttons as they are from its edges), its first icon on the
-    /// column of what leads the row above, and its » ending where that row's last button does. The column is the
-    /// one the bar above the page would have, whether it's there or not, so turning it on moves the chips down only.
+    /// The Bookmarks Bar's row is its chips' own height at the window's top or directly under the bar, its first icon
+    /// on the column of what leads the row above, and its » ending where that row's last button does. The column is
+    /// the one the bar above the page would have, whether it's there or not, so turning it on moves the chips down only.
     private func placeBookmarksBar() {
         let frame = bookmarksBarFrame.offsetBy(dx: 0, dy: barBounce)
         bookmarksBar.frame = frame
         let underBar = showsTopBar && !isImmersive
-        bookmarksBar.rowCenter = underBar ? BookmarksBarView.chipHeight / 2 : BookmarksBarView.heightAlone / 2
         let page = pageAreaFrame
         let insets = TopBarView.insets(bar: frame, page: page, window: bounds)
         let icon = Tokens.Metric.favicon, button = Tokens.Sidebar.button
@@ -2919,18 +2915,18 @@ final class BrowserRootView: SpaceFrameView {
         bookmarksBar.slide(from: old, curve: curve)
     }
 
-    /// The Bookmarks Bar's row: across the page's width, from the window's top (or the bar's foot) to the page.
+    /// The Bookmarks Bar's row: across the page's width, its own chips' height at the window's top (or directly under
+    /// the bar), with the page starting where it ends.
     var bookmarksBarFrame: NSRect {
         let page = pageAreaFrame
-        let height = bookmarksBar.heightUnderBarForBar
-        let top = isImmersive || !showsTopBar ? bounds.minY : page.minY - height
+        let top = isImmersive || !showsTopBar ? bounds.minY : page.minY - BookmarksBarView.chipHeight
         return NSRect(x: page.minX, y: top, width: page.width, height: max(0, page.minY - top))
     }
 
     /// Where the pages go: under the bar, or up into its room as Autohide takes it out (#359).
     static func pageArea(in bounds: NSRect, sidebarVisible: Bool, sidebarWidth: CGFloat, edgeToEdge: Bool, borderless: Bool, topBar: Bool,
                          barInset: CGFloat = 0, barOffset: CGFloat = 0, onRight: Bool = false, bookmarks: Bool = false,
-                         barHeight: CGFloat = TopBarView.height, bookmarksHeight: CGFloat = BookmarksBarView.heightUnderBar) -> NSRect {
+                         barHeight: CGFloat = TopBarView.height) -> NSRect {
         let inset = Tokens.Metric.cardInset
         var area: NSRect
         if edgeToEdge {
@@ -2949,8 +2945,8 @@ final class BrowserRootView: SpaceFrameView {
             area.origin.y = top
         }
         guard bookmarks else { return area }
-        // The Bookmarks Bar's row takes the top: on the traffic lights' line by itself, or a row under the bar.
-        let top = topBar ? area.minY + bookmarksHeight : bounds.minY + BookmarksBarView.heightAlone
+        // The Bookmarks Bar's row is its chips' own height: the page starts where the row ends, no gap either side.
+        let top = (topBar ? area.minY : bounds.minY) + BookmarksBarView.chipHeight
         area.size.height = max(0, area.maxY - top)
         area.origin.y = top
         return area

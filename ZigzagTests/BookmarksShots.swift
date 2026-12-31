@@ -64,7 +64,7 @@ struct BookmarksShots {
 
     /// The bar in every layout, light and dark, measured: chips on the row's line by their middles and their names by
     /// their capitals, the first icon on the column of what leads the row above, the » ending where that row's last
-    /// button does, and the rows above the page `rowGap` apart. Pictures of each, and one sheet of them all.
+    /// button does, and the row exactly its chips' height wherever it sits. Pictures of each, and one sheet of them all.
     @Test func theBarInEveryLayout() async throws {
         await BookmarkStoreTests.loaded()
         let restore = BookmarksBarTests.showing(true)
@@ -121,24 +121,23 @@ struct BookmarksShots {
                 if layout.off { continue }
                 let underBar = layout.addressAbove
                 let shown = bar.chips.prefix(bar.shownCount)
-                // One line: every chip's middle on it, and with the bar above the page, its own buttons' rows apart.
-                let line = underBar ? BookmarksBarView.chipHeight / 2 : Tokens.Sidebar.addressTop / 2
+                // One line: every chip's middle in the row, which is the chips' own height wherever it sits.
+                let line = BookmarksBarView.chipHeight / 2
                 for chip in shown {
                     #expect(abs(chip.frame.midY - line) < 0.5, "\(name): \(chip.frame)")
                     #expect(chip.frame.height == Tokens.Sidebar.button)
                     if chip.isIconOnly { #expect(chip.frame.width == chip.frame.height, "\(name): \(chip.frame)") }
                 }
                 if !underBar {
-                    // On the sidebar's top row's line, the page starting where its address does.
-                    let sidebar = controller.sidebar
-                    if !layout.sidebarHidden { #expect(abs(bar.frame.minY + line - sidebar.trafficLightCenterY) < 0.5, "\(name) on the top row's line") }
-                    #expect(abs(root.cardFrame.minY - Tokens.Sidebar.addressTop) < 0.5, "\(name) page under the address's top")
+                    // Its own row at the window's top, the page starting where it ends.
+                    #expect(bar.frame.minY == 0 && bar.frame.height == BookmarksBarView.chipHeight, "\(name)")
+                    #expect(root.cardFrame.minY == bar.frame.maxY, "\(name) above the page")
                 }
                 if underBar, let chip = shown.first {
+                    #expect(bar.frame.height == BookmarksBarView.chipHeight, "\(name)")
                     let chipTop = bar.convert(chip.frame, to: root).minY
-                    let buttons = top.convert(NSRect(x: 0, y: TopBarView.height / 2 + Tokens.Sidebar.button / 2, width: 0, height: 0), to: root).minY
-                    #expect(abs(chipTop - buttons - BookmarksBarView.rowGap) < 0.5, "\(name): \(chipTop) after \(buttons)")
-                    #expect(abs(root.cardFrame.minY - bar.convert(chip.frame, to: root).maxY - BookmarksBarView.rowGap) < 0.5, "\(name) above the page")
+                    #expect(abs(chipTop - top.frame.maxY) < 0.5, "\(name): \(chipTop) under \(top.frame.maxY)")
+                    #expect(abs(root.cardFrame.minY - bar.convert(chip.frame, to: root).maxY) < 0.5, "\(name) above the page")
                 }
                 // The first icon's column: the lights' where they lead the row above, else that row's first glyph.
                 let iconX = bar.convert(NSPoint(x: bar.iconStart, y: 0), to: root).x
