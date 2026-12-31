@@ -47,6 +47,11 @@ struct TopBarGeometry: Equatable {
     }
 }
 
+/// Distance above Compact to hide the bar, or down from the press to pull it back out.
+enum TopBarCollapseDrag {
+    static let threshold: CGFloat = 8
+}
+
 /// The release animation's arithmetic: how long a release takes, and where the bar is part way through it.
 enum TopBarSettle {
     static func duration(reduceMotion: Bool = Tokens.Motion.reduceMotion) -> TimeInterval {
@@ -619,6 +624,9 @@ final class TopBarGripView: NSView {
     var targetSize: TopBarSize? {
         didSet { refreshTarget() }
     }
+    var targetCollapsed = false {
+        didSet { guard oldValue != targetCollapsed else { return }; refreshTarget() }
+    }
     /// While pulling past Full with the bookmarks bar hidden, the cue offers the bar instead of a size (#1093).
     var offersBookmarksBar = false {
         didSet { guard oldValue != offersBookmarksBar else { return }; refreshTarget() }
@@ -702,9 +710,14 @@ final class TopBarGripView: NSView {
     }
 
     private func refreshTarget() {
-        let cue = offersBookmarksBar
-            ? String(localized: "Show bookmarks bar", comment: "Drag cue under the top bar's grip while pulling past Full with the bookmarks bar hidden.")
-            : targetSize?.title ?? ""
+        let cue: String
+        if targetCollapsed {
+            cue = String(localized: "Hide", comment: "Target label under the top bar while dragging above Compact to collapse it.")
+        } else if offersBookmarksBar {
+            cue = String(localized: "Show bookmarks bar", comment: "Drag cue under the top bar's grip while pulling past Full with the bookmarks bar hidden.")
+        } else {
+            cue = targetSize?.title ?? ""
+        }
         targetLabel.stringValue = cue
         let shows = isDragging && !cue.isEmpty
         targetBadge.isHidden = !shows
@@ -736,6 +749,102 @@ final class TopBarGripBadge: ColorView {
 /// The bar's ground: paint only, the bar under it takes the clicks.
 final class BarGround: ColorView {
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
+}
+
+/// The small top-edge peek offered while the bar above the page is collapsed (#1095): centered over the would-be
+/// bar, just below the native resize/titlebar band.
+enum TopBarPeek {
+    static let topInset: CGFloat = 5
+    static let hitWidth: CGFloat = 44
+    static let hitHeight: CGFloat = 14
+    static let hoverWidth: CGFloat = 64
+    static let hoverSlop: CGFloat = 4
+    static let lineWidth: CGFloat = 30
+    static let lineHeight: CGFloat = 2
+    static var label: String {
+        String(localized: "Show top bar", comment: "Accessibility label and tooltip for the top-edge grip that pulls a collapsed top bar back down.")
+    }
+
+    static func frame(in bounds: NSRect, bar: NSRect) -> NSRect {
+        let width = min(hitWidth, bounds.width)
+        let height = min(hitHeight, bounds.height)
+        let x = min(max(bounds.minX, bar.midX - width / 2), bounds.maxX - width)
+        let y = min(max(bounds.minY, bounds.minY + topInset), max(bounds.minY, bounds.maxY - height))
+        return NSRect(x: x, y: y, width: width, height: height)
+    }
+
+    static func hoverFrame(in bounds: NSRect, bar: NSRect) -> NSRect {
+        let peek = frame(in: bounds, bar: bar)
+        let width = min(hoverWidth, bounds.width)
+        let x = min(max(bounds.minX, peek.midX - width / 2), bounds.maxX - width)
+        let height = min(bounds.height, max(0, peek.maxY + hoverSlop - bounds.minY))
+        return NSRect(x: x, y: bounds.minY, width: width, height: height)
+    }
+}
+
+/// The peek's small hit target and grip. It subclasses `InteractiveView` so `BrowserWindow`'s titlebar route
+/// delivers presses here and keeps the drag target across the view hiding on grab.
+final class TopBarPeekView: InteractiveView {
+    var onBegin: ((NSPoint) -> Void)?
+    var onDrag: ((NSPoint) -> Void)?
+    var onEnd: ((NSPoint) -> Void)?
+
+    private let line = BarGround(color: Tokens.Color.textSecondary)
+
+    override init(frame frameRect: NSRect) {
+        super.init(frame: frameRect)
+        addSubview(line)
+        setAccessibilityElement(true)
+        setAccessibilityRole(.button)
+        let label = TopBarPeek.label
+        setAccessibilityLabel(label)
+        setAccessibilityHelp(label)
+        toolTip = label
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+    override func resetCursorRects() {
+        addCursorRect(bounds, cursor: .rowResize)
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        onBegin?(event.locationInWindow)
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        onDrag?(event.locationInWindow)
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        onEnd?(event.locationInWindow)
+    }
+
+    override func layout() {
+        super.layout()
+        line.frame = NSRect(x: (bounds.width - TopBarPeek.lineWidth) / 2, y: 2,
+                            width: TopBarPeek.lineWidth, height: TopBarPeek.lineHeight)
+        line.layer?.cornerRadius = 1
+    }
+}
+
+/// The collapsed bar's “Show top bar” button for VoiceOver while the visual peek is hidden until hovered (#1095).
+nonisolated final class TopBarPeekElement: NSAccessibilityElement {
+    var place: (@MainActor () -> NSRect)?
+    var press: (@MainActor () -> Void)?
+
+    override func accessibilityFrame() -> NSRect {
+        let place = place
+        return MainActor.assumeIsolated { place?() ?? .zero }
+    }
+
+    override func accessibilityPerformPress() -> Bool {
+        guard let press else { return false }
+        MainActor.assumeIsolated { press() }
+        return true
+    }
 }
 
 /// A page's own tools in the bar above it (`TopBarView.accessory`).

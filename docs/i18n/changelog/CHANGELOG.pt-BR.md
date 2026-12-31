@@ -5,6 +5,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 ## [Unreleased]
 
 ### Novo
+- Arraste a alça da barra superior para cima além da posição Compacta para ocultá-la. Para exibi-la novamente, clique em Desfazer, arraste para baixo a partir da borda superior ou escolha Visualizar › Mostrar barra superior. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#1096](https://github.com/ZigaoWang/zigzag/issues/1096))
 - Você pode permitir que um site use a câmera, o microfone ou sua localização, envie notificações ou compartilhe a tela por um dia. Para revogar a permissão antes do prazo, abra Ajustes do site ou Ajustes › Privacidade › Permissões de sites. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#1018](https://github.com/ZigaoWang/zigzag/issues/1018))
 - Com Ajuda › Iniciar registro de diagnóstico (10 segundos), você pode salvar um breve registro do que o Zigzag fazia quando ocorreu um problema. O arquivo fica no Mac até você compartilhá-lo. Para anexá-lo ao relatório, arraste-o do Finder para o e-mail ou para a issue no GitHub. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
 - Em “Ajustes › Aparência › Aparência da barra lateral”, escolha Sistema para acompanhar o Mac, Claro ou Escuro para todos os espaços ou Por espaço para usar o tom salvo em cada um. ([#1085](https://github.com/ZigaoWang/zigzag/issues/1085))

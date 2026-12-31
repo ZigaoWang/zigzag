@@ -62140,7 +62140,7 @@
       }
     },
     "Address bar above the page" : {
-      "comment" : "A setting in Settings › Sidebar.",
+      "comment" : "A setting in Settings › Appearance.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -104895,7 +104895,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "默认 缩放 大小 放大 缩小 文字"
+            "value" : "默认 缩放 默认缩放 大小 放大 缩小 文字"
           }
         },
         "zh-Hant" : {
@@ -182728,6 +182728,172 @@
         }
       }
     },
+    "Show Top Bar" : {
+      "comment" : "View menu item: brings the collapsed bar above the page back.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obere Leiste einblenden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar barra superior"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher la barre supérieure"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra barra superiore"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上部バーを表示"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "상단 막대 보기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toon bovenbalk"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pokaż górny pasek"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar barra superior"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показать верхнюю панель"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Üst Çubuğu Göster"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示顶部栏"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顯示頂端工具列"
+          }
+        }
+      }
+    },
+    "Show top bar" : {
+      "comment" : "Accessibility label and tooltip for the top-edge grip that pulls a collapsed top bar back down.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obere Leiste einblenden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar barra superior"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher la barre supérieure"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra barra superiore"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上部バーを表示"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "상단 막대 보기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toon bovenbalk"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pokaż górny pasek"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar barra superior"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показать верхнюю панель"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Üst Çubuğu Göster"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示顶部栏"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顯示頂端工具列"
+          }
+        }
+      }
+    },
     "Show Spelling and Grammar" : {
       "comment" : "Edit › Spelling and Grammar menu item.",
       "localizations" : {
@@ -193615,89 +193781,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "遇到其他語言的網頁時，Zigzag 每頁都會詢問。"
-          }
-        }
-      }
-    },
-    "Back, forward, reload and the address in a bar above the page instead of in the sidebar. Autohide puts the bar away as you scroll down, and brings it back when you scroll up or point at the window’s top." : {
-      "comment" : "Explanation under “Address bar above the page” in Settings › Appearance.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zurück, Vorwärts, Neu laden und die Adresse in einer Leiste über der Seite statt in der Seitenleiste. „Automatisch ausblenden“ blendet die Leiste beim Scrollen nach unten aus und zeigt sie wieder, wenn du nach oben scrollst oder auf den oberen Fensterrand zeigst."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Atrás, adelante, recargar y la dirección en una barra sobre la página en lugar de en la barra lateral. Ocultar automáticamente guarda la barra al desplazarte hacia abajo y la devuelve al desplazarte hacia arriba o apuntar a la parte superior de la ventana."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Précédent, Suivant, Recharger et l’adresse dans une barre au-dessus de la page plutôt que dans la barre latérale. Le masquage automatique range la barre lorsque vous faites défiler vers le bas, et la fait réapparaître lorsque vous faites défiler vers le haut ou placez le pointeur en haut de la fenêtre."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Indietro, avanti, ricarica e indirizzo in una barra sopra la pagina invece che nella barra laterale. Nascondi automaticamente nasconde la barra quando scorri verso il basso e la mostra di nuovo quando scorri verso l’alto o sposti il puntatore sul bordo superiore della finestra."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "戻る、進む、再読み込み、アドレスを、サイドバーではなくページの上のバーに表示します。「自動的に隠す」を選ぶと、下にスクロールするとバーが隠れ、上にスクロールするかウインドウの上端にポインタを移動すると再び表示されます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "뒤로, 앞으로, 다시 로드 및 주소를 사이드바 대신 페이지 위의 막대에 표시합니다. 자동으로 가리기를 선택하면 아래로 스크롤할 때 막대가 가려지고, 위로 스크롤하거나 윈도우 상단을 가리키면 다시 나타납니다."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Terug, vooruit, opnieuw laden en het adres in een balk boven de pagina in plaats van in de navigatiekolom. Met Automatisch verbergen verdwijnt de balk als je omlaag scrolt en komt hij terug als je omhoog scrolt of naar de bovenkant van het venster wijst."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wstecz, dalej, wczytaj ponownie i adres na pasku nad stroną zamiast na pasku bocznym. Opcja „Ukrywaj automatycznie” chowa pasek podczas przewijania w dół i przywraca go po przewinięciu w górę lub wskazaniu górnej krawędzi okna."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Voltar, avançar, recarregar e o endereço em uma barra acima da página, em vez de na barra lateral. Ocultar automaticamente recolhe a barra quando você rola para baixo e a traz de volta quando você rola para cima ou aponta para o topo da janela."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Кнопки «назад», «вперёд», «перезагрузить» и адрес находятся в панели над страницей, а не в боковом меню. «Автоскрытие» убирает панель при прокрутке вниз и возвращает её при прокрутке вверх или когда вы подводите указатель к верху окна."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Geri, ileri, yeniden yükle ve adres, kenar çubuğu yerine sayfanın üstündeki bir çubukta. Otomatik Gizle, aşağı kaydırdığınızda çubuğu gizler, yukarı kaydırdığınızda veya pencerenin üstüne gelince geri getirir."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "后退、前进、重新载入和地址放在页面上方的栏里，不放在边栏中。选“自动隐藏”时，向下滚动会收起这一栏，向上滚动或把指针移到窗口顶部时会重新出现。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "上一頁、下一頁、重新載入和網址會放在網頁上方的一列，而不是側邊欄。選擇「自動隱藏」時，向下捲動會收起這一列，向上捲動或將指標移到視窗頂端時會再次出現。"
           }
         }
       }
@@ -209514,6 +209597,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "自動更新 下載 安裝 跳過 版本 automatic updates download install skip version"
+          }
+        }
+      }
+    },
+    "autohide hide automatically scroll down up top show" : {
+      "comment" : "Words that find the Hide automatically setting with Find a setting in Settings. Not shown.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "autohide hide automatically scroll down up top show Automatisch ausblenden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "autohide hide automatically scroll down up top show Ocultar automáticamente"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "autohide hide automatically scroll down up top show Masquage automatique"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "autohide hide automatically scroll down up top show Nascondi automaticamente"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "autohide hide automatically scroll down up top show 自動的に隠す"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "autohide hide automatically scroll down up top show 자동으로 가리기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "autohide hide automatically scroll down up top show Automatisch verbergen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "autohide hide automatically scroll down up top show Ukrywaj automatycznie"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "autohide hide automatically scroll down up top show Ocultar automaticamente"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "autohide hide automatically scroll down up top show Автоскрытие"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "autohide hide automatically scroll down up top show Otomatik Gizle"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "autohide hide automatically scroll down up top show 自动隐藏"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "autohide hide automatically scroll down up top show 自動隱藏"
           }
         }
       }
@@ -225632,7 +225798,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "双击 新建 标签页 空白 缩放"
+            "value" : "双击 边栏 新建 标签页 空白 缩放"
           }
         },
         "zh-Hant" : {
@@ -230320,6 +230486,255 @@
         }
       }
     },
+    "mcp ai agent automation model context protocol server help docs guide" : {
+      "comment" : "Words that find the How it works row in Settings › Automation with Find a setting in Settings. Not shown.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ai ki agent automation automatisierung model context protocol server help docs guide"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ia agente automatización model context protocol servidor help docs guide"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ia ai agent automatisation model context protocol serveur help docs guide"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ia agente automazione model context protocol server intelligenza artificiale help docs guide"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ai agent automation model context protocol server オートメーション エージェント AI 自動化 サーバ help docs guide"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ai agent automation model context protocol server 에이전트 자동화 서버 help docs guide"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ai agent automatisering model context protocol server help docs guide"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ai agent automatyzacja model context protocol serwer help docs guide"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ia agente automação protocolo de contexto de modelo servidor ai help docs guide"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ии агент автоматизация протокол контекста модели сервер help docs guide"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp yapay zekâ ajan otomasyon model context protocol sunucu help docs guide"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ai agent automation model context protocol server 自动化 智能体 人工智能 代理 模型上下文协议 服务器 help docs guide 帮助 文档 指南"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ai agent automation model context protocol server 自動化 智慧體 人工智慧 代理 模型上下文協議 伺服器 help docs guide"
+          }
+        }
+      }
+    },
+    "mcp ai agent automation model context protocol server json config" : {
+      "comment" : "Words that find the Setup row in Settings › Automation › Connect an App with Find a setting in Settings. Not shown.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ai ki agent automation automatisierung model context protocol server json config"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ia agente automatización model context protocol servidor json config"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ia ai agent automatisation model context protocol serveur json config"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ia agente automazione model context protocol server intelligenza artificiale json config"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ai agent automation model context protocol server オートメーション エージェント AI 自動化 サーバ json config"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ai agent automation model context protocol server 에이전트 자동화 서버 json config"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ai agent automatisering model context protocol server json config"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ai agent automatyzacja model context protocol serwer json config"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ia agente automação protocolo de contexto de modelo servidor ai json config"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ии агент автоматизация протокол контекста модели сервер json config"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp yapay zekâ ajan otomasyon model context protocol sunucu json config"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ai agent automation model context protocol server 自动化 智能体 人工智能 代理 模型上下文协议 服务器 json config 配置"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ai agent automation model context protocol server 自動化 智慧體 人工智慧 代理 模型上下文協議 伺服器 json config"
+          }
+        }
+      }
+    },
+    "mcp ai agent automation model context protocol server sign in cookies take back" : {
+      "comment" : "Words that find a sign-in row in Settings › Automation with Find a setting in Settings. Not shown.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ai ki agent automation automatisierung model context protocol server sign in cookies take back"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ia agente automatización model context protocol servidor sign in cookies take back"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ia ai agent automatisation model context protocol serveur sign in cookies take back"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ia agente automazione model context protocol server intelligenza artificiale sign in cookies take back"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ai agent automation model context protocol server オートメーション エージェント AI 自動化 サーバ sign in cookies take back"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ai agent automation model context protocol server 에이전트 자동화 서버 sign in cookies take back"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ai agent automatisering model context protocol server sign in cookies take back"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ai agent automatyzacja model context protocol serwer sign in cookies take back"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ia agente automação protocolo de contexto de modelo servidor ai sign in cookies take back"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ии агент автоматизация протокол контекста модели сервер sign in cookies take back"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp yapay zekâ ajan otomasyon model context protocol sunucu sign in cookies take back"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ai agent automation model context protocol server 自动化 智能体 人工智能 代理 模型上下文协议 服务器 sign in cookies take back 登录 Cookie 收回"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mcp ai agent automation model context protocol server 自動化 智慧體 人工智慧 代理 模型上下文協議 伺服器 sign in cookies take back"
+          }
+        }
+      }
+    },
     "menu.open-in-mini" : {
       "comment" : "Item in a tab's context menu in the sidebar: moves the tab's page into Zigzag Mini, the small window for one page without the sidebar. Zigzag Mini is a name, kept in Latin letters.",
       "extractionState" : "extracted_with_value",
@@ -233360,7 +233775,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "文字大小 字体 字号 放大 缩小 更大 缩放 界面 text size font bigger scale"
+            "value" : "文字大小 字体 字号 放大 缩小 更大 缩放 界面 边栏 text size font bigger scale"
           }
         },
         "zh-Hant" : {
@@ -233377,79 +233792,85 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "toolbar symbolleiste top bar adressleiste url location adresse"
+            "value" : "toolbar symbolleiste top bar adressleiste url location adresse Automatisch ausblenden autohide"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "toolbar top bar url location hide automatically autohide show hide"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "barra de herramientas superior barra url ubicación"
+            "value" : "barra de herramientas superior barra url ubicación Ocultar automáticamente autohide"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "barre d’outils barre supérieure url adresse"
+            "value" : "barre d’outils barre supérieure url adresse Masquer automatiquement autohide"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "barra degli strumenti in alto indirizzo url posizione"
+            "value" : "barra degli strumenti in alto indirizzo url posizione Nascondi automaticamente autohide"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ツールバー トップバー アドレス URL toolbar top bar url location"
+            "value" : "ツールバー トップバー アドレス URL toolbar top bar url location 自動的に隠す autohide"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "toolbar top bar url location 도구 막대 주소 막대 상단"
+            "value" : "toolbar top bar url location 도구 막대 주소 막대 상단 자동으로 가리기 autohide"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "gereedschapsbalk bovenbalk url locatie"
+            "value" : "gereedschapsbalk bovenbalk url locatie Automatisch verbergen autohide"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "pasek narzędzi góra pasek url lokalizacja"
+            "value" : "pasek narzędzi góra pasek url lokalizacja Ukrywaj automatycznie autohide"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "barra de ferramentas topo barra url local"
+            "value" : "barra de ferramentas topo barra url local Ocultar automaticamente autohide"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "панель инструментов верхняя панель url адрес"
+            "value" : "панель инструментов верхняя панель url адрес Скрывать автоматически autohide"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "araç çubuğu üst çubuk url konum"
+            "value" : "araç çubuğu üst çubuk url konum Otomatik Gizle autohide"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "工具栏 顶栏 网址 地址 toolbar top bar url location"
+            "value" : "工具栏 顶栏 网址 地址 toolbar top bar url location hide automatically autohide show hide 自动隐藏"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "工具列 頂欄 網址 網址 toolbar top bar url location"
+            "value" : "工具列 頂欄 網址 網址 toolbar top bar url location 自動隱藏 autohide"
           }
         }
       }
@@ -269092,6 +269513,439 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "選擇「系統」會跟隨 Mac 切換淺色和深色。選擇「依空間」會使用各空間儲存的明暗設定。"
+          }
+        }
+      }
+    },
+    "Hide automatically" : {
+      "comment" : "A setting in Settings › Appearance, under “Address bar above the page”: off keeps the bar above the page; on hides it as you scroll down, and brings it back when you scroll up or point at the window’s top.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatisch ausblenden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide automatically"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar automáticamente"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masquer automatiquement"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nascondi automaticamente"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自動的に隠す"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "자동으로 가리기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatisch verbergen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ukrywaj automatycznie"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar automaticamente"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скрывать автоматически"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otomatik Gizle"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自动隐藏"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自動隱藏"
+          }
+        }
+      }
+    },
+    "Off leaves the address in the sidebar, with no bar above the page. On shows back, forward, reload and the address in a bar above the page." : {
+      "comment" : "Explanation under “Address bar above the page” in Settings › Appearance.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn diese Option aus ist, bleibt die Adresse in der Seitenleiste. Wenn sie an ist, erscheinen Zurück, Vorwärts, Neu laden und die Adresse über der Seite."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off leaves the address in the sidebar, with no bar above the page. On shows back, forward, reload and the address in a bar above the page."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si desactivas esta opción, la dirección se queda en la barra lateral. Si la activas, la barra sobre la página muestra Atrás, Adelante, Recargar y la dirección."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si l’option est désactivée, l’adresse reste dans la barre latérale. Sinon, les boutons Précédent, Suivant et Recharger et l’adresse apparaissent au-dessus de la page."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se disattivi questa opzione, l’indirizzo resta nella barra laterale. Se la attivi, la barra sopra la pagina mostra Indietro, Avanti, Ricarica e l’indirizzo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オフにすると、アドレスはサイドバーに表示されます。オンにすると、ページの上に「戻る」「進む」「再読み込み」ボタンとアドレスが表示されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "끄면 주소가 사이드바에 표시됩니다. 켜면 페이지 위의 막대에 뒤로, 앞으로, 새로 고침 버튼과 주소가 표시됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Als je deze optie uitzet, blijft het adres in de navigatiekolom staan. Als je de optie aanzet, zie je boven de pagina de knoppen Vorige, Volgende en Laad opnieuw en het adres."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gdy opcja jest wyłączona, adres pozostaje na pasku bocznym. Po jej włączeniu nad stroną pojawi się pasek z przyciskami Wstecz, Dalej i Odśwież oraz adresem."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se desativar esta opção, o endereço fica na barra lateral. Se ativar, a barra acima da página mostra os botões Voltar, Avançar e Recarregar e o endereço."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Если параметр выключен, адрес остаётся в боковом меню. Если включён, над страницей появляется панель с адресом и кнопками «Назад», «Вперёд» и «Перезагрузить»."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kapalıyken adres kenar çubuğunda kalır. Açıkken sayfanın üstündeki çubukta Geri, İleri ve Yeniden Yükle düğmeleriyle birlikte adres görünür."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭时地址留在边栏中，页面上方不显示栏。开启时在上方栏中显示后退、前进、重新载入和地址。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "關閉時，網址會留在側邊欄。開啟時，網頁上方的工具列會顯示上一頁、下一頁、重新載入按鈕和網址。"
+          }
+        }
+      }
+    },
+    "Off keeps the bar above the page. On hides it as you scroll down, and brings it back when you scroll up or point at the window’s top." : {
+      "comment" : "Explanation under “Hide automatically” in Settings › Appearance.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn diese Option aus ist, bleibt die Leiste sichtbar. Sonst verschwindet sie beim Scrollen nach unten. Scrolle nach oben oder bewege den Zeiger an den oberen Fensterrand, um sie wieder einzublenden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off keeps the bar above the page. On hides it as you scroll down, and brings it back when you scroll up or point at the window’s top."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si desactivas esta opción, la barra permanece visible. Si la activas, se oculta al bajar y vuelve a aparecer al subir o al llevar el puntero al borde superior de la ventana."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si l’option est désactivée, la barre reste visible. Sinon, elle disparaît quand vous faites défiler la page vers le bas et réapparaît quand vous remontez ou placez le pointeur en haut de la fenêtre."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se disattivi questa opzione, la barra resta visibile. Se la attivi, la barra scompare quando scorri verso il basso e riappare quando scorri verso l’alto o sposti il puntatore sul bordo superiore della finestra."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オフにすると、バーは常に表示されます。オンにすると、下にスクロールしたときにバーが隠れ、上にスクロールするかウインドウの上端にポインタを移動すると再表示されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "끄면 막대가 항상 표시됩니다. 켜면 아래로 스크롤할 때 막대가 가려지고, 위로 스크롤하거나 포인터를 윈도우 상단으로 이동하면 다시 표시됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Als je deze optie uitzet, blijft de balk zichtbaar. Anders verdwijnt de balk als je omlaag scrolt en komt hij terug als je omhoog scrolt of de aanwijzer naar de bovenrand van het venster verplaatst."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gdy opcja jest wyłączona, pasek pozostaje widoczny. Po jej włączeniu pasek znika przy przewijaniu w dół i wraca przy przewijaniu w górę lub przesunięciu wskaźnika do górnej krawędzi okna."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se desativar esta opção, a barra fica sempre visível. Se ativar, ela desaparece ao rolar para baixo e volta ao rolar para cima ou mover o cursor até o topo da janela."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Если параметр выключен, панель всегда видна. Если включён, она скрывается при прокрутке вниз и появляется снова при прокрутке вверх или наведении указателя на верхний край окна."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kapalıyken çubuk hep görünür. Açıkken aşağı kaydırdığınızda gizlenir, yukarı kaydırdığınızda veya imleci pencerenin üst kenarına götürdüğünüzde yeniden görünür."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭时栏始终显示在页面上方。开启时向下滚动会隐藏栏，向上滚动或将指针移到窗口顶部时会重新显示。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "關閉時，工具列會一直顯示。開啟時，往下捲動會隱藏工具列，往上捲動或將指標移到視窗頂端就會再次顯示。"
+          }
+        }
+      }
+    },
+    "Top bar hidden. Drag down from the top to bring it back." : {
+      "comment" : "Toast after dragging the top bar away. It says the bar is hidden and how to bring it back.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obere Leiste ausgeblendet. Zum Einblenden vom oberen Rand nach unten ziehen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Barra superior oculta. Arrastra hacia abajo desde el borde superior para mostrarla."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Barre supérieure masquée. Faites glisser le bord supérieur vers le bas pour la réafficher."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Barra superiore nascosta. Trascina verso il basso dal bordo superiore per mostrarla."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上部バーを非表示にしました。上端から下にドラッグすると再表示できます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "상단 막대를 가렸습니다. 위쪽 가장자리에서 아래로 드래그하면 다시 표시됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bovenbalk verborgen. Sleep vanaf de bovenrand omlaag om de balk weer te tonen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Górny pasek ukryty. Przeciągnij w dół od górnej krawędzi, aby go pokazać."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Barra superior oculta. Arraste para baixo a partir da borda superior para exibi-la."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Верхняя панель скрыта. Чтобы вернуть её, потяните вниз от верхнего края окна."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Üst çubuk gizlendi. Geri getirmek için üst kenardan aşağı sürükleyin."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顶部栏已隐藏。从窗口顶部向下拖动即可恢复。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "頂端工具列已隱藏。從視窗頂端向下拖曳即可恢復。"
+          }
+        }
+      }
+    },
+    "Top bar restored" : {
+      "comment" : "VoiceOver announcement after Undo brings a collapsed top bar back.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obere Leiste wieder eingeblendet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Barra superior restaurada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Barre supérieure réaffichée"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Barra superiore ripristinata"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上部バーを再表示しました"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "상단 막대를 다시 표시했습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bovenbalk weer zichtbaar"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przywrócono górny pasek"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Barra superior restaurada"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Верхняя панель восстановлена"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Üst çubuk geri getirildi"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顶部栏已恢复"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已恢復頂端工具列"
           }
         }
       }

@@ -392,6 +392,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         NotificationCenter.default.addObserver(self, selector: #selector(powerChanged), name: PowerSaving.changed, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(paneStripsChanged), name: PaneStrips.changed, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(placeAddress), name: BrowserRootView.addressPlaceChanged, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(placeAddress), name: BrowserRootView.topBarCollapsedChanged, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(placeSidebarSide), name: BrowserRootView.sidebarSideChanged, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(followClosedForm), name: BrowserRootView.closedFormChosen, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(refreshCompactHover), name: NSWindow.didChangeOcclusionStateNotification, object: window)
@@ -1513,14 +1514,37 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     }
     private var paintedPowerSaving = PowerSaving.isOn
 
+    /// Offers Undo after a drag collapses the top bar in this window (#1096), and announces the result.
+    func showTopBarCollapseToast() {
+        guard root.isTopBarCollapsed else { return }
+        Toast.show(
+            String(localized: "Top bar hidden. Drag down from the top to bring it back.",
+                   comment: "Toast after dragging the top bar away. It says the bar is hidden and how to bring it back."),
+            action: (title: String(localized: "Undo", comment: "Button in a toast: takes back what was just done."), run: { [weak self] in
+                guard let self, root.isTopBarCollapsed else { return }
+                root.restoreCollapsedTopBar()
+                Announcement.post(String(localized: "Top bar restored",
+                                          comment: "VoiceOver announcement after Undo brings a collapsed top bar back."))
+            }),
+            duration: Toast.undoDuration,
+            owner: self,
+            in: self
+        )
+    }
+
     /// Settings › Appearance › Address bar above the page: the sidebar's own back, forward, reload and address move
     /// to the bar above the page, or back. The same views, so everything that hangs from them follows; what was open
     /// from them is put away first. At once: a setting you change, not a layout you watch.
     @objc func placeAddress() {
         let place = BrowserRootView.addressBarPlace
+        if !BrowserRootView.topBarCollapsed || place == .off || root.isImmersive || root.isInFullScreen {
+            Toast.hide(for: self, in: self)
+        }
+        if place == .off, BrowserRootView.topBarCollapsed { BrowserRootView.topBarCollapsed = false }
+        let collapsed = root.isTopBarCollapsed
         // In The Whole Screen the address comes down with the bar, whatever Settings › Appearance says: back, forward,
         // reload and the address are one place while the page has the screen.
-        let above = Self.addressBelongsInBar(abovePage: place != .off, wholeScreen: pageFullScreenTab != nil)
+        let above = Self.addressBelongsInBar(abovePage: place != .off && !collapsed, wholeScreen: pageFullScreenTab != nil)
         if sidebar.holdsAddress != !above {
             if window?.isVisible == true { closeFloatingPanels() }
             sidebar.holdsAddress = !above
@@ -2311,7 +2335,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         if autohides != root.autohidesBar { autohidePanes.removeAll(); titlebarRevealedBars.removeAll() }
         root.autohidesBar = autohides
         syncScrollReports()
-        root.showsTopBar = root.barHoldsAddress || root.topBar.accessory != nil
+        root.showsTopBar = (root.barHoldsAddress || root.topBar.accessory != nil) && !root.isTopBarCollapsed
         root.needsLayout = true
         root.layoutSubtreeIfNeeded()
         layoutTrafficLights()
@@ -2672,6 +2696,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
 
     /// The pointer at the window's top, in the root's coordinates, brings an Autohide bar back.
     func pointerMoved(to point: NSPoint) {
+        if BrowserRootView.topBarCollapsed, window?.isKeyWindow == true { root.updateTopBarPeek(at: point) }
         guard root.autohidesBar, root.barHoldsAddress, root.showsTopBar, point.y <= Tokens.Space.x2,
               Self.topPointerRevealsBar(fullScreen: window?.styleMask.contains(.fullScreen) == true),
               (0..<root.autohidePaneCount).contains(where: { root.autohideOffset(at: $0) > 0 }) else { return }
@@ -4928,6 +4953,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     /// In full screen the traffic lights come down with the menu bar, in AppKit's title bar. That bar stays
     /// transparent, so they sit on the bar above the page rather than on a bar of the system's own.
     func windowWillEnterFullScreen(_ notification: Notification) {
+        root.hideTopBarPeek()
         windowedFrame = window?.frame
         fullScreenChanged(.willEnter)
     }
@@ -5008,11 +5034,13 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             titlebarRevealedBars.removeAll()
             fullScreenTitlebarWasShown = false
         }
+        if BrowserRootView.topBarCollapsed || root.isRevealingCollapsedTopBar { placeAddress() }
         guard !phase.isMoving else { return }
         trafficLightsOnScreenChanged()
         root.needsLayout = true
     }
     func windowDidResignKey(_ notification: Notification) {
+        root.hideTopBarPeek()
         updateHandoff()
         switcher.windowResignedKey()
         spaceSwitcher.windowResignedKey()

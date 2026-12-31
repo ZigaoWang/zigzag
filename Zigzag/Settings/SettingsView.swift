@@ -2038,11 +2038,14 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private lazy var sidebarAppearance = DropdownButton()
     private var sidebarAppearanceToken: SignalToken?
     private lazy var borderlessToggle = Toggle()
-    private lazy var addressPlaceMenu = DropdownButton()
+    private lazy var addressBarToggle = Toggle()
+    private lazy var addressHideToggle = Toggle()
     private lazy var topBarSize = DropdownButton()
     private lazy var addressWidth = DropdownButton()
     private lazy var addressShows = DropdownButton()
     private lazy var addressStar = DropdownButton()
+    private var addressBarRow: FormRow?
+    private var addressHideRow: FormRow?
     private var addressWidthRow: FormRow?
     private var topBarSizeRow: FormRow?
     private var addressPlaceToken: NSObjectProtocol?
@@ -2082,6 +2085,12 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     var debugShortcutCopy: [String] { [controlTabRow?.detailText, newTabRow?.detailText, miniRow?.detailText].compactMap { $0 } }
     var debugControlTabOrder: DropdownButton { controlTabOrder }
     var debugNumberOpenTabsToggle: Toggle { numberOpenTabsToggle }
+    var debugAddressBarToggle: Toggle { addressBarToggle }
+    var debugAddressHideToggle: Toggle { addressHideToggle }
+    var debugAddressBarRow: FormRow? { addressBarRow }
+    var debugAddressHideRow: FormRow? { addressHideRow }
+    var debugAddressWidthRow: FormRow? { addressWidthRow }
+    var debugTopBarSizeRow: FormRow? { topBarSizeRow }
     #endif
     private lazy var pinnedTilesToggle = Toggle()
     private var sideToken: NSObjectProtocol?
@@ -2151,7 +2160,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                           detail: String(localized: "Paste it where the app adds MCP servers. Most apps take this form.",
                                          comment: "Explanation under “Setup” in Settings › Automation › Connect an App."),
                           control: copy)
-        row.keywords = Self.aiAppsKeywords + " json config"
+        row.keywords = String(localized: "mcp ai agent automation model context protocol server json config", comment: "Words that find the Setup row in Settings › Automation › Connect an App with Find a setting in Settings. Not shown.")
         return row
     }()
     /// A short prompt for an app's chat, so the app connects itself.
@@ -2510,7 +2519,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         let bookmarksRow = FormRow(title: String(localized: "Bookmarks bar", comment: "A setting in Settings › Appearance: the row of bookmarks over the page."),
                                    detail: String(localized: "Shows the bookmarks in your Bookmarks Bar in a row over the page. Bookmarks › Show Bookmarks Bar does the same.", comment: "Explanation under “Bookmarks bar” in Settings › Appearance."),
                                    control: bookmarksBarToggle)
-        bookmarksRow.keywords = String(localized: "bookmarks bar toolbar favorites row saved", comment: "Words that find the Bookmarks bar setting with Find a setting in Settings. Not shown.") + " 书签栏"
+        bookmarksRow.keywords = String(localized: "bookmarks bar toolbar favorites row saved", comment: "Words that find the Bookmarks bar setting with Find a setting in Settings. Not shown.")
         windowLookGroup.add(bookmarksRow)
         bookmarkIconsToggle.onChange = { BookmarksBar.iconsOnly = $0 }
         let iconsRow = FormRow(title: String(localized: "Show bookmark icons only", comment: "A setting in Appearance that hides bookmark names on the bar. Folder names stay visible."),
@@ -2536,24 +2545,26 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                                 control: motionToggle)
         self.motionRow = motionRow
         windowLookGroup.add(motionRow)
-        addressPlaceMenu.options = AddressBarPlace.allCases.map { place in
-            switch place {
-            case .off: DropdownButton.Option(title: String(localized: "Off", comment: "Address bar above the page: the address stays in the sidebar."))
-            case .autohide: DropdownButton.Option(title: String(localized: "Autohide", comment: "Address bar above the page: the bar hides as you scroll down and comes back as you scroll up."))
-            case .always: DropdownButton.Option(title: String(localized: "Always", comment: "Address bar above the page: the bar stays above the page."))
-            }
+        addressBarToggle.onChange = { on in
+            BrowserRootView.addressBarPlace = on ? .always : .off
         }
-        addressPlaceMenu.onSelect = { index in
-            let places = AddressBarPlace.allCases
-            guard places.indices.contains(index) else { return }
-            BrowserRootView.addressBarPlace = places[index]
+        addressHideToggle.onChange = { on in
+            BrowserRootView.addressBarPlace = on ? .autohide : .always
         }
         let addressRow = FormRow(title: String(localized: "Address bar above the page", comment: "A setting in Settings › Appearance."),
-                                 detail: String(localized: "Back, forward, reload and the address in a bar above the page instead of in the sidebar. Autohide puts the bar away as you scroll down, and brings it back when you scroll up or point at the window’s top.",
+                                 detail: String(localized: "Off leaves the address in the sidebar, with no bar above the page. On shows back, forward, reload and the address in a bar above the page.",
                                                       comment: "Explanation under “Address bar above the page” in Settings › Appearance."),
-                                 control: addressPlaceMenu)
+                                 control: addressBarToggle)
         addressRow.keywords = String(localized: "toolbar top bar url location", comment: "Words that find the Address bar above the page setting with Find a setting in Settings. Not shown.")
+        addressBarRow = addressRow
         addressLookGroup.add(addressRow)
+        let hideRow = FormRow(title: String(localized: "Hide automatically", comment: "A setting in Settings › Appearance, under “Address bar above the page”: off keeps the bar above the page; on hides it as you scroll down, and brings it back when you scroll up or point at the window’s top."),
+                              detail: String(localized: "Off keeps the bar above the page. On hides it as you scroll down, and brings it back when you scroll up or point at the window’s top.",
+                                             comment: "Explanation under “Hide automatically” in Settings › Appearance."),
+                              control: addressHideToggle)
+        hideRow.keywords = String(localized: "autohide hide automatically scroll down up top show", comment: "Words that find the Hide automatically setting with Find a setting in Settings. Not shown.")
+        addressHideRow = hideRow
+        addressLookGroup.add(hideRow)
         topBarSize.options = TopBarSize.allCases.map { DropdownButton.Option(title: $0.title) }
         topBarSize.selectedIndex = TopBarSize.allCases.firstIndex(of: TopBarView.size) ?? 0
         topBarSize.onSelect = { index in
@@ -2561,7 +2572,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             TopBarView.size = TopBarSize.allCases[index]
         }
         topBarSizeToken = NotificationCenter.default.addObserver(forName: TopBarView.sizeChanged, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.refreshTopBarSize() }
+            MainActor.assumeIsolated { self?.refreshAddressRows() }
         }
         let sizeRow = FormRow(title: String(localized: "Top bar size", comment: "A setting in Settings › Appearance: how tall the bar above the page is, Compact or Full."),
                               detail: String(localized: "Compact makes the bar shorter and brings its buttons and address closer to the top of the window.", comment: "Explanation under “Top bar size” in Settings › Appearance."),
@@ -2580,15 +2591,11 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                                control: addressWidth)
         widthRow.keywords = String(localized: "toolbar url location wider longer size", comment: "Words that find the Address bar width setting with Find a setting in Settings. Not shown.")
         addressWidthRow = widthRow
-        widthRow.isAvailable = BrowserRootView.addressBarPlace != .off
         addressLookGroup.add(widthRow)
+        refreshAddressRows()
         // The View menu and other windows' Settings move the bar too, with Settings open.
         addressPlaceToken = NotificationCenter.default.addObserver(forName: BrowserRootView.addressPlaceChanged, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated {
-                self?.addressPlaceMenu.selectedIndex = BrowserRootView.addressBarPlace.menuIndex
-                self?.refreshTopBarSize()
-                self?.refreshAddressWidth()
-            }
+            MainActor.assumeIsolated { self?.refreshAddressRows() }
         }
         addressShows.options = [
             DropdownButton.Option(title: String(localized: "Site only", comment: "A choice for “Address shows” in Settings › Appearance: only the website's name, like github.com.")),
@@ -2617,7 +2624,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                               detail: String(localized: "How large websites are shown. A site you zoom with ⌘+ or ⌘− keeps its own zoom.",
                                              comment: "Explanation under “Page zoom” in Settings › Appearance."),
                               control: pageZoom)
-        zoomRow.keywords = String(localized: "default zoom size bigger larger smaller scale text", comment: "Words that find the Page zoom setting with Find a setting in Settings. Not shown.") + " 缩放 默认缩放"
+        zoomRow.keywords = String(localized: "default zoom size bigger larger smaller scale text", comment: "Words that find the Page zoom setting with Find a setting in Settings. Not shown.")
         websitesLookGroup.add(zoomRow)
         darkPages.options = DarkPages.Mode.allCases.map { mode in
             let title = switch mode {
@@ -3340,7 +3347,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                                detail: String(localized: "What apps can do, what they never touch, and what to try when one can’t connect.",
                                               comment: "Explanation under “How it works” in Settings › Automation."),
                                control: guide)
-        guideRow.keywords = Self.aiAppsKeywords + " help docs guide"
+        guideRow.keywords = String(localized: "mcp ai agent automation model context protocol server help docs guide", comment: "Words that find the How it works row in Settings › Automation with Find a setting in Settings. Not shown.")
         connectGroup.add(guideRow)
         aiAppsToken = MCPService.changed.observe { [weak self] in self?.refreshAIApps() }
         scriptJavaScriptToggle.onChange = { on in Scripting.allowsJavaScript = on }
@@ -6026,7 +6033,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             let note = String(localized: "Taking it back signs AI apps out here. \(grant.site) may still count the session as yours until you sign out of it in your own space.",
                               comment: "Under a site in Settings › Automation › Sign-ins You Gave AI Apps: what Take Back can't do. The placeholder is the site.")
             let row = FormRow(title: grant.site, detail: Words.sentences(from, note), control: back)
-            row.keywords = Self.aiAppsKeywords + " sign in cookies take back"
+            row.keywords = String(localized: "mcp ai agent automation model context protocol server sign in cookies take back", comment: "Words that find a sign-in row in Settings › Automation with Find a setting in Settings. Not shown.")
             signInsGroup.add(row)
         }
     }
@@ -6161,21 +6168,20 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         needsLayout = true
     }
 
-    /// Top bar size is for the bar above the page: not there with the address in the sidebar.
-    private func refreshTopBarSize() {
+    /// Both toggles, the size choice, and the rows that need the bar above the page follow the one stored place:
+    /// another window, sync, a restored backup, or the old `addressAbovePage` key.
+    private func refreshAddressRows() {
+        let place = BrowserRootView.addressBarPlace
+        addressBarToggle.isOn = place != .off
+        addressHideToggle.isOn = place == .autohide
         topBarSize.selectedIndex = TopBarSize.allCases.firstIndex(of: TopBarView.size) ?? 0
-        let shown = BrowserRootView.addressBarPlace != .off
-        guard let topBarSizeRow, topBarSizeRow.isAvailable != shown else { return }
-        topBarSizeRow.isAvailable = shown
-        laidOutWidth = -1
-        needsLayout = true
-    }
-
-    /// Address bar width is for the bar above the page: not there with the address in the sidebar.
-    private func refreshAddressWidth() {
-        let shown = BrowserRootView.addressBarPlace != .off
-        guard let addressWidthRow, addressWidthRow.isAvailable != shown else { return }
-        addressWidthRow.isAvailable = shown
+        let shown = place != .off
+        var changed = false
+        for row in [addressHideRow, topBarSizeRow, addressWidthRow].compactMap({ $0 }) where row.isAvailable != shown {
+            row.isAvailable = shown
+            changed = true
+        }
+        guard changed else { return }
         laidOutWidth = -1
         needsLayout = true
     }
@@ -6287,16 +6293,13 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         if isBuilt(.appearance) {
             sidebarAppearance.selectedIndex = SidebarAppearance.current.menuIndex
             borderlessToggle.isOn = BrowserRootView.isBorderless
-            addressPlaceMenu.selectedIndex = BrowserRootView.addressBarPlace.menuIndex
-            topBarSize.selectedIndex = TopBarSize.allCases.firstIndex(of: TopBarView.size) ?? 0
             linkStatusToggle.isOn = LinkStatusController.showsOnHover
             refreshBookmarksBar()
             emptySearchToggle.isOn = EmptyPageOptions.showsSearch
             addressShows.selectedIndex = AddressOptions.showsFull ? 1 : 0
             addressWidth.selectedIndex = AddressOptions.isWide ? 1 : 0
             addressStar.selectedIndex = AddressOptions.starOnHover ? 1 : 0
-            refreshTopBarSize()
-            refreshAddressWidth()
+            refreshAddressRows()
             refreshMotion()
             dockIconToggle.isOn = AppIconTint.isOn
             pageZoom.selectedIndex = ZoomLevels.steps.firstIndex { abs($0 - ZoomLevels.defaultZoom) < 0.001 } ?? ZoomLevels.steps.firstIndex(of: 1) ?? 0

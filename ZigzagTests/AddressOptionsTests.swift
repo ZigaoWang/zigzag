@@ -256,6 +256,62 @@ struct AddressOptionsTests {
         }
     }
 
+    /// Settings open in a second window: changing Address bar above the page or Hide automatically elsewhere, or with
+    /// the switches there, hides and returns the Width and Top bar size rows together.
+    @Test func theWidthAndTopBarSizeRowsComeAndGoTogetherInASecondWindow() throws {
+        let defaults = UserDefaults.standard
+        let savedRaw = defaults.object(forKey: "addressBarPlace")
+        let savedAbove = defaults.object(forKey: "addressAbovePage")
+        defer {
+            if let savedRaw { defaults.set(savedRaw, forKey: "addressBarPlace") } else { defaults.removeObject(forKey: "addressBarPlace") }
+            if let savedAbove { defaults.set(savedAbove, forKey: "addressAbovePage") } else { defaults.removeObject(forKey: "addressAbovePage") }
+            NotificationCenter.default.post(name: BrowserRootView.addressPlaceChanged, object: nil)
+        }
+        BrowserRootView.addressBarPlace = .off
+        let space = Library.shared.spaces[0].id
+        let firstManager = TabManager(spaceID: space), secondManager = TabManager(spaceID: space)
+        defer {
+            firstManager.invalidate()
+            secondManager.invalidate()
+        }
+        let first = BrowserWindowController(tabManager: firstManager, frame: NSRect(x: -6000, y: 200, width: 1040, height: 776))
+        defer { first.window?.close() }
+        let second = BrowserWindowController(tabManager: secondManager, frame: NSRect(x: -6000, y: 400, width: 1040, height: 776))
+        defer { second.window?.close() }
+        #expect(first.window !== second.window)
+
+        SettingsPage.open(.appearance, in: second)
+        second.root.layoutSubtreeIfNeeded()
+        let settings = try #require(second.tabManager.selectedTab?.settingsView)
+        settings.layoutSubtreeIfNeeded()
+        let width = try #require(settings.debugAddressWidthRow)
+        let size = try #require(settings.debugTopBarSizeRow)
+        let hide = try #require(settings.debugAddressHideRow)
+        #expect(width.isHidden && size.isHidden && hide.isHidden)
+
+        // Another window, the View menu or sync changes the place: all three rows follow.
+        BrowserRootView.addressBarPlace = .always
+        #expect(!width.isHidden && !size.isHidden && !hide.isHidden)
+        BrowserRootView.addressBarPlace = .autohide
+        #expect(!width.isHidden && !size.isHidden && !hide.isHidden)
+
+        // The switches in the second window's Settings.
+        let bar = settings.debugAddressBarToggle
+        bar.isOn = false
+        bar.onChange?(false)
+        #expect(BrowserRootView.addressBarPlace == .off)
+        #expect(width.isHidden && size.isHidden && hide.isHidden)
+        bar.isOn = true
+        bar.onChange?(true)
+        #expect(BrowserRootView.addressBarPlace == .always)
+        #expect(!width.isHidden && !size.isHidden && !hide.isHidden)
+        let autoHide = settings.debugAddressHideToggle
+        autoHide.isOn = true
+        autoHide.onChange?(true)
+        #expect(BrowserRootView.addressBarPlace == .autohide)
+        #expect(!width.isHidden && !size.isHidden && !hide.isHidden)
+    }
+
     @Test func wideTakesTheBarsRoomUpToItsLimit() throws {
         let narrow = bar(width: 900, Self.topic), large = bar(width: 1800, Self.topic)
         let standard = large.pill.frame.width

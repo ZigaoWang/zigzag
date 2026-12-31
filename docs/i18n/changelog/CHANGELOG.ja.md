@@ -5,6 +5,7 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 ## [Unreleased]
 
 ### 新機能
+- 上部バーのつまみを「コンパクト」の位置より上にドラッグすると、バーが隠れます。「取り消す」をクリックするか、ウインドウの上端から下にドラッグするか、「表示」›「上部バーを表示」を選ぶと元に戻ります。[Lakeland97](https://github.com/Lakeland97) さんに感謝します。([#1096](https://github.com/ZigaoWang/zigzag/issues/1096))
 - サイトによるカメラ、マイク、位置情報の使用、通知の送信、画面共有を1日だけ許可できます。期限が切れる前でも「サイトコントロール」または「設定」›「プライバシー」›「サイトのアクセス許可」で取り消せます。[Lakeland97](https://github.com/Lakeland97) さんに感謝します。([#1018](https://github.com/ZigaoWang/zigzag/issues/1018))
 - 「ヘルプ › 診断データの記録を開始（10秒間）」で、問題が起きたときのZigzagの動作を短時間記録できます。記録は自分で共有するまでMacの中だけに保存されます。報告に添付するには、FinderからメールやGitHubのIssueにファイルをドラッグしてください。[Lakeland97](https://github.com/Lakeland97)さん、ありがとうございます。([#1042](https://github.com/ZigaoWang/zigzag/issues/1042))
 - 「設定 › 外観 › サイドバーの外観」で、Mac に合わせる「システム」、すべてのスペースに適用する「ライト」「ダーク」、保存した色合いを使う「スペースごと」を選べます。([#1085](https://github.com/ZigaoWang/zigzag/issues/1085))
