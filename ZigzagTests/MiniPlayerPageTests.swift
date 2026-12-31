@@ -270,7 +270,7 @@ struct MiniPlayerPageTests {
         let loading = Loading()
         webView.navigationDelegate = loading
         // In the page's own world. A source held at zero; then a step far below hearing (-120 dB).
-        let page = "<html><body><script>window.ctx = new AudioContext(); window.s = ctx.createConstantSource(); s.offset.value = 0; s.connect(ctx.destination); s.start(); ctx.resume();</script></body></html>"
+        let page = "<html><body><script>window.ctx = new AudioContext(); window.s = ctx.createConstantSource(); s.offset.value = 0; s.connect(ctx.destination); s.start(); window.started = ctx.resume();</script></body></html>"
         await withCheckedContinuation { done in
             loading.done = done
             webView.loadHTMLString(page, baseURL: URL(string: "https://audio.test/"))
@@ -279,7 +279,12 @@ struct MiniPlayerPageTests {
             try await Task.sleep(for: .milliseconds(wait))
             return webView.value(forKey: key) as? Bool ?? false
         }
-        #expect(try await webView.evaluateJavaScript("ctx.state") as? String == "running")
+        // Navigation can finish before the audio device starts. Measure silence only once it's running.
+        let state = try await webView.callAsyncJavaScript("""
+            await Promise.race([started, new Promise(resolve => setTimeout(resolve, 5000))]);
+            return ctx.state;
+            """, contentWorld: .page)
+        try #require(state as? String == "running")
         #expect(try await !playing(after: 1500))
         _ = try await webView.evaluateJavaScript("s.offset.value = 0.000001; 1")
         // WebKit hears it within a second or two, later while the Mac is busy.
