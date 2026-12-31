@@ -3786,26 +3786,35 @@ struct SwipeSmoothnessTests {
         defer { CFRunLoopRemoveObserver(CFRunLoopGetMain(), observer, .commonModes) }
         let start = ProcessInfo.processInfo.systemUptime
         _ = swipe.handle(try scroll(phase: 1, dx: steps[0], at: start))
+        // A trackpad timestamps samples before the main thread delivers them. A delayed
+        // run loop can deliver several together without turning a calm swipe into a flick.
+        func sampleTime(_ index: Int) -> TimeInterval { start + Double(index) / 120 }
         var offsets: [(time: TimeInterval, tx: CGFloat)] = []
         for (index, dx) in steps.enumerated().dropFirst() {
-            let wait = start + Double(index) / 120 - ProcessInfo.processInfo.systemUptime
+            let wait = sampleTime(index) - ProcessInfo.processInfo.systemUptime
             if wait > 0 { try await Task.sleep(for: .microseconds(Int(wait * 1_000_000))) }
-            let now = ProcessInfo.processInfo.systemUptime
-            let event = try scroll(phase: 2, dx: dx, at: now)
+            let event = try scroll(phase: 2, dx: dx, at: sampleTime(index))
             let t = DispatchTime.now().uptimeNanoseconds
             _ = swipe.handle(event)
+            let handled = DispatchTime.now().uptimeNanoseconds
             CATransaction.flush()
-            run.steps.append(Double(DispatchTime.now().uptimeNanoseconds - t) / 1000)
+            let committed = DispatchTime.now().uptimeNanoseconds
+            run.steps.append(Double(committed - t) / 1000)
             let tx = moved.affineTransform().tx
-            offsets.append((now, tx))
-            if run.firstMove == nil, tx != 0 { run.firstMove = (now - start) * 1000 }
+            offsets.append((event.timestamp, tx))
+            if run.firstMove == nil, tx != 0 { run.firstMove = (ProcessInfo.processInfo.systemUptime - start) * 1000 }
+            if committed - t > 1_000_000_000 / 120 {
+                print("swipe step \(index): handle \((handled - t) / 1000) µs, flush \((committed - handled) / 1000) µs")
+            }
             if !swipe.isArmed, animates(moved) || animates(moved.superlayer) { run.animated += 1 }
         }
         run.wakeups = Double(wakes.value) / (ProcessInfo.processInfo.systemUptime - start)
         #if DEBUG
         run.timers = swipe.debugWatchdogTimers
         #endif
-        try await Task.sleep(for: .milliseconds(8))
+        let lift = sampleTime(steps.count)
+        let remaining = lift - ProcessInfo.processInfo.systemUptime
+        if remaining > 0 { try await Task.sleep(for: .seconds(remaining)) }
         // The page's own speed over the last few steps, and the spring back's as it starts.
         if let last = offsets.last, let before = offsets.dropLast(3).last, last.time > before.time {
             run.pageSpeed = (last.tx - before.tx) / CGFloat(last.time - before.time)
@@ -3813,7 +3822,7 @@ struct SwipeSmoothnessTests {
         // Held in a transaction of its own: committed, a window that was never shown ends its animations at once.
         CATransaction.begin()
         defer { CATransaction.commit() }
-        _ = swipe.handle(try scroll(phase: 4, dx: 0, at: ProcessInfo.processInfo.systemUptime))
+        _ = swipe.handle(try scroll(phase: 4, dx: 0, at: lift))
         if let spring = moved.animation(forKey: "swipe.settle") as? CASpringAnimation,
            let from = (spring.fromValue as? NSValue)?.caTransform3DValue.m41 {
             // Toward home, in whole distances a second: as a speed in points, the way the page was going.
