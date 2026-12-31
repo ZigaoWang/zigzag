@@ -5226,7 +5226,15 @@
       }
     },
     "Full" : {
-      "comment" : "A choice for “Top bar size” in Settings › Appearance: the bar's usual height."
+      "comment" : "A choice for “Top bar size” in Settings › Appearance: the bar's usual height.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完整"
+          }
+        }
+      }
     },
     "Full address" : {
       "comment" : "A choice for “Address shows” in Settings › Appearance: the website and the rest of the page's address.",
@@ -13509,10 +13517,26 @@
       }
     },
     "Compact" : {
-      "comment" : "A choice for “Top bar size” in Settings › Appearance: a shorter bar with its controls closer to the top."
+      "comment" : "A choice for “Top bar size” in Settings › Appearance: a shorter bar with its controls closer to the top.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "紧凑"
+          }
+        }
+      }
     },
     "Compact makes the bar shorter and brings its buttons and address closer to the top of the window." : {
-      "comment" : "Explanation under “Top bar size” in Settings › Appearance."
+      "comment" : "Explanation under “Top bar size” in Settings › Appearance.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "紧凑模式会缩短顶栏，使按钮和地址栏更靠近窗口顶部。"
+          }
+        }
+      }
     },
     "Compatibility mode" : {
       "comment" : "Row in the site panel's This Site group and in Settings › Privacy › Sites: for a site that doesn't work right, turns off extensions, ad blocking, cookie banners and zapped elements on it, keeping those choices for later.",
@@ -108895,6 +108919,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "拖移來選取區域（A）"
+          }
+        }
+      }
+    },
+    "Drag to resize the top bar. Double-click for Full." : {
+      "comment" : "Tooltip and VoiceOver help of the grip at the bottom edge of the bar above the page.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拖动调整顶栏大小，双击恢复为完整高度。"
           }
         }
       }
@@ -237308,7 +237343,15 @@
       }
     },
     "toolbar height smaller narrow dense compact top bar window" : {
-      "comment" : "Words that find the Top bar size setting with Find a setting in Settings. Not shown."
+      "comment" : "Words that find the Top bar size setting with Find a setting in Settings. Not shown.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "工具栏 高度 更小 窄 紧凑 顶栏 窗口"
+          }
+        }
+      }
     },
     "toolbar top bar tools buttons copy link console inspect dark light page size reload developer bar" : {
       "comment" : "Words that find the Tools above the page setting with Find a setting in Settings. Not shown.",
@@ -238058,7 +238101,15 @@
       }
     },
     "Top bar size" : {
-      "comment" : "A setting in Settings › Appearance: how tall the bar above the page is, Compact or Full."
+      "comment" : "A setting in Settings › Appearance: how tall the bar above the page is, Compact or Full.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顶栏大小"
+          }
+        }
+      }
     },
     "Top of Pinned" : {
       "comment" : "Choice in the sheet that pins a page: among the space's pinned pages, in no folder.",

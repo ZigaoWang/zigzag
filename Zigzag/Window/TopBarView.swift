@@ -47,6 +47,17 @@ struct TopBarGeometry: Equatable {
     }
 }
 
+/// The release animation's arithmetic: how long a release takes, and where the bar is part way through it.
+enum TopBarSettle {
+    static func duration(reduceMotion: Bool = Tokens.Motion.reduceMotion) -> TimeInterval {
+        reduceMotion ? 0 : Tokens.Motion.Role.state.duration(reduceMotion: false)
+    }
+
+    static func height(from: CGFloat, to: CGFloat, progress: CGFloat) -> CGFloat {
+        from + (to - from) * min(max(progress, 0), 1)
+    }
+}
+
 final class TopBarView: NSView {
     /// Settings › Appearance › Top bar size (#495). Full until changed.
     static let sizeKey = "TopBarSize"
@@ -600,7 +611,12 @@ final class TopBarGripView: NSView {
     var onReset: (() -> Void)?
     var onStep: ((TopBarSize) -> Void)?
 
-    var currentSize: TopBarSize = .full
+    var currentSize: TopBarSize = .full {
+        didSet {
+            guard currentSize != oldValue else { return }
+            setAccessibilityValue(currentSize.title)
+        }
+    }
     var targetSize: TopBarSize? {
         didSet { refreshTarget() }
     }
@@ -622,6 +638,14 @@ final class TopBarGripView: NSView {
         targetBadge.addSubview(targetLabel)
         targetLabel.setAccessibilityElement(false)
         addSubview(targetBadge)
+        setAccessibilityElement(true)
+        setAccessibilityRole(.slider)
+        setAccessibilityLabel(String(localized: "Top bar size", comment: "VoiceOver: the resize grip at the bottom of the bar above the page."))
+        setAccessibilityValue(currentSize.title)
+        let help = String(localized: "Drag to resize the top bar. Double-click for Full.",
+                          comment: "Tooltip and VoiceOver help of the grip at the bottom edge of the bar above the page.")
+        toolTip = help
+        setAccessibilityHelp(help)
         refreshTarget()
     }
 
@@ -633,6 +657,36 @@ final class TopBarGripView: NSView {
 
     override func resetCursorRects() {
         addCursorRect(bounds, cursor: .rowResize)
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        if TouchDoubleTap.clickCount(for: event, on: self) == 2 {
+            onReset?()
+            return
+        }
+        onBegin?(event.locationInWindow)
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        onDrag?(event.locationInWindow)
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        onEnd?()
+    }
+
+    override func accessibilityPerformIncrement() -> Bool {
+        guard currentSize != .full else { return false }
+        onStep?(.full)
+        currentSize = .full
+        return true
+    }
+
+    override func accessibilityPerformDecrement() -> Bool {
+        guard currentSize != .compact else { return false }
+        onStep?(.compact)
+        currentSize = .compact
+        return true
     }
 
     static func stripHeight(barHeight: CGFloat) -> CGFloat {

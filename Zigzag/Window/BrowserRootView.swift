@@ -1709,6 +1709,13 @@ final class BrowserRootView: SpaceFrameView {
     }
     /// Keeps the bar down while something hangs from it or has the keyboard (a panel, the address).
     var keepsTopBar: (() -> Bool)?
+    /// A grip drag in progress: the height it began at and the pointer's starting y, in the root's terms.
+    private var topBarDrag: (height: CGFloat, y: CGFloat)?
+    private var topBarSettleLink: CADisplayLink?
+    private var topBarSettleFrom: CGFloat = 0
+    private var topBarSettleTo: CGFloat = 0
+    private var topBarSettleStart: TimeInterval?
+    private var topBarSettleSize: TopBarSize?
 
     /// Brings The Whole Screen's bar down for the keyboard (⌘L, ⌘T); it goes once nothing keeps it.
     func bringTopBarDown() {
@@ -1974,10 +1981,10 @@ final class BrowserRootView: SpaceFrameView {
             guide.layer?.shadowOffset = .zero
             tileHandles.addSubview(guide)
         }
-        topBar.isHidden = true
-        addSubview(topBar)
         bookmarksBar.isHidden = true
         addSubview(bookmarksBar)
+        topBar.isHidden = true
+        addSubview(topBar)
         attentionEdge.isHidden = true
         attentionEdge.onClick = { [weak self] in
             guard let self else { return }
@@ -2120,6 +2127,17 @@ final class BrowserRootView: SpaceFrameView {
             self.layoutSubtreeIfNeeded()
             self.onSidebarWidthChange?(self.sidebarWidth)
         }
+        topBar.grip.onBegin = { [weak self] point in
+            guard let self else { return }
+            self.beginTopBarResize(at: self.convert(point, from: nil))
+        }
+        topBar.grip.onDrag = { [weak self] point in
+            guard let self else { return }
+            self.resizeTopBar(to: self.convert(point, from: nil))
+        }
+        topBar.grip.onEnd = { [weak self] in self?.endTopBarResize() }
+        topBar.grip.onReset = { [weak self] in self?.resetTopBarSize() }
+        topBar.grip.onStep = { [weak self] size in self?.setTopBarSize(size) }
         // Links and files dropped on the page area open as tabs too: an empty window, or with the sidebar hidden.
         // A page itself takes its own drops (a file into an upload box), as WebKit does.
         registerForDraggedTypes([.URL, .fileURL, .string])
@@ -2765,8 +2783,8 @@ final class BrowserRootView: SpaceFrameView {
     }
 
     /// This window's measured top bar geometry: Compact follows this window's screen and native chrome, not every
-    /// display attached to the Mac.
-    var topBarGeometry: TopBarGeometry { TopBarView.geometry(for: window) }
+    /// display attached to the Mac. A drag previews only this window's bar.
+    var topBarGeometry: TopBarGeometry { topBar.barGeometry }
 
     /// The bar above the page: from the sidebar's edge, or the window's with the sidebar hidden, to the window's other
     /// edge. `inset`: framed, the bar starts the frame's inset down, the top of the card it makes with the page, so its
@@ -3561,6 +3579,7 @@ final class BrowserRootView: SpaceFrameView {
             inPageMiniDim?.isHidden = emptyPane != nil
             onInPageMiniLayout?(cardFrame)
         }
+        refreshTopBarGrip()
         onLayoutChange?()
     }
 
@@ -3796,6 +3815,132 @@ final class BrowserRootView: SpaceFrameView {
         }
         for lifted in liftedCards { lifted.header.isOnCard = splitJoinsBar }
         topBar.stripInset = TopBarView.edgeInset(page: cardFrame, window: bounds)
+    }
+
+    // MARK: Top bar grip
+
+    func beginTopBarResize(at point: NSPoint) {
+        guard topBarSettleLink == nil, !topBar.grip.isHidden else { return }
+        layoutSubtreeIfNeeded()
+        let start = topBar.frame.height
+        let geometry = topBar.barGeometry
+        topBarDrag = (height: start, y: point.y)
+        topBar.previewHeight = start
+        topBar.grip.isDragging = true
+        topBar.grip.targetSize = TopBarSize.nearest(to: start, in: geometry)
+        needsLayout = true
+        layoutSubtreeIfNeeded()
+    }
+
+    func resizeTopBar(to point: NSPoint) {
+        guard let drag = topBarDrag else { return }
+        let geometry = topBar.barGeometry
+        let height = min(geometry.fullHeight, max(geometry.compactHeight, drag.height + point.y - drag.y))
+        topBar.previewHeight = height
+        topBar.grip.targetSize = TopBarSize.nearest(to: height, in: geometry)
+        needsLayout = true
+        layoutSubtreeIfNeeded()
+        (window?.windowController as? BrowserWindowController)?.layoutTrafficLights()
+    }
+
+    func endTopBarResize() {
+        guard let drag = topBarDrag else { return }
+        topBarDrag = nil
+        let geometry = topBar.barGeometry
+        let height = topBar.previewHeight ?? drag.height
+        let target = TopBarSize.nearest(to: height, in: geometry)
+        settleTopBar(to: target, from: height)
+    }
+
+    func resetTopBarSize() {
+        topBarDrag = nil
+        settleTopBar(to: .full, from: topBar.previewHeight ?? topBar.frame.height)
+    }
+
+    func setTopBarSize(_ size: TopBarSize) {
+        cancelTopBarSettle()
+        topBarDrag = nil
+        topBar.previewHeight = nil
+        TopBarView.size = size
+        topBar.grip.currentSize = size
+        topBar.grip.isDragging = false
+        topBar.grip.targetSize = nil
+        needsLayout = true
+        layoutSubtreeIfNeeded()
+        (window?.windowController as? BrowserWindowController)?.layoutTrafficLights()
+    }
+
+    private func settleTopBar(to size: TopBarSize, from start: CGFloat?) {
+        cancelTopBarSettle()
+        let geometry = topBar.barGeometry
+        let from = start ?? topBar.previewHeight ?? topBar.frame.height
+        let to = geometry.height(for: size)
+        let duration = TopBarSettle.duration(reduceMotion: Tokens.Motion.reduceMotion || window == nil)
+        if duration == 0 || abs(to - from) <= 0.5 {
+            finishTopBarSettle(size: size)
+            return
+        }
+        topBarSettleFrom = from
+        topBarSettleTo = to
+        topBarSettleStart = nil
+        topBarSettleSize = size
+        topBar.previewHeight = from
+        topBar.grip.isDragging = true
+        topBar.grip.targetSize = size
+        let link = displayLink(target: self, selector: #selector(stepTopBarSettle(_:)))
+        link.add(to: .main, forMode: .common)
+        topBarSettleLink = link
+    }
+
+    @objc private func stepTopBarSettle(_ link: CADisplayLink) {
+        guard let size = topBarSettleSize else {
+            cancelTopBarSettle()
+            return
+        }
+        let now = CACurrentMediaTime()
+        if topBarSettleStart == nil { topBarSettleStart = now }
+        let duration = TopBarSettle.duration(reduceMotion: false)
+        let progress: CGFloat = duration > 0 ? CGFloat(min(max((now - (topBarSettleStart ?? now)) / duration, 0), 1)) : 1
+        let eased = Tokens.Motion.Role.state.curve().progress(at: progress)
+        let height = TopBarSettle.height(from: topBarSettleFrom, to: topBarSettleTo, progress: eased)
+        if progress >= 1 {
+            finishTopBarSettle(size: size)
+            return
+        }
+        topBar.previewHeight = height
+        needsLayout = true
+        layoutSubtreeIfNeeded()
+        (window?.windowController as? BrowserWindowController)?.layoutTrafficLights()
+    }
+
+    private func cancelTopBarSettle() {
+        topBarSettleLink?.invalidate()
+        topBarSettleLink = nil
+        topBarSettleStart = nil
+        topBarSettleSize = nil
+    }
+
+    private func finishTopBarSettle(size: TopBarSize) {
+        cancelTopBarSettle()
+        topBarDrag = nil
+        topBar.previewHeight = nil
+        TopBarView.size = size
+        topBar.grip.isDragging = false
+        topBar.grip.targetSize = nil
+        topBar.grip.currentSize = size
+        needsLayout = true
+        layoutSubtreeIfNeeded()
+        (window?.windowController as? BrowserWindowController)?.layoutTrafficLights()
+    }
+
+    func refreshTopBarGrip(geometry injected: TopBarGeometry? = nil) {
+        let grip = topBar.grip
+        let geometry = injected ?? topBar.barGeometry
+        let gripFrame = topBar.convert(TopBarGripView.frame(in: topBar.bounds), to: self)
+        let covered = sidebarContainer.frame.intersects(gripFrame)
+        let offset = (0..<autohidePaneCount).contains { autohideOffset(at: $0) > 0.5 }
+        grip.isHidden = !chromeBarShown || offset || !geometry.canResize || covered
+        grip.currentSize = TopBarView.size
     }
 
     // MARK: Split view under the bar
@@ -4405,6 +4550,7 @@ final class BrowserRootView: SpaceFrameView {
     isolated deinit {
         pointerTimer?.invalidate()
         edgeTimer?.invalidate()
+        topBarSettleLink?.invalidate()
         pointerObservers.forEach(NotificationCenter.default.removeObserver)
         if let borderlessToken { NotificationCenter.default.removeObserver(borderlessToken) }
         if let shortFloatingToken { NotificationCenter.default.removeObserver(shortFloatingToken) }

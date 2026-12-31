@@ -236,8 +236,11 @@ struct TopBarTests {
     }
 
     @Test func topBarGripSitsInsideTheBottomMargin() {
-        let saved = TopBarView.size
-        defer { TopBarView.size = saved }
+        let key = TopBarView.sizeKey, saved = UserDefaults.standard.object(forKey: key)
+        defer {
+            if let saved { UserDefaults.standard.set(saved, forKey: key) } else { UserDefaults.standard.removeObject(forKey: key) }
+            NotificationCenter.default.post(name: TopBarView.sizeChanged, object: nil)
+        }
         for size in TopBarSize.allCases {
             TopBarView.size = size
             let height = TopBarView.geometry(size: size, screenInset: 0, chromeInset: 0).height
@@ -270,6 +273,257 @@ struct TopBarTests {
         }
         let point = root.topBar.convert(NSPoint(x: grip.frame.midX, y: grip.frame.midY), to: nil)
         #expect(root.hitTest(point) === grip)
+    }
+
+    @Test func draggingTheGripFollowsThePointerWithoutSaving() {
+        let key = TopBarView.sizeKey, saved = UserDefaults.standard.object(forKey: key)
+        defer {
+            if let saved { UserDefaults.standard.set(saved, forKey: key) } else { UserDefaults.standard.removeObject(forKey: key) }
+            NotificationCenter.default.post(name: TopBarView.sizeChanged, object: nil)
+        }
+        UserDefaults.standard.set(TopBarSize.full.rawValue, forKey: key)
+        NotificationCenter.default.post(name: TopBarView.sizeChanged, object: nil)
+        let (root, _) = gripRoot()
+        let bar = root.topBar.frame
+        let geometry = root.topBarGeometry
+        let drag = (geometry.fullHeight - geometry.compactHeight) * 0.75
+        root.beginTopBarResize(at: NSPoint(x: bar.midX, y: bar.maxY))
+        root.resizeTopBar(to: NSPoint(x: bar.midX, y: bar.maxY - drag))
+        #expect(root.topBar.frame.height == geometry.fullHeight - drag)
+        #expect(root.cardFrame.minY == root.topBar.frame.maxY)
+        #expect(!root.topBar.grip.targetBadge.isHidden)
+        #expect(root.topBar.grip.targetLabel.stringValue == "Compact")
+        #expect(UserDefaults.standard.string(forKey: key) == TopBarSize.full.rawValue)
+        // The pointer clamps to the presets, and no height is saved until release.
+        root.resizeTopBar(to: NSPoint(x: bar.midX, y: bar.maxY + 100))
+        #expect(root.topBar.frame.height == geometry.fullHeight)
+        #expect(root.topBar.grip.targetLabel.stringValue == "Full")
+        #expect(UserDefaults.standard.string(forKey: key) == TopBarSize.full.rawValue)
+        root.resizeTopBar(to: NSPoint(x: bar.midX, y: bar.maxY - 100))
+        #expect(root.topBar.frame.height == geometry.compactHeight)
+        #expect(root.topBar.grip.targetLabel.stringValue == "Compact")
+        #expect(UserDefaults.standard.string(forKey: key) == TopBarSize.full.rawValue)
+    }
+
+    @Test func releasingTheGripSnapsAndSavesTheNearerPreset() {
+        let key = TopBarView.sizeKey, saved = UserDefaults.standard.object(forKey: key)
+        defer {
+            if let saved { UserDefaults.standard.set(saved, forKey: key) } else { UserDefaults.standard.removeObject(forKey: key) }
+            NotificationCenter.default.post(name: TopBarView.sizeChanged, object: nil)
+        }
+        UserDefaults.standard.set(TopBarSize.full.rawValue, forKey: key)
+        NotificationCenter.default.post(name: TopBarView.sizeChanged, object: nil)
+        let (root, _) = gripRoot()
+        let bar = root.topBar.frame
+        let geometry = root.topBarGeometry
+        let drag = (geometry.fullHeight - geometry.compactHeight) * 0.75
+        root.beginTopBarResize(at: NSPoint(x: bar.midX, y: bar.maxY))
+        root.resizeTopBar(to: NSPoint(x: bar.midX, y: bar.maxY - drag))
+        root.endTopBarResize()
+        #expect(root.topBar.frame.height == geometry.compactHeight)
+        #expect(root.topBarGeometry.height == geometry.compactHeight)
+        #expect(TopBarView.size == .compact)
+        #expect(UserDefaults.standard.string(forKey: key) == TopBarSize.compact.rawValue)
+        #expect(root.topBar.grip.targetBadge.isHidden)
+        #expect(root.topBar.grip.targetLabel.stringValue.isEmpty)
+        #expect(!root.topBar.grip.isDragging)
+        #expect(root.cardFrame.minY == root.topBar.frame.maxY)
+    }
+
+    @Test func aDragInOneWindowMovesEveryWindowsBar() throws {
+        try withTopBarSize(.full) {
+            let (a, _) = gripRoot()
+            let (b, _) = gripRoot()
+            #expect(a.topBar.frame.height == TopBarView.fullHeight)
+            #expect(b.topBar.frame.height == TopBarView.fullHeight)
+            let bar = a.topBar.frame
+            let geometry = a.topBarGeometry
+            let drag = (geometry.fullHeight - geometry.compactHeight) * 0.75
+            a.beginTopBarResize(at: NSPoint(x: bar.midX, y: bar.maxY))
+            a.resizeTopBar(to: NSPoint(x: bar.midX, y: bar.maxY - drag))
+            #expect(a.topBar.frame.height < geometry.fullHeight)
+            #expect(b.topBar.frame.height == geometry.fullHeight)
+            a.endTopBarResize()
+            #expect(a.topBar.frame.height == geometry.compactHeight)
+            #expect(b.topBar.frame.height == geometry.compactHeight)
+            #expect(TopBarView.size == .compact)
+        }
+    }
+
+    @Test func doubleClickingTheGripResetsToFull() throws {
+        try withTopBarSize(.compact) {
+            let (root, _) = gripRoot()
+            let geometry = root.topBarGeometry
+            #expect(root.topBar.frame.height == geometry.compactHeight)
+            let event = try #require(NSEvent.mouseEvent(with: .leftMouseDown, location: NSPoint(x: 1, y: 1), modifierFlags: [],
+                                                         timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: 0,
+                                                         context: nil, eventNumber: 0, clickCount: 2, pressure: 1))
+            root.topBar.grip.mouseDown(with: event)
+            #expect(root.topBar.frame.height == geometry.fullHeight)
+            #expect(TopBarView.size == .full)
+            #expect(UserDefaults.standard.string(forKey: TopBarView.sizeKey) == TopBarSize.full.rawValue)
+        }
+    }
+
+    @Test func draggingInSplitViewResizesTheRowAndItsStrips() throws {
+        try withTopBarSize(.full) {
+            let (root, _) = splitRoot()
+            let bar = root.topBar.frame
+            let geometry = root.topBarGeometry
+            let drag = (geometry.fullHeight - geometry.compactHeight) * 0.75
+            root.beginTopBarResize(at: NSPoint(x: bar.midX, y: bar.maxY))
+            root.resizeTopBar(to: NSPoint(x: bar.midX, y: bar.maxY - drag))
+            let rowHeight = root.topBar.frame.height
+            #expect(rowHeight == geometry.fullHeight - drag)
+            for card in [root.card, root.secondCard] {
+                #expect(card.header.isInBar)
+                #expect(card.header.frame.height == rowHeight)
+            }
+            root.endTopBarResize()
+            #expect(root.topBar.frame.height == geometry.compactHeight)
+            for card in [root.card, root.secondCard] {
+                #expect(card.header.isInBar && card.header.frame.height == geometry.compactHeight)
+            }
+            #expect(TopBarView.size == .compact)
+        }
+    }
+
+    @Test func settlingFollowsTheCurveAndSkipsItWithReduceMotion() {
+        #expect(TopBarSettle.duration(reduceMotion: true) == 0)
+        #expect(TopBarSettle.duration(reduceMotion: false) == Tokens.Motion.Role.state.duration(reduceMotion: false))
+        #expect(TopBarSettle.height(from: 36, to: 44, progress: 0) == 36)
+        #expect(TopBarSettle.height(from: 36, to: 44, progress: 0.5) == 40)
+        #expect(TopBarSettle.height(from: 36, to: 44, progress: 1) == 44)
+        #expect(TopBarSettle.height(from: 36, to: 44, progress: -1) == 36)
+        #expect(TopBarSettle.height(from: 36, to: 44, progress: 2) == 44)
+    }
+
+    @Test func theGripHidesWhenTheBarHasOneHeight() {
+        let (root, _) = gripRoot()
+        let two = TopBarGeometry(size: .full, fullHeight: 44, compactHeight: 36, height: 44)
+        let one = TopBarGeometry(size: .full, fullHeight: 44, compactHeight: 44, height: 44)
+        root.refreshTopBarGrip(geometry: two)
+        #expect(!root.topBar.grip.isHidden)
+        root.refreshTopBarGrip(geometry: one)
+        #expect(root.topBar.grip.isHidden)
+    }
+
+    @Test func theGripHidesWithTheBarAutohideAndTheFloatingSidebar() throws {
+        let shortSaved = UserDefaults.standard.object(forKey: BrowserRootView.shortFloatingKey)
+        defer {
+            if let shortSaved { UserDefaults.standard.set(shortSaved, forKey: BrowserRootView.shortFloatingKey) }
+            else { UserDefaults.standard.removeObject(forKey: BrowserRootView.shortFloatingKey) }
+            NotificationCenter.default.post(name: BrowserRootView.shortFloatingChanged, object: nil)
+        }
+        BrowserRootView.shortFloatingSidebar = false
+        try withTopBarSize(.full) {
+            let (root, _) = gripRoot()
+            root.showsTopBar = false
+            root.layoutSubtreeIfNeeded()
+            #expect(root.topBar.grip.isHidden)
+            root.showsTopBar = true
+            root.layoutSubtreeIfNeeded()
+            #expect(!root.topBar.grip.isHidden)
+            root.autohidesBar = true
+            root.barHoldsAddress = true
+            root.layoutSubtreeIfNeeded()
+            root.setBarOffset(root.maxBarOffset, animated: false)
+            root.layoutSubtreeIfNeeded()
+            #expect(root.barPutAway && root.topBar.grip.isHidden)
+            root.setBarPutAway(false, animated: false)
+            root.layoutSubtreeIfNeeded()
+            #expect(!root.topBar.grip.isHidden)
+
+            // A floating sidebar covers the centered grip only when it actually reaches it.
+            root.autohidesBar = false
+            root.layoutSubtreeIfNeeded()
+            root.setSidebarVisible(false, animated: false)
+            root.holdReveal = true
+            root.reveal(true)
+            root.layoutSubtreeIfNeeded()
+            #expect(!root.topBar.grip.isHidden)
+            root.frame = NSRect(x: 0, y: 0, width: 400, height: 600)
+            root.layoutSubtreeIfNeeded()
+            #expect(root.isSidebarFloatingVisible)
+            #expect(root.topBar.grip.isHidden)
+            root.holdReveal = false
+            root.reveal(false)
+            root.layoutSubtreeIfNeeded()
+            #expect(!root.isSidebarFloatingVisible)
+            #expect(!root.topBar.grip.isHidden)
+
+            // The Whole Screen shows the grip with its bar.
+            root.isImmersive = true
+            root.layoutSubtreeIfNeeded()
+            #expect(root.topBar.grip.isHidden)
+            root.debugRevealTopBar(true)
+            root.layoutSubtreeIfNeeded()
+            #expect(!root.topBar.grip.isHidden)
+            root.debugRevealTopBar(false)
+            root.layoutSubtreeIfNeeded()
+            #expect(root.topBar.grip.isHidden)
+        }
+
+        // A split pane's own Autohide offset hides the shared grip.
+        let (split, _) = splitRoot()
+        split.barHoldsAddress = true
+        split.autohidesBar = true
+        split.layoutSubtreeIfNeeded()
+        #expect(!split.topBar.grip.isHidden)
+        split.setBarOffset(10, animated: false)
+        split.layoutSubtreeIfNeeded()
+        #expect(split.topBar.grip.isHidden)
+        split.setBarOffset(0, animated: false)
+        split.setAutohideOffset(10, at: 0)
+        split.layoutSubtreeIfNeeded()
+        #expect(split.topBar.grip.isHidden)
+        split.setBarOffset(0, animated: false)
+        split.layoutSubtreeIfNeeded()
+        #expect(!split.topBar.grip.isHidden)
+    }
+
+    @Test func topBarGripIsThereInEveryWindowShape() throws {
+        for borderless in [false, true] {
+            try withBorderless(borderless) {
+                let (root, _) = gripRoot()
+                for visible in [true, false] {
+                    for onRight in [false, true] {
+                        root.setSidebarVisible(visible, animated: false)
+                        root.setSidebarOnRight(onRight, animated: false)
+                        root.layoutSubtreeIfNeeded()
+                        let grip = root.topBar.grip
+                        #expect(!grip.isHidden, "borderless \(borderless), visible \(visible), right \(onRight)")
+                        let point = root.topBar.convert(NSPoint(x: grip.frame.midX, y: grip.frame.midY), to: nil)
+                        #expect(root.hitTest(point) === grip, "borderless \(borderless), visible \(visible), right \(onRight)")
+                    }
+                }
+            }
+        }
+    }
+
+    @Test func theGripIsASliderBetweenTwoSizes() {
+        #expect(TopBarSize.full.title == "Full")
+        #expect(TopBarSize.compact.title == "Compact")
+        let grip = TopBarGripView(frame: NSRect(x: 0, y: 0, width: TopBarGripView.hitWidth, height: 3))
+        #expect(grip.accessibilityRole() == .slider)
+        #expect(grip.accessibilityLabel() == "Top bar size")
+        #expect(grip.toolTip == "Drag to resize the top bar. Double-click for Full.")
+        grip.currentSize = .full
+        #expect(grip.accessibilityValue() as? String == "Full")
+        grip.currentSize = .compact
+        #expect(grip.accessibilityValue() as? String == "Compact")
+        var steps: [TopBarSize] = []
+        grip.onStep = { steps.append($0) }
+        #expect(grip.accessibilityPerformIncrement())
+        #expect(steps == [.full])
+        #expect(grip.currentSize == .full)
+        #expect(grip.accessibilityValue() as? String == "Full")
+        #expect(!grip.accessibilityPerformIncrement())
+        #expect(grip.accessibilityPerformDecrement())
+        #expect(steps == [.full, .compact])
+        #expect(grip.currentSize == .compact)
+        #expect(grip.accessibilityValue() as? String == "Compact")
+        #expect(!grip.accessibilityPerformDecrement())
     }
 
     @Test func buttonsThenTheAddressToThePagesEdge() {
