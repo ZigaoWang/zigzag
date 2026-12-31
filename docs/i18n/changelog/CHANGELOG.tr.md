@@ -36,6 +36,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Bir genişletme başlatılırken yan panelini açarsanız ve başlatma başarısız olursa artık yeniden deneyebilirsiniz. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 - SingleFile gibi uzantılarla aynı anda birkaç sayfa kaydedildiğinde bazı indirmeler yarım kalabiliyordu. ([#623](https://github.com/ZigaoWang/zigzag/issues/623))
 - Sekme değiştirdikten hemen sonra Temizle’ye tıklarsanız kaydedilmemiş değişiklikler içeren sayfalar artık kapanmadan önce onay ister.
+- Alanlar arasında kaydırırken parmaklarınızı yarı yolda kaldırdığınızda kayan kenar çubuğu artık pencereyle birlikte renk değiştiriyor.
 
 ## [1.1.0] - 2026-12-18
 

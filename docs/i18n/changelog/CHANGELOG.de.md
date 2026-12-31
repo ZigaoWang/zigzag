@@ -36,6 +36,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Öffnest du den Seitenbereich einer Erweiterung, die noch startet, kannst du es jetzt erneut versuchen, falls der Start fehlschlägt. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 - Beim gleichzeitigen Speichern mehrerer Seiten mit Erweiterungen wie SingleFile blieben manche Downloads unvollständig. ([#623](https://github.com/ZigaoWang/zigzag/issues/623))
 - Wenn du nach einem Tabwechsel sofort auf „Aufräumen“ klickst, fragt eine Seite mit ungesicherten Änderungen jetzt vor dem Schließen nach.
+- Wenn du beim Wischen zwischen Bereichen auf halbem Weg loslässt, wechselt die schwebende Seitenleiste jetzt zusammen mit dem Fenster die Farbe.
 
 ## [1.1.0] - 2026-12-18
 

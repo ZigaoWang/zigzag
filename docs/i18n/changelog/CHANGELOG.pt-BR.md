@@ -36,6 +36,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Se você abrir o painel lateral de uma extensão enquanto ela ainda estiver iniciando e houver uma falha na inicialização, agora é possível tentar novamente. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 - Ao salvar várias páginas de uma vez com extensões como o SingleFile, alguns downloads podiam ficar incompletos. ([#623](https://github.com/ZigaoWang/zigzag/issues/623))
 - Se você mudar de aba e clicar em Limpar logo em seguida, as páginas com alterações não salvas agora pedem confirmação antes de fechar.
+- Ao levantar os dedos no meio de um gesto entre espaços, a barra lateral flutuante agora muda de cor junto com a janela.
 
 ## [1.1.0] - 2026-12-18
 

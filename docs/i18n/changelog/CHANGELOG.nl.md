@@ -36,6 +36,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Als je het zijpaneel opent terwijl een extensie nog opstart, kun je het nu opnieuw proberen als het opstarten mislukt. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 - Bij het tegelijk bewaren van meerdere pagina’s met extensies zoals SingleFile werden sommige downloads niet voltooid. ([#623](https://github.com/ZigaoWang/zigzag/issues/623))
 - Als je van tabblad wisselt en meteen op ‘Wis’ klikt, vraagt een pagina met onbewaarde wijzigingen nu om bevestiging voordat die sluit.
+- Als je halverwege een veegbeweging tussen ruimtes loslaat, verandert de zwevende navigatiekolom nu tegelijk met het venster van kleur.
 
 ## [1.1.0] - 2026-12-18
 

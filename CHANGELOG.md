@@ -37,6 +37,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - If you open an extension’s side panel before it finishes starting up, you can now try again if startup fails. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 - Saving several pages at once with extensions like SingleFile could leave some downloads unfinished. ([#623](https://github.com/ZigaoWang/zigzag/issues/623))
 - If you switch tabs and immediately click Clear, a page with unsaved changes now asks before closing.
+- When you let go partway through a swipe between spaces, the floating sidebar now changes color with the window.
 
 ## [1.1.0] - 2026-12-18
 

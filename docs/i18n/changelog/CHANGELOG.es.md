@@ -36,6 +36,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Si abres el panel lateral de una extensión mientras se inicia y el inicio falla, ahora puedes volver a intentarlo. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 - Al guardar varias páginas a la vez con extensiones como SingleFile, algunas descargas podían quedar incompletas. ([#623](https://github.com/ZigaoWang/zigzag/issues/623))
 - Si cambias de pestaña y pulsas Limpiar enseguida, las páginas con cambios sin guardar ahora piden confirmación antes de cerrarse.
+- Si sueltas a mitad de un deslizamiento entre espacios, la barra lateral flotante ahora cambia de color al mismo tiempo que la ventana.
 
 ## [1.1.0] - 2026-12-18
 
