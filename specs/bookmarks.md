@@ -127,6 +127,20 @@ bookmarks and folders in your order.
   Test: BookmarksBarTests.theUnderBarRowIsItsChipsHeightAndStandaloneKeepsItsLine
 - An Autohide bar with the Bookmarks Bar on → the row is part of the bar's travel: both leave the window together, the page rises to the frame's top with no gap left for the row, and both come back flush with the page (#1091, #1100).
   Test: BookmarksBarTests.theBookmarksRowRidesTheBarOutAndLeavesNoGap
+- With the Bookmarks Bar hidden, pulling the top bar grip past Full → past a small threshold the grip’s label reads
+  “Show bookmarks bar”; letting go there turns the bar on for every window, shows its row at its own 26pt height,
+  and settles the top bar at Full. Releasing before the threshold turns nothing on and snaps the top bar to the
+  nearer size as usual; with the bar already shown, the drag stops at Full. Turning the bar on updates the Show
+  Bookmarks Bar toggle and menu and travels with Settings in sync and backups; the row has no separate resize grip.
+  Test: TopBarTests.pullingTheGripPastFullOffersAndShowsTheBookmarksBar
+  Test: TopBarTests.pullingPastFullAndBackCancelsTheOffer
+  Test: TopBarTests.releasingBelowTheThresholdCancelsAndSnapsToTheNearestHeight
+  Test: TopBarTests.draggingPastFullWithBookmarksShownStopsAtFull
+  Test: TopBarTests.pullingPastFullInSplitShowsTheSharedRow
+  Test: TopBarTests.pullingPastFullShowsTheBarInEveryLayout
+  Test: TopBarTests.pullingTheGripPastFullWithAutohideShowsTheBarWithoutPuttingItAway
+  Test: TopBarTests.pullingTheGripPastFullWithReduceMotionShowsTheBarAtFull
+  Test: BookmarksBarTests.pullingTheGripTurnsOnTheBarForEveryWindowAndSettings
 
 ## Bookmarks without a name
 - A bookmark without a name (imported so, or its name cleared) → keeps none, as in Chrome, Firefox and Zen.

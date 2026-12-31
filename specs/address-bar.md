@@ -34,6 +34,12 @@
   Test: TopBarTests.settlingFollowsTheCurveAndSkipsItWithReduceMotion
 - As a slider to VoiceOver → the grip reads “Top bar size”, Full or Compact; incrementing picks Full and decrementing picks Compact, through the same path as Settings.
   Test: TopBarTests.theGripIsASliderBetweenTwoSizes
+- In The Whole Screen the revealed bar’s grip still resizes the bar but does not offer the Bookmarks Bar, which
+  cannot show in that mode.
+  Test: TopBarTests.theWholeScreenDoesNotOfferTheBookmarksBarOnAPull
+- With the Bookmarks Bar hidden, the grip’s pull past Full offers it and release shows it; the rule lives with the
+  bar's resizing grip.
+  Test: TopBarTests.pullingTheGripPastFullOffersAndShowsTheBookmarksBar
 
 ## What the address shows
 - Settings › Appearance › Address shows › Site only, as it starts → the site alone wherever the address rests: in the
