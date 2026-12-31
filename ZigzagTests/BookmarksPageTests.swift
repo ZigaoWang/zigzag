@@ -628,12 +628,13 @@ struct BookmarksPageTests {
     }
 
     @Test func aPrivateWindowOpensThePageInANormalOne() async throws {
-        let (normal, doneNormal) = BookmarkStoreTests.window()
-        defer { doneNormal() }
         let (privateWindow, donePrivate) = BookmarkStoreTests.window(isPrivate: true)
         defer { donePrivate() }
+        let normal = WindowManager.shared.newWindow(showCommandBar: false, placement: .behind)
+        defer { normal.window?.close() }
         normal.window?.orderFront(nil)
         BookmarksPage.open(in: privateWindow)
+        #expect(BookmarksPage.isBookmarks(normal.tabManager.selectedTab?.url))
         #expect(!privateWindow.tabManager.currentTabs.contains { BookmarksPage.isBookmarks($0.url) })
     }
 
