@@ -2062,6 +2062,16 @@ final class BrowserRootView: SpaceFrameView {
         } else {
             overlay.addSubview(topBarPeek)
         }
+        topBarPeek.onBegin = { [weak self] point in
+            guard let self else { return }
+            self.hideTopBarPeek()
+            self.beginCollapsedTopBarResize(at: self.convert(point, from: nil))
+        }
+        topBarPeek.onDrag = { [weak self] point in
+            guard let self else { return }
+            self.resizeTopBar(to: self.convert(point, from: nil))
+        }
+        topBarPeek.onEnd = { [weak self] in self?.endTopBarResize() }
         peekMonitor = EventMonitors.add(matching: .mouseMoved) { [weak self] event in
             guard let self, event.window === self.window, self.window?.isKeyWindow == true else { return event }
             self.updateTopBarPeek(at: self.convert(event.locationInWindow, from: nil))
