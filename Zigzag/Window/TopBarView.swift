@@ -47,6 +47,11 @@ struct TopBarGeometry: Equatable {
     }
 }
 
+/// Distance above Compact to hide the bar, or down from the press to pull it back out.
+enum TopBarCollapseDrag {
+    static let threshold: CGFloat = 8
+}
+
 /// The release animation's arithmetic: how long a release takes, and where the bar is part way through it.
 enum TopBarSettle {
     static func duration(reduceMotion: Bool = Tokens.Motion.reduceMotion) -> TimeInterval {
@@ -619,6 +624,9 @@ final class TopBarGripView: NSView {
     var targetSize: TopBarSize? {
         didSet { refreshTarget() }
     }
+    var targetCollapsed = false {
+        didSet { guard oldValue != targetCollapsed else { return }; refreshTarget() }
+    }
     /// While pulling past Full with the bookmarks bar hidden, the cue offers the bar instead of a size (#1093).
     var offersBookmarksBar = false {
         didSet { guard oldValue != offersBookmarksBar else { return }; refreshTarget() }
@@ -702,9 +710,14 @@ final class TopBarGripView: NSView {
     }
 
     private func refreshTarget() {
-        let cue = offersBookmarksBar
-            ? String(localized: "Show bookmarks bar", comment: "Drag cue under the top bar's grip while pulling past Full with the bookmarks bar hidden.")
-            : targetSize?.title ?? ""
+        let cue: String
+        if targetCollapsed {
+            cue = String(localized: "Hide", comment: "Target label under the top bar while dragging above Compact to collapse it.")
+        } else if offersBookmarksBar {
+            cue = String(localized: "Show bookmarks bar", comment: "Drag cue under the top bar's grip while pulling past Full with the bookmarks bar hidden.")
+        } else {
+            cue = targetSize?.title ?? ""
+        }
         targetLabel.stringValue = cue
         let shows = isDragging && !cue.isEmpty
         targetBadge.isHidden = !shows

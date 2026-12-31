@@ -171,6 +171,11 @@
 - Tabs label, New Tab row (specs/tabs.md), Address shows, Address bar width and Star in the address (specs/address-bar.md) → each starts as Zigzag has always been, changes every window at once, turns up in Find a setting, and travels with Settings in iCloud sync and backups.
   Test: AddressOptionsTests.theChoicesTravelAndStartAsTheyWere
   Test: TabListOptionsTests.theChoicesTravelAndStartOn
+- Address bar above the page Off, Autohide or Always (specs/address-bar.md) → Off keeps the address in the sidebar
+  with no bar to collapse or pull out; Autohide and Always put it above the page. Dragging the bar's grip can
+  collapse it in either placement, and pulling it back returns to the same choice; choosing a placement here
+  clears the collapsed bar.
+  Test: TopBarTests.settingsAddressPlaceRestoresAndClearsTheCollapsedBar
 - Top bar size Full or Compact (specs/address-bar.md) → changes every window at once, the Settings control follows changes from elsewhere, the grip at the bar's bottom edge names the current size, and the choice travels with Settings in iCloud sync and backups.
   Test: SettingsPageTests.topBarSizeSettingFollowsAndTravels
   Test: TopBarTests.theGripIsASliderBetweenTwoSizes

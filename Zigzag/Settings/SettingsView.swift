@@ -2070,6 +2070,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     var debugEdgeSidebarOnlyOnItsSpaceToggle: Toggle { edgeSidebarOnlyOnItsSpaceToggle }
     var debugEdgeSidebarOnlyOnItsSpaceRow: FormRow? { edgeSidebarOnlyOnItsSpaceRow }
     var debugBookmarksBarSwitch: Toggle { bookmarksBarToggle }
+    var debugAddressPlaceMenu: DropdownButton { addressPlaceMenu }
     var debugTopBarSize: DropdownButton { topBarSize }
     var debugMiniPlayerPlace: DropdownButton { miniPlayerPlace }
     var debugSleepAfter: DropdownButton { sleepAfter }

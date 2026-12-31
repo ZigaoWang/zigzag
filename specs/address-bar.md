@@ -41,6 +41,40 @@
 - Drag past Full with the Bookmarks Bar hidden → the grip offers “Show bookmarks bar”. Release there to show the row in every window, or drag back to cancel.
   Test: TopBarTests.pullingTheGripPastFullOffersAndShowsTheBookmarksBar
 
+## Collapsing the bar
+- Dragging the grip above Compact by a small threshold shows Hide; released there, the bar collapses completely
+  and the address returns to the sidebar, while the choice in Address bar above the page stays as it was. Released
+  above Compact before that threshold, it still snaps to the nearer of Compact and Full.
+  The release point decides even if the pointer reversed after the last drag event.
+  Test: TopBarTests.draggingAboveCompactCollapsesOnlyPastTheThreshold
+  Test: TopBarTests.releasingTheGripBackAtCompactCancelsHideInBothWindows
+- Pulling a collapsed bar down brings it back: past a small threshold it enters at Compact and grows toward Full,
+  snapping to whichever preset is nearer on release; dragging back above that threshold after it appears leaves it
+  at Compact and snaps there on release, except dragging back up to the original press point before releasing
+  cancels the pull-out and leaves the bar collapsed in every window with its saved size and placement unchanged.
+  Always comes back open. Autohide still hides and returns. Pulling past Full offers the hidden Bookmarks Bar
+  without changing the placement or locking the top bar open.
+  Test: TopBarTests.pullingACollapsedBarDownEntersAtCompactAndSnaps
+  Test: TopBarTests.pullOutDraggingBackAboveThresholdSnapsToCompact
+  Test: TopBarTests.pullingCollapsedBarBackToPressPointCancelsInEveryWindow
+  Test: TopBarTests.pullOutRestoresAlwaysAndAutohideWithoutLocking
+  Test: TopBarTests.overDraggingPastFullDoesNotLatchOrChangePlace
+- Only a bar in use for the address (Always or Hide automatically) is offered the grip and pull-out; with Off
+  there is no bar to collapse or pull out. In full screen the native title bar and menu bar rules apply instead
+  of a collapsed state. While collapsed the page takes the bar's room, the sidebar keeps its state and holds the
+  address, each split pane's strip returns to its page, and the window buttons follow the same rules as with no
+  bar; pulling back out restores them.
+  Test: TopBarTests.collapsingIsOfferedOnlyWithTheBarInUse
+  Test: TopBarTests.collapsedBarKeepsPlacementAndLayoutLikeNoBar
+  Test: TopBarTests.collapsedBarInSplitReturnsStripsAndPullingThemBack
+  Test: TopBarTests.fullScreenLeavesNoCustomCollapsedState
+- Collapsing is shared across the app's windows and is kept while the app runs; it is not saved or synced.
+  Settings › Appearance › Address bar above the page still shows the chosen placement, clears the collapsed
+  state when a choice is made (Always or Hide automatically brings the bar back; Off turns it off), and changing
+  Top bar size does not bring a collapsed bar back.
+  Test: TopBarTests.collapsingAndPullingOutInOneWindowMovesEveryWindow
+  Test: TopBarTests.settingsAddressPlaceRestoresAndClearsTheCollapsedBar
+
 ## What the address shows
 - Settings › Appearance › Address shows › Site only, as it starts → the site alone wherever the address rests: in the
   sidebar, in the bar above the page and in the folded sidebar when widened.
