@@ -3963,12 +3963,16 @@ final class BrowserRootView: SpaceFrameView {
             return
         }
         if drag.target == .collapsed, canCollapseTopBar {
+            let wasCollapsed = BrowserRootView.topBarCollapsed
             topBar.previewHeight = nil
             clearTopBarGrip()
             BrowserRootView.topBarCollapsed = true
             needsLayout = true
             layoutSubtreeIfNeeded()
             (window?.windowController as? BrowserWindowController)?.layoutTrafficLights()
+            if !wasCollapsed {
+                (window?.windowController as? BrowserWindowController)?.showTopBarCollapseToast()
+            }
             return
         }
         let height = topBar.previewHeight ?? drag.startHeight

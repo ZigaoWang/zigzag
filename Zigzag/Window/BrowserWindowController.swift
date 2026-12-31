@@ -1514,11 +1514,39 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     }
     private var paintedPowerSaving = PowerSaving.isOn
 
+    /// Offers Undo or Keep Hidden after a drag collapses the top bar in this window (#1096), and announces the result.
+    func showTopBarCollapseToast() {
+        guard BrowserRootView.topBarCollapsed, BrowserRootView.addressBarPlace != .off else { return }
+        Toast.show(
+            String(localized: "Top bar hidden. Drag down from the top to bring it back.",
+                   comment: "Toast after dragging the top bar away. It says the bar is hidden and how to bring it back."),
+            action: (title: String(localized: "Undo", comment: "Button in a toast: takes back what was just done."), run: {
+                guard BrowserRootView.topBarCollapsed, BrowserRootView.addressBarPlace != .off else { return }
+                BrowserRootView.topBarCollapsed = false
+                Announcement.post(String(localized: "Top bar restored",
+                                          comment: "VoiceOver announcement after Undo brings a collapsed top bar back."))
+            }),
+            secondaryAction: (title: String(localized: "Keep Hidden",
+                                            comment: "Button in the toast after dragging the top bar away. Keeps the bar hidden and in the sidebar until a placement is chosen in Settings."), run: {
+                guard BrowserRootView.topBarCollapsed, BrowserRootView.addressBarPlace != .off else { return }
+                BrowserRootView.addressBarPlace = .off
+                Announcement.post(String(localized: "Top bar stays hidden. Choose it in Settings to bring it back.",
+                                          comment: "VoiceOver announcement after choosing Keep Hidden on the top bar's toast."))
+            }),
+            duration: Toast.undoDuration,
+            owner: self,
+            in: self
+        )
+    }
+
     /// Settings › Appearance › Address bar above the page: the sidebar's own back, forward, reload and address move
     /// to the bar above the page, or back. The same views, so everything that hangs from them follows; what was open
     /// from them is put away first. At once: a setting you change, not a layout you watch.
     @objc func placeAddress() {
         let place = BrowserRootView.addressBarPlace
+        if !BrowserRootView.topBarCollapsed || place == .off || root.isImmersive || root.isInFullScreen {
+            Toast.hide(for: self, in: self)
+        }
         if place == .off, BrowserRootView.topBarCollapsed { BrowserRootView.topBarCollapsed = false }
         let collapsed = root.isTopBarCollapsed
         // In The Whole Screen the address comes down with the bar, whatever Settings › Appearance says: back, forward,
