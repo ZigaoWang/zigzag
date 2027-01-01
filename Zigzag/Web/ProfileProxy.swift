@@ -198,6 +198,9 @@ enum ProfileProxy {
         var fromExtension: [ProxyConfiguration]?
         var extensionKey = ""
         var extensionName: String?
+        /// Whether an extension's `regular` proxy setting is inherited by private windows: the extension is allowed in
+        /// private windows. A `regular_only` setting is not.
+        var inheritsPrivate = false
         /// The resolver its pages look names up with, while Secure DNS is in use.
         var resolver: SecureDNSResolver?
         var applied: String?
@@ -205,23 +208,52 @@ enum ProfileProxy {
             self.profile = profile
             self.isPrivate = isPrivate
         }
+        /// Whether the extension's proxy applies to this store's pages.
+        var extensionControls: Bool { fromExtension != nil && (!isPrivate || inheritsPrivate) }
+        func copyExtension(from other: Followed) {
+            fromExtension = other.fromExtension
+            extensionKey = other.extensionKey
+            extensionName = other.extensionName
+            inheritsPrivate = other.inheritsPrivate
+        }
     }
 
     private static let followed = NSMapTable<WKWebsiteDataStore, Followed>.weakToStrongObjects()
 
-    /// A profile's store, as it's made, or a private window's, for the profile of the space it shows. Extensions
-    /// never reach a private window's.
+    private static var followedStores: [(store: WKWebsiteDataStore, entry: Followed)] {
+        followed.keyEnumerator().allObjects.compactMap { $0 as? WKWebsiteDataStore }.compactMap { store in
+            followed.object(forKey: store).map { (store, $0) }
+        }
+    }
+
+    /// A profile's store, as it's made, or a private window's, for the profile of the space it shows. A private
+    /// window gets the profile's extension proxy while the extension is allowed there and its scope is `regular`.
     static func follow(_ store: WKWebsiteDataStore, profile: UUID, isPrivate: Bool = false) {
         if let known = followed.object(forKey: store), known.profile == profile { return }
         let entry = Followed(profile: profile, isPrivate: isPrivate)
         if let old = followed.object(forKey: store) {
-            entry.fromExtension = old.fromExtension
-            entry.extensionKey = old.extensionKey
-            entry.extensionName = old.extensionName
+            entry.copyExtension(from: old)
             entry.applied = old.applied
+        } else if isPrivate, let source = followedStores.first(where: { $0.entry.profile == profile && !$0.entry.isPrivate && $0.entry.fromExtension != nil })?.entry {
+            entry.copyExtension(from: source)
         }
         followed.setObject(entry, forKey: store)
         apply(store, entry)
+    }
+
+    /// The private window stores following `profile`.
+    static func privateStores(for profile: UUID) -> [WKWebsiteDataStore] {
+        followedStores.filter { $0.entry.isPrivate && $0.entry.profile == profile }.map(\.store)
+    }
+
+    /// Whether an extension's proxy applies to `store`.
+    static func extensionControls(_ store: WKWebsiteDataStore) -> Bool {
+        followed.object(forKey: store)?.extensionControls ?? false
+    }
+
+    /// The profile's regular store, while it follows `profile`.
+    static func normalStore(for profile: UUID) -> WKWebsiteDataStore? {
+        followedStores.first { $0.entry.profile == profile && !$0.entry.isPrivate }?.store
     }
 
     /// A profile nothing has opened since launch has no store, and so no way of its own to fetch by: one with a proxy or
@@ -233,17 +265,21 @@ enum ProfileProxy {
     }
 
     /// What the extension in control of a store's proxy set, or nil once none is. `key` is the same when they are.
-    static func extensionSet(_ configurations: [ProxyConfiguration]?, key: String, by name: String?, in store: WKWebsiteDataStore, profile: UUID) {
-        let entry = followed.object(forKey: store) ?? {
-            let made = Followed(profile: profile, isPrivate: false)
-            followed.setObject(made, forKey: store)
-            return made
-        }()
-        entry.fromExtension = configurations
-        entry.extensionKey = key
-        entry.extensionName = configurations == nil ? nil : name
-        apply(store, entry)
-        ProxySettings.changed.send(entry.profile)
+    /// `inheritsPrivate`: the extension is allowed in private windows and its scope is `regular`, so they take it too.
+    static func extensionSet(_ configurations: [ProxyConfiguration]?, key: String, by name: String?, in store: WKWebsiteDataStore,
+                             profile: UUID, inheritsPrivate: Bool = false) {
+        if followed.object(forKey: store) == nil {
+            followed.setObject(Followed(profile: profile, isPrivate: false), forKey: store)
+        }
+        let extensionName = configurations == nil ? nil : name
+        for (eachStore, entry) in followedStores where entry.profile == profile && (eachStore === store || entry.isPrivate) {
+            entry.fromExtension = configurations
+            entry.extensionKey = key
+            entry.extensionName = extensionName
+            entry.inheritsPrivate = inheritsPrivate
+            apply(eachStore, entry)
+        }
+        ProxySettings.changed.send(profile)
     }
 
     /// The profile's setting changed: every store following it takes it.
@@ -261,18 +297,28 @@ enum ProfileProxy {
         let signIn = setting.mode == .manual && setting.server != nil ? ProxySignIns.signIn(for: entry.profile) : nil
         let made = configurations(for: setting, signIn: signIn, secureDNS: resolver)
         let own = made.configurations.isEmpty ? nil : SecureDNSRoutes.Route(key: made.key, proxies: made.configurations, secureDNS: resolver != nil)
-        // Private windows always use the profile's route, even when an extension controls other windows.
+        let extensionRoute = entry.fromExtension.map { SecureDNSRoutes.Route(key: "extension \(entry.extensionKey)", proxies: $0, secureDNS: false) }
+        // A private window takes the extension's route while it is allowed there and the scope is `regular`; otherwise
+        // both kinds of window take the profile's own route.
         let route: SecureDNSRoutes.Route?
-        if let fromExtension = entry.fromExtension, !entry.isPrivate {
-            route = SecureDNSRoutes.Route(key: "extension \(entry.extensionKey)", proxies: fromExtension, secureDNS: false)
+        if entry.extensionControls, let extensionRoute {
+            route = extensionRoute
             entry.resolver = nil
         } else {
             route = own
             entry.resolver = resolver
         }
-        SecureDNSRoutes.set(for: entry.profile, isPrivate: entry.isPrivate, own: own, normal: route)
+        let privateRoute: SecureDNSRoutes.Route?
+        if entry.isPrivate {
+            privateRoute = route
+        } else if entry.inheritsPrivate {
+            privateRoute = extensionRoute ?? own
+        } else {
+            privateRoute = own
+        }
+        SecureDNSRoutes.set(for: entry.profile, isPrivate: entry.isPrivate, privateRoute: privateRoute, normal: route)
         // Changing WebKit's proxies can break loads under way: the same again changes nothing.
-        let key = route?.key ?? made.key
+        let key = "\(route?.key ?? made.key) private:\(entry.inheritsPrivate)"
         guard key != entry.applied else { return }
         entry.applied = key
         store.proxyConfigurations = route?.proxies ?? []
@@ -462,13 +508,13 @@ enum ProfileProxy {
     /// What applies to a store's pages from its profile's setting: nil while an extension is in control, or for a
     /// store that follows none.
     static func ownSetting(of store: WKWebsiteDataStore) -> ProxySetting? {
-        guard let entry = followed.object(forKey: store), entry.isPrivate || entry.fromExtension == nil else { return nil }
+        guard let entry = followed.object(forKey: store), !entry.extensionControls else { return nil }
         return ProxySettings.setting(for: entry.profile)
     }
 
     /// The Secure DNS server a page at `url` looks its name up with, by its name, when it couldn't be reached last time.
     static func unreachableSecureDNS(for url: URL, in store: WKWebsiteDataStore) -> String? {
-        guard let entry = followed.object(forKey: store), entry.isPrivate || entry.fromExtension == nil,
+        guard let entry = followed.object(forKey: store), !entry.extensionControls,
               let host = url.host(percentEncoded: false), ProxyTunnel.usesSecureDNS(host),
               let resolver = secureDNSResolver(for: entry.profile, setting: ProxySettings.setting(for: entry.profile)),
               tunnels[resolver.url.absoluteString]?.resolverDown == true else { return nil }

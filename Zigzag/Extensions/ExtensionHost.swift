@@ -977,6 +977,7 @@ final class ExtensionHost: NSObject {
 
     /// Allowed into private windows or kept out: it starts again, as in Chrome, so it holds nothing from before.
     func applyPrivateAccess(_ id: String) {
+        bridge.proxy.privateAccessChanged()
         guard context(for: id) != nil else { changed.send(); return }
         unload(id, startingAgain: true)
         Task { [weak self] in await self?.loadAgain(id) }
