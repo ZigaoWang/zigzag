@@ -383,11 +383,6 @@ extension BrowserWindowController {
         }
         sidebarUndo.setActionName(String(localized: "Edit Live Folder", comment: "Undo action name, shown in Edit › Undo."))
     }
-
-    /// The folder and its pages go; ⌘Z brings them back.
-    func deleteLiveFolderWithUndo(_ id: UUID) {
-        pageChange(String(localized: "Delete Live Folder", comment: "Undo action name, shown in Edit › Undo."), puttingBack: true) { Library.shared.removeFolder(id) }
-    }
 }
 
 extension SidebarMenus {

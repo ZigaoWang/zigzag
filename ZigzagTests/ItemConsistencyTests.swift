@@ -1264,15 +1264,15 @@ import Testing
             let mark = try #require(Library.shared.bookmark(page.id))
             item.manager.openBookmark(mark)
             #expect(item.manager.bookmarkTab(for: mark.id) != nil)
-            let unload = try #require(item.menu(page).items.first { $0.title.hasPrefix("Unload") })
-            NSApp.sendAction(try #require(unload.action), to: unload.target, from: unload)
+            let open = item.pages.filter { item.manager.liveTab(of: $0) != nil }
+            try item.run(open.count == 1 ? "Unload Page" : "Unload \(open.count) Pages", in: item.menu(page))
+            #expect(open.allSatisfy { item.manager.liveTab(of: $0) == nil })
             #expect(item.manager.bookmarkTab(for: mark.id) == nil, "\(item.label): unloaded")
             #expect(Library.shared.bookmark(mark.id) != nil, "\(item.label): still kept")
         }
     }
 
-    /// Taking a kept item out of where it's kept, from its menu: every page goes, the open ones closing, and one ⌘Z
-    /// puts it back as it was, kept and open. A tab isn't kept: closing is how it goes.
+    /// Removing a favorite closes its pages. Unpinning returns the pages to the tab list.
     private func remove(_ item: Item) throws {
         let page = item.pages[0]
         guard item.isKept else {
@@ -1284,13 +1284,17 @@ import Testing
         #expect(!open.isEmpty, "\(item.label): open")
         let menu = item.menu(page)
         let title = try #require(names(of: .remove, in: item.sitting.place).first { title in menu.items.contains { $0.title == title } }, "\(item.label): Remove")
+        func isRegularTab(_ url: URL) -> Bool {
+            if case .tab? = item.base.find(url, in: item.controller, item.space) { return true }
+            return false
+        }
         try item.undoing("removing it", tabs: false) {
             try item.run(title, in: menu)
         } then: {
             if item.sitting.place == .favorites {
                 #expect(item.addresses.allSatisfy { item.base.find($0, in: item.controller, item.space) == nil }, "\(item.label): every page is gone")
             } else {
-                #expect(item.addresses.allSatisfy { item.base.find($0, in: item.controller, item.space) != nil }, "\(item.label): every page comes back as a tab")
+                #expect(item.addresses.allSatisfy { isRegularTab($0) }, "\(item.label): every page comes back as a tab")
             }
             #expect(open.allSatisfy { item.manager.liveTab(of: $0) == nil }, "\(item.label): its open pages closed or became tabs")
         }
@@ -1303,7 +1307,7 @@ import Testing
         if item.sitting.place == .favorites {
             #expect(item.addresses.allSatisfy { item.base.find($0, in: item.controller, item.space) == nil }, "\(item.label): ⇧⌘Z removes it again")
         } else {
-            #expect(item.addresses.allSatisfy { item.base.find($0, in: item.controller, item.space) != nil }, "\(item.label): ⇧⌘Z turns it into tabs again")
+            #expect(item.addresses.allSatisfy { isRegularTab($0) }, "\(item.label): ⇧⌘Z turns it into tabs again")
         }
         undo.undo()
         #expect(try item.now().pages == item.addresses && open.allSatisfy { item.manager.liveTab(of: $0) != nil }, "\(item.label): and ⌘Z brings it back, open")

@@ -122,8 +122,6 @@ extension SidebarListDelegate {
     func listPinGroup(_ id: UUID, to drop: SidebarDrop, in spaceID: UUID) {
         listPinGroup(id, at: drop.index, in: spaceID, folder: drop.folder)
     }
-    /// A host with no Delete of its own removes nothing.
-    func listDelete(_ items: [SidebarItem]) {}
     func listMoveToWindow(_ tabs: [Tab], controller: BrowserWindowController, index: Int, joining group: UUID?,
                           under parent: UUID?) -> Bool {
         listMoveToWindow(tabs, controller: controller, index: index, joining: group)

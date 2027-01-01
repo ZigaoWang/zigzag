@@ -1392,11 +1392,6 @@ extension BrowserWindowController {
         let title = SidebarMenus.deleteTitle(for: cards, nestedTabs: pickedNestedTabCount(in: cards))
         deleteCardsWithUndo(cards, title: title)
     }
-
-    /// ⌘⌫ while only cards are picked: the grids never take the keyboard, so the window's key monitor sends it here.
-    func deletePickedCards() {
-        listDelete(sidebar.list.marked)
-    }
 }
 
 /// The item-menu entry points kept under their item-kind names for callers and tests.
