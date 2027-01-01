@@ -248,4 +248,256 @@ struct NativeToolbarTests {
                                            chromeInset: baseline.contentView?.safeAreaInsets.top ?? 0)
         #expect(live.fullHeight == expected.fullHeight && live.compactHeight == expected.compactHeight)
     }
+
+    // MARK: Autohide with the attached toolbar (#1123)
+
+    private func center(_ view: NSView) -> NSPoint {
+        view.convert(NSPoint(x: view.bounds.midX, y: view.bounds.midY), to: nil)
+    }
+
+    private func mouse(_ type: NSEvent.EventType, at point: NSPoint, in window: NSWindow,
+                       clicks: Int = 1, modifiers: NSEvent.ModifierFlags = []) throws -> NSEvent {
+        let isDown = type == .leftMouseDown || type == .rightMouseDown
+        return try #require(NSEvent.mouseEvent(with: type, location: point, modifierFlags: modifiers,
+                                               timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+                                               context: nil, eventNumber: 0, clickCount: isDown ? clicks : 0,
+                                               pressure: isDown ? 1 : 0))
+    }
+
+    private func click(_ window: NSWindow, at point: NSPoint) throws {
+        window.sendEvent(try mouse(.leftMouseDown, at: point, in: window))
+        window.sendEvent(try mouse(.leftMouseUp, at: point, in: window))
+    }
+
+    private func autohideWindow(_ path: String) -> (BrowserWindowController, TabManager, Tab) {
+        let (controller, manager, tab) = browserWindow(path)
+        let root = controller.root
+        root.frame = NSRect(x: 0, y: 0, width: 900, height: 600)
+        controller.placeAddress()
+        root.showsTopBar = true
+        root.barHoldsAddress = true
+        root.autohidesBar = true
+        root.layoutSubtreeIfNeeded()
+        return (controller, manager, tab)
+    }
+
+    private func pointerAway(_ controller: BrowserWindowController) {
+        let root = controller.root
+        controller.debugPointerInWindow = root.convert(NSPoint(x: root.cardFrame.midX, y: root.cardFrame.midY), to: nil)
+    }
+
+    private func hideBar(_ controller: BrowserWindowController, tab: Tab) {
+        let root = controller.root
+        pointerAway(controller)
+        let travel = root.autohideTravel(at: 0)
+        controller.pageScrolled(to: 0, trusted: true, editing: false, tab: tab)
+        controller.pageScrolled(to: travel * 2, trusted: true, editing: false, tab: tab)
+        #expect(root.autohideOffset(at: 0) == travel)
+    }
+
+    private func revealAtTop(_ controller: BrowserWindowController) {
+        let root = controller.root
+        let point = NSPoint(x: root.topBarFrame.midX, y: Tokens.Space.x2)
+        controller.debugPointerInWindow = root.convert(point, to: nil)
+        controller.pointerMoved(to: point)
+        #expect(root.autohideOffset(at: 0) == 0)
+    }
+
+    @Test func hideAutomaticallyRevealTakesPointerMovesIntoTheRevealedBar() throws {
+        try withAddressPlace(.autohide) {
+            let (controller, manager, tab) = autohideWindow("autohide-pointer")
+            defer { controller.window?.close(); manager.invalidate() }
+            let root = controller.root
+            let travel = root.autohideTravel(at: 0)
+            pointerAway(controller)
+            controller.pageScrolled(to: 0, trusted: true, editing: false, tab: tab)
+            controller.pageScrolled(to: travel * 2, trusted: true, editing: false, tab: tab)
+            #expect(root.autohideOffset(at: 0) == travel && root.barPutAway)
+
+            revealAtTop(controller)
+            #expect(!root.barPutAway)
+            let inside = NSPoint(x: root.topBarFrame.midX, y: root.topBarFrame.midY)
+            controller.debugPointerInWindow = root.convert(inside, to: nil)
+            controller.pointerMoved(to: inside)
+            #expect(root.autohideOffset(at: 0) == 0 && !root.barPutAway)
+            let back = controller.sidebar.backButton
+            let onBack = back.convert(NSPoint(x: back.bounds.midX, y: back.bounds.midY), to: root)
+            controller.debugPointerInWindow = root.convert(onBack, to: nil)
+            controller.pointerMoved(to: onBack)
+            #expect(root.autohideOffset(at: 0) == 0 && !root.barPutAway)
+        }
+    }
+
+    @Test func hideAutomaticallyRevealedControlsAcceptClicksMenusAndDrags() throws {
+        try withAddressPlace(.autohide) {
+            let (controller, manager, tab) = autohideWindow("autohide-controls")
+            defer { controller.window?.close(); manager.invalidate() }
+            let window = controller.browserWindow
+            let root = controller.root
+            window.alphaValue = 0
+            window.orderFrontRegardless()
+            defer { window.orderOut(nil) }
+            hideBar(controller, tab: tab)
+            revealAtTop(controller)
+            root.layoutSubtreeIfNeeded()
+
+            let pill = root.topBar.pill
+            #expect(!pill.isHidden)
+            try click(window, at: center(pill))
+            #expect(controller.commandBar.isVisible)
+            controller.commandBar.debugEscape()
+
+            let back = controller.sidebar.backButton
+            let oldBack = back.onClick
+            var backClicks = 0
+            back.onClick = { _ in backClicks += 1 }
+            defer { back.onClick = oldBack }
+            try click(window, at: center(back))
+            #expect(backClicks == 1)
+
+            let toggle = controller.sidebar.sidebarButton
+            let oldToggle = toggle.onClick
+            var toggleClicks = 0
+            toggle.onClick = { _ in toggleClicks += 1 }
+            defer { toggle.onClick = oldToggle }
+            try click(window, at: center(toggle))
+            #expect(toggleClicks == 1)
+
+            let address = controller.sidebar.address
+            var pinClicks = 0
+            let pin = AddressView.Pin(id: "autohide-band-pin", image: nil, label: "Pin",
+                                      action: { _ in pinClicks += 1 }, menu: { nil })
+            address.setPins([pin], animated: false)
+            root.layoutSubtreeIfNeeded()
+            let pinButton = try #require(address.pinButton(for: "autohide-band-pin"))
+            #expect(!pinButton.isHidden)
+            try click(window, at: center(pinButton))
+            #expect(pinClicks == 1)
+
+            window.sendEvent(try mouse(.rightMouseDown, at: center(toggle), in: window))
+            let menu = try #require(MenuPanel.current)
+            window.sendEvent(try mouse(.rightMouseUp, at: center(toggle), in: window))
+            menu.close(animated: false)
+
+            try withTopBarSize(.full) {
+                revealAtTop(controller)
+                root.layoutSubtreeIfNeeded()
+                let grip = root.topBar.grip
+                let point = center(grip)
+                #expect(window.debugTitlebarTarget(at: point) === grip)
+                window.sendEvent(try mouse(.leftMouseDown, at: point, in: window))
+                #expect(grip.isDragging)
+                let rootPoint = root.convert(point, from: nil)
+                let moved = root.convert(NSPoint(x: rootPoint.x, y: rootPoint.y + 2), to: nil)
+                window.sendEvent(try mouse(.leftMouseDragged, at: moved, in: window))
+                window.sendEvent(try mouse(.leftMouseUp, at: moved, in: window))
+                #expect(!grip.isDragging)
+                #expect(root.topBar.previewHeight == nil)
+            }
+        }
+    }
+
+    @Test func hideAutomaticallyRevealsAgainAfterANewScrollDownAndScrollUp() throws {
+        try withAddressPlace(.autohide) {
+            let (controller, manager, tab) = autohideWindow("autohide-again")
+            defer { controller.window?.close(); manager.invalidate() }
+            let root = controller.root
+            let travel = root.autohideTravel(at: 0)
+            pointerAway(controller)
+            controller.pageScrolled(to: 0, trusted: true, editing: false, tab: tab)
+            controller.pageScrolled(to: travel * 2, trusted: true, editing: false, tab: tab)
+            #expect(root.autohideOffset(at: 0) == travel)
+            revealAtTop(controller)
+            #expect(!root.barPutAway)
+
+            pointerAway(controller)
+            controller.pageScrolled(to: travel * 4, by: travel * 2, trusted: true, editing: false, tab: tab)
+            #expect(root.autohideOffset(at: 0) == travel)
+            #expect(root.barPutAway)
+            controller.pageScrolled(to: 0, by: -travel * 4, trusted: true, editing: false, tab: tab)
+            #expect(root.autohideOffset(at: 0) == 0)
+            #expect(!root.barPutAway)
+        }
+    }
+
+    @Test func hideAutomaticallyRevealWorksInSplitPanes() throws {
+        try withAddressPlace(.autohide) {
+            let before = Library.shared.snapshot
+            defer { Library.shared.restore(before) }
+            let space = Library.shared.spaces[0].id
+            let manager = TabManager(spaceID: space)
+            defer { manager.invalidate() }
+            let tabs = [Tab(url: URL(string: "https://example.com/autohide-split/0")!, title: "A", spaceID: space),
+                        Tab(url: URL(string: "https://example.com/autohide-split/1")!, title: "B", spaceID: space)]
+            manager.adopt(tabs, in: space)
+            manager.makeSplit(tabs[0], with: tabs[1])
+            manager.select(tabs[0])
+            let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 900, height: 600))
+            defer { controller.window?.close() }
+            let root = controller.root
+            root.frame = NSRect(x: 0, y: 0, width: 900, height: 600)
+            controller.placeAddress()
+            root.showsTopBar = true
+            root.barHoldsAddress = true
+            root.autohidesBar = true
+            root.setTiles(manager.split(for: tabs[0])?.shape, animated: false)
+            root.layoutSubtreeIfNeeded()
+            let travel0 = root.autohideTravel(at: 0)
+            let travel1 = root.autohideTravel(at: 1)
+            #expect(travel0 > 0 && travel1 > 0)
+
+            pointerAway(controller)
+            controller.pageScrolled(to: 0, trusted: true, editing: false, inPane: 0, tab: tabs[0])
+            controller.pageScrolled(to: travel0 * 2, trusted: true, editing: false, inPane: 0, tab: tabs[0])
+            #expect(root.autohideOffset(at: 0) == travel0)
+            #expect(root.autohideOffset(at: 1) == 0)
+            let top = NSPoint(x: root.topBarFrame.midX, y: Tokens.Space.x2)
+            controller.debugPointerInWindow = root.convert(top, to: nil)
+            controller.pointerMoved(to: top)
+            #expect(root.autohideOffset(at: 0) == 0 && root.autohideOffset(at: 1) == 0)
+
+            pointerAway(controller)
+            controller.pageScrolled(to: 0, trusted: true, editing: false, inPane: 1, tab: tabs[1])
+            controller.pageScrolled(to: travel1 * 2, trusted: true, editing: false, inPane: 1, tab: tabs[1])
+            #expect(root.autohideOffset(at: 0) == 0)
+            #expect(root.autohideOffset(at: 1) == travel1)
+            controller.debugPointerInWindow = root.convert(top, to: nil)
+            controller.pointerMoved(to: top)
+            #expect(root.autohideOffset(at: 1) == 0)
+        }
+    }
+
+    @Test func fullScreenTitlebarRevealKeepsTheNativeToolbarOutOfTheWay() throws {
+        try withAddressPlace(.autohide) {
+            let (controller, manager, _) = autohideWindow("fullscreen-reveal")
+            defer { controller.window?.close(); manager.invalidate() }
+            let root = controller.root
+            let window = controller.browserWindow
+            let travel = root.autohideTravel(at: 0)
+            root.setAutohideOffset(travel, at: 0)
+            try #require(root.barPutAway)
+
+            window.fullScreenPhase = .fullScreen
+            root.debugFullScreen = true
+            root.layoutSubtreeIfNeeded()
+            let geometry = root.topBarGeometry
+            let frame = root.topBarFrame
+            #expect(window.toolbar?.isVisible == false)
+
+            controller.fullScreenTitlebarVisibilityChanged(true)
+            #expect(root.autohideOffset(at: 0) == 0)
+            #expect(window.toolbar?.isVisible == false)
+            #expect(root.topBarGeometry == geometry && root.topBarFrame == frame)
+
+            controller.fullScreenTitlebarVisibilityChanged(false)
+            #expect(root.autohideOffset(at: 0) == travel)
+            #expect(window.toolbar?.isVisible == false)
+            #expect(root.topBarGeometry == geometry && root.topBarFrame == frame)
+
+            window.fullScreenPhase = .windowed
+            root.debugFullScreen = nil
+            root.layoutSubtreeIfNeeded()
+            #expect(window.toolbar?.isVisible == true)
+        }
+    }
 }
