@@ -128,11 +128,15 @@ struct DebugRecordingTests {
         let base = makeDebugRecordingTestBase()
         defer { removeDebugRecordingTestBase(base) }
         let recording = DebugRecording(base: base)
-        let tab = Tab(url: URL(string: "https://stopped.example/path"), spaceID: UUID())
+        let tab = Tab(url: nil, spaceID: UUID())
         if isPrivate { tab.privateStore = .nonPersistent() }
-        let page = WKWebView(frame: .zero)
+        defer { tab.close() }
+        let page = tab.ensureWebView()
+        tab.debugShow(URL(string: "https://stopped.example/path")!)
+        let unrelated = WKWebView(frame: .zero)
         try #require(recording.start())
         DebugRecording.$shared.withValue(recording) {
+            tab.webViewWebContentProcessDidTerminate(unrelated)
             tab.webViewWebContentProcessDidTerminate(page)
         }
         let saved = try #require(await recording.stopAndWait())
