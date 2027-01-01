@@ -860,9 +860,9 @@
     onClosed: event('sidePanel.onClosed'),
   });
 
-  // proxy.settings is one of Chrome's ChromeSettings. Zigzag follows fixed servers (BridgeProxy.swift); a setting it
-  // can't follow, a PAC script, is refused and changes nothing. The refusal is runtime.lastError for a callback, so a
-  // VPN that checks it (Hotspot Shield, #475) doesn't take its pages for proxied.
+  // proxy.settings is one of Chrome's ChromeSettings. Zigzag follows fixed servers and PAC scripts (BridgeProxy.swift,
+  // ProxyTunnel.swift); a setting it can't follow, auto-detection, is refused and changes nothing. The refusal is
+  // runtime.lastError for a callback, so a VPN that checks it (Hotspot Shield, #475) doesn't take its pages for proxied.
   install('proxy', {
     settings: {
       get: method('proxy', 'settings.get'),

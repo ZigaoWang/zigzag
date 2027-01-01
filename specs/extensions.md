@@ -353,7 +353,7 @@
   Test: ExtensionScriptTests.managedStorageOnlyUsesObjectDefaults
 - `webNavigation.getAllFrames` for a tab asleep → no frames; for a tab or frame that isn't there, it and `getFrame` → null, not an error, as in Chrome; frames come with Chrome's frameType, documentLifecycle and parentDocumentId.
   Test: ExtensionScriptTests.framesOfAMissingOrSleepingTabAnswerAsInChrome
-- `proxy.settings.set` with a PAC script, which Zigzag can't run → refused and nothing changes; with a callback, it gets no answer and reads why in runtime.lastError, as Chrome gives a failed call's.
+- `proxy.settings.set` with proxy auto-detection (`auto_detect`) → refused and nothing changes; with a callback, it gets no answer and reads why in runtime.lastError, as Chrome gives a failed call's.
   Test: ExtensionScriptTests.aRefusedProxySettingIsLastErrorForACallback
 - No extension setting a proxy → every store Zigzag makes (each profile's, a private window's, AI apps') has no proxies of its own, so the Mac's proxy settings apply.
   Test: ProfileProxyTests.withNoExtensionEveryStoreUsesTheMacsProxy
