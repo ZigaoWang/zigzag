@@ -312,7 +312,7 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
             if (v || clips.length !== 1) return;
             v = clips[0];
           }
-          if (!v || !eligible(v) || v.currentSrc !== source || v.duration !== duration || v.seeking ||
+          if (!v || !v.paused || !eligible(v) || v.currentSrc !== source || v.duration !== duration || v.seeking ||
               v.currentTime !== 0 || v.ended || v.readyState < 1) return;
           try { v.currentTime = time; } catch {}
         },
