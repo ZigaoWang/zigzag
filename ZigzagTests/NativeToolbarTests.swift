@@ -500,4 +500,409 @@ struct NativeToolbarTests {
             #expect(window.toolbar?.isVisible == true)
         }
     }
+
+    // MARK: Native-toolbar parity across the current top bar (#1124)
+
+    private func emptyBarPoint(in root: BrowserRootView, window: BrowserWindow) -> NSPoint? {
+        let maxY = min(root.bounds.maxY, max(root.titlebarBandMaxY, root.bounds.minY + 2))
+        for y in stride(from: root.bounds.minY + 1, through: maxY - 1, by: 2) {
+            for x in stride(from: root.bounds.minX + 2, to: root.bounds.maxX - 2, by: 3) {
+                let rootPoint = NSPoint(x: x, y: y)
+                guard root.hitTest(rootPoint) === root.topBar else { continue }
+                let point = root.convert(rootPoint, to: nil)
+                if window.titlebarBand.isPointInBand(point), TouchTargets.point(for: point, in: window) == nil { return point }
+            }
+        }
+        return nil
+    }
+
+    @Test func nativeToolbarKeepsBothTopBarSizesAndCollapsePeekStates() throws {
+        try withAddressPlace(.always) {
+            let (controller, manager, _) = browserWindow("parity-sizes")
+            defer { controller.window?.close(); manager.invalidate() }
+            let window = controller.browserWindow
+            let root = controller.root
+            let oldCollapsed = BrowserRootView.topBarCollapsed
+            defer { BrowserRootView.topBarCollapsed = oldCollapsed }
+            let reduce = Tokens.Motion.debugReduceMotion
+            defer { Tokens.Motion.debugReduceMotion = reduce }
+            Tokens.Motion.debugReduceMotion = true
+
+            for size in [TopBarSize.full, .compact] {
+                try withTopBarSize(size) {
+                    root.layoutSubtreeIfNeeded()
+                    #expect(root.topBarGeometry.height == root.topBarGeometry.height(for: size))
+                    #expect(abs(root.topBar.frame.height - root.topBarGeometry.height(for: size)) < 0.01)
+                    let back = controller.sidebar.backButton
+                    #expect(window.debugTitlebarTarget(at: center(back)) === back)
+                }
+            }
+
+            BrowserRootView.topBarCollapsed = true
+            controller.placeAddress()
+            root.layoutSubtreeIfNeeded()
+            let peekFrame = TopBarPeek.frame(in: root.bounds, bar: root.topBarFrame)
+            let peekPoint = NSPoint(x: peekFrame.midX, y: peekFrame.minY + 1)
+            root.updateTopBarPeek(at: peekPoint)
+            #expect(!root.topBarPeek.isHidden)
+            let peekWindowPoint = root.convert(NSPoint(x: root.topBarPeek.frame.midX, y: root.topBarPeek.frame.midY), to: nil)
+            #expect(window.debugTitlebarTarget(at: peekWindowPoint) === root.topBarPeek)
+            try click(window, at: peekWindowPoint)
+            #expect(!BrowserRootView.topBarCollapsed)
+            root.layoutSubtreeIfNeeded()
+
+            try withTopBarSize(.compact) {
+                root.layoutSubtreeIfNeeded()
+                let grip = root.topBar.grip
+                let point = center(grip)
+                #expect(window.debugTitlebarTarget(at: point) === grip)
+                window.sendEvent(try mouse(.leftMouseDown, at: point, in: window, clicks: 2))
+                window.sendEvent(try mouse(.leftMouseUp, at: point, in: window))
+                #expect(TopBarView.size == .full)
+                root.layoutSubtreeIfNeeded()
+                let fullPoint = center(grip)
+                window.sendEvent(try mouse(.leftMouseDown, at: fullPoint, in: window))
+                let rootPoint = root.convert(fullPoint, from: nil)
+                let moved = root.convert(NSPoint(x: rootPoint.x, y: rootPoint.y - 5), to: nil)
+                window.sendEvent(try mouse(.leftMouseDragged, at: moved, in: window))
+                #expect(root.topBar.previewHeight != nil)
+                window.sendEvent(try mouse(.leftMouseUp, at: moved, in: window))
+                #expect(root.topBarGeometry.size == .compact)
+            }
+        }
+    }
+
+    @Test func nativeToolbarKeepsBookmarksBarAndPullOut() async throws {
+        await BookmarkStoreTests.loaded()
+        let restore = BookmarksBarTests.preparePull(place: .always, size: .compact)
+        defer { restore() }
+        let (controller, manager, _) = browserWindow("parity-bookmarks")
+        defer { controller.window?.close(); manager.invalidate() }
+        let window = controller.browserWindow
+        let root = controller.root
+        controller.placeAddress()
+        root.layoutSubtreeIfNeeded()
+        BookmarksBarTests.fill(controller, 2)
+        BookmarksBar.isShown = true
+        root.layoutSubtreeIfNeeded()
+        #expect(!root.bookmarksBar.isHidden)
+        let chip = try #require(root.bookmarksBar.chips.first)
+        #expect(root.titlebarBandMaxY >= root.bookmarksBar.frame.maxY - 0.5)
+        let oldChipClick = chip.onClick
+        var chipClicks = 0
+        chip.onClick = { _ in chipClicks += 1 }
+        defer { chip.onClick = oldChipClick }
+        try click(window, at: center(chip))
+        #expect(chipClicks == 1)
+
+        BookmarksBar.isShown = false
+        root.layoutSubtreeIfNeeded()
+        #expect(root.bookmarksBar.isHidden)
+        let geometry = root.topBarGeometry
+        let bar = root.topBar.frame
+        let gripRoot = root.topBar.convert(root.topBar.grip.bounds, to: root)
+        let startRoot = NSPoint(x: gripRoot.midX, y: gripRoot.midY)
+        let threshold = startRoot.y + (geometry.fullHeight - bar.height) + BrowserRootView.bookmarksPullThreshold
+        let start = root.convert(startRoot, to: nil)
+        let past = root.convert(NSPoint(x: startRoot.x, y: threshold + 20), to: nil)
+        let release = root.convert(NSPoint(x: startRoot.x, y: threshold + 1), to: nil)
+        #expect(window.debugTitlebarTarget(at: start) === root.topBar.grip)
+        window.sendEvent(try mouse(.leftMouseDown, at: start, in: window))
+        window.sendEvent(try mouse(.leftMouseDragged, at: past, in: window))
+        #expect(root.topBar.grip.offersBookmarksBar)
+        window.sendEvent(try mouse(.leftMouseUp, at: release, in: window))
+        root.layoutSubtreeIfNeeded()
+        #expect(BookmarksBar.isShown && root.showsBookmarksBar && !root.bookmarksBar.isHidden)
+        #expect(abs(root.topBar.frame.height - root.topBarGeometry.fullHeight) < 0.5)
+        #expect(root.bookmarksBar.chips.count == 2)
+    }
+
+    @Test func nativeToolbarCoversSidebarPlacesAndSplitStrips() throws {
+        try withAddressPlace(.always) {
+            let (controller, manager, _) = browserWindow("parity-sidebar")
+            defer { controller.window?.close(); manager.invalidate() }
+            let window = controller.browserWindow
+            let root = controller.root
+            for onRight in [false, true] {
+                root.setSidebarOnRight(onRight, animated: false)
+                root.setSidebarVisible(true, animated: false)
+                controller.placeAddress()
+                root.layoutSubtreeIfNeeded()
+                controller.layoutTrafficLights()
+                #expect(window.debugTitlebarTarget(at: center(controller.sidebar.sidebarButton)) === controller.sidebar.sidebarButton)
+                #expect(window.debugTitlebarTarget(at: center(controller.sidebar.backButton)) === controller.sidebar.backButton)
+                let address = controller.sidebar.address
+                let addressTarget = window.debugTitlebarTarget(at: center(address))
+                #expect(addressTarget === address || addressTarget?.isDescendant(of: address) == true)
+            }
+            root.setSidebarOnRight(false, animated: false)
+            root.setSidebarVisible(false, animated: false)
+            controller.placeAddress()
+            root.layoutSubtreeIfNeeded()
+            controller.layoutTrafficLights()
+            let barToggle = root.topBar.sidebarButton
+            #expect(!barToggle.isHidden)
+            #expect(window.debugTitlebarTarget(at: center(barToggle)) === barToggle)
+
+            root.holdReveal = true
+            root.reveal(true)
+            root.layoutSubtreeIfNeeded()
+            controller.layoutTrafficLights()
+            #expect(root.isSidebarFloatingVisible)
+            let floatingToggle = controller.sidebar.sidebarButton
+            let floatingTarget = window.debugTitlebarTarget(at: center(floatingToggle))
+            #expect(floatingTarget === floatingToggle || floatingTarget?.isDescendant(of: floatingToggle) == true)
+            root.holdReveal = false
+            root.reveal(false)
+            root.layoutSubtreeIfNeeded()
+
+            let space = Library.shared.spaces[0].id
+            let splitManager = TabManager(spaceID: space)
+            defer { splitManager.invalidate() }
+            let tabs = [Tab(url: URL(string: "https://example.com/parity-split/0")!, title: "A", spaceID: space),
+                        Tab(url: URL(string: "https://example.com/parity-split/1")!, title: "B", spaceID: space)]
+            splitManager.adopt(tabs, in: space)
+            splitManager.makeSplit(tabs[0], with: tabs[1])
+            splitManager.select(tabs[0])
+            let split = BrowserWindowController(tabManager: splitManager, frame: NSRect(x: -6000, y: 200, width: 900, height: 600))
+            defer { split.window?.close() }
+            let splitRoot = split.root
+            splitRoot.frame = NSRect(x: 0, y: 0, width: 900, height: 600)
+            split.placeAddress()
+            splitRoot.setTiles(splitManager.split(for: tabs[0])?.shape, animated: false)
+            splitRoot.layoutSubtreeIfNeeded()
+            let header = splitRoot.card.header
+            #expect(header.isInBar)
+            let back = header.back
+            let oldBack = back.onClick
+            var backClicks = 0
+            back.onClick = { _ in backClicks += 1 }
+            defer { back.onClick = oldBack }
+            #expect(split.browserWindow.debugTitlebarTarget(at: center(back)) === back)
+            try click(split.browserWindow, at: center(back))
+            #expect(backClicks == 1)
+        }
+    }
+
+    @Test func nativeToolbarKeepsPageColorAndDeveloperBarTools() throws {
+        try withAddressPlace(.always) {
+            let (controller, manager, tab) = browserWindow("parity-developer")
+            defer { controller.window?.close(); manager.invalidate() }
+            let window = controller.browserWindow
+            let root = controller.root
+            show(window)
+            defer { window.orderOut(nil) }
+            tab.developer.size = CGSize(width: 393, height: 852)
+            let tools = DeveloperBarTools()
+            tools.show(tab, in: controller)
+            root.topBar.accessory = tools
+            root.layoutSubtreeIfNeeded()
+            tools.layoutSubtreeIfNeeded()
+
+            root.topBar.pageColor = .systemBlue
+            root.layoutSubtreeIfNeeded()
+            #expect(root.topBar.pageColor == .systemBlue)
+            #expect(tools.isOnPage)
+
+            let buttons = tools.subviews.compactMap { $0 as? IconButton }.filter { !$0.isHidden }
+            let tool = try #require(buttons.first)
+            let oldTool = tool.onClick
+            var toolClicks = 0
+            tool.onClick = { _ in toolClicks += 1 }
+            defer { tool.onClick = oldTool }
+            #expect(window.debugTitlebarTarget(at: center(tool)) === tool)
+            try click(window, at: center(tool))
+            #expect(toolClicks == 1)
+
+            let readout = try #require(tools.subviews.compactMap { $0 as? PageSizeReadout }.first)
+            #expect(!readout.isHidden)
+            let fields = readout.subviews.compactMap { $0 as? PageSideField }.sorted { $0.frame.minX < $1.frame.minX }
+            #expect(fields.count == 2)
+            let widthField = fields[0]
+            #expect(window.debugTitlebarTarget(at: center(widthField)) === widthField)
+            try click(window, at: center(widthField))
+            #expect(widthField.currentEditor() != nil)
+            _ = widthField.abortEditing()
+        }
+    }
+
+    @Test func nativeToolbarKeepsExtensionPinsAndMenus() throws {
+        try withAddressPlace(.always) {
+            let (controller, manager, _) = browserWindow("parity-extensions")
+            defer { controller.window?.close(); manager.invalidate() }
+            let window = controller.browserWindow
+            let root = controller.root
+            let address = controller.sidebar.address
+            var clicks = 0
+            func pin(_ id: String) -> AddressView.Pin {
+                AddressView.Pin(id: id, image: nil, label: id, action: { _ in if id == "a" { clicks += 1 } }, menu: {
+                    let menu = NSMenu(title: id)
+                    menu.addItem(withTitle: "Extension (id)", action: nil, keyEquivalent: "")
+                    return menu
+                })
+            }
+            address.setPins([pin("a"), pin("b")], animated: false)
+            root.layoutSubtreeIfNeeded()
+            address.layoutSubtreeIfNeeded()
+            let a = try #require(address.pinButton(for: "a"))
+            let b = try #require(address.pinButton(for: "b"))
+            #expect(!a.isHidden && !b.isHidden)
+            #expect(window.debugTitlebarTarget(at: center(a)) === a)
+            try click(window, at: center(a))
+            #expect(clicks == 1)
+
+            let popup = controller.popupAnchor(forPin: "b")
+            #expect(popup.view === address)
+            #expect(popup.rect == b.frame)
+
+            let probe = try mouse(.rightMouseDown, at: center(a), in: window)
+            #expect(a.menu(for: probe)?.items.map(\.title) == ["Extension a"])
+            let oldDraws = a.drawsMenu, oldRight = a.onRightClick
+            a.drawsMenu = true
+            a.onRightClick = { _ in
+                let menu = NSMenu(title: "a")
+                menu.addItem(withTitle: "Extension a", action: nil, keyEquivalent: "")
+                return menu
+            }
+            defer { a.drawsMenu = oldDraws; a.onRightClick = oldRight }
+            window.sendEvent(try mouse(.rightMouseDown, at: center(a), in: window))
+            let menu = try #require(MenuPanel.current)
+            window.sendEvent(try mouse(.rightMouseUp, at: center(a), in: window))
+            menu.close(animated: false)
+        }
+    }
+
+    @Test func nativeToolbarKeepsKeyboardAccessibilityAndFocusOrder() throws {
+        try withAddressPlace(.always) {
+            let (controller, manager, _) = browserWindow("parity-accessibility")
+            defer { controller.window?.close(); manager.invalidate() }
+            let window = controller.browserWindow
+            let root = controller.root
+            let access = InteractiveView.debugKeyboardAccess
+            InteractiveView.debugKeyboardAccess = true
+            defer { InteractiveView.debugKeyboardAccess = access }
+            window.recalculateKeyViewLoop()
+            #expect(root.topBar.accessibilityRole() == .toolbar)
+            #expect(root.topBar.grip.accessibilityRole() == .slider)
+            #expect(window.toolbar?.isVisible == true)
+            #expect(window.toolbar?.items.isEmpty == true)
+            let back = controller.sidebar.backButton
+            #expect(back.acceptsFirstResponder)
+            #expect(window.makeFirstResponder(back))
+            #expect(window.firstResponder === back)
+            let next = try #require(back.nextValidKeyView)
+            #expect(next !== back && next.isDescendant(of: root.topBar))
+        }
+    }
+
+    @Test func nativeToolbarKeepsTrafficLightsAndWindowDragParity() throws {
+        let key = "AppleActionOnDoubleClick"
+        let defaults = UserDefaults.standard
+        let saved = defaults.object(forKey: key)
+        defaults.set("Zoom", forKey: key)
+        defer {
+            if let saved { defaults.set(saved, forKey: key) } else { defaults.removeObject(forKey: key) }
+        }
+        try withAddressPlace(.always) {
+            let (controller, manager, _) = browserWindow("parity-drag")
+            defer { controller.window?.close(); manager.invalidate() }
+            let window = controller.browserWindow
+            let root = controller.root
+            controller.layoutTrafficLights()
+            root.layoutSubtreeIfNeeded()
+            for style in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
+                let button = try #require(window.standardWindowButton(style))
+                #expect(window.trafficLight(at: center(button)) === button)
+                #expect(window.debugTitlebarTarget(at: center(button)) == nil)
+                if case .native(let view) = window.titlebarBand.resolve(at: center(button)) {
+                    #expect(view === button)
+                } else {
+                    Issue.record("traffic light did not resolve native")
+                }
+            }
+            var drags = 0
+            #if DEBUG
+            window.debugDrag = { _ in drags += 1 }
+            #endif
+            let point = try #require(emptyBarPoint(in: root, window: window))
+            window.sendEvent(try mouse(.leftMouseDown, at: point, in: window))
+            window.sendEvent(try mouse(.leftMouseUp, at: point, in: window))
+            #expect(drags == 1)
+            let beforeZoom = window.isZoomed, beforeFrame = window.frame
+            window.sendEvent(try mouse(.leftMouseDown, at: point, in: window, clicks: 2))
+            window.sendEvent(try mouse(.leftMouseUp, at: point, in: window))
+            #expect(window.isZoomed != beforeZoom || window.frame != beforeFrame)
+        }
+    }
+
+    // MARK: Attached-toolbar #1083 regression coverage
+
+    @Test func attachedNativeToolbarKeepsTheFullScreenTitlebarBackdropAndLights() throws {
+        let container = NSView(frame: NSRect(x: 0, y: 0, width: 300, height: 30))
+        let backdrop = NSView(frame: container.bounds)
+        let separator = NSView(frame: NSRect(x: 0, y: 0, width: 300, height: 1))
+        let bar = NSView()
+        let accessory = NSView(frame: NSRect(x: 100, y: 0, width: 50, height: 30))
+        container.addSubview(backdrop)
+        container.addSubview(separator)
+        container.addSubview(bar)
+        container.addSubview(accessory)
+        let titlebar = FullScreenTitlebarBackdrop()
+        titlebar.hide(in: container, keeping: bar)
+        #expect(backdrop.isHidden && separator.isHidden)
+        #expect(!bar.isHidden && !accessory.isHidden)
+        titlebar.restore()
+        #expect(!backdrop.isHidden && !separator.isHidden)
+
+        let (controller, manager, _) = browserWindow("attached-1083-backdrop")
+        defer { controller.window?.close(); manager.invalidate() }
+        let window = controller.browserWindow
+        let root = controller.root
+        controller.layoutTrafficLights()
+        root.layoutSubtreeIfNeeded()
+        let close = try #require(window.standardWindowButton(.closeButton))
+        #expect(!close.isHidden)
+        #expect(window.trafficLight(at: center(close)) === close)
+        #expect(window.titlebarAppearsTransparent)
+        #expect(window.fullScreenPhase == .windowed)
+        let geometry = root.topBarGeometry
+        window.fullScreenPhase = .fullScreen
+        #expect(window.toolbar?.isVisible == false)
+        #expect(window.titlebarAppearsTransparent)
+        #expect(root.topBarGeometry == geometry)
+        #expect(window.trafficLight(at: center(close)) === close)
+        window.fullScreenPhase = .windowed
+        #expect(window.toolbar?.isVisible == true)
+        #expect(root.topBarGeometry == geometry)
+    }
+
+    @Test func attachedNativeToolbarKeepsFullScreenTitlebarRevealAndRestore() throws {
+        try withAddressPlace(.autohide) {
+            let (controller, manager, tab) = autohideWindow("attached-1083-reveal")
+            defer { controller.window?.close(); manager.invalidate() }
+            let root = controller.root
+            let window = controller.browserWindow
+            let travel = root.autohideTravel(at: 0)
+            pointerAway(controller)
+            controller.pageScrolled(to: 0, trusted: true, editing: false, tab: tab)
+            controller.pageScrolled(to: travel * 2, trusted: true, editing: false, tab: tab)
+            #expect(root.autohideOffset(at: 0) == travel && root.barPutAway)
+
+            window.fullScreenPhase = .fullScreen
+            root.debugFullScreen = true
+            root.layoutSubtreeIfNeeded()
+            #expect(window.toolbar?.isVisible == false)
+            controller.fullScreenTitlebarVisibilityChanged(true)
+            #expect(root.autohideOffset(at: 0) == 0)
+            #expect(window.toolbar?.isVisible == false)
+            controller.fullScreenTitlebarVisibilityChanged(false)
+            #expect(root.autohideOffset(at: 0) == travel)
+            #expect(window.toolbar?.isVisible == false)
+            window.fullScreenPhase = .windowed
+            root.debugFullScreen = nil
+            root.layoutSubtreeIfNeeded()
+            #expect(window.toolbar?.isVisible == true)
+            #expect(root.autohideOffset(at: 0) == travel)
+        }
+    }
 }
