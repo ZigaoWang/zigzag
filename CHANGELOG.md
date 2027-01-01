@@ -95,6 +95,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - When tab titles are visible, moving the pointer over the sidebar keeps the width you chose. An icon-only sidebar still expands.
 
 ### Fixed
+- When you hover over the folded sidebar in an empty space, the divider now curves at both ends to match the corners of a page. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
 - In the sidebar from the screen edge, resting the pointer on a pinned tab's tile or a favorite's tile now brings its page out beside the sidebar, as resting on a tab row does. On a split's or tile group's tile, the part under the pointer is the page that comes out. Thanks to [Lakeland97](https://github.com/Lakeland97) for the report. ([#982](https://github.com/ZigaoWang/zigzag/issues/982))
 - A live folder keeps feed entries whose only link is a magnet link, titled by the name in the link. Opening one hands it to your link rule or to the app that opens magnet links, and leaves no tab behind. Thanks to [Lakeland97](https://github.com/Lakeland97) for the report. ([#976](https://github.com/ZigaoWang/zigzag/issues/976))
 - With Pinch to Show All Tabs on, pinching in on a map or another page that handles pinch itself keeps the pinch in the page, on the trackpad and on a touch screen, instead of opening Show All Tabs. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#974](https://github.com/ZigaoWang/zigzag/issues/974))

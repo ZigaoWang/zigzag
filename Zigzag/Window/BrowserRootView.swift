@@ -4941,16 +4941,6 @@ final class BrowserRootView: SpaceFrameView {
     private var columnEdge: CGFloat { sidebarOnRight ? columnFrame.minX : columnFrame.maxX }
     private var widenedEdge: CGFloat { sidebarOnRight ? floatingFrame.minX : floatingFrame.maxX }
 
-    /// What stays of `view` with the sidebar's edge at `edge`: everything past it, rounded there as the page's card
-    /// is beside the whole sidebar.
-    private func keptPath(of view: NSView, edge: CGFloat) -> CGPath {
-        let cut = cutViews.map(\.frame)
-        let top = cut.map(\.minY).min() ?? bounds.minY, bottom = cut.map(\.maxY).max() ?? bounds.maxY
-        let far = bounds.width * 2, radius = paneCards.map(\.currentCornerRadius).max() ?? Tokens.Radius.card
-        let kept = NSRect(x: sidebarOnRight ? edge - far : edge, y: top, width: far, height: max(bottom - top, radius * 2 + 1))
-        return CGPath(roundedRect: view.convert(kept, from: self), cornerWidth: radius, cornerHeight: radius, transform: nil)
-    }
-
     /// What shows of the sidebar itself with its edge at `edge`: from the window's edge to there.
     private func shownPath(edge: CGFloat) -> CGPath {
         let far = bounds.width * 2, container = sidebarContainer
@@ -4990,10 +4980,21 @@ final class BrowserRootView: SpaceFrameView {
             travel.fillMode = .backwards
             mask.add(travel, forKey: "travel")
         }
-        for view in cutViews { place(view.layer, in: view.bounds, keptPath(of: view, edge: edge), from.map { keptPath(of: view, edge: $0) }) }
+        // The masks and the empty page's edge follow the same pair of corners.
+        let views = cutViews
+        let top = views.map(\.frame.minY).min() ?? bounds.minY
+        let bottom = views.map(\.frame.maxY).max() ?? bounds.maxY
+        let radius = paneCards.map(\.currentCornerRadius).max() ?? Tokens.Radius.card
+        func keptPath(_ view: NSView, _ edge: CGFloat) -> CGPath {
+            let far = bounds.width * 2
+            let kept = NSRect(x: sidebarOnRight ? edge - far : edge, y: top, width: far, height: max(bottom - top, radius * 2 + 1))
+            return CGPath(roundedRect: view.convert(kept, from: self), cornerWidth: radius, cornerHeight: radius, transform: nil)
+        }
+        for view in views { place(view.layer, in: view.bounds, keptPath(view, edge), from.map { keptPath(view, $0) }) }
         place(sidebarContainer.layer, in: sidebarContainer.bounds, shownPath(edge: edge), from.map(shownPath(edge:)))
         widenedLine.isOnRight = sidebarOnRight
-        widenedLine.place(at: edge, from: from, curve: curve, delay: delay, leaving: !sidebarRevealed)
+        widenedLine.place(at: edge, from: from, curve: curve, delay: delay, leaving: !sidebarRevealed, radius: radius)
+        widenedLine.outline(keptPath(widenedLine, edge), radius: radius)
         refreshWidenedLine()
     }
 
@@ -5753,7 +5754,7 @@ final class WidenedEdgeView: NSView {
     static let reach = Tokens.Shadow.panelRadius * 2
 
     /// The shadow of what lies past the edge, clipped to the page's side, and the hairline.
-    private let clip = CALayer(), cast = CALayer(), line = CALayer()
+    private let clip = CALayer(), cast = CALayer(), line = CAShapeLayer(), page = CAShapeLayer()
     private(set) var isShown = false
     /// The sidebar is on the right: the page's side is the left.
     var isOnRight = false
@@ -5763,6 +5764,9 @@ final class WidenedEdgeView: NSView {
         wantsLayer = true
         isHidden = true
         clip.masksToBounds = true
+        clip.mask = page
+        line.fillColor = nil
+        line.lineWidth = 2 * Tokens.Metric.hairline
         clip.opacity = 0
         clip.addSublayer(cast)
         clip.addSublayer(line)
@@ -5776,16 +5780,41 @@ final class WidenedEdgeView: NSView {
     nonisolated override var isFlipped: Bool { true }
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
+    /// Stroke only the edge facing the sidebar. The page mask keeps the inner half of
+    /// the stroke and the shadow falling onto the page, including around both bends.
+    func outline(_ path: CGPath, radius: CGFloat) {
+        let rect = path.boundingBoxOfPath
+        let x = isOnRight ? rect.maxX : rect.minX
+        let end = x + (isOnRight ? -radius : radius)
+        let edge = CGMutablePath()
+        edge.move(to: CGPoint(x: end, y: rect.minY))
+        if radius > 0 {
+            edge.addArc(tangent1End: CGPoint(x: x, y: rect.minY), tangent2End: CGPoint(x: x, y: rect.midY), radius: radius)
+        }
+        edge.addLine(to: CGPoint(x: x, y: rect.maxY - radius))
+        if radius > 0 {
+            edge.addArc(tangent1End: CGPoint(x: x, y: rect.maxY), tangent2End: CGPoint(x: end, y: rect.maxY), radius: radius)
+        }
+        let outside = x + (isOnRight ? Self.reach : -Self.reach)
+        Tokens.Motion.withoutAnimation {
+            clip.frame = bounds
+            page.frame = clip.bounds
+            page.path = path
+            line.frame = clip.bounds
+            line.path = edge.copy()
+            edge.addLine(to: CGPoint(x: outside, y: rect.maxY))
+            edge.addLine(to: CGPoint(x: outside, y: rect.minY))
+            edge.closeSubpath()
+            cast.frame = clip.bounds
+            cast.shadowPath = edge
+        }
+    }
+
     /// There or not. Coming or going while this shows it fades, so a page opened there takes over with no flash.
     func show(_ shown: Bool) {
         let fades = !isHidden
         isHidden = false
         Tokens.Motion.withoutAnimation {
-            let height = bounds.height, reach = Self.reach
-            clip.frame = bounds
-            line.frame = CGRect(x: isOnRight ? reach - Tokens.Metric.hairline : 0, y: 0, width: Tokens.Metric.hairline, height: height)
-            cast.frame = clip.bounds
-            cast.shadowPath = CGPath(rect: CGRect(x: isOnRight ? reach : -reach, y: -reach, width: reach, height: height + reach * 2), transform: nil)
             guard shown != isShown else { return }
             isShown = shown
             let from = clip.presentation()?.opacity ?? clip.opacity
@@ -5801,11 +5830,12 @@ final class WidenedEdgeView: NSView {
 
     /// Put with the sidebar's edge at `edge` (the superview's terms), travelling there from `from` on `curve`, or at
     /// once. `leaving`, it's gone as the edge gets home, where the column has none.
-    func place(at edge: CGFloat, from: CGFloat?, curve: Tokens.Motion.Curve?, delay: TimeInterval, leaving: Bool) {
+    func place(at edge: CGFloat, from: CGFloat?, curve: Tokens.Motion.Curve?, delay: TimeInterval, leaving: Bool, radius: CGFloat) {
         guard let superview, let layer else { return }
         let shown = isHidden ? 0 : (layer.presentation() ?? layer).opacity
         Tokens.Motion.withoutAnimation {
-            frame = NSRect(x: isOnRight ? edge - Self.reach : edge, y: 0, width: Self.reach, height: superview.bounds.height)
+            let width = max(Self.reach, radius + Tokens.Metric.hairline)
+            frame = NSRect(x: isOnRight ? edge - width : edge, y: 0, width: width, height: superview.bounds.height)
         }
         ["travel", "fade"].forEach { layer.removeAnimation(forKey: $0) }
         guard let from, let curve else { return }
@@ -5840,7 +5870,7 @@ final class WidenedEdgeView: NSView {
 
     private func paint() {
         Tokens.Motion.withoutAnimation {
-            line.backgroundColor = cgColor(Tokens.Color.panelEdge)
+            line.strokeColor = cgColor(Tokens.Color.panelEdge)
             cast.shadowColor = cgColor(Tokens.Color.panelShadow)
             cast.shadowOpacity = 1
             cast.shadowRadius = Tokens.Shadow.panelRadius
@@ -5854,8 +5884,9 @@ final class WidenedEdgeView: NSView {
     }
 
     #if DEBUG
+    var debugOutline: CGPath? { line.path }
     /// Where it is in the superview's terms and its line's color, while it shows.
-    var debugPieces: [(frame: NSRect, line: CGColor?)] { isShown && !isHidden ? [(frame, line.backgroundColor)] : [] }
+    var debugPieces: [(frame: NSRect, line: CGColor?)] { isShown && !isHidden ? [(frame, line.strokeColor)] : [] }
     #endif
 }
 

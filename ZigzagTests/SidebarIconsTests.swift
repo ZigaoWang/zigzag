@@ -1090,8 +1090,22 @@ struct SidebarIconsTests {
         settle(controller)
         let edge = onRight ? root.floatingFrame.minX : root.floatingFrame.maxX
         let piece = try #require(line.debugPieces.first)
-        #expect(piece.frame == NSRect(x: onRight ? edge - WidenedEdgeView.reach : edge, y: 0, width: WidenedEdgeView.reach, height: root.bounds.height), "\(piece.frame) at \(edge)")
+        let width = max(WidenedEdgeView.reach, root.card.currentCornerRadius + Tokens.Metric.hairline)
+        #expect(piece.frame == NSRect(x: onRight ? edge - width : edge, y: 0, width: width, height: root.bounds.height), "\(piece.frame) at \(edge)")
         #expect(piece.line == root.cgColor(Tokens.Color.panelEdge))
+        let path = try #require(line.debugOutline)
+        let radius = root.card.currentCornerRadius
+        let side = onRight ? piece.frame.width : 0
+        let tip = side + (onRight ? -radius : radius)
+        #expect(radius > 0)
+        #expect(abs(path.boundingBoxOfPath.width - radius) < 0.01)
+        #expect(abs(path.boundingBoxOfPath.height - root.bounds.height) < 0.01)
+        let stroke = path.copy(strokingWithWidth: 1, lineCap: .round, lineJoin: .round, miterLimit: 1)
+        for y in [CGFloat.zero, root.bounds.height] {
+            #expect(stroke.contains(CGPoint(x: tip, y: y)))
+            #expect(!stroke.contains(CGPoint(x: side, y: y)))
+        }
+        #expect(stroke.contains(CGPoint(x: side, y: root.bounds.midY)))
         #expect(root.hitTest(NSPoint(x: piece.frame.midX, y: 300)).map { !$0.isDescendant(of: line) } ?? true, "presses go to the page")
         // Stronger with Increase Contrast.
         Tokens.Contrast.debugOverride = true

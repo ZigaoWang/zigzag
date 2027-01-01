@@ -94,6 +94,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Gdy widać tytuły kart, pasek boczny zachowuje wybraną szerokość po najechaniu wskaźnikiem. Nadal się rozszerza, gdy widać tylko ikony.
 
 ### Naprawiono
+- Po najechaniu na zwinięty pasek boczny w pustej przestrzeni linia podziału zaokrągla się teraz na obu końcach tak jak rogi strony. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
 - Na pasku bocznym z krawędzi ekranu wskaźnik zatrzymany na kafelku przypiętej karty lub ulubionej strony wysuwa teraz jej stronę obok paska, tak jak na wierszu karty. Na kafelku Split View lub grupy kafelków wysuwa się strona części pod wskaźnikiem. Podziękowania dla [Lakeland97](https://github.com/Lakeland97) za zgłoszenie. ([#982](https://github.com/ZigaoWang/zigzag/issues/982))
 - Folder na żywo zachowuje teraz wpisy kanału, których jedynym linkiem jest link magnet:, z nazwą z linku jako tytułem. Otwarcie takiego wpisu przekazuje go do Twojej reguły linków albo aplikacji otwierającej linki magnet i nie zostawia karty. Podziękowania dla [Lakeland97](https://github.com/Lakeland97) za zgłoszenie. ([#976](https://github.com/ZigaoWang/zigzag/issues/976))
 - Gdy opcja Zsuń palce, aby pokazać wszystkie karty jest włączona, zsunięcie palców na mapie lub innej stronie, która sama obsługuje zsuwanie, zostawia gest na stronie, na gładziku i na ekranie dotykowym, zamiast pokazywać wszystkie karty. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#974](https://github.com/ZigaoWang/zigzag/issues/974))

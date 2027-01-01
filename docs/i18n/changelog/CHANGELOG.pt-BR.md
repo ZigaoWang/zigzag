@@ -94,6 +94,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Quando os títulos das abas estão visíveis, a barra lateral mantém a largura escolhida ao passar o cursor. Ela ainda se expande quando só os ícones aparecem.
 
 ### Corrigido
+- Ao passar o cursor sobre a barra lateral recolhida em um espaço vazio, a linha divisória agora se curva nas duas pontas, como os cantos de uma página. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
 - Na barra lateral pela borda da tela, deixar o ponteiro sobre o bloco de uma aba fixada ou de um favorito agora traz a página para o lado da barra lateral, como na linha de uma aba. No bloco de um Split View ou de um grupo de blocos, vem a página da parte sob o ponteiro. Agradecimentos a [Lakeland97](https://github.com/Lakeland97) por relatar. ([#982](https://github.com/ZigaoWang/zigzag/issues/982))
 - Uma pasta ao vivo agora mantém as entradas do feed cujo único link é um link magnet:, com o nome do link como título. Abrir uma envia para a sua regra de links ou para o app que abre links magnet, sem deixar aba para trás. Agradecimentos a [Lakeland97](https://github.com/Lakeland97) por relatar. ([#976](https://github.com/ZigaoWang/zigzag/issues/976))
 - Com Pinçar para mostrar todas as abas ativado, pinçar em um mapa ou outra página que trata o gesto de pinça por conta própria mantém a pinça na página, no trackpad e em uma tela sensível ao toque, em vez de mostrar todas as abas. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#974](https://github.com/ZigaoWang/zigzag/issues/974))

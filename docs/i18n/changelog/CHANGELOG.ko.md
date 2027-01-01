@@ -94,6 +94,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - 탭 제목이 보이면 포인터를 올려도 사이드바 너비가 유지됩니다. 아이콘만 보일 때는 이전처럼 넓어집니다.
 
 ### 수정 사항
+- 빈 공간에서 접힌 사이드바에 포인터를 올리면 구분선의 위아래가 페이지 모서리처럼 둥글게 표시됩니다. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
 - 화면 가장자리에서 꺼내는 사이드바에서 고정된 탭이나 즐겨찾기의 타일에 포인터를 올려 두면, 이제 탭 행처럼 그 페이지가 사이드바 옆에 나옵니다. Split View나 타일 그룹의 타일에서는 포인터 아래 부분의 페이지가 나옵니다. 제보해 주신 [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#982](https://github.com/ZigaoWang/zigzag/issues/982))
 - 라이브 폴더가 링크가 magnet: 링크뿐인 피드 항목도 이제 유지하며, 링크에 들어 있는 이름을 제목으로 씁니다. 항목을 열면 링크 규칙이나 magnet 링크를 여는 앱으로 넘어가고, 탭은 남지 않습니다. 제보해 주신 [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#976](https://github.com/ZigaoWang/zigzag/issues/976))
 - ‘핀치하여 모든 탭 보기’가 켜져 있을 때 지도처럼 핀치를 직접 처리하는 페이지에서 핀치 인해도 트랙패드와 터치스크린 모두 모든 탭이 열리지 않고 핀치가 페이지에 남습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#974](https://github.com/ZigaoWang/zigzag/issues/974))

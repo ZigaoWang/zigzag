@@ -94,6 +94,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Als de tabtitels zichtbaar zijn, behoudt de navigatiekolom de gekozen breedte als je de aanwijzer erover beweegt. Bij alleen symbolen wordt de kolom nog steeds breder.
 
 ### Opgelost
+- Als je in een lege ruimte de aanwijzer boven de ingeklapte zijbalk houdt, buigt de scheidingslijn nu boven en onder mee met de ronde hoeken van een pagina. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
 - In de zijbalk vanaf de schermrand brengt de aanwijzer op de tegel van een vastgezet tabblad of een favoriet nu de pagina naast de zijbalk, zoals op de rij van een tabblad. Op de tegel van een Split View of tegelgroep komt de pagina van het deel onder de aanwijzer. Met dank aan [Lakeland97](https://github.com/Lakeland97) voor de melding. ([#982](https://github.com/ZigaoWang/zigzag/issues/982))
 - Een live map bewaart nu feeditems waarvan de enige link een magnet:-link is, met de naam uit de link als titel. Open je er een, dan gaat die naar je linkregel of naar de app die magnet-links opent, en blijft er geen tabblad achter. Met dank aan [Lakeland97](https://github.com/Lakeland97) voor de melding. ([#976](https://github.com/ZigaoWang/zigzag/issues/976))
 - Met Knijp om alle tabbladen te tonen aan blijft knijpen op een kaart of een andere pagina die knijpen zelf afhandelt, op het trackpad en op een touchscreen in de pagina, in plaats van alle tabbladen te tonen. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#974](https://github.com/ZigaoWang/zigzag/issues/974))
