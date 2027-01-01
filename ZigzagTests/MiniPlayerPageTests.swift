@@ -723,10 +723,19 @@ struct MiniPlayerPageTests {
         context.evaluateScript(CaptureSound.script.source)
         try #require(context.exception == nil)
         context.evaluateScript("""
+        let oldReads = 0;
+        const older = Array.from({length: 200}, () => {
+            const m = new HTMLMediaElement();
+            Object.defineProperty(m, 'paused', {get() { oldReads++; return true; }});
+            m.play();
+            return m;
+        });
+        oldReads = 0;
         clip.play(); flush();
         clip.play(); flush();
         """)
         try #require(context.exception == nil)
+        #expect(context.evaluateScript("oldReads").toInt32() == 0)
         #expect(context.evaluateScript("scans").toInt32() == 0)
         #expect(context.evaluateScript("heard.join()").toString() == "other")
         // Muted, this clip no longer decides the answer. Another element can still be audible.

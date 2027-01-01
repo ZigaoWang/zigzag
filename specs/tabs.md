@@ -1208,6 +1208,9 @@
   Test: MiniPlayerPageTests.aVideoInAWebComponentFollows
 - A video however far down a page that keeps many (a feed) → it follows, and its row has Show Video, as the page's first would.
   Test: MiniPlayerPageTests.aVideoFarDownALongFeedFollows
+- When the newest player in a feed is audible, Zigzag skips reading playback state from earlier clips to detect sound. During media capture it still checks every stream (#1019).
+  Test: MiniPlayerPageTests.aPlayingClipReportsSoundWithoutScanningTheFeed
+  Test: NowPlayingCaptureTests.realSoundAndACallsAudioKeepTheirCard
 - A video in a web component that keeps its player in an open shadow root → it follows, only it shows in the card, and its row has Show Video, as for one in the page itself, whatever soundless clips the page plays beside it.
   Test: MiniPlayerDockTests.aVideoInAWebComponentFollowsAndHasShowVideo
   Test: MiniPlayerPageTests.aVideoInAWebComponentFollows
