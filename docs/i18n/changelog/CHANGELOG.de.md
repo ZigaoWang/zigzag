@@ -5,6 +5,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 ## [Unreleased]
 
 ### Neu
+- Mit ⌘⌫ löschst du die Auswahl in der Seitenleiste. ⌘Z stellt alles auf einmal wieder her. ⌫ und ⌦ allein löschen nichts. Danke an [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 - Aktiviere unter „Einstellungen“ › „Erscheinungsbild“ die Option „Adressleiste über der Seite“. Mit „Automatisch ausblenden“ verschwindet sie beim Scrollen nach unten. Danke an [Lakeland97](https://github.com/Lakeland97). ([#1099](https://github.com/ZigaoWang/zigzag/issues/1099))
 - Die Lesezeichenleiste unter der oberen Leiste ist jetzt flacher. So bleibt mehr Platz für die Seite. Danke an [Lakeland97](https://github.com/Lakeland97). ([#1091](https://github.com/ZigaoWang/zigzag/issues/1091))
 - Ziehe den Griff am unteren Rand der oberen Leiste, um zwischen „Kompakt“ und „Standard“ zu wechseln. Ein Doppelklick auf den Griff stellt „Standard“ wieder her. Danke an [Lakeland97](https://github.com/Lakeland97). ([#1092](https://github.com/ZigaoWang/zigzag/issues/1092))

@@ -5,6 +5,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 ## [Unreleased]
 
 ### 새로운 기능
+- 사이드바에서 선택한 항목을 ⌘⌫로 삭제하고 ⌘Z로 한 번에 복원할 수 있습니다. ⌫ 또는 ⌦만 누르면 삭제되지 않습니다. [datarip](https://github.com/datarip) 님께 감사드립니다. ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 - 설정 › 모양에서 ‘페이지 위에 주소 막대 표시’를 켜세요. ‘자동으로 가리기’도 켜면 아래로 스크롤할 때 주소 막대가 가려집니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#1099](https://github.com/ZigaoWang/zigzag/issues/1099))
 - 상단 막대 아래에 있는 책갈피 막대의 높이가 줄어 페이지가 더 넓게 보입니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#1091](https://github.com/ZigaoWang/zigzag/issues/1091))
 - 상단 막대 아래쪽 가장자리의 손잡이를 드래그해 ‘컴팩트’와 ‘기본’ 사이를 전환하세요. 손잡이를 이중 클릭하면 ‘기본’으로 돌아갑니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#1092](https://github.com/ZigaoWang/zigzag/issues/1092))

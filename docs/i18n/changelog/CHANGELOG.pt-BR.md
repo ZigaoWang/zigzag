@@ -5,6 +5,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 ## [Unreleased]
 
 ### Novo
+- ⌘⌫ apaga os itens selecionados na barra lateral. ⌘Z restaura todos de uma vez. As teclas ⌫ e ⌦ sozinhas não apagam mais esses itens. Agradecimentos a [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 - Em Ajustes › Aparência, ative “Barra de endereço acima da página”. Se também ativar “Ocultar automaticamente”, a barra desaparecerá ao rolar para baixo. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#1099](https://github.com/ZigaoWang/zigzag/issues/1099))
 - A barra de marcadores ocupa menos espaço abaixo da barra superior e deixa mais espaço para a página. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#1091](https://github.com/ZigaoWang/zigzag/issues/1091))
 - Arraste a alça na borda inferior da barra superior para alternar entre Compacta e Normal. Clique duas vezes na alça para voltar ao tamanho Normal. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#1092](https://github.com/ZigaoWang/zigzag/issues/1092))

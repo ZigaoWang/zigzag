@@ -10,6 +10,7 @@
 ## [Unreleased]
 
 ### 新功能
+- 在側邊欄選取喜好項目、釘選的網頁、檔案夾、分頁或分頁群組後，按 ⌘⌫ 刪除，按一次 ⌘Z 就能全部復原。單按 ⌫ 或 ⌦ 不再刪除選取的項目。感謝 [datarip](https://github.com/datarip)。 ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 - 在「設定」›「外觀」中開啟「在網頁上方顯示網址列」。如果也開啟「自動隱藏」，向下捲動時就會隱藏網址列。感謝 [Lakeland97](https://github.com/Lakeland97)。([#1099](https://github.com/ZigaoWang/zigzag/issues/1099))
 - 頂端工具列下方的書籤列占用的空間更少，網頁能顯示更多內容。感謝 [Lakeland97](https://github.com/Lakeland97)。([#1091](https://github.com/ZigaoWang/zigzag/issues/1091))
 - 拖曳頂端工具列下緣的控點，即可在「緊湊」和「標準」之間切換。按兩下控點即可回到「標準」。感謝 [Lakeland97](https://github.com/Lakeland97)。([#1092](https://github.com/ZigaoWang/zigzag/issues/1092))

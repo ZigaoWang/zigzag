@@ -5,6 +5,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 ## [Unreleased]
 
 ### Nowe
+- ⌘⌫ usuwa zaznaczone elementy z paska bocznego. ⌘Z przywraca je wszystkie naraz. Same klawisze ⌫ i ⌦ już ich nie usuwają. Dziękujemy [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 - W sekcji Ustawienia › Wygląd włącz „Pasek adresu nad stroną”. Jeśli włączysz też „Ukrywaj automatycznie”, pasek zniknie przy przewijaniu w dół. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#1099](https://github.com/ZigaoWang/zigzag/issues/1099))
 - Pasek zakładek pod górnym paskiem zajmuje mniej miejsca, więc widać więcej strony. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#1091](https://github.com/ZigaoWang/zigzag/issues/1091))
 - Przeciągnij uchwyt przy dolnej krawędzi górnego paska, aby wybrać wysokość „Kompaktowa” lub „Standardowa”. Kliknij uchwyt dwukrotnie, aby wrócić do standardowej wysokości. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#1092](https://github.com/ZigaoWang/zigzag/issues/1092))

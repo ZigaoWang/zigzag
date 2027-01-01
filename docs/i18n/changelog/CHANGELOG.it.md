@@ -5,6 +5,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 ## [Unreleased]
 
 ### Novità
+- ⌘⌫ elimina gli elementi selezionati nella barra laterale. ⌘Z li ripristina tutti insieme. I tasti ⌫ e ⌦ da soli non li eliminano più. Grazie a [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 - In Impostazioni › Aspetto, attiva “Barra degli indirizzi sopra la pagina”. Con “Nascondi automaticamente”, la barra scompare quando scorri verso il basso. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#1099](https://github.com/ZigaoWang/zigzag/issues/1099))
 - La barra dei segnalibri occupa meno spazio sotto la barra superiore e ne lascia di più alla pagina. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#1091](https://github.com/ZigaoWang/zigzag/issues/1091))
 - Trascina la maniglia sul bordo inferiore della barra superiore per scegliere tra Compatta e Normale. Fai doppio clic sulla maniglia per tornare a Normale. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#1092](https://github.com/ZigaoWang/zigzag/issues/1092))
