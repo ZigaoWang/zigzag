@@ -11,7 +11,7 @@
   Test: ProxyCheckTests.theBypassListIsntBlamed
 - A page that fails through an extension's proxy → its error page names the extension and the proxy's address; an address the extension sends around its proxy isn't blamed on it.
   Test: ProxyFailureTests.aFailingExtensionProxyIsNamed
-- An extension that set a proxy Zigzag can't use (a PAC script) → a page that fails says the extension's proxy isn't in use and pages go by the Mac's settings, until the extension sets one Zigzag can use, clears it, or is turned off.
+- An extension that set a proxy Zigzag can't use (auto-detection) → a page that fails says the extension's proxy isn't in use and pages go by the Mac's settings, until the extension sets one Zigzag can use, clears it, or is turned off.
   Test: ProxyFailureTests.aProxyZigzagCantUseIsNamed
 - An extension's proxy that asks for a name and password its extension didn't give → Zigzag asks in a sheet, as Chrome does, and the page loads through the proxy; with no window, it's left to the system.
   Test: ProxyFailureTests.aProxyThatWantsAPasswordIsAskedFor
