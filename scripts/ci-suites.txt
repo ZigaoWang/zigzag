@@ -54,5 +54,6 @@ SpecLinksTests
 StringScriptsTests
 SyncEverythingTests
 SyncTests
+TitlebarBandTests
 UpdateBackupTests
 UpdateReadyTests

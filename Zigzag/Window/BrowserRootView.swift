@@ -355,7 +355,7 @@ final class SidebarContainer: NSView {
 }
 
 /// Invisible strip for resizing: between sidebar and page, and between split panes.
-final class ResizeHandle: NSView {
+final class ResizeHandle: NSView, TitlebarBandPressTarget, TitlebarNativeDoubleClick {
     /// The segment or corner this handle stands for, in a tile group (#316, #309).
     var segment: TileShape.Segment?
     var corner: TileShape.Corner?
@@ -2894,6 +2894,36 @@ final class BrowserRootView: SpaceFrameView {
     var topBarFrame: NSRect {
         Self.topBarFrame(in: bounds, sidebarVisible: chromeSidebarShown, sidebarWidth: dockedWidth, inset: topBarInset, onRight: sidebarOnRight,
                          barHeight: topBarGeometry.height)
+    }
+
+    /// The bottom edge (root-flipped y from the root's top) of the live visible top chrome: the top bar, bookmarks
+    /// row, collapsed peek, pane strips in the bar, and the sidebar's top row. The generic titlebar-band router uses
+    /// this with AppKit's titlebar band; layout never reads it.
+    var titlebarBandMaxY: CGFloat {
+        var maxY = bounds.minY
+        func include(_ rect: NSRect) {
+            guard rect.width > 0, rect.height > 0 else { return }
+            maxY = max(maxY, rect.maxY)
+        }
+        func includeView(_ view: NSView) {
+            guard view.window === window, view.isDescendant(of: self), !view.isHiddenOrHasHiddenAncestor, view.alphaValue > 0 else { return }
+            include(view.convert(view.bounds, to: self))
+        }
+        if topBar.window === window, topBar.isDescendant(of: self), !topBar.isHiddenOrHasHiddenAncestor, topBar.alphaValue > 0 {
+            include(topBar.frame)
+        }
+        if bookmarksBarShown { includeView(bookmarksBar) }
+        includeView(topBarPeek)
+        for strip in topBar.strips where strip.window === window && !strip.isHiddenOrHasHiddenAncestor && strip.alphaValue > 0 {
+            include(strip.convert(strip.bounds, to: self))
+        }
+        if !sidebarContainer.isHiddenOrHasHiddenAncestor, sidebarContainer.frame.intersects(bounds) {
+            for view in [sidebar.sidebarButton, sidebar.backButton, sidebar.forwardButton, sidebar.reloadButton, sidebar.address]
+                where view.isDescendant(of: sidebar) {
+                includeView(view)
+            }
+        }
+        return min(max(bounds.minY, maxY), bounds.maxY)
     }
 
     /// Where the bar is drawn now: its usual frame, moved up by however far Autohide has taken it out.

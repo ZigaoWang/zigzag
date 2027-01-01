@@ -13,6 +13,8 @@ final class BrowserWindow: NSWindow {
     var trafficLightOrigin: NSPoint? { didSet { layoutTrafficLights() } }
     /// The empty native toolbar shell attached to browser windows; nil for every other window.
     private(set) var nativeTitlebar: NativeTitlebar?
+    /// The generic titlebar-band resolver/router for this window.
+    lazy var titlebarBand = TitlebarBandRouter(window: self)
     /// The top-bar chrome inset captured before any native toolbar was attached.
     var topBarChromeInset: CGFloat { nativeTitlebar?.chromeInset ?? contentView?.safeAreaInsets.top ?? 0 }
     /// The lights one above the other in the folded sidebar's column (#737): the column's left edge and width, so the
@@ -401,8 +403,8 @@ final class BrowserWindow: NSWindow {
         if movesWindow(for: event) { return }
         if event.type == .scrollWheel, pdfView(at: event.locationInWindow)?.takesSwipe(event) == true { return }
         if event.type == .magnify || event.type == .smartMagnify, quickLookViewer(at: event.locationInWindow)?.pinch(event) == true { return }
-        if routeTitlebarEvent(event) { return }
         if swallowsPanelPress(event) { return }
+        if titlebarBand.route(event) { return }
         super.sendEvent(event)
     }
 
@@ -594,12 +596,6 @@ final class BrowserWindow: NSWindow {
         return view as? QuickLookViewerView
     }
 
-    /// Our controls sit in the title bar area, where AppKit sends presses to the title bar first, so presses on them
-    /// are delivered directly.
-    private weak var pressTarget: NSView?
-    private weak var rightPressTarget: NSView?
-    /// When a press last went to one of them that way, so a tap there isn't clicked twice.
-    private var lastTitlebarPress: TimeInterval = 0
     /// When the window last got a left mouse-down, so a finger's tap can tell whether AppKit's click came.
     private(set) var lastLeftMouseDown: TimeInterval = 0
     /// A finger's last tap on the strip's empty space, for a double tap.
@@ -647,97 +643,27 @@ final class BrowserWindow: NSWindow {
         container.window === self && container.convert(container.bounds, to: nil).contains(point)
     }
 
-    private func hitsTrafficLight(_ point: NSPoint, padding: CGFloat = 0) -> Bool {
-        for button in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
-            guard let b = standardWindowButton(button), b.window === self, !b.isHidden else { continue }
-            if b.convert(b.bounds, to: nil).insetBy(dx: -padding, dy: -padding).contains(point) { return true }
+    /// The standard traffic-light button under a point, if any.
+    func trafficLight(at point: NSPoint, padding: CGFloat = 0) -> NSButton? {
+        for style in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
+            guard let button = standardWindowButton(style), button.window === self, !button.isHidden else { continue }
+            if button.convert(button.bounds, to: nil).insetBy(dx: -padding, dy: -padding).contains(point) { return button }
         }
-        return false
+        return nil
     }
 
     /// Whether `point` is on the title bar strip, off the window's own buttons and ours.
     func isOnEmptyTitlebar(_ point: NSPoint) -> Bool {
-        guard let container = standardWindowButton(.closeButton)?.superview?.superview,
-              titlebarContains(point, container: container), !hitsTrafficLight(point, padding: 4) else { return false }
-        return control(at: point) == nil && TouchTargets.point(for: point, in: self) == nil
-    }
-
-    private func routeTitlebarEvent(_ event: NSEvent) -> Bool {
-        switch event.type {
-        case .leftMouseDown, .rightMouseDown:
-            // A new press: the last one's release never came if its target is still here (a menu's or a drag's loop
-            // took it), and this one's isn't that target's (#1028).
-            if event.type == .leftMouseDown { pressTarget = nil } else { rightPressTarget = nil }
-            guard let target = control(at: event.locationInWindow) else { return false }
-            // A double-click on the sidebar's edge under the title bar zooms the window, as the title bar does.
-            if target is ResizeHandle, event.type == .leftMouseDown, event.clickCount >= 2 { return false }
-            lastTitlebarPress = ProcessInfo.processInfo.systemUptime
-            if event.type == .leftMouseDown { pressTarget = target } else { rightPressTarget = target }
-            if event.type == .leftMouseDown {
-                makeKeyAndOrderFront(nil)
-                target.mouseDown(with: event)
-            } else if (target as? InteractiveView)?.drawsMenu == true {
-                // Zigzag's own menu, which follows the press from here.
-                target.rightMouseDown(with: event)
-            } else if let menu = target.menu(for: event) {
-                NSMenu.popUpContextMenu(menu, with: event, for: target)
-            }
-            return true
-        case .leftMouseDragged:
-            guard let target = pressTarget else { return false }
-            target.mouseDragged(with: event)
-            return true
-        case .leftMouseUp:
-            guard let target = pressTarget else { return false }
-            pressTarget = nil
-            target.mouseUp(with: event)
-            return true
-        case .rightMouseDragged:
-            guard let target = rightPressTarget else { return false }
-            target.rightMouseDragged(with: event)
-            return true
-        case .rightMouseUp:
-            guard let target = rightPressTarget else { return false }
-            rightPressTarget = nil
-            target.rightMouseUp(with: event)
-            return true
-        default:
-            return false
-        }
+        guard trafficLight(at: point, padding: 4) == nil else { return false }
+        guard case .emptyChrome = titlebarBand.resolve(at: point) else { return false }
+        return TouchTargets.point(for: point, in: self) == nil
     }
 
     /// The control under a point in the title bar strip, if it's one of ours.
     #if DEBUG
     /// What a press under the title bar at `point` (window terms) goes to, if not the title bar itself.
-    func debugTitlebarTarget(at point: NSPoint) -> NSView? { control(at: point) }
+    func debugTitlebarTarget(at point: NSPoint) -> NSView? { titlebarBand.debugTarget(at: point) }
     #endif
-
-    private func control(at point: NSPoint) -> NSView? {
-        guard let container = standardWindowButton(.closeButton)?.superview?.superview, let content = contentView else { return nil }
-        let hit = content.hitTest(content.superview?.convert(point, from: nil) ?? point)
-        // The title bar is as wide as the folded column; the controls beside the lights in it widened, and in a bar for a
-        // page's tools, lie in the same band, where AppKit takes a press as a window move before any view sees it: routed
-        // here too (#1010).
-        guard titlebarContains(point, container: container) || Self.isBesideTheLights(hit) else { return nil }
-        guard !hitsTrafficLight(point) else { return nil }
-        var view = hit
-        while let current = view, current !== content {
-            // The sidebar's edge too, which reaches up under the title bar (#737).
-            if current is InteractiveView || current is ResizeHandle { return current }
-            if let strip = current as? PaneHeaderView, strip.isInBar, strip.takesPanePress(at: strip.convert(point, from: nil)) { return strip }
-            view = current.superview
-        }
-        return nil
-    }
-
-    private static func isBesideTheLights(_ hit: NSView?) -> Bool {
-        var view = hit
-        while let current = view, !(current is SidebarView) {
-            if current is TopBarView { return true }
-            view = current.superview
-        }
-        return hit.map { (view as? SidebarView)?.isBesideTheLights($0) == true } ?? false
-    }
 
     private var buttons: [NSButton] {
         [.closeButton, .miniaturizeButton, .zoomButton].compactMap { standardWindowButton($0) }
@@ -1143,7 +1069,7 @@ extension BrowserWindow: TouchPress.Handling {
     }
 
     /// A tap on one of our controls in the title bar strip, where AppKit's click from it went to the title bar and
-    /// never reached `routeTitlebarEvent`: the control is clicked.
+    /// never reached the titlebar-band router: the control is clicked.
     func touchTapped(_ event: NSEvent, downAt time: TimeInterval) {
         if spentTap.takes(at: event.locationInWindow) { return }
         // Beside a small control, the tap is that control's (`TouchTargets`).
@@ -1160,8 +1086,9 @@ extension BrowserWindow: TouchPress.Handling {
             return
         }
         if lastLeftMouseDown < time, clickWithoutItsClick(event) { return }
-        guard lastTitlebarPress < time, let target = control(at: point) as? InteractiveView, target.isEnabled,
-              let frame = contentView?.superview, let hit = frame.hitTest(point), !hit.isDescendant(of: target) else { return }
+        guard titlebarBand.lastTitlebarPress < time, let target = titlebarBand.control(at: point) as? InteractiveView,
+              target.isEnabled, let frame = contentView?.superview, let hit = frame.hitTest(point),
+              !hit.isDescendant(of: target) else { return }
         target.onClick?(event)
         // Clicked from here, there's no click of its own to come.
         spentTap.disarm()
