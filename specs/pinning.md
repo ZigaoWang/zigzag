@@ -36,7 +36,7 @@
 - A pinned row let go on another window's favorites or pinned tiles → it becomes a tile there, or joins the tile whose middle it's on. With that window on another profile and its page loaded, the sheet comes up there first, and Cancel leaves the page as it was.
   Test: ItemConsistencyTests.aKeptPageCarriedToAnotherWindowAsksFirstOnAnotherProfile
 - Duplicate Tab on a pinned page → the copy is a tab where a new tab opens.
-  No test yet.
+  Test: TabNavigationTests.aDuplicateOfAPinnedPageOpensWhereANewTabDoes
 - A pinned page's or favorite's menu while its page is loaded → Reload Page and Duplicate Tab lead the page's items, as in a tab's.
   Test: SidebarRowMenuTests.aPinnedPageOnItsAddressOffersNoWayBack
 - A tab's menu → Move Tab to New Window and Open in Zigzag Mini under Open in Split View; a private window's has neither.
