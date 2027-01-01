@@ -338,4 +338,47 @@ struct InstalledAppLinkTests {
             #expect(await again.value == .cancel)
         }
     }
+
+    // MARK: Settings
+
+    @Test func optInIsOffUntilChosenAndAlwaysShownInSettings() async throws {
+        try await withDefaults {
+            #expect(!InstalledAppLinks.isEnabled)
+            let title = "Open clicked links in installed apps"
+            let window = NSWindow(contentRect: NSRect(x: -6000, y: 200, width: 1040, height: 776), styleMask: [.borderless],
+                                  backing: .buffered, defer: true)
+            window.isReleasedWhenClosed = false
+            defer { window.close() }
+            let settings = SettingsView(pane: .general)
+            window.contentView = settings
+            settings.debugReadNow()
+            #expect(settings.debugHeadings(of: .general).contains("Installed Apps"))
+            #expect(settings.debugFound.contains(title))
+            let row = try #require(settings.debugInstalledAppLinksRow)
+            #expect(row.debugTitle == title)
+            #expect(row.detailText == "Links you click open in the site’s installed app after you allow it. Private windows and new tabs stay in Zigzag.")
+            let toggle = settings.debugInstalledAppLinksToggle
+            #expect(!toggle.isOn)
+            #expect(toggle.accessibilityPerformPress())
+            #expect(InstalledAppLinks.isEnabled)
+            #expect(toggle.isOn)
+
+            let reopened = SettingsView(pane: .general)
+            reopened.debugReadNow()
+            #expect(reopened.debugInstalledAppLinksToggle.isOn)
+
+            // A change made in another window shows once this window is in front again.
+            InstalledAppLinks.isEnabled = false
+            NotificationCenter.default.post(name: NSWindow.didBecomeKeyNotification, object: window)
+            #expect(!toggle.isOn)
+            #expect(!InstalledAppLinks.isEnabled)
+
+            for words in ["web app", "dock", "clicked link", "install application"] {
+                settings.debugFind(words)
+                #expect(settings.debugFound.contains(title), "“\(words)” should find \(title)")
+            }
+            #expect(ZigzagBackup.settingKeys.contains(InstalledAppLinks.defaultsKey))
+            #expect(!SyncPreferences.owner(InstalledAppLinks.defaultsKey).carried)
+        }
+    }
 }
