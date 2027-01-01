@@ -70,6 +70,29 @@ import Testing
         }
     }
 
+    /// Duplicating a pinned page makes a normal tab where a new tab opens, by each new-tab placement.
+    @Test func aDuplicateOfAPinnedPageOpensWhereANewTabDoes() throws {
+        let saved = TabManager.newTabPlace
+        defer { TabManager.newTabPlace = saved }
+        for (place, expectedIndex) in [(TabManager.NewTabPlace.top, 0), (.next, 1), (.bottom, 2)] {
+            TabManager.newTabPlace = place
+            try inWindow(["A", "B", "C"]) { controller, tabs, space in
+                let manager = controller.tabManager
+                manager.select(tabs[1])
+                manager.bookmarkTab(tabs[0], in: space)
+                let pin = try #require(tabs[0].bookmarkID.flatMap(manager.bookmarkTab(for:)))
+                let before = Set(manager.tabs(in: space).map(\.id))
+                controller.duplicate(pin)
+                let after = manager.tabs(in: space)
+                let copies = after.filter { !before.contains($0.id) }
+                #expect(copies.count == 1, "\(place)")
+                let copy = try #require(copies.first)
+                #expect(copy.bookmarkID == nil && manager.selectedTab === copy, "\(place)")
+                #expect(after.firstIndex { $0 === copy } == expectedIndex, "\(place)")
+            }
+        }
+    }
+
     /// An extension's own page has a copy with its address, never an empty tab.
     @Test func aCopyOfAnExtensionsPageHasItsAddress() async throws {
         let work = try ExtensionFolderTests.Workspace(["action": [String: String]()], files: ["options.html": "<title>Options</title>"])
