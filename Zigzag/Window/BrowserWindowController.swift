@@ -808,7 +808,6 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         cardPick.favorites = []
         cardPick.pinned = []
         applyCardPick()
-        sidebar.list.cardPicksCleared()
     }
 
     /// The picked favorites moved as one set, in grid order, one ⌘Z.
@@ -849,19 +848,6 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         var ids: [UUID] = []
         for case .bookmark(let id) in items where Library.shared.isFavorite(id) {
             let card = Library.shared.favoriteSplits.first { $0.contains(id) }?.ids.first ?? id
-            if !ids.contains(card) { ids.append(card) }
-        }
-        return ids
-    }
-
-    /// The pinned pages in a picked set, one id per tile or row, in sidebar order. A pinned split counts once, and a
-    /// live folder's page stays in its feed.
-    func pickedPinnedIDs(in items: [SidebarItem]) -> [UUID] {
-        var ids: [UUID] = []
-        for case .bookmark(let id) in items {
-            guard !Library.shared.isFavorite(id), !Library.shared.isLivePage(id),
-                  Library.shared.spaceID(ofBookmark: id) != nil else { continue }
-            let card = Library.shared.pinnedSplit(containing: id)?.ids.first ?? id
             if !ids.contains(card) { ids.append(card) }
         }
         return ids

@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 import Testing
+import WebKit
 @testable import Zigzag
 
 /// The menu bar's keys for everyday things: the item each key is on, then what that item does in a window.
@@ -1110,6 +1111,27 @@ import Testing
             #expect(controller.tabManager.currentTabs.map(\.id) == [tabs[0].id])
             controller.sidebarUndo.undo()
             #expect(controller.tabManager.currentTabs.count == 3)
+        }
+    }
+
+    @Test func commandWAfterFocusLeavesTheSidebarClosesOnlyTheCurrentTab() async throws {
+        try await inWindow([nil, nil, nil]) { controller, tabs in
+            let window = try #require(controller.window)
+            let page = WKWebView(frame: NSRect(x: 0, y: 0, width: 200, height: 120))
+            window.contentView?.addSubview(page)
+            let list = controller.sidebar.list
+            list.reload(animated: false)
+            list.mark(pages: [tabs[1], tabs[2]])
+            try #require(list.marksHaveFocus)
+            try #require(window.makeFirstResponder(page))
+            try #require(!list.marksHaveFocus && list.marked.count == 2)
+
+            let item = NSMenuItem(title: "", action: #selector(BrowserWindowController.closeTab(_:)), keyEquivalent: "")
+            #expect(controller.validateMenuItem(item))
+            #expect(item.title == "Close Tab")
+            controller.closeTab(nil)
+            #expect(tabs[0].isClosed)
+            #expect(!tabs[1].isClosed && !tabs[2].isClosed)
         }
     }
 

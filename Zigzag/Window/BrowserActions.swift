@@ -47,6 +47,12 @@ extension BrowserWindowController: NSMenuItemValidation {
     override func selectAll(_ sender: Any?) {
         if (window as? BrowserWindow)?.selectAllInSidebar() != true { AlertSound.beep() }
     }
+
+    private var focusedSidebarItems: [SidebarItem] {
+        guard window?.firstResponder === sidebar.list else { return [] }
+        return pickedSidebarItems(with: sidebar.list.marked)
+    }
+
     @objc func closeTab(_ sender: Any?) {
         // A quiet popup leaves this window key, even if its link belongs to an unfocused split pane.
         if let preview = linkPreview {
@@ -57,14 +63,8 @@ extension BrowserWindowController: NSMenuItemValidation {
         if inPageMini.closeShown(asking: true) { return }
         // On the desk, the card you're on.
         if desk.isVisible { desk.closeFocused(); return }
-        // A field keeps its own keys: ⌘W there is not the sidebar's pick.
-        if window?.firstResponder is NSText { return }
-        // Cards and rows picked in the sidebar act first, whatever has the keys: the cards' pages unload and the picked
-        // tabs close. Only with no pick does ⌘W close the selected tab.
-        if hasCardPicks || !sidebar.list.marked.isEmpty {
-            closeMarked(pickedSidebarItems(with: sidebar.list.marked))
-            return
-        }
+        let picked = focusedSidebarItems
+        if !picked.isEmpty { closeMarked(picked); return }
         guard let tab = selectedTab else {
             // An empty space in a window that still has tabs in other spaces: closing the window would take those
             // too, so ⌘W stops here. With nothing open anywhere, or another window keeping them, it closes the window
@@ -1157,7 +1157,7 @@ extension BrowserWindowController: NSMenuItemValidation {
             return split != nil && split?.isGroup == false
         case #selector(closeTab(_:)):
             // Says how many when ⌘W would close or unload several picked rows or cards.
-            let picked = pickedSidebarItems(with: sidebar.list.marked)
+            let picked = focusedSidebarItems
             let count = picked.isEmpty ? 1 : closingCount(picked)
             item.title = count > 1 ? String(localized: "Close \(count) Tabs", comment: "File menu item while several sidebar rows are picked")
                 : String(localized: "Close Tab", comment: "File menu item")

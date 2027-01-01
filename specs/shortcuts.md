@@ -13,13 +13,14 @@
   Test: WindowPlaceTests.newWindowsOpenWhole
 - ⇧⌘N → a new private window.
   No test yet.
-- ⌘W → closes the command bar, the overview card, floating content or the picked rows and cards if one is up, else the tab (undoable); picked cards unload and stay, picked tabs close, and a pinned split or group unloads every page. ⇧⌘W closes the window, ⌥⌘W the other tabs.
+- ⌘W → closes the command bar, the overview card, floating content or the picked rows and cards while the sidebar has keyboard focus, else the tab (undoable); picked cards unload and stay, picked tabs close, and a pinned split or group unloads every page. ⇧⌘W closes the window, ⌥⌘W the other tabs.
   Test: MenuShortcutsTests.commandWClosesWhatIsUpFirstThenTheTab
   Test: MenuShortcutsTests.commandWOnPickedCardsUnloadsThemAndLeavesTheSelectedTab
   Test: MenuShortcutsTests.commandWOnAMixedPickUnloadsCardsAndClosesTabs
   Test: MenuShortcutsTests.commandWOnPickedTabsStillClosesThem
+  Test: MenuShortcutsTests.commandWAfterFocusLeavesTheSidebarClosesOnlyTheCurrentTab
   Test: MenuShortcutsTests.commandWWithNoPickStillClosesTheSelectedTab
-- With cards or rows picked, File › Close Tab says Close n Tabs, counting the picked tab rows and every open page behind the picked cards. The picked count follows the same pick ⌘W acts on.
+- With cards or rows picked and the sidebar focused, File › Close Tab says Close n Tabs, counting the picked tab rows and every open page behind the picked cards. The picked count follows the same pick ⌘W acts on.
   Test: MenuShortcutsTests.theFileMenuTitleCountsPickedCards
 - ⌘W in an empty window beside another that shows the shared tabs → the window closes; the tabs stay with the other.
   Test: SharedTabsTests.commandWClosesAnEmptyWindowBesideOneWithTheTabs
