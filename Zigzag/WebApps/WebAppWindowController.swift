@@ -98,9 +98,9 @@ final class WebAppWindowController: NSWindowController, NSWindowDelegate {
     /// `sender`: the process that asked, if known. `url`: a clicked link to load in the window, starting a new one
     /// there when it isn't open; a link-open isn't suppressed as a leftover from a closing window.
     static func show(_ app: WebApp, from sender: pid_t? = nil, opening url: URL? = nil) {
-        let pending = takePendingOpen(for: app.id)
-        let link = url ?? pending
+        let senderIsLeftover = sender.map { closedLaunchers[app.id]?.contains($0) == true } ?? false
         if let open = controller(for: app.id) {
+            let link = url ?? (senderIsLeftover ? nil : takePendingOpen(for: app.id))
             if let link {
                 open.launcherAsksAsItStarts = false
                 open.bringForward()
@@ -113,6 +113,9 @@ final class WebAppWindowController: NSWindowController, NSWindowDelegate {
             }
             return
         }
+        // The small app that just went doesn't use up a link waiting for the one just starting.
+        if senderIsLeftover, url == nil { return }
+        let link = url ?? takePendingOpen(for: app.id)
         if link == nil, isLeftover(sender: sender, closing: closedLaunchers[app.id] ?? [], closedAt: closedAt[app.id]) { return }
         let controller = WebAppWindowController(app: app, opening: link)
         all.append(controller)
