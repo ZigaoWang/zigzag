@@ -3529,6 +3529,28 @@ extension Tab: WKNavigationDelegate {
             case .page:
                 break
             }
+            // A plain click on a link to another site that has an app: ask, or use the answer kept, and open it in the
+            // app (#1116). Only a real left click in a browser tab: new tabs, Minis, apps, private windows, modified or
+            // middle clicks, menu dispositions and AI-app profiles stay in Zigzag.
+            if navigationAction.targetFrame?.isMainFrame == true, isLinkClick, !isPrivate,
+               let browserHost = host as? BrowserWindowController,
+               let app = InstalledAppLinks.target(for: url, from: self.url, targetFrameIsMainFrame: true, isBrowserWindow: true,
+                                                  isPrivate: isPrivate, navigationType: navigationAction.navigationType,
+                                                  modifiers: navigationAction.modifierFlags, buttonNumber: navigationAction.buttonNumber,
+                                                  userInitiated: userInitiated, signsIn: signsIn,
+                                                  hasPendingDisposition: BrowserWebView.pendingDisposition(for: webView) != nil,
+                                                  profile: profile.id, enabled: InstalledAppLinks.isEnabled) {
+                switch await InstalledAppLinks.route(for: app, target: url, source: self.url, tab: self, host: browserHost,
+                                                     profile: profile.id) {
+                case .open:
+                    InstalledAppLinks.open(app, at: url)
+                    return (.cancel, preferences)
+                case .cancel:
+                    return (.cancel, preferences)
+                case .stay:
+                    break
+                }
+            }
             // A pinned tab or favorite keeps its site: a link that leaves it opens beside it, in a new tab, so the
             // pinned Gmail is still Gmail when you come back. A site installed as an app sends it to the browser.
             // Signing in still happens right here.
