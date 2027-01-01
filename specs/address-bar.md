@@ -147,12 +147,12 @@
   it or reload, and comes and goes on a site that changes pages without loading them, Back and Forward too.
   Test: EverydayFlowsTests.readerIsOfferedOnSectionsAndRoutes
 - Clicking the address, ⌘L and copying it → the whole address, as before, whatever it shows.
-  No test yet.
+  Test: AddressOptionsTests.clickingAddressCommandLAndCopyingUseTheWholeAddress
 - Pages in a split → their strips show the full address either way, as the only thing telling two pages of one site
   apart. Site only leaves them as they are; Full address gives them its inks, and a long one loses its end there too.
   Test: AddressOptionsTests.aSplitsStripTakesTheFullAddresssInks
 - Zigzag Mini and pop-up windows → always the full address, whatever the choice.
-  No test yet.
+  Test: AddressOptionsTests.miniAndPopUpAddressesAlwaysShowTheFullAddress
 
 ## Width
 - Settings › Appearance › Address bar width, with the address above the page → Standard, as it starts, or Wide. With
