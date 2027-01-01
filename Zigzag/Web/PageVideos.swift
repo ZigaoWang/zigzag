@@ -786,11 +786,18 @@ final class CaptureSound: NSObject, WKScriptMessageHandler {
       };
       // Every video and audio of the frame: in its document, in a shadow root, or only played.
       const media = (body, enough) => {
-        each(played, body);
-        if (enough && enough()) return;
-        const untracked = (m) => { if (!call(has, seen, m)) body(m); };
+        // Feeds usually start the newest clip. Still prune dead references even when
+        // that clip settles the sound check. Hold and capture need the whole set.
+        const tail = enough && played.length ? played[played.length - 1] : null;
+        const newest = tail && Ref ? call(deref, tail) : tail;
+        if (newest) body(newest);
+        each(played, m => { if (m !== newest && !enough?.()) body(m); });
+        if (enough?.()) return;
+        const untracked = (m) => { if (!enough?.() && !call(has, seen, m)) body(m); };
         Array.prototype.forEach.call(call(query, document, 'video, audio'), untracked);
-        each(roots, (r) => Array.prototype.forEach.call(call(queryIn, r, 'video, audio'), untracked));
+        each(roots, r => {
+          if (!enough?.()) Array.prototype.forEach.call(call(queryIn, r, 'video, audio'), untracked);
+        });
       };
       let hasCaptured = false;
       const heardNow = () => {
@@ -803,7 +810,7 @@ final class CaptureSound: NSObject, WKScriptMessageHandler {
           each(info.processors, (p) => { if (!call(has, fed, p)) other = true; });
         });
         const heard = (m) => {
-          call(put, held, m, m.srcObject);
+          if (hasCaptured) call(put, held, m, m.srcObject);
           if (m.paused || m.ended || m.muted || !(m.volume > 0)) return;
           if (m.srcObject && isCapture(m.srcObject)) capture = true; else other = true;
         };

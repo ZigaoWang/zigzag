@@ -50,9 +50,11 @@
   Test: FirefoxLimitTests.aFirefoxProxyExtensionSaysItsProxyWontWork
 
 ## Addresses
-- A Chrome extension added now (Chrome Web Store, .crx file or folder) → its pages are at chrome-extension://<id>/, as in Chrome, under the same ID Chrome gives it, so a site that lets only Chrome's extensions frame it (Meta's Muse side panel) loads in its pages.
+- A Chrome extension added now (Chrome Web Store, .crx file or folder) → its pages are at chrome-extension://<id>/, as in Chrome, under the same ID Chrome gives it, so a site that allows that extension to frame it can recognize its origin (#668).
   Test: ExtensionOriginTests.aNewChromeExtensionIsAtChromesAddressAndOneFromBeforeKeepsWebKits
   Test: ExtensionOriginTests.aSiteThatAllowsOnlyChromesExtensionLoadsInItsPagesAtChromesAddress
+- A side panel embeds a site that permits the extension to frame it → the panel and the frame can exchange messages with exact target origins while the frame is inert. Both receive the expected source window and origin.
+  Test: ExtensionOriginTests.sidePanelExchangesMessagesWithAnInertFrameAtExactOrigins
 - An extension added before #668 → keeps its webkit-extension://<id>/ address, and an update keeps it there, with everything it stored.
   Test: ExtensionOriginTests.anUpdateKeepsTheAddressAndWhatWasStoredAndAReinstallStartsAtChromesAddress
 - Removed and added again → it's at chrome-extension://<id>/, and what it kept in extension storage is gone, as a reinstall in Chrome starts afresh. One still in another profile keeps its address in every profile.

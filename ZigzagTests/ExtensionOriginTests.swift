@@ -83,14 +83,22 @@ struct ExtensionOriginTests {
                         </script>
                         """)
                 }
-                if path.hasPrefix("/muse") {
-                    // Framed only by the extension, by Chrome's name for it, as muse.ai is.
-                    var reply = LocalPageServer.Reply.html("""
+                if path.hasPrefix("/muse") || path == "/external/ready" {
+                    let origin = "chrome-extension://\(named.id)"
+                    var reply = LocalPageServer.Reply.html(path == "/external/ready" ? """
+                        <!doctype html><script>
+                        addEventListener('message', event => {
+                          if (event.source !== parent || event.origin !== '\(origin)' || event.data !== 'ack') return;
+                          parent.postMessage('confirmed', '\(origin)');
+                        });
+                        parent.postMessage({ type: 'panel.ready' }, '\(origin)');
+                        </script>
+                        """ : """
                         <!doctype html><title>muse</title>
                         <script>parent.postMessage({ muse: String(location.ancestorOrigins[0]) }, '*');</script>
                         """)
                     reply.headers["X-Frame-Options"] = "SAMEORIGIN"
-                    reply.headers["Content-Security-Policy"] = "frame-ancestors chrome-extension://\(named.id)"
+                    reply.headers["Content-Security-Policy"] = "frame-ancestors \(origin)"
                     return reply
                 }
                 return .html("<!doctype html><title>site</title><p>site</p>")
@@ -380,6 +388,38 @@ struct ExtensionOriginTests {
                 try await Task.sleep(for: .milliseconds(50))
             }
             #expect(panel.title == (path == "external/port" ? "received first port message" : "received first frame"))
+        }
+    }
+
+    /// Muse keeps its frame inert until it hears panel.ready from that frame and origin (#668).
+    /// This tests a site that permits the extension to frame it, without relying on a signed-in account.
+    @Test func sidePanelExchangesMessagesWithAnInertFrameAtExactOrigins() async throws {
+        guard #available(macOS 15.4, *) else { return }
+        try await withPanel { panel, work, _, _ in
+            for _ in 0..<100 where panel.isLoading || panel.title != "page" { try await Task.sleep(for: .milliseconds(50)) }
+            try #require(panel.title == "page")
+            let confirmed = try await panel.callAsyncJavaScript("""
+                const frame = document.createElement('iframe');
+                frame.inert = true;
+                frame.src = new URL('/external/ready', '\(work.site.absoluteString)');
+                const origin = new URL(frame.src).origin;
+                return await new Promise(resolve => {
+                  function heard(event) {
+                    if (event.source !== frame.contentWindow || event.origin !== origin) return;
+                    if (event.data?.type === 'panel.ready') {
+                      frame.inert = false;
+                      frame.contentWindow.postMessage('ack', origin);
+                    } else if (!frame.inert && event.data === 'confirmed') {
+                      clearTimeout(timer);
+                      resolve(true);
+                    }
+                  }
+                  const timer = setTimeout(() => resolve(false), 3000);
+                  addEventListener('message', heard);
+                  document.body.appendChild(frame);
+                });
+                """, contentWorld: .page) as? Bool
+            #expect(confirmed == true)
         }
     }
 

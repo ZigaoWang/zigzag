@@ -878,7 +878,7 @@ import WebKit
         try click(view, point: point, count: count, at: time)
     }
 
-    private func click(_ view: InteractiveView, point: NSPoint, count: Int, at time: TimeInterval) throws {
+    private func click(_ view: NSView, point: NSPoint, count: Int, at time: TimeInterval) throws {
         func event(_ type: NSEvent.EventType) throws -> NSEvent {
             try #require(NSEvent.mouseEvent(with: type, location: point, modifierFlags: [], timestamp: time, windowNumber: view.window?.windowNumber ?? 0,
                                             context: nil, eventNumber: 0, clickCount: count, pressure: type == .leftMouseDown ? 1 : 0))
@@ -2530,9 +2530,18 @@ import WebKit
                         let screen = onScreen()
                         return mode == "scroll" ? screen.y.map { abs($0 - tops[route]!) <= 2 } ?? false : screen.mark == route
                     }
+                    // WebKit can skip history entries made without a user gesture. Follow each link with a real click.
                     for route in ["b", "c"] {
-                        _ = await js("document.getElementById('to-\(route)').click()")
+                        let center = try #require(await js("""
+                            const link = document.getElementById('to-\(route)');
+                            link.addEventListener('click', e => { if (e.isTrusted) window.clicked = link.id; }, { once: true });
+                            const r = link.getBoundingClientRect();
+                            return [r.x + r.width / 2, r.y + r.height / 2];
+                            """) as? [Double])
+                        let point = NSPoint(x: center[0], y: web.isFlipped ? center[1] : web.bounds.height - center[1])
+                        try click(web, point: web.convert(point, to: nil), count: 1, at: ProcessInfo.processInfo.systemUptime)
                         #expect(await untilAsync { web.url == base.appendingPathComponent("spa/\(route)") && shows(route) }, "\(way): \(route) by link")
+                        #expect(await js("return window.clicked") as? String == "to-\(route)", "\(way): trusted click on \(route)")
                         try await Task.sleep(for: .milliseconds(700))
                     }
                     // Back or Forward, then each turn: whether the picture covers the card, what the live page shows.

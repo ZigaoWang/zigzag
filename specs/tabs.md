@@ -951,8 +951,9 @@
   Test: WokenPageTests.whatYouSentAsYouLeftNoLongerKeepsTheTabAwake
 - A page too busy to answer as you leave it, with a page of another site here before it does → the answer isn't taken for that page's.
   Test: WokenPageTests.aLateAnswerIsntTakenForTheNextPages
-- WebKit stops a visible page while a video you started is playing → on the automatic reload, if the same single video is ready and still at the beginning, seek to its last known position without starting it. Leave streams, changed sources, a player already in use and ordinary reloads alone. Keep the position in memory only (#1021).
+- WebKit stops a page while a video you started is playing → on the automatic reload, immediately if visible or when you return to a background tab, if the same single video is ready and still at the beginning, seek to its last known position without starting it. Leave streams, changed sources, a player already in use and ordinary reloads alone. Keep the position in memory only (#1021).
   Test: WokenPageTests.aVisibleStoppedPageGetsItsVideoPositionBackOnlyOnce
+  Test: WokenPageTests.aBackgroundVideoRecoversOnlyOnAutomaticReload
   Test: MiniPlayerPageTests.onlyASingleUserStartedVideoSavesItsPlace
 - Go to a tab whose page stopped out of sight and has been loaded again since (Reload Page) → its page is there as it is, not loaded once more; one still on its way comes with that load.
   Test: WokenPageTests.aStoppedPageLoadedAgainIsntReloadedAsYouGoToIt
@@ -1209,6 +1210,9 @@
   Test: MiniPlayerPageTests.aVideoInAWebComponentFollows
 - A video however far down a page that keeps many (a feed) → it follows, and its row has Show Video, as the page's first would.
   Test: MiniPlayerPageTests.aVideoFarDownALongFeedFollows
+- When the newest player in a feed is audible, Zigzag skips reading playback state from earlier clips to detect sound. During media capture it still checks every stream (#1019).
+  Test: MiniPlayerPageTests.aPlayingClipReportsSoundWithoutScanningTheFeed
+  Test: NowPlayingCaptureTests.realSoundAndACallsAudioKeepTheirCard
 - A video in a web component that keeps its player in an open shadow root → it follows, only it shows in the card, and its row has Show Video, as for one in the page itself, whatever soundless clips the page plays beside it.
   Test: MiniPlayerDockTests.aVideoInAWebComponentFollowsAndHasShowVideo
   Test: MiniPlayerPageTests.aVideoInAWebComponentFollows

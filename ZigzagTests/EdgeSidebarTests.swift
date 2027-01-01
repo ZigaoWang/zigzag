@@ -1144,7 +1144,8 @@ struct EdgeSidebarTests {
     /// A card preview of a loaded page that was never shown keeps the page in the browser window; the page asking to be
     /// shown by itself never brings that window forward.
     @Test func aCardPreviewNeverBringsTheBrowserForwardByItself() async throws {
-        let server = try LocalPageServer { _, _ in .html(Self.startsWhenSeen) }
+        let html = await Self.startsWhenSeen()
+        let server = try LocalPageServer { _, _ in .html(html) }
         let base = try await server.start()
         defer { server.stop() }
         let (controller, manager, _, done) = panelWithTabs(["https://example.test/first"])
@@ -1842,25 +1843,33 @@ struct EdgeSidebarTests {
     // MARK: A page never shown (#1032)
 
     /// Says when it's seen, and starts a silent video then, as YouTube does.
-    private nonisolated static let startsWhenSeen = """
-        <title>Starts when seen</title><video id="v" muted playsinline style="width:320px;height:180px"></video><script>
+    private static func startsWhenSeen() async -> String {
+        let canvas = """
         const c = document.createElement('canvas'); c.width = 320; c.height = 180;
         const g = c.getContext('2d'); let n = 0;
         setInterval(() => { g.fillStyle = 'hsl(' + (n++ * 7 % 360) + ' 80% 50%)'; g.fillRect(0, 0, 320, 180); }, 50);
-        const v = document.getElementById('v'); v.srcObject = c.captureStream(30);
+        v.srcObject = c.captureStream(30);
+        """
+        let video = await MiniPlayerPageTests.canvasDraws() ? canvas : TestMovie.source + "\nchangeVideo();"
+        return """
+        <title>Starts when seen</title><video id="v" muted playsinline style="width:320px;height:180px"></video><script>
+        const v = document.getElementById('v');
+        \(video)
         window.seen = 0; window.focused = 0; window.played = 0;
         v.addEventListener('playing', () => window.played++);
         const look = () => { if (document.visibilityState === 'visible') { window.seen++; v.play(); } };
         document.addEventListener('visibilitychange', look); addEventListener('focus', () => window.focused++); look();
         </script>
         """
+    }
 
     private func page(_ tab: Tab, _ script: String) async -> Int {
         (try? await tab.webView?.evaluateJavaScript(script)) as? Int ?? -1
     }
 
     @Test func aPageNeverShownStaysUnseenUntilItsCardIsClicked() async throws {
-        let server = try LocalPageServer { _, _ in .html(Self.startsWhenSeen) }
+        let html = await Self.startsWhenSeen()
+        let server = try LocalPageServer { _, _ in .html(html) }
         let base = try await server.start()
         defer { server.stop() }
         let (controller, manager, tabs, done) = panelWithTabs(["https://example.test/a"])
@@ -1952,7 +1961,8 @@ struct EdgeSidebarTests {
     /// draws in the preview and back in the tab. The test host keeps the system's floating window from coming up
     /// (`StayBehind`), so WebKit never says it has closed, and the video can't float a second time here.
     @Test func theVideoStillDrawsAfterItsPictureInPictureEnds() async throws {
-        let server = try LocalPageServer { _, _ in .html(Self.startsWhenSeen) }
+        let html = await Self.startsWhenSeen()
+        let server = try LocalPageServer { _, _ in .html(html) }
         let base = try await server.start()
         defer { server.stop() }
         let (controller, manager, _, done) = panelWithTabs(["https://example.test/a"])
