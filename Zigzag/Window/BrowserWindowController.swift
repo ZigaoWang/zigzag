@@ -97,7 +97,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         self.tabManager = tabManager
         root = BrowserRootView(sidebar: sidebar)
         let rect = frame ?? BrowserWindowController.defaultFrame()
-        let window = BrowserWindow(contentRect: rect)
+        let window = BrowserWindow(contentRect: rect, attachingNativeToolbar: true)
         super.init(window: window)
         window.delegate = self
         window.contentView = root

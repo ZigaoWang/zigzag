@@ -27,6 +27,7 @@ HistoryQueueTests
 HistoryStoreTests
 ImportAgainTests
 LocalizationTests
+NativeToolbarTests
 OrionImportTests
 PasswordGeneratorTests
 PasswordHealthTests

@@ -98,8 +98,9 @@ final class TopBarView: NSView {
     /// The bar's geometry for a window: Compact clears the window's own display notch and native chrome inset rather
     /// than the largest inset found on any attached screen. With no window, only the controls and address count.
     static func geometry(for window: NSWindow?) -> TopBarGeometry {
-        let measured = geometry(screenInset: window?.screen?.safeAreaInsets.top ?? 0,
-                                chromeInset: window?.contentView?.safeAreaInsets.top ?? 0)
+        // A browser window's empty native toolbar host must not resize the drawn bar: use its captured pre-toolbar inset.
+        let chromeInset = (window as? BrowserWindow)?.topBarChromeInset ?? window?.contentView?.safeAreaInsets.top ?? 0
+        let measured = geometry(screenInset: window?.screen?.safeAreaInsets.top ?? 0, chromeInset: chromeInset)
         guard let window, let preview = previews[ObjectIdentifier(window)] else { return measured }
         return measured.with(height: preview)
     }

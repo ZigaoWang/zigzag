@@ -6,10 +6,15 @@ import WebKit
     func sideButtonHistory(back: Bool) -> NSMenu?
 }
 
-/// A window with no title bar and no toolbar. The traffic lights live in the sidebar's top row.
+/// A window whose chrome is drawn by the sidebar and top bar. Browser windows opt into an empty native toolbar shell
+/// behind that content; Mini and installed-app windows stay toolbar-free. The traffic lights live in the sidebar's top row.
 final class BrowserWindow: NSWindow {
     /// Where the traffic lights should sit, in window coordinates (top-left of the close button), or nil to hide them.
     var trafficLightOrigin: NSPoint? { didSet { layoutTrafficLights() } }
+    /// The empty native toolbar shell attached to browser windows; nil for every other window.
+    private(set) var nativeTitlebar: NativeTitlebar?
+    /// The top-bar chrome inset captured before any native toolbar was attached.
+    var topBarChromeInset: CGFloat { nativeTitlebar?.chromeInset ?? contentView?.safeAreaInsets.top ?? 0 }
     /// The lights one above the other in the folded sidebar's column (#737): the column's left edge and width, so the
     /// title bar's band covers the column alone and never the page beside it.
     private var titlebarNarrowed = false
@@ -24,7 +29,7 @@ final class BrowserWindow: NSWindow {
     /// (#302).
     private(set) var sidebarHasTheClick = false
 
-    init(contentRect: NSRect) {
+    init(contentRect: NSRect, attachingNativeToolbar: Bool = false) {
         super.init(contentRect: contentRect,
                    styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                    backing: .buffered, defer: false)
@@ -39,6 +44,9 @@ final class BrowserWindow: NSWindow {
         titlebarSeparatorStyle = .none
         // Rows and buttons come and go; Tab (with Full Keyboard Access) follows whatever is on screen now.
         autorecalculatesKeyViewLoop = true
+        // The browser window's native host goes on before the traffic light keeper sees the title bar, so the keeper
+        // follows AppKit's layout with the toolbar in place.
+        if attachingNativeToolbar { nativeTitlebar = NativeTitlebar(window: self) }
         // AppKit resets the buttons on every title bar layout; move them back.
         TrafficLightKeeper.install(in: self) { [weak self] in self?.layoutTrafficLights() }
         // Watch the frame once. AppKit reads contentView on WebKit’s print thread, so its getter must stay inherited.
@@ -737,7 +745,12 @@ final class BrowserWindow: NSWindow {
 
     /// Where the window is on its way into or out of full screen, from the controller's notifications (#401).
     var fullScreenPhase = FullScreenPhase.windowed {
-        didSet { if fullScreenPhase != oldValue { updateFullScreenTitlebarBackdrop() } }
+        didSet {
+            if fullScreenPhase != oldValue {
+                nativeTitlebar?.update(for: fullScreenPhase)
+                updateFullScreenTitlebarBackdrop()
+            }
+        }
     }
 
     /// Hidden while the sidebar is collapsed or sliding; shown in full screen only when AppKit wants them. Left as
