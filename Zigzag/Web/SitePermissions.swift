@@ -1695,7 +1695,7 @@ enum PermissionRowChoice: Equatable {
 
 /// Site Controls rows. Camera and microphone are separate.
 enum SitePermission: String, CaseIterable {
-    case camera, microphone, location, notifications, popups, downloads, apps, webRTC, screen
+    case camera, microphone, location, notifications, popups, downloads, apps, installedApp, webRTC, screen
     /// The kinds of answer kept for it.
     var kinds: [String] {
         switch self {
@@ -1706,6 +1706,7 @@ enum SitePermission: String, CaseIterable {
         case .popups: ["popups"]
         case .downloads: ["downloads"]
         case .apps: ["apps"]
+        case .installedApp: ["installedApp"]
         case .webRTC: ["webRTC"]
         case .screen: ["screen"]
         }
@@ -1732,6 +1733,7 @@ enum SitePermission: String, CaseIterable {
         case .popups: String(localized: "Pop-ups", comment: "Row in the site panel's This Site group.")
         case .downloads: String(localized: "Downloads", comment: "Row in the site panel's This Site group: whether the site may save files.")
         case .apps: String(localized: "Open apps", comment: "Row in the site panel's This Site group: whether the site's links may open apps on this Mac, like Zoom or the App Store.")
+        case .installedApp: String(localized: "Open in installed app", comment: "Row in the site panel's This Site group and Settings › Privacy: whether links to the site open in its installed app.")
         case .webRTC: String(localized: "WebRTC", comment: "Row in the site panel's This Site group: whether the site may use WebRTC, which calls need, and which can show sites your real IP address. A name: keep it as it is.")
         case .screen: String(localized: "Screen sharing", comment: "Row in the site panel's This Site group: whether the site may share the screen. macOS still asks which window or display.")
         }

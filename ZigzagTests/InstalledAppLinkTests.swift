@@ -15,6 +15,30 @@ struct InstalledAppLinkTests {
         WebApp(id: id, name: name, url: URL(string: url)!, profileID: profile, spaceID: profile, bundlePath: "/x.app", created: Date())
     }
 
+    private func withDefaults(_ body: () async throws -> Void) async throws {
+        try await withIsolatedSitePermissions {
+            let siteSuite = "zigzag-installed-links-site-\(UUID().uuidString)"
+            let linksSuite = "zigzag-installed-links-flag-\(UUID().uuidString)"
+            let site = try #require(UserDefaults(suiteName: siteSuite))
+            let links = try #require(UserDefaults(suiteName: linksSuite))
+            let oldSite = SitePermissions.defaults, oldLinks = InstalledAppLinks.defaults
+            SitePermissions.defaults = site
+            InstalledAppLinks.defaults = links
+            defer {
+                SitePermissions.defaults = oldSite
+                InstalledAppLinks.defaults = oldLinks
+                site.removeScratchSuite(siteSuite)
+                links.removeScratchSuite(linksSuite)
+            }
+            try await body()
+        }
+    }
+
+    private func askRoute(_ app: WebApp, _ origin: String, tab: Tab, host: PromptHost?) async -> InstalledAppLinks.Outcome {
+        await InstalledAppLinks.route(for: app, target: URL(string: "\(origin)/page")!, source: URL(string: "https://source.example/")!,
+                                      tab: tab, host: host, profile: app.profileID)
+    }
+
     // MARK: Matching and eligibility
 
     @Test func matchingNeedsAnAvailableAppOnTheSameHostProfileAndPort() {
@@ -132,5 +156,186 @@ struct InstalledAppLinkTests {
         #expect(match("/store/1", apps: [zed, amy]) == amy)
         let later = app("9999999999999999", "Amy", "https://example.com/store")
         #expect(match("/store/1", apps: [later, amy]) == amy)
+    }
+
+    // MARK: Permission and prompt
+
+    @Test func theInstalledAppPermissionOffersAskAllowAndBlockOnly() async throws {
+        try await withDefaults {
+            let permission = SitePermission.installedApp
+            #expect(SitePermission(rawValue: "installedApp") == .installedApp)
+            #expect(permission.kinds == ["installedApp"])
+            #expect(permission.primaryKind == "installedApp")
+            #expect(PermissionSubject.installedApp == "installedApp")
+            #expect(permission.title == "Open in installed app")
+            #expect(permission.choices == [.ask, .allow, .block])
+            #expect(permission.rowChoices() == [.ask, .allow, .block])
+            #expect(!permission.supportsOneDay)
+            #expect(!permission.inPrivate)
+            #expect(!LivePermissions.cutsLive(.installedApp))
+            #expect(PermissionToast.symbol(PermissionSubject.installedApp) == "arrow.up.forward.app")
+
+            let origin = "https://installed.example"
+            SitePermissions.noteAsked(permission, origin: origin, isPrivate: false, profile: profile)
+            #expect(SitePermissions.shown(origin: origin, isPrivate: false, profile: profile) == [.installedApp])
+            #expect(SitePermissions.shown(origin: origin, isPrivate: true, profile: profile).isEmpty)
+            SitePermissions.setChoice(.allow, for: permission, origin: origin, profile: profile)
+            #expect(SitePermissions.choice(permission, origin: origin, profile: profile) == .allow)
+            #expect(SitePermissions.actions(origin: origin, profile: profile) == ["installedApp": "allow"])
+            #expect(SitePermissions.rows(origin: origin, recentlyChanged: [], profile: profile) == [.installedApp])
+            SitePermissions.setChoice(.block, for: permission, origin: origin, profile: profile)
+            #expect(SitePermissions.choice(permission, origin: origin, profile: profile) == .block)
+            SitePermissions.setChoice(.ask, for: permission, origin: origin, profile: profile)
+            #expect(SitePermissions.choice(permission, origin: origin, profile: profile) == .ask)
+            #expect(!SitePermissions.hasDecision(permission, origin: origin, profile: profile))
+            #expect(SitePermissions.actions(origin: origin, profile: profile).isEmpty)
+        }
+    }
+
+    @Test func siteControlsAndSettingsShareTheInstalledAppChoice() async throws {
+        try await withDefaults {
+            let origin = "https://installed-row.example"
+            SitePermissions.setChoice(.allow, for: .installedApp, origin: origin, profile: profile)
+            #expect(SitePermissions.shown(origin: origin, isPrivate: false, profile: profile) == [.installedApp])
+            #expect(SitePermissions.choices(origin: origin, profile: profile) == ["installedApp": true])
+            let settings = SettingsView(pane: .privacy)
+            settings.frame = NSRect(x: 0, y: 0, width: 1040, height: 776)
+            settings.debugReadNow()
+            #expect(settings.debugSiteRows.contains("installed-row.example"))
+            #expect(settings.debugSiteRows.contains("Open in installed app: Allow"))
+            settings.debugChooseSitePermission("Open in installed app", "Block")
+            #expect(SitePermissions.choice(.installedApp, origin: origin, profile: profile) == .block)
+            #expect(settings.debugSiteRows.contains("Open in installed app: Block"))
+            settings.debugChooseSitePermission("Open in installed app", "Allow")
+            #expect(SitePermissions.choice(.installedApp, origin: origin, profile: profile) == .allow)
+            SitePermissions.setChoice(.block, for: .installedApp, origin: origin, profile: profile)
+            #expect(settings.debugSiteRows.contains("Open in installed app: Block"))
+        }
+    }
+
+    @Test func aFirstClickAsksToOpenInTheAppAndCanBeRemembered() async throws {
+        try await withDefaults {
+            let origin = "https://example.com"
+            let example = app("aaaaaaaaaaaaaaaa", "Example", origin + "/")
+            let tab = Tab(url: URL(string: origin), spaceID: UUID())
+            let host = PromptTestHost(tab: tab)
+            defer { host.close() }
+            let asked = Task { await askRoute(example, origin, tab: tab, host: host) }
+            #expect(await promptWaitForShowing(in: host))
+            #expect(PermissionPrompt.debugShowing(in: host) == "Open in Example? example.com")
+            #expect(PermissionPrompt.debugButtons(in: host) == ["Don’t Allow", "Open in Example"])
+            #expect(PermissionPrompt.debugScopeTitles(in: host) == ["This time", "Always on this site"])
+            #expect(PermissionPrompt.debugSelectedScope(in: host) == .site)
+            #expect(!PermissionPrompt.debugRememberVisible(in: host))
+            try await Task.sleep(for: .milliseconds(600))
+            let pressed = PermissionPrompt.debugPress("Open in Example", in: host)
+            #expect(pressed?.action == "allow")
+            #expect(pressed?.scope == .site)
+            #expect(pressed?.remember == true)
+            #expect(await asked.value == .open)
+            #expect(SitePermissions.action(PermissionSubject.installedApp, origin: origin, profile: profile) == "allow")
+            #expect(SitePermissions.choice(.installedApp, origin: origin, profile: profile) == .allow)
+        }
+    }
+
+    @Test func denyStaysInTheBrowserWhileDismissingCancelsTheClick() async throws {
+        try await withDefaults {
+            let origin = "https://deny.example"
+            let denyApp = app("aaaaaaaaaaaaaaaa", "Deny", origin + "/")
+            let tab = Tab(url: URL(string: origin), spaceID: UUID())
+            let host = PromptTestHost(tab: tab)
+            defer { host.close() }
+            let denied = Task { await askRoute(denyApp, origin, tab: tab, host: host) }
+            #expect(await promptWaitForShowing(in: host))
+            #expect(PermissionPrompt.debugSelectScope(.page, in: host))
+            #expect(PermissionPrompt.debugPress("Don’t Allow", in: host)?.action == "deny")
+            #expect(await denied.value == .stay)
+            #expect(SitePermissions.action(PermissionSubject.installedApp, origin: origin, profile: profile) == nil)
+            #expect(tab.permissionAnswers.action(key: origin, kind: PermissionSubject.installedApp) == "deny")
+
+            let again = Tab(url: URL(string: origin), spaceID: UUID())
+            let dismissHost = PromptTestHost(tab: again)
+            defer { dismissHost.close() }
+            let dismissed = Task { await askRoute(denyApp, origin, tab: again, host: dismissHost) }
+            #expect(await promptWaitForShowing(in: dismissHost))
+            #expect(PermissionPrompt.debugFinish(nil, in: dismissHost) == nil)
+            #expect(await dismissed.value == .cancel)
+            #expect(SitePermissions.action(PermissionSubject.installedApp, origin: origin, profile: profile) == nil)
+            #expect(again.permissionAnswers.action(key: origin, kind: PermissionSubject.installedApp) == nil)
+
+            // Always deny (the default scope) keeps the site in the browser, now and next time.
+            let keptOrigin = "https://always-deny.example"
+            let keptApp = app("bbbbbbbbbbbbbbbb", "Kept", keptOrigin + "/")
+            let first = Tab(url: URL(string: keptOrigin), spaceID: UUID())
+            let keptHost = PromptTestHost(tab: first)
+            defer { keptHost.close() }
+            let always = Task { await askRoute(keptApp, keptOrigin, tab: first, host: keptHost) }
+            #expect(await promptWaitForShowing(in: keptHost))
+            #expect(PermissionPrompt.debugPress("Don’t Allow", in: keptHost)?.scope == .site)
+            #expect(await always.value == .stay)
+            #expect(SitePermissions.action(PermissionSubject.installedApp, origin: keptOrigin, profile: profile) == "deny")
+            let next = Tab(url: URL(string: keptOrigin), spaceID: UUID())
+            #expect(await askRoute(keptApp, keptOrigin, tab: next, host: nil) == .stay)
+        }
+    }
+
+    @Test func thisTimeAppliesWithoutSiteMemoryAndAlwaysKeepsPerSiteAndProfile() async throws {
+        try await withDefaults {
+            let origin = "https://example.com"
+            let example = app("aaaaaaaaaaaaaaaa", "Example", origin + "/")
+            let otherProfile = UUID()
+
+            // This time opens the page in the app, keeps nothing for the site, and another page asks.
+            let first = Tab(url: URL(string: origin), spaceID: UUID())
+            let firstHost = PromptTestHost(tab: first)
+            defer { firstHost.close() }
+            let one = Task { await askRoute(example, origin, tab: first, host: firstHost) }
+            #expect(await promptWaitForShowing(in: firstHost))
+            #expect(PermissionPrompt.debugSelectScope(.page, in: firstHost))
+            try await Task.sleep(for: .milliseconds(600))
+            #expect(PermissionPrompt.debugPress("Open in Example", in: firstHost)?.scope == .page)
+            #expect(await one.value == .open)
+            #expect(SitePermissions.action(PermissionSubject.installedApp, origin: origin, profile: profile) == nil)
+            #expect(first.permissionAnswers.action(key: origin, kind: PermissionSubject.installedApp) == "allow")
+
+            let second = Tab(url: URL(string: origin), spaceID: UUID())
+            let secondHost = PromptTestHost(tab: second)
+            defer { secondHost.close() }
+            let two = Task { await askRoute(example, origin, tab: second, host: secondHost) }
+            #expect(await promptWaitForShowing(in: secondHost))
+            #expect(PermissionPrompt.debugFinish(nil, in: secondHost) == nil)
+            #expect(await two.value == .cancel)
+
+            // Always keeps it for the destination site on this profile only.
+            let third = Tab(url: URL(string: origin), spaceID: UUID())
+            let thirdHost = PromptTestHost(tab: third)
+            defer { thirdHost.close() }
+            let always = Task { await askRoute(example, origin, tab: third, host: thirdHost) }
+            #expect(await promptWaitForShowing(in: thirdHost))
+            #expect(PermissionPrompt.debugSelectedScope(in: thirdHost) == .site)
+            try await Task.sleep(for: .milliseconds(600))
+            #expect(PermissionPrompt.debugPress("Open in Example", in: thirdHost)?.scope == .site)
+            #expect(await always.value == .open)
+            #expect(SitePermissions.action(PermissionSubject.installedApp, origin: origin, profile: profile) == "allow")
+            #expect(SitePermissions.choice(.installedApp, origin: origin, profile: profile) == .allow)
+            let fourth = Tab(url: URL(string: origin), spaceID: UUID())
+            #expect(await askRoute(example, origin, tab: fourth, host: nil) == .open)
+            #expect(SitePermissions.action(PermissionSubject.installedApp, origin: origin, profile: otherProfile) == nil)
+            #expect(SitePermissions.action(PermissionSubject.installedApp, origin: "https://other.example", profile: profile) == nil)
+            #expect(SitePermissions.choice(.installedApp, origin: origin, profile: otherProfile) == .ask)
+            #expect(SitePermissions.choice(.installedApp, origin: origin, profile: profile) == .allow)
+
+            // Ask forgets the kept choice and the next click asks again.
+            SitePermissions.setChoice(.ask, for: .installedApp, origin: origin, profile: profile)
+            #expect(SitePermissions.action(PermissionSubject.installedApp, origin: origin, profile: profile) == nil)
+            #expect(await askRoute(example, origin, tab: fourth, host: nil) == .stay)
+            let fifth = Tab(url: URL(string: origin), spaceID: UUID())
+            let fifthHost = PromptTestHost(tab: fifth)
+            defer { fifthHost.close() }
+            let again = Task { await askRoute(example, origin, tab: fifth, host: fifthHost) }
+            #expect(await promptWaitForShowing(in: fifthHost))
+            #expect(PermissionPrompt.debugFinish(nil, in: fifthHost) == nil)
+            #expect(await again.value == .cancel)
+        }
     }
 }

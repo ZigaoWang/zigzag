@@ -13,6 +13,7 @@ enum PermissionToast {
         case "microphone": "mic"
         case PermissionSubject.screen: "rectangle.on.rectangle"
         case PermissionSubject.downloads: "arrow.down.circle"
+        case PermissionSubject.installedApp: "arrow.up.forward.app"
         default: nil
         }
     }

@@ -96,4 +96,42 @@ enum InstalledAppLinks {
 
     /// Where a link's permission is kept: its destination origin.
     static func destinationOrigin(for url: URL) -> String? { SiteOrigin.of(url) }
+
+    // MARK: Permission and opening
+
+    enum Outcome: Equatable {
+        case open, stay, cancel
+    }
+
+    /// What a click does after its site's permission: open the app, stay in the browser, or cancel the navigation when
+    /// the question was dismissed.
+    static func route(for app: WebApp, target url: URL, source: URL?, tab: Tab?, host: PromptHost?, profile: UUID) async -> Outcome {
+        guard let origin = destinationOrigin(for: url), Profiles.shared.profile(profile).getsYourData else { return .stay }
+        let current: () -> (action: String, remembered: Bool)? = {
+            if let kept = SitePermissions.kept(SitePermissions.action(PermissionSubject.installedApp, origin: origin, profile: profile), for: tab) {
+                return (kept, true)
+            }
+            if let page = tab?.permissionAnswers.action(key: origin, kind: PermissionSubject.installedApp) {
+                return (page, false)
+            }
+            return nil
+        }
+        if let known = current() { return known.action == "allow" ? .open : .stay }
+        guard let promptHost = host else { return .stay }
+        SitePermissions.noteAsked(.installedApp, origin: origin, isPrivate: false, profile: profile)
+        let openTitle = String(localized: "Open in \(app.name)", comment: "A question before a clicked link opens in the site’s installed app, and its Open button: the app’s name, without the question mark.")
+        let openAction = PermissionAction(id: "allow", title: openTitle, isDeny: false, isProminent: true)
+        let icon = WebAppStore.shared.bundle(of: app).map { NSWorkspace.shared.icon(forFile: $0.path) }
+        let answer = await PermissionPrompt.ask(
+            host: SitePermissions.askerName(origin), origin: origin, answerKey: origin, what: app.name, symbol: "arrow.up.forward.app", icon: icon,
+            in: promptHost, tab: tab, title: openTitle, actions: [.deny, openAction], canRemember: true,
+            scopes: [.page, .site], defaultScope: .site,
+            answered: {
+                guard let known = current() else { return nil }
+                return PermissionAnswer(action: known.action, remember: known.remembered, scope: known.remembered ? .site : .page)
+            })
+        guard let answer else { return .cancel }
+        SitePermissions.rememberAnswer(answer, subject: PermissionSubject.installedApp, origin: origin, tab: tab, isPrivate: false, profile: profile)
+        return answer.action == "allow" ? .open : .stay
+    }
 }
