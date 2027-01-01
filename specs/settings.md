@@ -264,6 +264,8 @@
   Test: MiniPlayerDockTests.theSettingIsTheSameChoiceAsTheDockButton
 
 ## Installed Apps
+- Installed Apps heading and Open clicked links in installed apps → always shown in Settings › General even with no apps; off until chosen, kept on this Mac, included in backups and not synced; a change from another window shows when Settings comes back to front; Find a setting finds it by web app, dock, install application, clicked link and open.
+  Test: InstalledAppLinkTests.optInIsOffUntilChosenAndAlwaysShownInSettings
 - Open an installed app whose bundle was moved or deleted, or which won't start → a sheet says it couldn't open, naming the app, with Reinstall and Show in Finder instead of nothing; Reinstall makes the app again in its folder and opens it, Show in Finder shows the app or its folder.
   Test: WebAppTests.openingAnAppThatCantBeOpenedSaysWhy
 - Reinstall an app → keep its icon if intact. If the app is gone or the icon is damaged, look up the site's icon again and use the app's initial only if none is found.

@@ -6,6 +6,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 ## [Unreleased]
 
 ### New
+- Clicking a link to a site you installed as an app can open it in that app, after you allow it for the site. Turn it on in Settings › General › Installed Apps. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#1116](https://github.com/ZigaoWang/zigzag/issues/1116))
 - ⌘⌫ deletes any pick in the sidebar, from favorites and pinned pages and folders to tabs and groups, in one undo. Plain ⌫ and ⌦ do nothing to a pick. Thanks to [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 - In Settings › Appearance, turn on Address bar above the page. Use Hide automatically to hide it as you scroll down. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#1099](https://github.com/ZigaoWang/zigzag/issues/1099))
 - The Bookmarks Bar takes up less space below the top bar, leaving more room for the page. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#1091](https://github.com/ZigaoWang/zigzag/issues/1091))

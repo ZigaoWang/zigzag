@@ -185,6 +185,9 @@
 - WebRTC's row in a private window under a Block kept for the site → Block is the only choice, since the tab's own Allow couldn't beat it.
   Test: WebRTCChoiceTests.aPrivateRowOffersOnlyBlockUnderAKeptBlock
   Test: WebRTCChoiceTests.askInAPrivateWindowKeepsTheSitesAnswer
+- A click to an installed app’s site in a private window → loads in the browser, asks nothing, and appears in no Site Controls or Settings row.
+  Test: InstalledAppLinkTests.theInstalledAppPermissionOffersAskAllowAndBlockOnly
+  Test: InstalledAppLinkWindowTests.commandClickAndPrivateWindowLinksStayInTheBrowserWithoutAsking
 
 ## Site Controls
 - A permission row → shows once the site has asked this session or has an answer kept.
@@ -195,8 +198,12 @@
   Test: SiteControlsPermissionTests.aKeptChoiceComesBeforeThePagesAnswer
 - Reset Permissions → the site asks again for everything, and its rows go.
   Test: SiteControlsPermissionTests.resetReturnsTheSiteToNoRows
+- Open in installed app → the installed app link row, with Ask, Allow and Block only, shared with Settings › Privacy › Site Permissions, and never cutting an open page when changed.
+  Test: InstalledAppLinkTests.siteControlsAndSettingsShareTheInstalledAppChoice
 
 ## Settings › Privacy › Site Permissions
+- A kept installed app link choice → listed with the site’s other permissions, changed from here or Site Controls, and kept per profile.
+  Test: InstalledAppLinkTests.siteControlsAndSettingsShareTheInstalledAppChoice
 - Every choice kept for a site → listed there; a change in Site Controls shows in Settings and back.
   Test: SettingsSitePermissionsTests.aChangeInEitherShowsInTheOther
 - Forget on a site's row → every choice made for that site goes; one made for a site it's part of stays, and covers it again. Automatic on its Dark page row does the same for that choice.
@@ -232,6 +239,29 @@
   Test: SiteDataListTests.aSiteThatKeepsNothingIsntListed
 - Clearing a site's cookies or removing what it keeps → WebKit's own record that the site asks for https goes, as Zigzag's does.
   Test: SiteDataListTests.clearingTakesWebKitsHTTPSRecordToo
+
+## Installed app links
+- Settings › General › Installed Apps → stays in Settings even with no apps, with Open clicked links in installed apps off until chosen, kept on this Mac, included in backups and not synced; a change from another window shows when Settings comes back to front, and Find a setting finds it by web app, dock, install application, clicked link and open.
+  Test: InstalledAppLinkTests.optInIsOffUntilChosenAndAlwaysShownInSettings
+- With that switch on, a plain left click in a browser tab to another site with an installed app on the same profile → asks Open in <App>? with Don’t Allow and Open in <App>, and This time and Always on this site starting at Always on this site; the app matches by scheme, host (case and one leading www. ignored), non-default port and whole path segments, choosing the longest path, then the exact port, lowest address, name and id; an open window comes forward at the link and a new window starts at it, even after the app’s previous window closed or while launch waits on the old small app.
+  Test: InstalledAppLinkTests.aFirstClickAsksToOpenInTheAppAndCanBeRemembered
+  Test: InstalledAppLinkTests.matchingNeedsAnAvailableAppOnTheSameHostProfileAndPort
+  Test: InstalledAppLinkTests.theLongestMatchingPathWinsAndTiesBreakByName
+  Test: InstalledAppLinkWindowTests.anOpenAppWindowComesForwardAndLoadsTheClickedLinkWithoutAskingAgain
+  Test: InstalledAppLinkWindowTests.aPendingLinkStartsANewWindowAtTheClickedLinkEvenAfterTheAppClosed
+  Test: InstalledAppLinkWindowTests.aControllerOpenedDuringLaunchWaitStillLoadsTheClickedLink
+- Only that plain left click qualifies → This time opens the page in the app without keeping it for the site, Always keeps Allow or Don’t Allow per destination origin and profile, Ask forgets it, deny and block load the browser, and dismissing the question cancels the click; command, shift, option or control and middle clicks, private windows, links to the same site, sign-in links, new tabs or context-menu new tabs, AI-app profiles, Minis and installed-app windows stay in the browser without asking.
+  Test: InstalledAppLinkTests.onlyAPlainLeftClickInABrowserTabToAnotherSiteIsEligible
+  Test: InstalledAppLinkTests.thisTimeAppliesWithoutSiteMemoryAndAlwaysKeepsPerSiteAndProfile
+  Test: InstalledAppLinkTests.denyStaysInTheBrowserWhileDismissingCancelsTheClick
+  Test: InstalledAppLinkTests.theInstalledAppPermissionOffersAskAllowAndBlockOnly
+  Test: InstalledAppLinkWindowTests.aPlainBrowserClickOpensAnInstalledAppAtTheClickedLink
+  Test: InstalledAppLinkWindowTests.denyLoadsInTheBrowserAndDismissCancelsTheClick
+  Test: InstalledAppLinkWindowTests.commandClickAndPrivateWindowLinksStayInTheBrowserWithoutAsking
+  Test: InstalledAppLinkWindowTests.settingsOffKeepsTheLinkInTheBrowserWithoutAsking
+  Test: InstalledAppLinkWindowTests.targetBlankAndContextMenuNewTabStayInTheBrowserWithoutAsking
+- The installed app row in Site Controls and Settings › Privacy › Site Permissions → offers Ask, Allow and Block only, has no one-day option or Remember checkbox, is shared between both places, and changing it never cuts an open page.
+  Test: InstalledAppLinkTests.siteControlsAndSettingsShareTheInstalledAppChoice
 
 ## Apps on This Mac
 - Out of the box → off; no site can reach programs listening on this Mac.
@@ -516,6 +546,6 @@
   Test: SitePermissionsPolicyTests.aOneDayGrantBackupRoundTripKeepsIntegerAndFractionalEpochs
 - Restoring a backup that removes a one-day grant → live access ends as it does on revoke. Grants kept by the backup or in another profile continue.
   Test: SitePermissionsPolicyTests.restoringPermissionsEndsOnlyTheGrantsThatWereRemoved
-- Pop-ups, downloads, open apps, WebRTC, Apps on This Mac, download-rule handoffs and AI app uploads → no one-day option; their answers and Remember checkbox are unchanged, and `rememberTemporary`/`rememberAnswer` ignore unsupported permission kinds for one-day (no temporary grant written).
+- Pop-ups, downloads, open apps, installed app links, WebRTC, Apps on This Mac, download-rule handoffs and AI app uploads → no one-day option; their answers and Remember checkbox are unchanged, and `rememberTemporary`/`rememberAnswer` ignore unsupported permission kinds for one-day (no temporary grant written).
   Test: SiteControlsPermissionTests.oneDayIsOfferedOnlyForSupportedPermissions
   Test: SitePermissionsPolicyTests.aOneDayGrantIsIgnoredForUnsupportedPermissions
