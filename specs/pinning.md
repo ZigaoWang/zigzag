@@ -133,6 +133,11 @@
   Test: ArcFolderTests.expandAndCollapseAllReachEveryLevel
 - Collapse All Folders / Expand All Folders in a space's menu → all of that space's folders at once.
   Test: FolderBulkTests.aSpacesFoldersFoldAtOnceWithTheMenuOfferingOnlyWhatChanges
+- Delete Folder on a pinned folder → the folder, its pages and every folder inside it go at any depth, in one ⌘Z. Undo puts the folder back in its place, open or shut as it was, with its contents. A live folder's page stays in its feed.
+  Test: SidebarDeleteKeyTests.commandDeleteDeletesAPickedFolder
+- Unload on a picked tile, row, favorite or live folder page → every open page unloads and every card stays; a live folder's page stays in its feed. A pinned split or group unloads every page, from its menu and a tile's ×. The menu says Unload Page or Unload n Pages.
+  Test: SidebarDeleteKeyTests.aPinnedSplitTilesXUnloadsBothPagesAndKeepsThePin
+  Test: SidebarRowMenuTests.commandWOnAPickedFolderUnloadsItsOpenPages
 - Sort Alphabetically in a space's menu → at every level its folders by name, then its pages by title (one with no title by its site), as Finder orders names (2 before 10); a pinned split or group stays whole and sorts by its first page, and a live folder's pages keep the feed's order. One ⌘Z puts the space back; a space already in order adds no step.
   Test: PinnedSortTests.topLevelFoldersSortByName
   Test: PinnedSortTests.pagesInsideAFolderSortAfterItsChildFolders
@@ -305,8 +310,15 @@
 - A pinned tab wanders off its address, or gets back to it, while you're on another tab → its row and its × say so at once.
   Test: EverydayFlowsTests.aPinsRowFollowsItsPageInTheBackground
   Test: EverydayFlowsTests.aPinnedSplitsRowFollowsItsPagesInTheBackground
-- Unpin Tab → it goes back among the tabs, at the top; Remove Pinned Page → it's gone and its page closes, with Undo on the toast.
+- Unpin Tab → it goes back among the tabs, at the top; Remove Pinned Page → it goes back among the tabs at the first regular tab's place, with Undo on the toast.
   No test yet.
+- Remove Pinned Page on a picked tile or row → every picked pinned page goes back among the tabs in picked order, in one ⌘Z. One keeps Remove Pinned Page. Several say Remove N Pinned Pages. A pinned split counts once and comes back as the same split. A live folder's page stays in its feed.
+  Test: SidebarRowMenuTests.removingHalfAPinnedSplitCountsBothPages
+- Delete Pinned Page on a pinned tile or row → the card and its open page go, and no tab takes their place. One ⌘Z brings the card and the page back, and ⇧⌘Z deletes them again. Several say Delete N Pinned Pages. A page inside a pinned group folder goes on its own and the folder stays. A live folder's page stays in its feed.
+  Test: SidebarDeleteKeyTests.commandDeleteDeletesASinglePickedCard
+  Test: SidebarDeleteKeyTests.commandDeleteDeletesEveryPickedCard
+  Test: SidebarDeleteKeyTests.plainDeleteChangesNothingForPickedTiles
+  Test: SidebarDeleteKeyTests.undoAfterDeletingEveryPinnedTileRestoresEveryCard
 - ⌘Z after pinned pages leave (Unpin Tab, Remove Pinned Page, Delete Live Folder) → they come back where they were, every folder and pinned split in the place it had, and ⌘Z again takes back the step before.
   Test: FolderRankTests.pagesPutBackLeaveEveryFolderOnItsRow
   Test: FolderRankTests.aPagePutBackAfterAnotherWasPinnedKeepsItsSideOfAFolder
@@ -386,15 +398,17 @@
   Test: SidebarRowMenuTests.anEditedLiveFolderIsUndoneOnceItsFeedCame
   Test: SidebarRowMenuTests.undoingALiveFolderEditKeepsWhatChangedSince
   Test: SidebarRowMenuTests.aLiveFolderChangeIsUndoneExactlyBeforeItsFetch
-- Delete Live Folder → the folder and its pages go; ⌘Z brings them back.
+- Delete Live Folder, or ⌘⌫ on a picked live folder → the folder and its feed pages go; ⌘Z brings them back. Several picked live folders say Delete n Live Folders and go in one ⌘Z. A live folder in a mixed pick says Delete n items and counts once. A live folder's page picked alone is never deleted: it stays in its feed. A private window offers no live folder delete.
   Test: SidebarRowMenuTests.aLiveFoldersMenuReadsRefreshesEditsAndDeletes
+  Test: SidebarDeleteKeyTests.commandDeleteDeletesALiveFolderAndItsFeedPages
+  Test: SidebarDeleteKeyTests.commandDeleteDeletesSeveralLiveFoldersInOneUndo
 - A GitHub list → open pull requests, issues or review requests in public repositories for that username; when GitHub asks to wait, it waits.
   Test: LiveFoldersTests.gitHubListsComeFromItsSearchAndWaitWhenAsked
 - A live folder's page's menu → the one any pinned page in a folder has, made from what the page can do: Mark as Read or Mark as Unread, Copy Link, Bookmark Page…, Add to Favorites and Open in Split View, and once its page is loaded Reload Page, Suspend Page, Duplicate Tab, Mute Tab and Unload Page. Nothing renames, files, moves or removes it: its feed does.
   Test: ItemConsistencyTests.aFeedsPageHasTheItemsMenu
   Test: PageItemTests.aDoubleClickNeverRenamesALiveFoldersPage
   Test: SidebarRowMenuTests.aLiveFoldersMenuReadsRefreshesEditsAndDeletes
-- Pages of a live folder among the picked rows → Remove and ⌫ leave them, and count only the others; ⌘Z after unpinning some puts them back in the folder, with no copies beside it.
+- Pages of a live folder among the picked rows → Remove and ⌘⌫ leave them, and count only the others; ⌘Z after unpinning some puts them back in the folder, with no copies beside it.
   Test: SidebarRowMenuTests.pickedPagesOfALiveFolderArentRemoved
   Test: SidebarRowMenuTests.unpinnedPagesOfALiveFolderGoBackWithNoCopies
 - A live folder's menu → first a line that can't be clicked saying when it last fetched, like Updated 5 Minutes Ago, or Updating… while it fetches; the last good time stays after a failure and is kept on disk.

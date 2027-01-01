@@ -2679,6 +2679,8 @@ final class TabManager {
         /// Closing: this page, every page of its split, the tabs under it, every other tab, and taking it out of
         /// where it's kept.
         case close, closeAll, closeBelow, closeOthers, remove
+        /// Deleting the item outright, with one undo, without leaving a tab behind.
+        case delete
     }
 
     /// How much moves when an item does: its page, its split or tile group, or its group of tabs or pinned group.
@@ -2795,7 +2797,7 @@ final class TabManager {
         // A live folder's page belongs to its feed: it's read or unread and a copy can go to Favorites, but it isn't
         // renamed, filed, moved or removed.
         if isFeeds(resolved(page)), !can.isEmpty {
-            can.subtract([.keepCurrent, .rename, .changeIcon, .remove, .showAsTile, .moveToSpace, .pickedToTabs,
+            can.subtract([.keepCurrent, .rename, .changeIcon, .remove, .delete, .showAsTile, .moveToSpace, .pickedToTabs,
                           .move(.tabs), .move(.pinned), .move(.folder)])
             can.insert(.markRead)
         }
@@ -2832,7 +2834,15 @@ final class TabManager {
         if url != nil { can.insert(.copyLink) }
         if !isPrivate, BookmarkAddress.bookmarked(url) != nil { can.insert(.bookmark) }
         if changes { can.formUnion([.rename, .changeIcon]) }
-        if !splitPages(of: page).isEmpty { can.insert(.closeAll) }
+        if place == .tabs {
+            if !splitPages(of: page).isEmpty { can.insert(.closeAll) }
+            can.insert(.delete)
+        } else {
+            // A kept split or group offers one Unload item for every open page it stands for.
+            let ids = Library.shared.pinnedSplit(containing: page.id)?.ids
+                ?? Library.shared.pinnedGroup(containing: page.id)?.bookmarkIDs ?? [page.id]
+            if ids.contains(where: { bookmarkTab(for: $0) != nil }) { can.insert(.close) }
+        }
 
         if let current = selectedTab, beside(page, current, growing: false) != nil { can.insert(.openInSplit) }
 
@@ -2859,11 +2869,11 @@ final class TabManager {
         switch place {
         case .tabs: can.formUnion([.move(.pinned), .move(.favorites)])
         case .pinned:
-            can.formUnion([.move(.tabs), .move(.favorites), .move(.folder), .remove])
+            can.formUnion([.move(.tabs), .move(.favorites), .move(.folder), .remove, .delete])
             // A page in a folder is always a row (#670).
             if Library.shared.spaceID(ofBookmark: page.id) != nil { can.insert(.showAsTile) }
-        case .folder: can.formUnion([.move(.tabs), .move(.favorites), .move(.folder), .move(.pinned), .remove])
-        case .favorites: can.formUnion([.move(.tabs), .move(.pinned), .remove])
+        case .folder: can.formUnion([.move(.tabs), .move(.favorites), .move(.folder), .move(.pinned), .remove, .delete])
+        case .favorites: can.formUnion([.move(.tabs), .move(.pinned), .remove, .delete])
         }
         if picked.count > 1, picked.contains(where: { item in
             switch item {

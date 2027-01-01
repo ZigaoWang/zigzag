@@ -13,6 +13,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 ## [Unreleased]
 
 ### 新功能
+- 在侧边栏选中收藏、固定页面、文件夹、标签页或标签组后，按 ⌘⌫ 删除，按一次 ⌘Z 就能全部恢复。单按 ⌫ 或 ⌦ 不再删除选中项。感谢 [datarip](https://github.com/datarip)。 ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 - 在“设置”›“外观”中打开“地址栏放在页面上方”。如果同时打开“自动隐藏”，向下滚动时地址栏就会隐藏。感谢 [Lakeland97](https://github.com/Lakeland97)。([#1099](https://github.com/ZigaoWang/zigzag/issues/1099))
 - 顶部栏下方的书签栏占用的空间更少，网页能显示更多内容。感谢 [Lakeland97](https://github.com/Lakeland97)。([#1091](https://github.com/ZigaoWang/zigzag/issues/1091))
 - 拖动顶部栏底部的把手，可在“紧凑”和“标准”之间切换。连按两下把手即可恢复为“标准”。感谢 [Lakeland97](https://github.com/Lakeland97)。([#1092](https://github.com/ZigaoWang/zigzag/issues/1092))

@@ -5,6 +5,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 ## [Unreleased]
 
 ### Nieuw
+- Met ⌘⌫ verwijder je de selectie in de zijbalk. Met ⌘Z zet je alles in één keer terug. Met alleen ⌫ of ⌦ verwijder je niets meer. Met dank aan [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 - Schakel in Instellingen › Uiterlijk ‘Adresbalk boven de pagina’ in. Met ‘Automatisch verbergen’ verdwijnt de balk als je omlaag scrolt. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#1099](https://github.com/ZigaoWang/zigzag/issues/1099))
 - De bladwijzerbalk onder de bovenbalk neemt minder ruimte in. Zo blijft er meer ruimte over voor de pagina. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#1091](https://github.com/ZigaoWang/zigzag/issues/1091))
 - Sleep de greep aan de onderkant van de bovenbalk om te wisselen tussen ‘Compact’ en ‘Normaal’. Dubbelklik op de greep om terug te gaan naar ‘Normaal’. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#1092](https://github.com/ZigaoWang/zigzag/issues/1092))

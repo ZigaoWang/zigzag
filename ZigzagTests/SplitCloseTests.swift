@@ -221,7 +221,7 @@ import Testing
             try #require(marks.count == count)
             manager.select(pages[2])
             let shape = try #require(manager.split(for: pages[2])?.shape)
-            let unload = try #require(item("Unload Pages", in: SidebarMenus.itemMenu(for: .pinned(marks[2]), controller: controller)))
+            let unload = try #require(item("Unload \(count) Pages", in: SidebarMenus.itemMenu(for: .pinned(marks[2]), controller: controller)))
             NSApp.sendAction(try #require(unload.action), to: unload.target, from: unload)
             #expect(marks.allSatisfy { manager.bookmarkTab(for: $0) == nil })
             controller.sidebarUndo.undo()

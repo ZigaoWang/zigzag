@@ -5,6 +5,7 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 ## [Unreleased]
 
 ### 新機能
+- サイドバーで選択した項目を ⌘⌫ で削除し、⌘Z でまとめて元に戻せます。⌫ や ⌦ だけでは削除されません。[datarip](https://github.com/datarip) さんに感謝します。 ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 - 「設定」›「外観」で「アドレスバーをページの上に表示」をオンにします。「自動的に隠す」もオンにすると、下にスクロールしたときにバーが隠れます。[Lakeland97](https://github.com/Lakeland97) さんに感謝します。([#1099](https://github.com/ZigaoWang/zigzag/issues/1099))
 - 上部バーのすぐ下にあるブックマークバーの高さを抑え、ページをより広く表示できるようにしました。[Lakeland97](https://github.com/Lakeland97) さんに感謝します。([#1091](https://github.com/ZigaoWang/zigzag/issues/1091))
 - 上部バーの下端にあるつまみをドラッグすると、「コンパクト」と「標準」を切り替えられます。つまみをダブルクリックすると「標準」に戻ります。[Lakeland97](https://github.com/Lakeland97) さんに感謝します。([#1092](https://github.com/ZigaoWang/zigzag/issues/1092))

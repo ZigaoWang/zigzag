@@ -47,6 +47,12 @@ extension BrowserWindowController: NSMenuItemValidation {
     override func selectAll(_ sender: Any?) {
         if (window as? BrowserWindow)?.selectAllInSidebar() != true { AlertSound.beep() }
     }
+
+    private var focusedSidebarItems: [SidebarItem] {
+        guard window?.firstResponder === sidebar.list else { return [] }
+        return pickedSidebarItems(with: sidebar.list.marked)
+    }
+
     @objc func closeTab(_ sender: Any?) {
         // A quiet popup leaves this window key, even if its link belongs to an unfocused split pane.
         if let preview = linkPreview {
@@ -57,8 +63,8 @@ extension BrowserWindowController: NSMenuItemValidation {
         if inPageMini.closeShown(asking: true) { return }
         // On the desk, the card you're on.
         if desk.isVisible { desk.closeFocused(); return }
-        // Rows picked in the sidebar, with the keys still there: all of them, as one step.
-        if sidebar.list.marksHaveFocus { closeMarked(sidebar.list.marked); return }
+        let picked = focusedSidebarItems
+        if !picked.isEmpty { closeMarked(picked); return }
         guard let tab = selectedTab else {
             // An empty space in a window that still has tabs in other spaces: closing the window would take those
             // too, so ⌘W stops here. With nothing open anywhere, or another window keeping them, it closes the window
@@ -1150,8 +1156,9 @@ extension BrowserWindowController: NSMenuItemValidation {
             // A tile group's pages keep the places they were dropped in.
             return split != nil && split?.isGroup == false
         case #selector(closeTab(_:)):
-            // Says how many when ⌘W would close several picked rows.
-            let count = sidebar.list.marksHaveFocus ? closingCount(sidebar.list.marked) : 1
+            // Says how many when ⌘W would close or unload several picked rows or cards.
+            let picked = focusedSidebarItems
+            let count = picked.isEmpty ? 1 : closingCount(picked)
             item.title = count > 1 ? String(localized: "Close \(count) Tabs", comment: "File menu item while several sidebar rows are picked")
                 : String(localized: "Close Tab", comment: "File menu item")
             return true

@@ -482,6 +482,7 @@ import Testing
             case "Add to Favorites", "Move to Pinned": word = "to the other place"
             case "Remove from Favorites": word = "remove"
             case _ where title.hasPrefix("Remove") && title.contains("Pinned"): word = "remove"
+            case "Delete Favorite", "Delete Pinned Page": word = "delete"
             default: word = title
             }
             if word == "-", list.last == "-" { continue }

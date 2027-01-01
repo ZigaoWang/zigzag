@@ -5,6 +5,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 ## [Unreleased]
 
 ### Nuevo
+- ⌘⌫ elimina los elementos seleccionados en la barra lateral. ⌘Z los recupera todos a la vez. ⌫ y ⌦ por sí solas ya no los eliminan. Gracias a [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 - En Ajustes › Apariencia, activa «Barra de direcciones sobre la página». Con «Ocultar automáticamente», la barra se oculta al desplazarte hacia abajo. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#1099](https://github.com/ZigaoWang/zigzag/issues/1099))
 - La barra de marcadores ocupa menos espacio bajo la barra superior y deja más sitio para la página. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#1091](https://github.com/ZigaoWang/zigzag/issues/1091))
 - Arrastra el tirador del borde inferior de la barra superior para alternar entre Compacta y Normal. Haz doble clic en él para volver a Normal. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#1092](https://github.com/ZigaoWang/zigzag/issues/1092))

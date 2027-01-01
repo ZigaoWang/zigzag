@@ -11,8 +11,8 @@ protocol SidebarListDelegate: AnyObject {
     func listClose(_ tab: Tab)
     /// Closes several at once; ⌘Z brings them all back.
     func listClose(_ tabs: [Tab])
-    /// ⌫ on picked rows: their tabs close and their pinned pages come out of the sidebar, as one change.
-    func listRemove(_ items: [SidebarItem])
+    /// ⌘⌫ on picked rows and cards: the cards go, each open page closes, and no tab takes their place.
+    func listDelete(_ items: [SidebarItem])
     func listNewTab()
     /// Clear: every tab in the space but the one you're on; with only that one left, it too.
     func listClearTabs()
@@ -440,7 +440,7 @@ final class SidebarListView: NSView {
                 default: break
                 }
             }
-            if marked.isEmpty, !oldValue.isEmpty { giveBackFocus() }
+            if marked.isEmpty, !oldValue.isEmpty, !hasPickedCards { giveBackFocus() }
         }
     }
     /// The open page behind each picked row, so a row that changes kind (pinned, unpinned) stays picked.
@@ -2176,19 +2176,34 @@ final class SidebarListView: NSView {
 
     // MARK: Keys for picked rows
 
-    /// Picking rows gives the list the keyboard, as selecting in Finder does: Esc lets go, ⌫ removes them, ⌘A picks
-    /// the rest, ⌘W closes them all. Clicking into the page takes the keys back, and the picked rows wait.
-    override var acceptsFirstResponder: Bool { !marked.isEmpty }
+    /// Picking rows or cards gives the list the keyboard, as selecting in Finder does: Esc lets go, ⌘⌫ deletes them,
+    /// ⌘A picks the rest, ⌘W closes them all. Clicking into the page takes the keys back, and the picked set waits.
+    override var acceptsFirstResponder: Bool { !marked.isEmpty || hasPickedCards }
     /// Where the keys were before picking started, to hand them back when it ends.
     private weak var focusBeforeMarking: NSResponder?
 
     /// Whether the keys act on the picked rows: there are some, and nothing else has taken the keyboard since.
     var marksHaveFocus: Bool { !marked.isEmpty && window?.firstResponder === self }
 
+    private var hasPickedCards: Bool { !(pickedCards?() ?? []).isEmpty }
+
     private func takeFocus() {
-        guard !marked.isEmpty, let window, window.firstResponder !== self else { return }
+        guard !marked.isEmpty || hasPickedCards, let window, window.firstResponder !== self else { return }
         focusBeforeMarking = window.firstResponder
         window.makeFirstResponder(self)
+    }
+
+    /// A card was picked: the list takes the keyboard, so ⌘⌫ acts on cards too and leaves a page or field alone once
+    /// the keys move there.
+    func takeFocusForPickedCards() {
+        guard hasPickedCards else { return }
+        takeFocus()
+    }
+
+    /// Cards let go: hand the keyboard back when no row is picked either.
+    func cardPicksCleared() {
+        guard marked.isEmpty, window?.firstResponder === self else { return }
+        giveBackFocus()
     }
 
     private func giveBackFocus() {
@@ -2207,10 +2222,11 @@ final class SidebarListView: NSView {
             onEscape?()
             clearMarks()
         } else if Self.isDeleteKey(event.keyCode), mods.isEmpty || mods == .command {
-            // Held down, the rest of the press would reach the page once the rows are gone (#375).
-            guard !event.isARepeat else { return }
+            // Only ⌘⌫ acts on a pick, rows and cards alike. Plain ⌫ belongs to the page, and once the keys moved to a
+            // page or field, they are not the sidebar's.
+            guard !event.isARepeat, mods == .command, window?.firstResponder === self else { return }
             (window as? BrowserWindow)?.holdsBackDeleteRepeats = true
-            delegate?.listRemove(marked)
+            delegate?.listDelete(marked)
         } else {
             super.keyDown(with: event)
         }
@@ -3782,7 +3798,7 @@ final class SidebarListView: NSView {
                 (section, index) = reorderTarget(pointerY: point.y, dragging: drag)
             }
             let folderHit: UUID? = if case .onto(.folder(let id))? = drop?.place { id } else { nil }
-            let groupHit: UUID? = if case .onto(.tabGroup(let id))? = drop?.place { id } else { nil }
+            let groupHit = groupTarget(of: drop, dragging: drag.item)
             if folderHit != drag.folderTarget || groupHit != drag.groupTarget {
                 drag.folderTarget = folderHit
                 drag.groupTarget = groupHit
@@ -4450,8 +4466,9 @@ final class SidebarListView: NSView {
 
         let space = manager.currentSpaceID
         // Onto a group row in this space: tabs go in after its last. A drop from another space takes the group with
-        // the whole run below, so the tabs are the picked set, not this list's rows.
-        if let group = drag.groupTarget, drag.originSpace == space {
+        // the whole run below, so the tabs are the picked set, not this list's rows. A pinned page is not a tab: its
+        // gap in `tabDrop` carries the group, and `place` takes it there, so it falls through instead of stopping here.
+        if let group = drag.groupTarget, drag.originSpace == space, !tabs.isEmpty {
             delegate?.listAddToGroup(tabs, group: group)
             return tab.map(landingView(for:)) ?? rows[drag.item]
         }
@@ -4685,6 +4702,14 @@ final class SidebarListView: NSView {
                 }
             }
         }
+    }
+
+    /// The group row a drop lights. A tab dropped on a group row's middle is `.onto`; a pinned page's drop there is
+    /// the gap at the group's end, which joins the group too, so it lights the row as another window's line does.
+    private func groupTarget(of drop: SidebarDrop?, dragging item: SidebarItem?) -> UUID? {
+        if case .onto(.tabGroup(let id))? = drop?.place { return id }
+        if case .bookmark? = item { return drop?.group }
+        return nil
     }
 
     /// Redraws for a new space while a drag is in progress (the space slide is animated by the sidebar).

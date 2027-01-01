@@ -118,14 +118,16 @@
 - Close a page with its own alert, confirm or prompt up → the dialog goes unanswered, as with Cancel, and the page closes, or asks “Leave this page?” if it has changes it may lose.
   Test: LeavePageTests.aPagesOwnDialogsGoAsItCloses
   Test: LeavePageTests.aPopUpsOwnDialogsGoAsItCloses
-- Remove an open pinned page or favorite, from its menu or with ⌫ on picked rows → its page asks the same first; Stay keeps it where it was, open.
+- Remove an open pinned page or favorite, from its menu or with ⌘⌫ on picked rows and cards → its page asks the same first; Stay keeps it where it was, open.
   Test: LeavePageTests.removingAnOpenPinnedPageOrFavoriteAsksAndStayKeepsIt
-- Undo the removal of a pin or favorite, then edit its page, even if you first opened it after Undo → Redo asks before closing it. Stay keeps the page and leaves Redo available.
+- Undo the removal of a favorite, then edit its page, even if you first opened it after Undo → Redo asks before closing it. Stay keeps the page and leaves Redo available.
   Test: LeavePageTests.redoingRemovalAsksTheRestoredPage
 - Undo deleting a selection of pins and tabs, then edit a restored tab → Redo asks before removing anything. Stay keeps the whole selection and leaves Redo available.
   Test: LeavePageTests.redoingMixedRemovalKeepsBothPagesAndRedoOnStay
 - Open a selected pin while another selected page is asking to leave → Delete stops without closing the newly opened page or the rest of the selection.
   Test: LeavePageTests.deletingPickedRowsDoesNotCloseAPinOpenedDuringTheQuestion
+- ⌘⌫ on a pinned page whose form is filled but not sent and another picked tab → it asks before either closes, and Stay keeps both. Redo asks again after editing the restored form since Undo, and Stay keeps the restored page and card.
+  Test: LeavePageTests.commandDeleteWithAFilledPinnedFormAndTabAsksAndRedoAsksAgain
 - A page that asks as it closes with the tab overview up → the overview goes and the page shows, with its question.
   Test: LeavePageTests.aPageThatAsksUnderTheOverviewShows
 - ⌫ or ⌘W on a card in the tab overview → its tab closes and the arrow keys go on to the next card, or the one before at the end. Pressed again before its page has asked → no other tab closes.
@@ -1349,12 +1351,20 @@
 - ⌘A with a pinned row picked → an open folder is picked and the pages in it aren't, as after a ⇧-click over them; filing or removing the picked rows leaves those pages in their folder.
   Test: FolderRowClickTests.selectAllPicksAnOpenFolderWithoutItsPages
   Test: SidebarRowMenuTests.afterSelectAllAFolderKeepsItsPages
-- ⌫, ⌦ or ⌘⌫ with rows picked → picked tabs close and picked pinned pages are removed, once per press.
+- ⌫, ⌦ or ⌘⌫ with rows picked → picked tabs close and picked pinned pages are removed, once per press. Plain ⌫ and ⌦ change nothing for a pick; only ⌘⌫ acts, once per press, and only while the sidebar list still has the keys.
   Test: SidebarDeleteKeyTests.deleteClosesPickedRowsOnceAndOnlyWhilePicked
+  Test: SidebarDeleteKeyTests.plainDeleteChangesNothingForPickedRows
+  Test: SidebarDeleteKeyTests.plainDeleteChangesNothingForPickedTabs
+  Test: SidebarDeleteKeyTests.commandDeleteClosesPickedRegularTabs
+  Test: SidebarDeleteKeyTests.commandDeleteClosesASplitRowOnceLikeItsX
+  Test: SidebarDeleteKeyTests.aMixedDeleteOfTabsAndCardsUsesOneUndo
+  Test: SidebarDeleteKeyTests.undoAfterAMixedTabAndCardDeleteRestoresEveryTabAndCard
+  Test: SidebarDeleteKeyTests.aPrivateWindowDeletesOnlyItsOwnTabs
+  Test: SidebarDeleteKeyTests.pickingACardGivesTheListTheKeysAndFocusLeavingStopsCommandDelete
 - One ⌘Z after that → every tab and pinned page it took comes back, and a pinned page that was open is open again.
   Test: SidebarRowMenuTests.aPickedTabAndAnOpenPinComeBackWithOneUndo
   Test: LeavePageTests.deletingAPinThatAsksWithATabIsOneUndo
-- ⌘W with a folder picked, by ⌘A or by itself → its open pages with a row on show unload with the rest and stay in it; one open out of sight in a shut folder stays open. The picked rows' Unload does the same.
+- ⌘W with a folder picked, by ⌘A or by itself → its open pages with a row on show unload with the rest and stay in it; one open out of sight in a shut folder stays open. The picked rows' Unload does the same, and cards picked alone unload their open pages and stay.
   Test: SidebarRowMenuTests.commandWOnAPickedFolderUnloadsItsOpenPages
 - ⌘W with only pinned pages that aren't open, or folders with no such page, picked → a beep: there's nothing to close, and they stay picked.
   Test: SidebarRowMenuTests.commandWWithNothingToCloseAmongThePickedRowsBeeps

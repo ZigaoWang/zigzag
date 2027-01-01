@@ -5,6 +5,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 ## [Unreleased]
 
 ### Nouveautés
+- ⌘⌫ supprime les éléments sélectionnés dans la barre latérale. ⌘Z les rétablit tous en une fois. Les touches ⌫ et ⌦ seules ne les suppriment plus. Merci à [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 - Dans Réglages › Apparence, activez « Barre d’adresse au-dessus de la page ». Avec « Masquer automatiquement », la barre disparaît quand vous faites défiler la page vers le bas. Merci à [Lakeland97](https://github.com/Lakeland97). ([#1099](https://github.com/ZigaoWang/zigzag/issues/1099))
 - Sous la barre supérieure, la barre de signets prend moins de place et laisse plus de hauteur à la page. Merci à [Lakeland97](https://github.com/Lakeland97). ([#1091](https://github.com/ZigaoWang/zigzag/issues/1091))
 - Faites glisser la poignée au bas de la barre supérieure pour passer de la taille Compacte à la taille Normale ou inversement. Double-cliquez dessus pour revenir à la taille Normale. Merci à [Lakeland97](https://github.com/Lakeland97). ([#1092](https://github.com/ZigaoWang/zigzag/issues/1092))

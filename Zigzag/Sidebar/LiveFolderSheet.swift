@@ -383,11 +383,6 @@ extension BrowserWindowController {
         }
         sidebarUndo.setActionName(String(localized: "Edit Live Folder", comment: "Undo action name, shown in Edit › Undo."))
     }
-
-    /// The folder and its pages go; ⌘Z brings them back.
-    func deleteLiveFolderWithUndo(_ id: UUID) {
-        pageChange(String(localized: "Delete Live Folder", comment: "Undo action name, shown in Edit › Undo."), puttingBack: true) { Library.shared.removeFolder(id) }
-    }
 }
 
 extension SidebarMenus {
@@ -433,7 +428,17 @@ extension SidebarMenus {
             Item(String(localized: "Edit…", comment: "Item in a live folder's menu in the sidebar: opens its sheet to change its name, source or how many pages it shows."), symbol: Symbol.edit) { controller.editLiveFolder(folder.id) },
             Item(changeIconTitle, symbol: Symbol.changeIcon) { controller.chooseFolderIcon(folder.id) },
         ]
-        let close = [Item(String(localized: "Delete Live Folder", comment: "Item in a live folder's menu in the sidebar: the folder and its pages go."), symbol: Symbol.remove, destructive: true) { controller.deleteLiveFolderWithUndo(folder.id) }]
+        var close: [NSMenuItem] = []
+        // Delete takes the whole pick: this live folder alone says so, several say how many.
+        if !controller.tabManager.isPrivate {
+            let picked = controller.pickedSidebarItems(including: .folder(folder.id))
+            let deleteCards = controller.pickedDeleteCards(in: picked)
+            if !deleteCards.isEmpty {
+                close.append(Item(SidebarMenus.deleteTitle(for: deleteCards, nestedTabs: controller.pickedNestedTabCount(in: deleteCards)), symbol: Symbol.remove, destructive: true) {
+                    controller.deleteCardsWithUndo(deleteCards)
+                })
+            }
+        }
         let result = menu([updated, problem, open, view, reading, edit, close])
         result.updates = MenuUpdates(changes: live.changed) { [weak controller] in
             guard let controller, let now = Library.shared.folder(folder.id), now.live != nil else { return nil }

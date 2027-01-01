@@ -5,6 +5,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 ## [Unreleased]
 
 ### Yeni Özellikler
+- ⌘⌫ ile kenar çubuğunda seçtiğiniz öğeleri silebilir, ⌘Z ile hepsini tek seferde geri getirebilirsiniz. ⌫ ve ⌦ tek başına seçimi silmez. Katkısı için [datarip](https://github.com/datarip)’e teşekkürler. ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 - Ayarlar › Görünüm’de “Sayfanın üstünde adres çubuğu” seçeneğini açın. “Otomatik Gizle” seçeneğini de açarsanız aşağı kaydırdığınızda çubuk gizlenir. [Lakeland97](https://github.com/Lakeland97)’e teşekkürler. ([#1099](https://github.com/ZigaoWang/zigzag/issues/1099))
 - Üst çubuğun altındaki yer işaretleri çubuğu artık daha az yer kaplıyor. Böylece sayfanın daha büyük bir bölümünü görebilirsiniz. [Lakeland97](https://github.com/Lakeland97)’e teşekkürler. ([#1091](https://github.com/ZigaoWang/zigzag/issues/1091))
 - Kompakt ve Standart arasında geçiş yapmak için üst çubuğun alt kenarındaki tutamacı sürükleyin. Standart boyuta dönmek için tutamaca çift tıklayın. [Lakeland97](https://github.com/Lakeland97)’e teşekkürler. ([#1092](https://github.com/ZigaoWang/zigzag/issues/1092))

@@ -645,7 +645,7 @@ struct SidebarRowMenuTests {
                                      "Pin Tab", "Bookmark Page…", "Add to Favorites", "New Group with Tab", "Move to Space", "-",
                                      "Open in Split View", "Move Tab to New Window", "Open in Zigzag Mini", "-",
                                      "Rename", "Change Icon…", "-",
-                                     "Close Tab", "Close Tabs Below", "Close Other Tabs"])
+                                     "Close Tab", "Close Tabs Below", "Close Other Tabs", "Delete Tab"])
             // Translate is the page's own now, and nothing shows dimmed.
             #expect(!titles(menu).contains(PageTranslator.menuTitle(translated: false)))
             #expect(menu.items.allSatisfy { $0.isSeparatorItem || $0.isEnabled })
@@ -864,7 +864,7 @@ struct SidebarRowMenuTests {
                                      "Unpin Tab", "Bookmark Page…", "Add to Favorites", "Add to New Folder", "Move to Space", "-",
                                      "Open in Split View", "Show as Tile", "-",
                                      "Rename", "Change Icon…", "-",
-                                     "Unload Page", "Remove Pinned Page"])
+                                     "Unload Page", "Remove Pinned Page", "Delete Pinned Page"])
         }
     }
 
@@ -904,11 +904,13 @@ struct SidebarRowMenuTests {
                 let made = Library.shared.folder(folder)?.parentID
                 #expect(made != nil)
                 #expect(Library.shared.folderID(containing: pages[2]) == made)
+                #expect(Library.shared.folders(in: space).pages(in: folder) == [pages[0], pages[1]])
             case .remove:
-                controller.listRemove(list.marked)
+                controller.listDelete(list.marked)
                 #expect(Library.shared.bookmark(pages[2]) == nil)
+                #expect(Library.shared.folder(folder) == nil)
+                #expect(Library.shared.bookmark(pages[0]) == nil && Library.shared.bookmark(pages[1]) == nil)
             }
-            #expect(Library.shared.folders(in: space).pages(in: folder) == [pages[0], pages[1]])
         }
     }
 
@@ -1140,11 +1142,11 @@ struct SidebarRowMenuTests {
             manager.select(tabs[0])
             undo.groupsByEvent = false
             undo.beginUndoGrouping()
-            controller.listRemove([.bookmark(pin.id), .tab(tabs[1].id)])
+            controller.listDelete([.bookmark(pin.id), .tab(tabs[1].id)])
             undo.endUndoGrouping()
             #expect(Library.shared.bookmark(pin.id) == nil)
             #expect(manager.currentTabs.map(\.displayTitle) == ["A"])
-            #expect(undo.undoActionName == "Close Tabs")
+            #expect(undo.undoActionName == "Delete 2 items")
             for _ in 0..<2 {
                 undo.undo()
                 #expect(Library.shared.bookmark(pin.id) != nil)
@@ -1501,7 +1503,7 @@ struct SidebarRowMenuTests {
             #expect(titles(add) == ["New Group", "-", "Reading"])
             #expect(titles(SidebarMenus.itemMenu(for: .tab((tabs[0]).id), controller: controller)).contains("Remove from Group"))
             let header = SidebarMenus.groupMenu(for: try #require(manager.group(group)), controller: controller)
-            #expect(titles(header) == ["Collapse Group", "-", "Ungroup", "Move to Space", "-", "Rename", "-", "Pin and Close Group", "Close Group"])
+            #expect(titles(header) == ["Collapse Group", "-", "Ungroup", "Move to Space", "-", "Rename", "-", "Pin and Close Group", "Close Group", "Delete Tab"])
         }
     }
 
@@ -1674,7 +1676,7 @@ struct SidebarRowMenuTests {
             let group = try #require(manager.makeGroup(with: tabs, name: "Private"))
             let header = SidebarMenus.groupMenu(for: try #require(manager.group(group)), controller: controller)
             #expect(!titles(header).contains("Pin and Close Group"))
-            #expect(titles(header).last == "Close Group")
+            #expect(titles(header).last == "Delete Tab")
             let pin = Bookmark(url: Bookmark.emptyTab, title: "Saved")
             Library.shared.addPinnedGroup([pin], named: "Saved", group: UUID(), isOpen: true, to: space)
             let folder = try #require(Library.shared.pinnedGroup(containing: pin.id))
@@ -1709,7 +1711,7 @@ struct SidebarRowMenuTests {
         inWindow(["A", "B", "C"]) { controller, tabs, _ in
             let menu = SidebarMenus.markedMenu(for: [.tab(tabs[0].id), .tab(tabs[1].id)], controller: controller)
             // Only the tab you're on is running, so only it can be suspended.
-            #expect(titles(menu) == ["Suspend Page", "-", "Pin 2 Tabs", "Add 2 to Favorites", "Add 2 to New Folder", "Group 2 Tabs", "Move 2 to Space", "-", "Close 2 Tabs"])
+            #expect(titles(menu) == ["Suspend Page", "-", "Pin 2 Tabs", "Add 2 to Favorites", "Add 2 to New Folder", "Group 2 Tabs", "Move 2 to Space", "-", "Close 2 Tabs", "Delete 2 Tabs"])
         }
     }
 
@@ -1803,7 +1805,8 @@ struct SidebarRowMenuTests {
             LiveFolders.shared.apply(.offline, to: folder.id)
             #expect(Array(titles(SidebarMenus.folderMenu(for: shown, controller: controller)).prefix(5)) == ["Updated Just Now", "-", "Couldn’t Refresh", "You’re offline.", "Try Again"])
             // Deleted with its pages, and back with ⌘Z.
-            controller.deleteLiveFolderWithUndo(folder.id)
+            let menu = SidebarMenus.folderMenu(for: shown, controller: controller)
+            try run(menu.item(withTitle: "Delete Live Folder"))
             #expect(Library.shared.folder(folder.id) == nil)
             #expect(Library.shared.bookmark(page.id) == nil)
             controller.sidebarUndo.undo()
@@ -1821,14 +1824,14 @@ struct SidebarRowMenuTests {
             @MainActor func order() -> [UUID] { Library.shared.bookmarks(in: space).map(\.id) }
             let before = order()
             #expect(!titles(SidebarMenus.markedMenu(for: picked, controller: controller)).contains { $0.hasPrefix("Remove") })
-            controller.listRemove(picked)
+            controller.listDelete(picked)
             #expect(order() == before && !controller.sidebarUndo.canUndo)
             let mixed = picked + [.bookmark(own.id)]
             try run(SidebarMenus.markedMenu(for: mixed, controller: controller).items.first { $0.title == "Remove Pinned Page" })
             #expect(order() == before.filter { $0 != own.id })
             controller.sidebarUndo.undo()
             #expect(order() == before)
-            controller.listRemove(mixed)
+            controller.listDelete(mixed)
             #expect(order() == before.filter { $0 != own.id })
             controller.sidebarUndo.undo()
             #expect(order() == before)
@@ -2352,7 +2355,7 @@ struct SidebarRowMenuTests {
             defer { menu.close(animated: false) }
             #expect(menu.anchor === row)
             #expect(menu.itemTitles.first == "Reload Page")
-            #expect(menu.itemTitles.last == "Close Other Tabs")
+            #expect(menu.itemTitles.last == "Delete Tab")
         }
     }
 
