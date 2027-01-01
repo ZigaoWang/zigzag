@@ -95,6 +95,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 侧栏还能看到标签页标题时，鼠标移上去会保持你设置的宽度。只有缩到只剩图标时才会自动展开。
 
 ### 修复
+- 在空白空间里，将指针移到折叠的侧边栏上，分隔线的上下两端现在会像网页的边角一样自然地弯曲。 ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
 - 在从屏幕边缘拉出的侧边栏里，指针停在已固定标签页或收藏的方块上，现在会像停在标签页的行上一样，把它的页面拉到侧边栏旁边。分屏或方块组的方块上，出来的是指针下那一部分的页面。 感谢 [Lakeland97](https://github.com/Lakeland97) 的反馈。 ([#982](https://github.com/ZigaoWang/zigzag/issues/982))
 - 实时文件夹现在会保留只有 magnet: 链接的订阅条目，并用链接里的名称作标题。打开一条会交给你的链接规则或打开 magnet 链接的应用，不会留下标签页。 感谢 [Lakeland97](https://github.com/Lakeland97) 的反馈。 ([#976](https://github.com/ZigaoWang/zigzag/issues/976))
 - 开启“双指捏合以显示所有标签页”时，在地图或其他自行处理捏合的页面上捏合，触控板和触摸屏上的捏合都会留在页面里，不再显示所有标签页。感谢 [Lakeland97](https://github.com/Lakeland97)。([#974](https://github.com/ZigaoWang/zigzag/issues/974))
