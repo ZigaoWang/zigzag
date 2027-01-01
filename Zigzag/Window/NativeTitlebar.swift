@@ -9,12 +9,15 @@ final class NativeTitlebar: NSObject, NSToolbarDelegate {
     /// The window's top safe-area inset captured before the toolbar was attached. Top-bar geometry keeps using this
     /// pre-toolbar value so attaching the native shell does not enlarge the drawn bar.
     let chromeInset: CGFloat
+    /// The content's extra top safe area at attach, so later changes to it can still reach the drawn bar.
+    let additionalSafeAreaInset: CGFloat
 
     init(window: NSWindow) {
         let identifier = NSToolbar.Identifier("ZigzagBrowserToolbar.\(UUID().uuidString)")
         let toolbar = NSToolbar(identifier: identifier)
         self.toolbar = toolbar
         chromeInset = window.contentView?.safeAreaInsets.top ?? 0
+        additionalSafeAreaInset = window.contentView?.additionalSafeAreaInsets.top ?? 0
         super.init()
         toolbar.delegate = self
         toolbar.displayMode = .iconOnly

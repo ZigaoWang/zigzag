@@ -76,8 +76,8 @@ final class TitlebarBandRouter {
         guard let window else { return false }
         switch event.type {
         case .mouseMoved:
+            refreshHover(at: event.locationInWindow)
             if isPointInBand(event.locationInWindow), let content = window.contentView {
-                refreshHover(at: event.locationInWindow)
                 let frame = content.superview
                 let frameHit = frame?.hitTest(frame?.convert(event.locationInWindow, from: nil) ?? .zero)
                 if frameHit?.isDescendant(of: content) != true {
@@ -193,7 +193,7 @@ final class TitlebarBandRouter {
         case .leftMouseDown:
             window.makeKeyAndOrderFront(nil)
             if directControl, event.modifierFlags.contains(.control), (target as? InteractiveView)?.drawsMenu != true,
-               let menu = target.menu(for: event) {
+               allowsMenu(target), let menu = target.menu(for: event) {
                 NSMenu.popUpContextMenu(menu, with: event, for: target)
             } else {
                 target.mouseDown(with: event)
@@ -216,6 +216,13 @@ final class TitlebarBandRouter {
         default:
             return false
         }
+        return true
+    }
+
+    /// Whether a control accepts a menu press: `InteractiveView` and `NSControl` both ignore presses while disabled.
+    private func allowsMenu(_ target: NSView) -> Bool {
+        if let control = target as? InteractiveView { return control.isEnabled }
+        if let control = target as? NSControl { return control.isEnabled }
         return true
     }
 

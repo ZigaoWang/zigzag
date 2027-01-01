@@ -15,8 +15,13 @@ final class BrowserWindow: NSWindow {
     private(set) var nativeTitlebar: NativeTitlebar?
     /// The generic titlebar-band resolver/router for this window.
     lazy var titlebarBand = TitlebarBandRouter(window: self)
-    /// The top-bar chrome inset captured before any native toolbar was attached.
-    var topBarChromeInset: CGFloat { nativeTitlebar?.chromeInset ?? contentView?.safeAreaInsets.top ?? 0 }
+    /// The top-bar chrome inset captured before any native toolbar was attached, plus any safe-area inset added to
+    /// the content later so non-toolbar additional safe area still reaches the drawn bar.
+    var topBarChromeInset: CGFloat {
+        guard let nativeTitlebar else { return contentView?.safeAreaInsets.top ?? 0 }
+        let extra = (contentView?.additionalSafeAreaInsets.top ?? 0) - nativeTitlebar.additionalSafeAreaInset
+        return nativeTitlebar.chromeInset + extra
+    }
     /// The lights one above the other in the folded sidebar's column (#737): the column's left edge and width, so the
     /// title bar's band covers the column alone and never the page beside it.
     private var titlebarNarrowed = false
@@ -749,10 +754,21 @@ final class BrowserWindow: NSWindow {
         onTrafficLightsOnScreenChange?()
     }
 
+    #if DEBUG
+    /// Tests stand in for macOS full screen's style mask so the titlebar backdrop pass can run without a full-screen
+    /// transition.
+    var debugActsFullScreenTitlebar = false
+    #endif
+
     /// Hides the views AppKit draws behind the buttons in full screen's title bar (its backdrop and separator), so
     /// only the real traffic lights show, over Zigzag's chrome or page (#1083).
     private func updateFullScreenTitlebarBackdrop() {
-        guard styleMask.contains(.fullScreen), fullScreenPhase == .fullScreen,
+        #if DEBUG
+        let fullScreen = styleMask.contains(.fullScreen) || debugActsFullScreenTitlebar
+        #else
+        let fullScreen = styleMask.contains(.fullScreen)
+        #endif
+        guard fullScreen, fullScreenPhase == .fullScreen,
               let close = standardWindowButton(.closeButton), let bar = close.superview, let container = bar.superview else {
             fullScreenBackdrop.restore()
             return

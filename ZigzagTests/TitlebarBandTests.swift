@@ -5,6 +5,7 @@ import WebKit
 
 /// The single generic titlebar-band resolver and router (#1124).
 @MainActor
+@Suite(.serialized)
 struct TitlebarBandTests {
     private func browserWindow(_ path: String, tabs: Int = 1, split: Bool = false) -> (BrowserWindowController, TabManager, [Tab]) {
         let space = Library.shared.spaces[0].id
@@ -143,6 +144,30 @@ struct TitlebarBandTests {
             #expect(controlMenu !== rightMenu)
             window.sendEvent(try event(.leftMouseUp, at: point, in: window, modifiers: .control))
             controlMenu.close(animated: false)
+            #expect(MenuPanel.current == nil)
+        }
+    }
+
+    @Test func controlClickDoesNotOpenADisabledControlsMenu() throws {
+        try withAddressPlace(.always) {
+            let (controller, manager, _) = browserWindow("disabled-menu")
+            defer { controller.window?.close(); manager.invalidate() }
+            let window = controller.browserWindow
+            let root = controller.root
+            show(window)
+            defer { window.orderOut(nil) }
+            let control = BandTestControl(frame: .zero)
+            var menuRequests = 0
+            control.onRightClick = { _ in
+                menuRequests += 1
+                return NSMenu(title: "Disabled")
+            }
+            control.isEnabled = false
+            attach(control, to: root)
+            let point = center(control)
+            window.sendEvent(try event(.leftMouseDown, at: point, in: window, modifiers: .control))
+            window.sendEvent(try event(.leftMouseUp, at: point, in: window, modifiers: .control))
+            #expect(menuRequests == 0)
             #expect(MenuPanel.current == nil)
         }
     }
@@ -351,6 +376,9 @@ struct TitlebarBandTests {
             show(window)
             defer { window.orderOut(nil) }
             let point = center(control)
+            let active = SidebarView.appIsActive
+            SidebarView.appIsActive = { true }
+            defer { SidebarView.appIsActive = active }
             let oldPointer = InteractiveView.debugPointerInWindow
             InteractiveView.debugPointerInWindow = { point }
             defer { InteractiveView.debugPointerInWindow = oldPointer }

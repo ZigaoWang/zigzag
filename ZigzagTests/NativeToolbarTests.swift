@@ -5,12 +5,13 @@ import Testing
 /// The browser window's empty native toolbar shell (#1124): only browser windows carry it, it draws no chrome, and it
 /// leaves the top bar's geometry, traffic lights and full-screen presentation as they were.
 @MainActor
+@Suite(.serialized)
 struct NativeToolbarTests {
     /// A browser window with a tab, laid out off screen.
-    private func browserWindow(_ path: String) -> (BrowserWindowController, TabManager, Tab) {
+    private func browserWindow(_ path: String, origin: String = "https://example.com") -> (BrowserWindowController, TabManager, Tab) {
         let space = Library.shared.spaces[0].id
         let manager = TabManager(spaceID: space)
-        let tab = Tab(url: URL(string: "https://example.com/\(path)")!, title: "A", spaceID: space)
+        let tab = Tab(url: URL(string: "\(origin)/\(path)")!, title: "A", spaceID: space)
         manager.adopt([tab], in: space)
         manager.select(tab)
         let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 900, height: 600))
@@ -45,6 +46,24 @@ struct NativeToolbarTests {
         }
         TopBarView.size = size
         try body()
+    }
+
+    /// Runs `body` with a scratch Developer Mode store, so localhost is a development site for this test only.
+    private func withDeveloperDefaults(_ body: () throws -> Void) rethrows {
+        let name = "NativeToolbarTests-\(UUID().uuidString)"
+        let saved = DeveloperTools.defaults
+        DeveloperTools.defaults = UserDefaults(suiteName: name)!
+        defer {
+            DeveloperTools.defaults.removeScratchSuite(name)
+            DeveloperTools.defaults = saved
+            DeveloperTools.changed.send()
+        }
+        try body()
+    }
+
+    private func show(_ window: NSWindow) {
+        window.alphaValue = 0
+        window.orderFrontRegardless()
     }
 
     private func topLefts(of window: NSWindow) -> [NSPoint] {
@@ -347,13 +366,14 @@ struct NativeToolbarTests {
             #expect(controller.commandBar.isVisible)
             controller.commandBar.debugEscape()
 
-            let back = controller.sidebar.backButton
-            let oldBack = back.onClick
-            var backClicks = 0
-            back.onClick = { _ in backClicks += 1 }
-            defer { back.onClick = oldBack }
-            try click(window, at: center(back))
-            #expect(backClicks == 1)
+            let reload = controller.sidebar.reloadButton
+            #expect(reload.isEnabled)
+            let oldReload = reload.onClick
+            var reloadClicks = 0
+            reload.onClick = { _ in reloadClicks += 1 }
+            defer { reload.onClick = oldReload }
+            try click(window, at: center(reload))
+            #expect(reloadClicks == 1)
 
             let toggle = controller.sidebar.sidebarButton
             let oldToggle = toggle.onClick
@@ -547,7 +567,11 @@ struct NativeToolbarTests {
             #expect(!root.topBarPeek.isHidden)
             let peekWindowPoint = root.convert(NSPoint(x: root.topBarPeek.frame.midX, y: root.topBarPeek.frame.midY), to: nil)
             #expect(window.debugTitlebarTarget(at: peekWindowPoint) === root.topBarPeek)
-            try click(window, at: peekWindowPoint)
+            let peekRootPoint = root.convert(peekWindowPoint, from: nil)
+            let pulled = root.convert(NSPoint(x: peekRootPoint.x, y: peekRootPoint.y + TopBarCollapseDrag.threshold + 1), to: nil)
+            window.sendEvent(try mouse(.leftMouseDown, at: peekWindowPoint, in: window))
+            window.sendEvent(try mouse(.leftMouseDragged, at: pulled, in: window))
+            window.sendEvent(try mouse(.leftMouseUp, at: pulled, in: window))
             #expect(!BrowserRootView.topBarCollapsed)
             root.layoutSubtreeIfNeeded()
 
@@ -673,56 +697,60 @@ struct NativeToolbarTests {
             splitRoot.layoutSubtreeIfNeeded()
             let header = splitRoot.card.header
             #expect(header.isInBar)
-            let back = header.back
-            let oldBack = back.onClick
-            var backClicks = 0
-            back.onClick = { _ in backClicks += 1 }
-            defer { back.onClick = oldBack }
-            #expect(split.browserWindow.debugTitlebarTarget(at: center(back)) === back)
-            try click(split.browserWindow, at: center(back))
-            #expect(backClicks == 1)
+            let reload = header.reload
+            #expect(reload.isEnabled && !reload.isHidden)
+            let oldReload = reload.onClick
+            var reloadClicks = 0
+            reload.onClick = { _ in reloadClicks += 1 }
+            defer { reload.onClick = oldReload }
+            #expect(split.browserWindow.debugTitlebarTarget(at: center(reload)) === reload)
+            try click(split.browserWindow, at: center(reload))
+            #expect(reloadClicks == 1)
         }
     }
 
     @Test func nativeToolbarKeepsPageColorAndDeveloperBarTools() throws {
-        try withAddressPlace(.always) {
-            let (controller, manager, tab) = browserWindow("parity-developer")
-            defer { controller.window?.close(); manager.invalidate() }
-            let window = controller.browserWindow
-            let root = controller.root
-            show(window)
-            defer { window.orderOut(nil) }
-            tab.developer.size = CGSize(width: 393, height: 852)
-            let tools = DeveloperBarTools()
-            tools.show(tab, in: controller)
-            root.topBar.accessory = tools
-            root.layoutSubtreeIfNeeded()
-            tools.layoutSubtreeIfNeeded()
+        try withDeveloperDefaults {
+            try withAddressPlace(.always) {
+                let (controller, manager, tab) = browserWindow("parity-developer", origin: "http://localhost")
+                defer { controller.window?.close(); manager.invalidate() }
+                let window = controller.browserWindow
+                let root = controller.root
+                show(window)
+                defer { window.orderOut(nil) }
+                #expect(tab.isDevelopment)
+                tab.developer.size = CGSize(width: 393, height: 852)
+                let tools = DeveloperBarTools()
+                tools.show(tab, in: controller)
+                root.topBar.accessory = tools
+                root.layoutSubtreeIfNeeded()
+                tools.layoutSubtreeIfNeeded()
 
-            root.topBar.pageColor = .systemBlue
-            root.layoutSubtreeIfNeeded()
-            #expect(root.topBar.pageColor == .systemBlue)
-            #expect(tools.isOnPage)
+                root.topBar.pageColor = .systemBlue
+                root.layoutSubtreeIfNeeded()
+                #expect(root.topBar.pageColor == .systemBlue)
+                #expect(tools.isOnPage)
 
-            let buttons = tools.subviews.compactMap { $0 as? IconButton }.filter { !$0.isHidden }
-            let tool = try #require(buttons.first)
-            let oldTool = tool.onClick
-            var toolClicks = 0
-            tool.onClick = { _ in toolClicks += 1 }
-            defer { tool.onClick = oldTool }
-            #expect(window.debugTitlebarTarget(at: center(tool)) === tool)
-            try click(window, at: center(tool))
-            #expect(toolClicks == 1)
+                let buttons = tools.subviews.compactMap { $0 as? IconButton }.filter { !$0.isHidden }
+                let tool = try #require(buttons.first)
+                let oldTool = tool.onClick
+                var toolClicks = 0
+                tool.onClick = { _ in toolClicks += 1 }
+                defer { tool.onClick = oldTool }
+                #expect(window.debugTitlebarTarget(at: center(tool)) === tool)
+                try click(window, at: center(tool))
+                #expect(toolClicks == 1)
 
-            let readout = try #require(tools.subviews.compactMap { $0 as? PageSizeReadout }.first)
-            #expect(!readout.isHidden)
-            let fields = readout.subviews.compactMap { $0 as? PageSideField }.sorted { $0.frame.minX < $1.frame.minX }
-            #expect(fields.count == 2)
-            let widthField = fields[0]
-            #expect(window.debugTitlebarTarget(at: center(widthField)) === widthField)
-            try click(window, at: center(widthField))
-            #expect(widthField.currentEditor() != nil)
-            _ = widthField.abortEditing()
+                let readout = try #require(tools.subviews.compactMap { $0 as? PageSizeReadout }.first)
+                #expect(!readout.isHidden)
+                let fields = readout.subviews.compactMap { $0 as? PageSideField }.sorted { $0.frame.minX < $1.frame.minX }
+                #expect(fields.count == 2)
+                let widthField = fields[0]
+                #expect(window.debugTitlebarTarget(at: center(widthField)) === widthField)
+                try click(window, at: center(widthField))
+                #expect(widthField.currentEditor() != nil)
+                _ = widthField.abortEditing()
+            }
         }
     }
 
@@ -786,12 +814,13 @@ struct NativeToolbarTests {
             #expect(root.topBar.grip.accessibilityRole() == .slider)
             #expect(window.toolbar?.isVisible == true)
             #expect(window.toolbar?.items.isEmpty == true)
-            let back = controller.sidebar.backButton
-            #expect(back.acceptsFirstResponder)
-            #expect(window.makeFirstResponder(back))
-            #expect(window.firstResponder === back)
-            let next = try #require(back.nextValidKeyView)
-            #expect(next !== back && next.isDescendant(of: root.topBar))
+            let reload = controller.sidebar.reloadButton
+            #expect(reload.isEnabled)
+            #expect(reload.acceptsFirstResponder)
+            #expect(window.makeFirstResponder(reload))
+            #expect(window.firstResponder === reload)
+            let next = try #require(reload.nextValidKeyView)
+            #expect(next !== reload && next.isDescendant(of: root.topBar))
         }
     }
 
@@ -838,42 +867,54 @@ struct NativeToolbarTests {
     // MARK: Attached-toolbar #1083 regression coverage
 
     @Test func attachedNativeToolbarKeepsTheFullScreenTitlebarBackdropAndLights() throws {
-        let container = NSView(frame: NSRect(x: 0, y: 0, width: 300, height: 30))
-        let backdrop = NSView(frame: container.bounds)
-        let separator = NSView(frame: NSRect(x: 0, y: 0, width: 300, height: 1))
-        let bar = NSView()
-        let accessory = NSView(frame: NSRect(x: 100, y: 0, width: 50, height: 30))
-        container.addSubview(backdrop)
-        container.addSubview(separator)
-        container.addSubview(bar)
-        container.addSubview(accessory)
-        let titlebar = FullScreenTitlebarBackdrop()
-        titlebar.hide(in: container, keeping: bar)
-        #expect(backdrop.isHidden && separator.isHidden)
-        #expect(!bar.isHidden && !accessory.isHidden)
-        titlebar.restore()
-        #expect(!backdrop.isHidden && !separator.isHidden)
-
         let (controller, manager, _) = browserWindow("attached-1083-backdrop")
         defer { controller.window?.close(); manager.invalidate() }
         let window = controller.browserWindow
         let root = controller.root
+        show(window)
+        defer { window.orderOut(nil) }
         controller.layoutTrafficLights()
         root.layoutSubtreeIfNeeded()
+        window.layoutIfNeeded()
         let close = try #require(window.standardWindowButton(.closeButton))
-        #expect(!close.isHidden)
-        #expect(window.trafficLight(at: center(close)) === close)
+        let bar = try #require(close.superview)
+        let container = try #require(bar.superview)
+        container.layoutSubtreeIfNeeded()
+        #expect(container.bounds.width > 0)
+        let lights = try [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton].map { style in
+            try #require(window.standardWindowButton(style))
+        }
+        func visibleBackdrops() -> [NSView] {
+            container.subviews.filter { view in
+                view !== bar && !view.isHidden && view.frame.minX <= container.bounds.minX && view.frame.maxX >= container.bounds.maxX
+                    && !self.containsControl(view)
+            }
+        }
+        let backdrops = visibleBackdrops()
+        #expect(!backdrops.isEmpty, "the attached window's titlebar container exposes backdrop or separator views")
+        #expect(lights.allSatisfy { !$0.isHidden && window.trafficLight(at: center($0)) === $0 })
         #expect(window.titlebarAppearsTransparent)
         #expect(window.fullScreenPhase == .windowed)
         let geometry = root.topBarGeometry
+        window.debugActsFullScreenTitlebar = true
         window.fullScreenPhase = .fullScreen
         #expect(window.toolbar?.isVisible == false)
         #expect(window.titlebarAppearsTransparent)
         #expect(root.topBarGeometry == geometry)
-        #expect(window.trafficLight(at: center(close)) === close)
+        #expect(backdrops.allSatisfy(\.isHidden))
+        #expect(visibleBackdrops().isEmpty)
+        #expect(!bar.isHidden && lights.allSatisfy { !$0.isHidden && window.trafficLight(at: center($0)) === $0 })
         window.fullScreenPhase = .windowed
+        window.debugActsFullScreenTitlebar = false
         #expect(window.toolbar?.isVisible == true)
+        #expect(backdrops.allSatisfy { !$0.isHidden })
+        #expect(!visibleBackdrops().isEmpty)
+        #expect(!bar.isHidden && lights.allSatisfy { !$0.isHidden && window.trafficLight(at: center($0)) === $0 })
         #expect(root.topBarGeometry == geometry)
+    }
+
+    private func containsControl(_ view: NSView) -> Bool {
+        view is NSControl || view.subviews.contains { containsControl($0) }
     }
 
     @Test func attachedNativeToolbarKeepsFullScreenTitlebarRevealAndRestore() throws {
