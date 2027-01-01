@@ -982,7 +982,7 @@ struct SidebarIconsShots {
     /// The widened column's edge over the space's surface (#1010): the certificate page with Details open, its words
     /// running under the sidebar, a page still loading, the empty card, and a drawn page, which has none; light, dark,
     /// coral, on the right, and on clear glass over a busy window. As the window server composites them, shadow and glass
-    /// and all, off every display: icons-edge-<look>-<page>-<rest|widened>.
+    /// and all, on the test display when available: icons-edge-<look>-<page>-<rest|widened>.
     @Test(.enabled(if: StayBehind.showsWindows, "Needs ZZ_SHOW_TEST_WINDOWS=1"))
     func edgeShots() async throws {
         let server = try ColorPageServer()
@@ -1009,10 +1009,7 @@ struct SidebarIconsShots {
                     defer { behind.close() }
                     window.orderFront(nil)
                     behind.order(.below, relativeTo: window.windowNumber)
-                    let far = NSPoint(x: (NSScreen.screens.map(\.frame.minX).min() ?? 0) - 3000, y: 200)
-                    window.setFrameOrigin(far)
-                    behind.setFrameOrigin(NSPoint(x: far.x - 40, y: far.y - 40))
-                    try #require(NSScreen.screens.allSatisfy { !$0.frame.intersects(window.frame) && !$0.frame.intersects(behind.frame) })
+                    try position(window, over: behind)
                     StayBehind.reveal(behind)
                     StayBehind.reveal(window)
                     root.setSidebarForm(.folded, animated: false)
