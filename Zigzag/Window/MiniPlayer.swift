@@ -641,7 +641,6 @@ final class MiniPlayer {
         // Made ahead of time and used again (`readyPanel`): making a window waits on the window server, which a
         // switch never should.
         let panel = freePanel ?? madePanel()
-        panel.take(card)
         self.panel = panel
         isLive = false
         showsLive = false
@@ -650,11 +649,11 @@ final class MiniPlayer {
         isFolded = false
         couldDock = false
         // Out of sight until it has its picture (`reveal`), a frame or two on.
-        Tokens.Motion.withoutAnimation { card.layer?.opacity = 0 }
         hiddenCard = card
-        // Docked is the choice and the sidebar can show it: straight into it, the rows making room as it goes in.
+        // Dock directly so AppKit doesn't move every control through a second window.
         controller.sidebar.layoutSubtreeIfNeeded()
-        if shouldDock { dock(animated: true) }
+        if shouldDock { dock(animated: true) } else { panel.take(card) }
+        Tokens.Motion.withoutAnimation { card.layer?.opacity = 0 }
         // Its row took the room it needed: it floats.
         if isDocked, !shouldDock { undock(animated: false) }
         place()
@@ -960,18 +959,18 @@ final class MiniPlayer {
         // Closed or replaced meanwhile: it goes as it is, unseen.
         guard self.card === card, !card.isGoing else { return }
         if !card.isDocked { panel?.orderFrontRegardless() }
+        // Docked, out of its row; floating, in place.
+        Tokens.Motion.present(card, from: .point(CGPoint(x: 0.5, y: card.isDocked ? 1 : 0.5)), entering: true)
         #if DEBUG
         debugLog("miniplayer shows at \(card.globalFrame), \(card.isDocked ? "docked" : "floating"), \(card.hasStill ? "a still" : isLive ? "its page" : "no picture")")
         debugRevealed?()
         #endif
-        // Docked, out of its row; floating, in place.
-        Tokens.Motion.present(card, from: .point(CGPoint(x: 0.5, y: card.isDocked ? 1 : 0.5)), entering: true)
     }
     #if DEBUG
     /// Scripted checks: the card waits to show until `debugReveal`.
     var debugRevealHeld = false
     var debugCardHidden: Bool { hiddenCard != nil }
-    /// Scripted checks: called as the card shows.
+    /// Scripted checks: called once the card's fade has been scheduled.
     var debugRevealed: (() -> Void)?
     /// Scripted checks: called as the card takes its page, the page not yet told.
     var debugTaken: (() -> Void)?
@@ -2819,6 +2818,11 @@ final class MiniPlayerView: NSView {
     }
     /// The dark card with the site's name covers the picture.
     var debugPlaceholderShows: Bool { !placeholder.isHidden }
+    private(set) weak var debugFirstWindow: NSWindow?
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        if debugFirstWindow == nil { debugFirstWindow = window }
+    }
     /// The hover shade's place in the card, and its corners.
     var debugShade: (frame: NSRect, radius: CGFloat) { (convert(scrim.frame, from: scrim.superview), controls.layer?.cornerRadius ?? 0) }
     /// Where the page shows through the card's black, docked; nil where it all shows.
