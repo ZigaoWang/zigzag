@@ -30,6 +30,7 @@ enum SidebarMenus {
         static let back = "arrow.uturn.backward", setCurrent = "checkmark.circle", separate = "rectangle.portrait.and.arrow.right"
         // The outline face: macOS draws face.smiling filled in dark mode.
         static let changeIcon = "face.dashed", folder = "folder", showTab = "arrow.forward.square"
+        static let pageTitle = "textformat"
         static let close = "xmark", closeSplit = "xmark.rectangle", closeBelow = "arrow.down.to.line", closeOthers = "xmark.circle"
         static let remove = "trash", showAsTile = "square.grid.2x2", showAsRow = "list.bullet", sort = "arrow.up.arrow.down"
     }
@@ -582,7 +583,14 @@ enum SidebarMenus {
                     controller.libraryChange(tile ? showAsRowTitle : showAsTileTitle) { Library.shared.showAsTile(!tile, [page.id]) }
                 }]
             case .rename:
-                return [Item(String(localized: "Rename", comment: "Item in a tab's context menu in the sidebar."), symbol: Symbol.edit) { controller.rename(page) }]
+                var items = [Item(String(localized: "Rename", comment: "Item in a tab's context menu in the sidebar."), symbol: Symbol.edit) { controller.rename(page) }]
+                // A tab carrying a pin's name can go back to the page's own title.
+                if place == .tabs, let live, live.customTitle?.isEmpty == false {
+                    items.append(Item(String(localized: "Use Page Title", comment: "Item in a tab's context menu in the sidebar. The tab shows the name of the pin it came from; this shows the page's own title instead."), symbol: Symbol.pageTitle) {
+                        controller.renameWithUndo(live, to: nil)
+                    })
+                }
+                return items
             case .changeIcon:
                 return [Item(changeIconTitle, symbol: Symbol.changeIcon) { controller.chooseIcon(for: page) }]
             case .close:

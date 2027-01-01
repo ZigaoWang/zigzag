@@ -5891,6 +5891,21 @@ extension BrowserWindowController: SidebarDelegate {
         }
     }
 
+    /// A tab and the tabs under it, pinned as separate pages at the line's place: the tab itself, then the ones nested
+    /// under it, in order. A folder the line showed takes them all. One change.
+    func listPinTabs(_ pages: [Tab], at drop: SidebarDrop, in spaceID: UUID) {
+        guard let first = pages.first else { return }
+        pageChange(SavePath.saveName) { [tabManager] in
+            guard first.bookmarkID == nil else { return }
+            tabManager.bookmarkTab(first, at: nil, in: spaceID, keepingGroup: false)
+            guard let firstMark = first.bookmarkID else { return }
+            let rest = pages.dropFirst().filter { $0.bookmarkID == nil }
+            tabManager.bookmarkPages(Array(rest), at: nil, in: spaceID)
+            let marks = pages.compactMap(\.bookmarkID)
+            _ = Library.shared.movePicked(marks.map { .bookmark($0) }, around: .bookmark(firstMark), to: drop, in: spaceID)
+        }
+    }
+
     /// New Tab from the + menu, and ⌘T in the panel: with the panel out its own bar opens over the screen, so the
     /// window behind never comes forward (#560). Otherwise it's the window's bar, as ever.
     func listNewTab() {
@@ -7329,21 +7344,25 @@ extension BrowserWindowController: SidebarDelegate {
         return controller.takePinned(bookmarkID, from: self, to: drop, at: screenPoint)
     }
 
-    /// A tab from another window dropped among this window's pinned rows: it becomes a pinned page here, at the gap or
-    /// in the folder the line showed. This window comes forward, and one undo takes the pin back.
-    func listPinTabToWindow(_ tab: Tab, from source: BrowserWindowController, at drop: SidebarDrop) -> NSView? {
-        guard !tabManager.isPrivate, !source.tabManager.isPrivate else { return nil }
+    /// Tabs from another window dropped among this window's pinned rows: each becomes a pinned page here, at the gap or
+    /// in the folder the line showed. This window comes forward, and one undo takes the pins back.
+    func listPinTabToWindow(_ tabs: [Tab], from source: BrowserWindowController, at drop: SidebarDrop) -> NSView? {
+        guard let tab = tabs.first, !tabManager.isPrivate, !source.tabManager.isPrivate else { return nil }
         let space = tabManager.currentSpaceID
         window?.makeKeyAndOrderFront(nil)
-        confirmProfileCrossing([tab], to: space) { [weak self, weak source] in
+        confirmProfileCrossing(tabs, to: space) { [weak self, weak source] in
             guard let self else { return }
-            // Another window's own list: the tab comes here first, then pins. Shared windows already have it.
-            if self.tabManager.tab(with: tab.id) !== tab { source?.move([tab], to: self, at: 0) }
-            self.move(.tab(tab.id), to: drop.folder == nil ? .pinned : .folder, folder: drop.folder,
-                      at: TabManager.ItemLanding(space: space, index: drop.index, gap: drop, alone: true))
+            // Another window's own list: the tabs come here first, then pin. Shared windows already have them.
+            if self.tabManager.tab(with: tab.id) !== tab { source?.move(tabs, to: self, at: 0) }
+            self.listPinTabs(tabs, at: drop, in: space)
         }
         guard let bookmarkID = tab.bookmarkID else { return nil }
         return sidebar.list.row(forBookmark: bookmarkID)
+    }
+
+    /// A single tab from another window dropped among this window's pinned rows.
+    func listPinTabToWindow(_ tab: Tab, from source: BrowserWindowController, at drop: SidebarDrop) -> NSView? {
+        listPinTabToWindow([tab], from: source, at: drop)
     }
 
     func listSwitchSpaceDuringDrag(_ spaceID: UUID) {
