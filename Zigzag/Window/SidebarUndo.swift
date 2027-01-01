@@ -728,18 +728,6 @@ extension BrowserWindowController {
 
     // MARK: Delete
 
-    /// Whether a delete's own page closes have settled without one of them coming back open. Closing the last
-    /// page reselects a tab and can move a split's other half into its place after the delete was written down;
-    /// the delete made those itself, so they don't refuse its undo. A page it closed that is open again does.
-    private func pagesStillClosed(_ closed: [UUID], since arrangement: TabManager.Arrangement) -> Bool {
-        guard !tabManager.isUnchanged(since: arrangement) else { return true }
-        guard closed.allSatisfy({ tabManager.tab(with: $0)?.isClosed ?? true }) else {
-            sayTabsChanged()
-            return false
-        }
-        return true
-    }
-
     /// Delete Favorite, Delete Pinned Page, Delete Folder or Delete on a mixed pick: every card goes, each open page
     /// closes, and no tab takes their place. One undo brings back the cards, their open pages and every closed tab
     /// with its group, parent and place. A private window only closes its own tabs.
@@ -750,18 +738,14 @@ extension BrowserWindowController {
     }
 
     private struct DeletePlan {
-        let ids: [UUID]
         let tabs: [Tab]
         let itemCards: [BrowserWindowController.RemovalCard]
     }
 
+    /// Ask about and close exactly the same pages, including a split picked both as a tab and as a card.
     private func deletePlan(_ cards: [BrowserWindowController.RemovalCard]) -> DeletePlan {
         let tabCards = cards.filter(\.isTabKind)
         let itemCards = cards.filter { !$0.isTabKind }
-        var ids: [UUID] = []
-        for card in itemCards {
-            for id in Self.deletePageIDs(of: card) where !ids.contains(id) { ids.append(id) }
-        }
         var tabsToClose: [Tab] = []
         var tabIDs: Set<UUID> = []
         for card in tabCards {
@@ -774,62 +758,44 @@ extension BrowserWindowController {
             }
             for tab in tabs where tabIDs.insert(tab.id).inserted { tabsToClose.append(tab) }
         }
-        return DeletePlan(ids: ids, tabs: tabsToClose, itemCards: itemCards)
-    }
-
-    /// The pages a delete asks about and closes: the picked tab rows and groups, and every open page behind a card.
-    private func deleteTargetPages(for cards: [BrowserWindowController.RemovalCard]) -> [Tab] {
-        let plan = deletePlan(cards)
-        var pages = plan.tabs
-        var seen = Set(pages.map(\.id))
-        for id in plan.ids {
-            if let tab = tabManager.bookmarkTab(for: id), seen.insert(tab.id).inserted { pages.append(tab) }
+        for card in itemCards {
+            for id in Self.deletePageIDs(of: card) {
+                if let tab = tabManager.bookmarkTab(for: id), tabIDs.insert(tab.id).inserted { tabsToClose.append(tab) }
+            }
         }
-        return pages
+        return DeletePlan(tabs: tabsToClose, itemCards: itemCards)
     }
 
     private func deleteCards(_ cards: [BrowserWindowController.RemovalCard], name: String, asking: Bool = true) {
         let cards = tabManager.isPrivate ? cards.filter(\.isTabKind) : cards
         guard !cards.isEmpty else { return }
         let plan = deletePlan(cards)
-        guard !plan.ids.isEmpty || plan.itemCards.contains(where: \.isFolder) || !plan.tabs.isEmpty else { return }
-        guard asking else {
-            performDeleteCards(cards, name: name)
+        guard !plan.itemCards.isEmpty || !plan.tabs.isEmpty else { return }
+        guard asking, !plan.tabs.isEmpty else {
+            performDeleteCards(cards, plan: plan, name: name)
             return
         }
-        let expected = deleteTargetPages(for: cards)
-        guard !expected.isEmpty else {
-            performDeleteCards(cards, name: name)
-            return
-        }
-        askToLeave(expected) { [weak self] in
+        askToLeave(plan.tabs) { [weak self] in
             guard let self else { return }
-            let now = self.deleteTargetPages(for: cards)
-            guard now.count == expected.count, zip(now, expected).allSatisfy({ $0 === $1 }) else { return }
-            self.performDeleteCards(cards, name: name)
+            let now = self.deletePlan(cards)
+            guard now.tabs.elementsEqual(plan.tabs, by: { $0 === $1 }) else { return }
+            self.performDeleteCards(cards, plan: now, name: name)
         }
     }
 
-    private func performDeleteCards(_ cards: [BrowserWindowController.RemovalCard], name: String) {
-        let isPrivate = tabManager.isPrivate
-        let plan = deletePlan(cards)
-        let ids = plan.ids
+    private func performDeleteCards(_ cards: [BrowserWindowController.RemovalCard], plan: DeletePlan, name: String) {
         let itemCards = plan.itemCards
-        let tabsToClose = plan.tabs
-        guard !ids.isEmpty || itemCards.contains(where: \.isFolder) || !tabsToClose.isEmpty else { return }
         let beforeLibrary = Library.shared.snapshot
-        let beforeTabs = tabManager.arrangement
         let selectedID = tabManager.selectedTab?.id
         var closed: [UUID] = []
-        var splits: [TabManager.SplitPair] = []
+        var seen = Set<UUID>()
+        let splits = plan.tabs.compactMap { tab -> TabManager.SplitPair? in
+            guard let split = tabManager.split(for: tab), seen.insert(split.left).inserted else { return nil }
+            return split
+        }
         tabManager.together {
-            if !tabsToClose.isEmpty { closed.append(contentsOf: tabManager.close(tabsToClose)) }
-            for id in ids {
-                guard let tab = tabManager.bookmarkTab(for: id) else { continue }
-                if let pair = tabManager.split(for: tab), !splits.contains(where: { $0.ids == pair.ids }) { splits.append(pair) }
-                closed.append(tab.id)
-                tabManager.close(tab)
-            }
+            // Reserve enough history for the whole deletion, including every open page in a folder.
+            if !plan.tabs.isEmpty { closed = tabManager.close(plan.tabs) }
             guard !itemCards.isEmpty else { return }
             Library.shared.together {
                 for card in itemCards {
@@ -853,25 +819,34 @@ extension BrowserWindowController {
             }
         }
         let afterLibrary = Library.shared.snapshot
-        let afterTabs = tabManager.arrangement
-        guard beforeLibrary != afterLibrary || !beforeTabs.isSame(as: afterTabs) else { return }
+        let changedLibrary = beforeLibrary != afterLibrary
+        guard changedLibrary || !closed.isEmpty else { return }
         sidebarUndo.registerUndo(withTarget: self) { controller in
-            // The pages this delete closed can reselect on the way out; that is its own doing, not a change to
-            // refuse. The library still has to be as the delete left it.
-            guard controller.libraryUnchanged(since: afterLibrary), controller.pagesStillClosed(closed, since: afterTabs) else { return }
-            if !isPrivate { Library.shared.restore(beforeLibrary) }
+            // Reopening a page elsewhere or evicting it from history invalidates the whole undo.
+            let manager = controller.tabManager
+            guard Set(closed).isSubset(of: manager.closedTabRecords.map(\.id)),
+                  closed.allSatisfy({ manager.tab(with: $0) == nil }) else {
+                controller.sayTabsChanged()
+                return
+            }
+            if changedLibrary {
+                guard controller.libraryUnchanged(since: afterLibrary) else { return }
+                Library.shared.restore(beforeLibrary, undoing: afterLibrary)
+            }
             var reopened: [UUID: UUID] = [:]
-            controller.tabManager.together {
+            manager.together {
                 // In reverse, so each tab lands back at the place it left.
                 for id in closed.reversed() {
-                    guard let tab = controller.tabManager.reopenClosedTab(id, select: false) else { continue }
+                    guard let tab = manager.reopenClosedTab(id, select: false) else { continue }
                     reopened[id] = tab.id
                 }
-                controller.tabManager.restoreSplits(splits)
+                manager.restoreSplits(splits.compactMap { split in
+                    split.withPages(split.ids.map { reopened[$0] ?? $0 })
+                })
                 if let selectedID {
-                    let selected = reopened[selectedID].flatMap { controller.tabManager.tab(with: $0) }
-                        ?? controller.tabManager.tab(with: selectedID)
-                    if let selected { controller.tabManager.select(selected) }
+                    let selected = reopened[selectedID].flatMap { manager.tab(with: $0) }
+                        ?? manager.tab(with: selectedID)
+                    if let selected { manager.select(selected) }
                 }
             }
             controller.clearCardPick()
@@ -881,18 +856,18 @@ extension BrowserWindowController {
                 return BrowserWindowController.RemovalCard(id: id, isFavorite: false, isTab: true)
             }
             controller.sidebarUndo.registerUndo(withTarget: controller) { controller in
-                guard controller.libraryUnchanged(since: beforeLibrary) else { return }
+                guard !changedLibrary || controller.libraryUnchanged(since: beforeLibrary) else { return }
                 controller.deleteCards(redoCards, name: name, asking: false)
             }
             controller.sidebarUndo.setActionName(name)
             // Redo asks again before closing pages a draft was left in since the undo.
             controller.sidebarUndo.confirmBeforeReplay { [weak controller] proceed in
                 guard let controller else { return }
-                let expected = controller.deleteTargetPages(for: redoCards)
+                let expected = controller.deletePlan(redoCards).tabs
                 guard !expected.isEmpty else { proceed(); return }
                 controller.askToLeave(expected) {
-                    let now = controller.deleteTargetPages(for: redoCards)
-                    guard now.count == expected.count, zip(now, expected).allSatisfy({ $0 === $1 }) else { return }
+                    let now = controller.deletePlan(redoCards).tabs
+                    guard now.elementsEqual(expected, by: { $0 === $1 }) else { return }
                     proceed()
                 }
             }

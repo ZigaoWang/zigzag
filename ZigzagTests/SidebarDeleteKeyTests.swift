@@ -144,6 +144,71 @@ struct SidebarDeleteKeyTests {
         #expect(controller.sidebarUndo.undoActionName == "Delete Folder")
     }
 
+    @Test func undoRestoresMoreOpenPinsThanTheDefaultClosedTabLimit() throws {
+        let library = Library.shared
+        let original = library.snapshot
+        defer { library.restore(original) }
+        let space = library.spaces[0].id
+        let pins = try (0..<51).map { i in
+            try #require(library.addBookmark(url: URL(string: "https://example.com/delete/large/\(i)")!, title: "Pin \(i)", to: space))
+        }
+        let folder = try #require(library.addFolder(named: "Large", with: pins.map(\.id), in: space))
+        let (controller, manager) = window(in: space)
+        defer { controller.window?.close(); manager.invalidate() }
+        manager.together { for pin in pins { _ = manager.pageTab(for: pin) } }
+        #expect(pins.allSatisfy { manager.bookmarkTab(for: $0.id) != nil })
+
+        controller.listDelete([.folder(folder.id)])
+        #expect(library.folder(folder.id) == nil)
+        #expect(pins.allSatisfy { manager.bookmarkTab(for: $0.id) == nil })
+
+        controller.sidebarUndo.undo()
+        #expect(library.folder(folder.id)?.bookmarkIDs == folder.bookmarkIDs)
+        #expect(pins.allSatisfy { manager.bookmarkTab(for: $0.id)?.url == $0.url })
+    }
+
+    @Test func undoDoesNotPartiallyRestoreADeleteAfterOneTabWasReopened() throws {
+        let space = Library.shared.spaces[0].id
+        let (controller, manager, tabs) = tabWindow(["A", "B", "C"], in: space)
+        defer { controller.window?.close(); manager.invalidate() }
+
+        controller.listDelete([.tab(tabs[1].id), .tab(tabs[2].id)])
+        #expect(manager.tabs(in: space).map(\.title) == ["A"])
+        _ = try #require(manager.reopenClosedTab(tabs[1].id, select: false))
+        controller.sidebarUndo.undo()
+        #expect(manager.tabs(in: space).map(\.title) == ["A", "B"])
+    }
+
+    @Test func undoKeepsUnrelatedFolderFoldsAndRedoDeletesOnlyTheOriginalPick() throws {
+        let library = Library.shared
+        let original = library.snapshot
+        defer { library.restore(original) }
+        let space = library.spaces[0].id
+        let folder = try #require(library.addFolder(named: "Other", with: [], in: space))
+        library.setFolderOpen(folder.id, true)
+        let pin = try #require(library.addBookmark(url: URL(string: "https://example.com/delete/fold")!, title: "Pin", to: space))
+        let (controller, manager, tabs) = tabWindow(["A", "B"], in: space)
+        defer { controller.window?.close(); manager.invalidate() }
+
+        controller.listDelete([.bookmark(pin.id)])
+        #expect(library.bookmark(pin.id) == nil)
+        library.setFolderOpen(folder.id, false)
+        controller.sidebarUndo.undo()
+        #expect(library.bookmark(pin.id) != nil)
+        #expect(library.folder(folder.id)?.isOpen == false)
+
+        controller.listDelete([.tab(tabs[1].id)])
+        #expect(manager.tabs(in: space).map(\.title) == ["A"])
+        library.setFolderOpen(folder.id, true)
+        controller.sidebarUndo.undo()
+        #expect(manager.tabs(in: space).map(\.title) == ["A", "B"])
+        #expect(library.folder(folder.id)?.isOpen == true)
+        library.renameFolder(folder.id, to: "Renamed")
+        controller.sidebarUndo.redo()
+        #expect(manager.tabs(in: space).map(\.title) == ["A"])
+        #expect(library.folder(folder.id)?.name == "Renamed")
+    }
+
     /// ⌘⌫ with nothing picked changes nothing.
     @Test func commandDeleteWithNoPickDoesNothing() throws {
         let original = Library.shared.snapshot
@@ -306,6 +371,11 @@ struct SidebarDeleteKeyTests {
         let restored = try #require(Library.shared.pinnedSplit(containing: left.id))
         #expect(restored.ids == [left.id, right.id])
         #expect(restored.shape == shape)
+        let reopenedLeft = try #require(manager.bookmarkTab(for: left.id))
+        let reopenedRight = try #require(manager.bookmarkTab(for: right.id))
+        let split = try #require(manager.split(for: reopenedLeft))
+        #expect(split.ids == [reopenedLeft.id, reopenedRight.id])
+        #expect(split.shape == shape)
         #expect([before, left, right, after].allSatisfy { manager.bookmarkTab(for: $0.id) != nil })
     }
 
