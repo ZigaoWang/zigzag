@@ -199,17 +199,18 @@ struct ProfileProxyTests {
             ExtensionStore.forgetWhatWasRead()
         }
 
-        func set(port: Int) async throws {
+        func set(port: Int, scope: String = "regular") async throws {
             let value: [String: Any] = ["mode": "fixed_servers", "rules": ["singleProxy": ["scheme": "http", "host": "127.0.0.1", "port": port]]]
-            _ = try await profile.extensions.bridge.proxy.call("settings.set", args: [["value": value]], extensionID: id)
+            _ = try await profile.extensions.bridge.proxy.call("settings.set", args: [["value": value, "scope": scope]], extensionID: id)
         }
 
         /// As at launch: its kept proxy applied before it has loaded.
-        func restoredWithoutLoading(port: Int) async throws {
+        func restoredWithoutLoading(port: Int, scope: String? = nil) async throws {
             try await set(port: port)
             profile.extensions.unload(id)
-            try JSONSerialization.data(withJSONObject: ["mode": "fixed_servers", "rules": ["singleProxy": ["scheme": "http", "host": "127.0.0.1", "port": port]]])
-                .write(to: proxyFile)
+            var stored: [String: Any] = ["mode": "fixed_servers", "rules": ["singleProxy": ["scheme": "http", "host": "127.0.0.1", "port": port]]]
+            if let scope { stored["scope"] = scope }
+            try JSONSerialization.data(withJSONObject: stored).write(to: proxyFile)
             profile.extensions.bridge.proxy.restore()
         }
 
@@ -252,6 +253,72 @@ struct ProfileProxyTests {
             #expect(Library.shared.removeProfile(headless.id))
             Library.shared.finishedRemovingProfile(headless.id)
         }
+    }
+
+    /// A private window takes the extension's proxy while the extension is allowed there and the setting's scope is
+    /// `regular`; `regular_only` stays out, and turning the permission off returns it to the profile's own setting.
+    @Test func privateWindowsInheritAnExtensionsProxyWhileAllowed() async throws {
+        let proxy = try await LocalProxy()
+        defer { proxy.stop() }
+        let work = try await Workspace()
+        defer { work.cleanUp() }
+        let privateStore = WKWebsiteDataStore.nonPersistent()
+        ProfileProxy.follow(privateStore, profile: work.profile.id, isPrivate: true)
+        let url = URL(string: "http://private-proxied.zigzag-test.invalid/")!
+
+        try await work.set(port: proxy.port)
+        #expect(work.profile.store.proxyConfigurations.count == 1)
+        #expect(privateStore.proxyConfigurations.isEmpty)
+
+        work.profile.installs.setAllowsPrivate(work.id, true)
+        #expect(privateStore.proxyConfigurations.map(\.debugDescription) == work.profile.store.proxyConfigurations.map(\.debugDescription))
+        #expect(try await title(loading: url, in: privateStore) == "through")
+        #expect(proxy.requests.contains { $0.contains("private-proxied.zigzag-test.invalid") })
+        #expect(SecureDNSRoutes.fetchRoute(for: work.profile.id, isPrivate: true)?.proxies.map(\.debugDescription)
+                == work.profile.store.proxyConfigurations.map(\.debugDescription))
+        if case .some(.fromExtension(name: _, server: _)) = ProxyCheck.route(for: url, in: privateStore) {} else { Issue.record("private error page doesn't name the extension proxy") }
+
+        // `regular_only` never reaches private windows.
+        try await work.set(port: proxy.port, scope: "regular_only")
+        #expect(work.profile.store.proxyConfigurations.count == 1)
+        #expect(privateStore.proxyConfigurations.isEmpty)
+        #expect(SecureDNSRoutes.fetchRoute(for: work.profile.id, isPrivate: true) == nil)
+
+        // Back to `regular`, then Allow in private windows off: private falls back to the profile's own setting.
+        try await work.set(port: proxy.port)
+        #expect(privateStore.proxyConfigurations.count == 1)
+        work.profile.installs.setAllowsPrivate(work.id, false)
+        #expect(privateStore.proxyConfigurations.isEmpty)
+        #expect(SecureDNSRoutes.fetchRoute(for: work.profile.id, isPrivate: true) == nil)
+    }
+
+    /// Browsec's kind of proxy, a PAC script, reaches a private window too while it is allowed there.
+    @Test func privateWindowsInheritAnExtensionsPACProxyWhileAllowed() async throws {
+        let proxy = try await LocalProxy()
+        defer { proxy.stop() }
+        let work = try await Workspace()
+        defer { work.cleanUp() }
+        let privateStore = WKWebsiteDataStore.nonPersistent()
+        ProfileProxy.follow(privateStore, profile: work.profile.id, isPrivate: true)
+        work.profile.installs.setAllowsPrivate(work.id, true)
+        let script = "function FindProxyForURL() { return 'PROXY 127.0.0.1:\(proxy.port)'; }"
+        let value: [String: Any] = ["mode": "pac_script", "pacScript": ["data": script]]
+        _ = try await work.profile.extensions.bridge.proxy.call("settings.set", args: [["value": value]], extensionID: work.id)
+        let url = URL(string: "http://private-pac.zigzag-test.invalid/")!
+        #expect(try await title(loading: url, in: privateStore) == "through")
+        #expect(proxy.requests.contains { $0.contains("private-pac.zigzag-test.invalid") })
+    }
+
+    /// A `regular_only` extension proxy kept for the next launch stays out of private windows after restoring.
+    @Test func aKeptRegularOnlyProxyStaysOutOfPrivateWindows() async throws {
+        let work = try await Workspace()
+        defer { work.cleanUp() }
+        work.profile.installs.setAllowsPrivate(work.id, true)
+        let privateStore = WKWebsiteDataStore.nonPersistent()
+        ProfileProxy.follow(privateStore, profile: work.profile.id, isPrivate: true)
+        try await work.restoredWithoutLoading(port: 9, scope: "regular_only")
+        #expect(work.profile.store.proxyConfigurations.count == 1)
+        #expect(privateStore.proxyConfigurations.isEmpty)
     }
 
     @Test func anExtensionsProxyCarriesPagesUntilItsTurnedOff() async throws {

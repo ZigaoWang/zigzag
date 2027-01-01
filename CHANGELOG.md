@@ -13,6 +13,9 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Drag the grip down past Full and release to show the Bookmarks Bar in every window. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#1093](https://github.com/ZigaoWang/zigzag/issues/1093))
 - Drag the top bar’s grip up past Compact to hide it. Choose Undo, drag down from the top edge, or choose View › Show Top Bar to bring it back. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#1096](https://github.com/ZigaoWang/zigzag/issues/1096))
 
+### Fixed
+- A proxy-setting extension that is allowed in private windows and uses the `regular` scope now applies its fixed proxy or PAC script there too; a `regular_only` setting stays out of private windows. ([#1132](https://github.com/ZigaoWang/zigzag/issues/1132))
+
 ## [1.1.0] - 2026-12-18
 
 ### New

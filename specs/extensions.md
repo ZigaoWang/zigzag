@@ -357,8 +357,10 @@
   Test: ExtensionScriptTests.aRefusedProxySettingIsLastErrorForACallback
 - No extension setting a proxy → every store Zigzag makes (each profile's, a private window's, AI apps') has no proxies of its own, so the Mac's proxy settings apply.
   Test: ProfileProxyTests.withNoExtensionEveryStoreUsesTheMacsProxy
-- An extension's `proxy.settings.set` with a fixed server → its profile's pages go through that server, other profiles' don't; turned off → its proxy is gone at once and isn't put back at the next launch.
+- An extension's `proxy.settings.set` with a fixed server → its profile's pages go through that server, other profiles' don't; turned off → its proxy is gone at once and isn't put back at the next launch. In private windows it applies only while the extension is allowed there and the scope is `regular`; `regular_only` stays out.
   Test: ProfileProxyTests.anExtensionsProxyCarriesPagesUntilItsTurnedOff
+  Test: ProfileProxyTests.privateWindowsInheritAnExtensionsProxyWhileAllowed
+  Test: ProfileProxyTests.aKeptRegularOnlyProxyStaysOutOfPrivateWindows
 - An extension whose kept proxy was put back at launch but which hasn't loaded, turned off or removed → its proxy is gone at once.
   Test: ProfileProxyTests.aKeptProxyGoesWhenItsExtensionIsTurnedOffBeforeLoading
   Test: ProfileProxyTests.aKeptProxyGoesWhenItsExtensionIsRemovedBeforeLoading
@@ -371,6 +373,7 @@
   Test: ProxyTunnelTests.aScriptFetchedFromAURLRuns
   Test: ProxyTunnelTests.aScriptAtAPlainHTTPAddressIsRead
   Test: ProxyTunnelTests.loopbackGoesDirectly
+  Test: ProfileProxyTests.privateWindowsInheritAnExtensionsPACProxyWhileAllowed
 - A proxy a PAC script names that can't be reached → tried last for 5 minutes, or until the network changes; one that answers but won't reach the site, or breaks off after the tunnel opened → that page fails, nothing else is tried and the proxy isn't marked down; an HTTP or HTTPS one that wants a sign-in → the extension's `onAuthRequired` listeners are asked as for a fixed proxy, and the answer is sent.
   Test: ProxyTunnelTests.aProxyThatRefusesTheSiteIsNotMarkedDown
   Test: ProxyTunnelTests.aNetworkChangeGivesAProxyAnotherChance
