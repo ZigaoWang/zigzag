@@ -1057,7 +1057,7 @@ struct SidebarIconsTests {
     /// Over the empty card the widened column's edge is drawn, a hairline and a shadow on the card's side, the window's
     /// height; beside a page there's none, one still loading too, and a page opened meanwhile takes over from it, the
     /// line fading (#1010).
-    @Test(arguments: [false, true])
+    @Test(.animationsOn, arguments: [false, true])
     func overTheSpacesSurfaceTheWidenedEdgeIsDrawn(_ onRight: Bool) async throws {
         let server = try ColorPageServer()
         defer { server.listener.cancel() }
@@ -2254,7 +2254,7 @@ struct SidebarIconsTests {
 
     /// Widened, the window's glass is under all of it, as under the open sidebar, borderless pages too, and back as it
     /// was once the column is home (#1028).
-    @Test(arguments: [false, true])
+    @Test(.animationsOn, arguments: [false, true])
     func theWidenedColumnHasTheGlassUnderAllOfIt(_ borderless: Bool) throws {
         try with(["addressBarPlace": "off", "borderlessPage": borderless]) {
             try window { controller, tabs in
@@ -3314,6 +3314,7 @@ struct SidebarIconsTests {
                 fold(controller)
                 let root = controller.root, sidebar = controller.sidebar
                 defer { root.debugEdgePointer(nil) }
+                root.debugEdgePointer(NSPoint(x: 20, y: root.bounds.midY))
                 root.reveal(true)
                 settle(controller)
                 let parts = sidebar.debugWidenedParts
@@ -3402,6 +3403,8 @@ struct SidebarIconsTests {
                 fold(controller)
                 let root = controller.root, sidebar = controller.sidebar
                 controller.window?.orderFrontRegardless()
+                root.debugEdgePointer(NSPoint(x: onRight ? root.bounds.maxX - 20 : 20, y: root.bounds.midY))
+                defer { root.debugEdgePointer(nil) }
                 root.reveal(true)
                 settle(controller)
                 try #require(sidebar.isWidened)
@@ -3410,6 +3413,7 @@ struct SidebarIconsTests {
                 root.debugTuck(progress: 1)
                 let landed = parts.map { $0.convert($0.bounds, to: nil) }
                 root.debugTuck(progress: nil)
+                root.debugEdgePointer(NSPoint(x: root.bounds.midX, y: root.bounds.midY))
                 root.reveal(false)
                 settle(controller)
                 pump(0.3)
