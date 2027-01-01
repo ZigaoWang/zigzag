@@ -134,4 +134,13 @@ enum InstalledAppLinks {
         SitePermissions.rememberAnswer(answer, subject: PermissionSubject.installedApp, origin: origin, tab: tab, isPrivate: false, profile: profile)
         return answer.action == "allow" ? .open : .stay
     }
+
+    /// Opens `url` in `app`'s window, bringing an open one forward or launching the app to make one.
+    static func open(_ app: WebApp, at url: URL) {
+        if WebAppWindowController.controller(for: app.id) != nil {
+            WebAppWindowController.show(app, opening: url)
+        } else {
+            WebAppInstaller.launch(app, opening: url)
+        }
+    }
 }
