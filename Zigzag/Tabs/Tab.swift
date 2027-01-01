@@ -531,7 +531,10 @@ final class Tab: NSObject {
     }
     /// When its page last stopped unexpectedly, to tell a one-off from a page that keeps stopping.
     private var crashes: [Date] = []
-    private var reloadWhenShown = false
+    private struct DeferredReload {
+        var video: PageVideos.PlaybackPlace?
+    }
+    private var reloadWhenShown: DeferredReload?
     /// Why its page last stopped, until it has loaded again and that's been said.
     private var stoppedFor: PageStop?
     private var videoReload: (navigation: WKNavigation, place: PageVideos.PlaybackPlace)?
@@ -1487,7 +1490,7 @@ final class Tab: NSObject {
         awaitedLoad = nil
         pendingLoadWaits = false
         isPlayingAudio = false
-        reloadWhenShown = false
+        reloadWhenShown = nil
         forgetPageErrors()
     }
 
@@ -4104,6 +4107,7 @@ extension Tab: WKNavigationDelegate {
     }
 
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+        if webView === self.webView { reloadWhenShown?.video = nil }
         if videoReload?.navigation !== navigation { videoReload = nil }
         DebugRecording.record(.loadStarted, site: webView.url?.host(), isPrivate: isPrivate)
         if let navigation {
@@ -4168,7 +4172,7 @@ extension Tab: WKNavigationDelegate {
             if restoresPageState, awaitsReload || isErrorPage { keptState = pageState }
             awaitsReload = restoredPage == .reloads
             // Loaded again since it stopped: only an error page is still asked for again as the tab is shown.
-            if !isErrorPage { reloadWhenShown = false }
+            if !isErrorPage { reloadWhenShown = nil }
             revealAsked = false
             if !awaitsReload { if isErrorPage { placingCommit = nil } else { putBackPlace(in: webView) } }
             if !restoresPageState {
@@ -4580,6 +4584,8 @@ extension Tab: WKNavigationDelegate {
     }
 
     private func pageStopped(_ webView: WKWebView, reason: Int?) {
+        guard webView === self.webView else { return }
+        reloadWhenShown = nil
         videoReload = nil
         let place = PageVideos.shared.playbackPlace(in: webView)
         PageVideos.shared.forget(webView)
@@ -4601,7 +4607,7 @@ extension Tab: WKNavigationDelegate {
         // Out of sight, it waits until it's next shown: memory pressure doesn't reload every background tab at once.
         // A background tab temporarily attached for a thumbnail is still out of sight.
         guard webView.window != nil, !isHeldOutOfSight else {
-            reloadWhenShown = true
+            reloadWhenShown = DeferredReload(video: place)
             Diagnostics.note("Page stopped", site: site, "\(stop.detail), reloads when shown", isPrivate: isPrivate)
             return
         }
@@ -4618,6 +4624,10 @@ extension Tab: WKNavigationDelegate {
             return
         }
         pageHolder?.coverStopped(self)
+        reloadStoppedPage(webView, video: place)
+    }
+
+    private func reloadStoppedPage(_ webView: WKWebView, video place: PageVideos.PlaybackPlace?) {
         // Crashed before anything loaded: load its address, since there's nothing to reload.
         if webView.url == nil, let url {
             loadOwn(url, in: webView)
@@ -4628,13 +4638,13 @@ extension Tab: WKNavigationDelegate {
 
     /// Shown again after its page stopped while out of sight.
     func reloadIfItStopped() {
-        guard reloadWhenShown, let webView else { return }
-        reloadWhenShown = false
+        guard let deferred = reloadWhenShown, let webView else { return }
+        reloadWhenShown = nil
         hidePage(in: webView)
         pageHolder?.coverStopped(self)
         // Already asked for again (Reload Page on its row): it comes as it is.
         guard !webView.isLoading else { return }
-        if webView.url == nil, let url { loadOwn(url, in: webView) } else { webView.reload() }
+        reloadStoppedPage(webView, video: deferred.video)
         startsQuietly = true
     }
 
