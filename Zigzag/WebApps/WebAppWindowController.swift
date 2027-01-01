@@ -46,6 +46,10 @@ final class WebAppWindowController: NSWindowController, NSWindowDelegate {
         pendingOpen.removeAll()
     }
 
+    static func debugSetClosedLaunchers(_ launchers: Set<pid_t>?, for id: String) {
+        closedLaunchers[id] = launchers
+    }
+
     static func debugPendingOpenURL(for id: String) -> URL? {
         pendingOpen[id]?.url
     }

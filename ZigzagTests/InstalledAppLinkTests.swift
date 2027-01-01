@@ -56,10 +56,10 @@ struct InstalledAppLinkTests {
         #expect(match("https://example.com/page") == example)
         #expect(match("https://WWW.EXAMPLE.COM/page") == example)
         #expect(match("https://example.com/app/inner") == www)
-        // A default port is the same as none; another port is another site.
+        // A default port is the same as none; another port is another site and must match exactly.
         #expect(match("https://example.com:443/page") == example)
         #expect(match("https://example.com:8443/page") == ported)
-        #expect(match("https://example.com:8444/page") == example)
+        #expect(match("https://example.com:8444/page") == nil)
         #expect(InstalledAppLinks.matchedApp(for: URL(string: "https://example.com/page")!, profile: Profile.defaultID,
                                              apps: [ported], available: available) == nil)
         #expect(match("http://example.com/page") == http)

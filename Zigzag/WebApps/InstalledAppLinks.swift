@@ -39,27 +39,19 @@ enum InstalledAppLinks {
     private struct Candidate {
         let app: WebApp
         let path: [Substring]
-        let exactPort: Bool
-    }
-
-    private static func portMatch(app: Int?, target: Int?) -> Bool? {
-        if app == target { return true }
-        if app == nil { return false }
-        return nil
     }
 
     private static func better(_ candidate: Candidate, than other: Candidate) -> Bool {
         if candidate.path.count != other.path.count { return candidate.path.count > other.path.count }
-        if candidate.exactPort != other.exactPort { return candidate.exactPort }
         let address = candidate.app.url.absoluteString, otherAddress = other.app.url.absoluteString
         if address != otherAddress { return address < otherAddress }
         if candidate.app.name != other.app.name { return candidate.app.name < other.app.name }
         return candidate.app.id < other.app.id
     }
 
-    /// The available app on `profile` whose site matches `url`: same scheme and host (case and one leading `www.`
-    /// ignored), a non-default port only for the app installed with it, and the app's path as whole leading segments.
-    /// Several matching apps on one host go to the longest matching path, then the exact port, then the lowest
+    /// The available app on `profile` whose site matches `url`: same scheme, host (case and one leading `www.`
+    /// ignored) and port (a default port is the same as none; any other must match exactly), and the app's path as
+    /// whole leading segments. Several matching apps on one host go to the longest matching path, then the lowest
     /// address, name and id.
     static func matchedApp(for url: URL, profile: UUID, apps: [WebApp] = WebAppStore.shared.apps,
                            available: (WebApp) -> Bool = { WebAppStore.shared.bundle(of: $0) != nil }) -> WebApp? {
@@ -67,9 +59,8 @@ enum InstalledAppLinks {
         var best: Candidate?
         for app in apps where app.profileID == profile && available(app) {
             guard let address = Address(app.url), address.scheme == target.scheme, address.host == target.host,
-                  let port = portMatch(app: address.port, target: target.port),
-                  target.path.starts(with: address.path) else { continue }
-            let candidate = Candidate(app: app, path: address.path, exactPort: port)
+                  address.port == target.port, target.path.starts(with: address.path) else { continue }
+            let candidate = Candidate(app: app, path: address.path)
             if best.map({ better(candidate, than: $0) }) ?? true { best = candidate }
         }
         return best?.app

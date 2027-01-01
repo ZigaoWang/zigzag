@@ -143,6 +143,39 @@ struct InstalledAppLinkWindowTests {
         }
     }
 
+    @Test func aStaleLauncherMessageLeavesAPendingLinkForTheNewLauncher() async throws {
+        try await withDefaults {
+            let server = try LocalPageServer { _, path in
+                LocalPageServer.Reply.html("<!doctype html><title>\(path == "/" ? "home" : path)</title>")
+            }
+            let site = try await server.start()
+            defer { server.stop() }
+            let local = try #require(URL(string: site.absoluteString.replacingOccurrences(of: "127.0.0.1", with: "localhost")))
+            let dir = scratch()
+            defer { try? FileManager.default.removeItem(at: dir) }
+            let app = try installed(at: local, in: dir.appendingPathComponent("Apps", isDirectory: true))
+            defer {
+                cleanUp(app)
+                WebAppWindowController.debugSetClosedLaunchers(nil, for: app.id)
+            }
+            let target = local.appendingPathComponent("clicked")
+            WebAppWindowController.debugSetClosedLaunchers([501], for: app.id)
+            WebAppWindowController.expectOpen(target, for: app.id)
+
+            // The small app that just went asks once more as it goes: its message doesn't use up the link.
+            WebAppWindowController.show(app, from: 501)
+            #expect(WebAppWindowController.controller(for: app.id) == nil)
+            #expect(WebAppWindowController.debugPendingOpenURL(for: app.id) == target)
+
+            // The new small app's message opens the window at the clicked link.
+            WebAppWindowController.show(app, from: 777)
+            let controller = try #require(WebAppWindowController.controller(for: app.id))
+            #expect(await until { controller.tab.webView?.title == "/clicked" && controller.tab.webView?.isLoading == false })
+            #expect(controller.tab.url?.path == "/clicked")
+            #expect(WebAppWindowController.debugPendingOpenURL(for: app.id) == nil)
+        }
+    }
+
     @Test func aControllerOpenedDuringLaunchWaitStillLoadsTheClickedLink() async throws {
         try await withDefaults {
             let server = try LocalPageServer { _, path in

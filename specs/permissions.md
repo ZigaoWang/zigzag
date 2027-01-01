@@ -243,12 +243,13 @@
 ## Installed app links
 - Settings › General › Installed Apps → stays in Settings even with no apps, with Open clicked links in installed apps off until chosen, kept on this Mac, included in backups and not synced; a change from another window shows when Settings comes back to front, and Find a setting finds it by web app, dock, install application, clicked link and open.
   Test: InstalledAppLinkTests.optInIsOffUntilChosenAndAlwaysShownInSettings
-- With that switch on, a plain left click in a browser tab to another site with an installed app on the same profile → asks Open in <App>? with Don’t Allow and Open in <App>, and This time and Always on this site starting at Always on this site; the app matches by scheme, host (case and one leading www. ignored), non-default port and whole path segments, choosing the longest path, then the exact port, lowest address, name and id; an open window comes forward at the link and a new window starts at it, even after the app’s previous window closed or while launch waits on the old small app.
+- With that switch on, a plain left click in a browser tab to another site with an installed app on the same profile → asks Open in <App>? with Don’t Allow and Open in <App>, and This time and Always on this site starting at Always on this site; the app matches by scheme, host (case and one leading www. ignored), port (a default port is the same as none; any non-default port must match exactly) and whole path segments, choosing the longest path, then the lowest address, name and id; an open window comes forward at the link and a new window starts at it, even after the app’s previous window closed or while launch waits on the old small app.
   Test: InstalledAppLinkTests.aFirstClickAsksToOpenInTheAppAndCanBeRemembered
   Test: InstalledAppLinkTests.matchingNeedsAnAvailableAppOnTheSameHostProfileAndPort
   Test: InstalledAppLinkTests.theLongestMatchingPathWinsAndTiesBreakByName
   Test: InstalledAppLinkWindowTests.anOpenAppWindowComesForwardAndLoadsTheClickedLinkWithoutAskingAgain
   Test: InstalledAppLinkWindowTests.aPendingLinkStartsANewWindowAtTheClickedLinkEvenAfterTheAppClosed
+  Test: InstalledAppLinkWindowTests.aStaleLauncherMessageLeavesAPendingLinkForTheNewLauncher
   Test: InstalledAppLinkWindowTests.aControllerOpenedDuringLaunchWaitStillLoadsTheClickedLink
 - Only that plain left click qualifies → This time opens the page in the app without keeping it for the site, Always keeps Allow or Don’t Allow per destination origin and profile, Ask forgets it, deny and block load the browser, and dismissing the question cancels the click; command, shift, option or control and middle clicks, private windows, links to the same site, sign-in links, new tabs or context-menu new tabs, AI-app profiles, Minis and installed-app windows stay in the browser without asking.
   Test: InstalledAppLinkTests.onlyAPlainLeftClickInABrowserTabToAnotherSiteIsEligible
