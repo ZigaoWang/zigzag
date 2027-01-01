@@ -48,7 +48,11 @@ enum ProxyCheck {
             default: break
             }
         }
-        if let proxy = BridgeProxy.byStore.object(forKey: store) {
+        let normalProxy = ProfileProxy.extensionControls(store)
+            ? ProfileProxy.profile(of: store).flatMap { ProfileProxy.normalStore(for: $0) }.flatMap { BridgeProxy.byStore.object(forKey: $0) }
+            : nil
+        let extensionProxy = BridgeProxy.byStore.object(forKey: store) ?? normalProxy
+        if let proxy = extensionProxy {
             switch proxy.route(for: url) {
             case .some(let route): return route
             case .none where !store.proxyConfigurations.isEmpty: return nil

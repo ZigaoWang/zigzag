@@ -52,7 +52,7 @@
   Test: ProfileProxyTests.anExtensionsProxyNeverCarriesAPrivatePDFRefetch
 - Zigzag's own fetches that only know the profile (suggestions, live folders, notification pictures, site search descriptions, extension installs, icons with no page) → take the profile's Manual proxy as they take its Secure DNS.
   Test: ProfileProxyTests.aProfilesOwnFetchesTakeItsManualProxy
-- With Direct, those fetches and private search suggestions use the same direct tunnel as the profile’s pages, even with Secure DNS off. An extension can override it only in normal windows.
+- With Direct, those fetches and private search suggestions use the same direct tunnel as the profile’s pages, even with Secure DNS off. An extension’s proxy in control takes precedence instead (below), and for private suggestions only while the extension is allowed in private windows.
   Test: ProfileProxyTests.directAlsoAppliesToFetchesWithoutAPage
   Test: ProfileProxyTests.privateSuggestionsStayDirectWhenAnExtensionControlsOtherWindows
 - A live folder, or an extension's update check, in a profile nothing has opened since launch → goes by that profile's proxy or Secure DNS from the first fetch.
@@ -60,11 +60,14 @@
 - Those fetches while an extension's proxy is in control of the profile → go through the extension's proxy, ahead of Secure DNS and Manual, so they don't leave by the Mac's own address while its pages go through the proxy. Once the extension is turned off, removed or clears its setting, they go back to the profile's setting.
   Test: ProfileProxyTests.anExtensionsProxyCarriesAProfilesOwnFetches
   Test: ProfileProxyTests.fetchesGoBackToTheProfilesSettingWhenTheExtensionIsOff
-- A private window → uses the setting of the profile of the space it shows; never an extension's proxy.
+- A private window → follows the extension's proxy while one is in control, its scope is `regular`, and the extension is allowed in private windows; otherwise it uses the profile's own setting. A `regular_only` setting never reaches it.
   Test: ProfileProxyTests.privateWindowsUseTheirProfilesSetting
-- A private window's search suggestions → never go through an extension's proxy, only the profile's own setting.
+  Test: ProfileProxyTests.privateWindowsInheritAnExtensionsProxyWhileAllowed
+  Test: ProfileProxyTests.aKeptRegularOnlyProxyStaysOutOfPrivateWindows
+- A private window's search suggestions → follow its route: an allowed extension's proxy with `regular` scope, otherwise the profile's own setting.
   Test: ProfileProxyTests.aPrivateWindowsSuggestionsNeverTakeAnExtensionsProxy
-- A private window's search suggestions → take the profile's Secure DNS tunnel while it's in use, as its pages do, even while an extension's proxy is in control of the normal window; Manual first, then Secure DNS.
+  Test: ProfileProxyTests.privateWindowsInheritAnExtensionsProxyWhileAllowed
+- A private window's search suggestions → take the profile's Secure DNS tunnel while it's in use, as its pages do, even while an extension's proxy is in control of the normal window and isn't allowed in private windows; Manual first, then Secure DNS.
   Test: ProfileProxyTests.aPrivateWindowsSuggestionsTakeSecureDNSNeverAnExtensionsProxy
 - The setting → kept on this Mac and in use from launch, before any page loads.
   Test: ProfileProxyTests.theSettingSurvivesARelaunch

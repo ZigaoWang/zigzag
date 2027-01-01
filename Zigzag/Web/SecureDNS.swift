@@ -99,9 +99,9 @@ nonisolated enum SecureDNSRoutes {
     nonisolated(unsafe) private static var privateRoutes: [UUID: Route] = [:]
     nonisolated(unsafe) private static var sessions: [String: URLSession] = [:]
 
-    static func set(for profile: UUID, isPrivate: Bool, own: Route?, normal: Route?) {
+    static func set(for profile: UUID, isPrivate: Bool, privateRoute: Route?, normal: Route?) {
         let gone: [URLSession] = lock.withLock {
-            privateRoutes[profile] = own
+            privateRoutes[profile] = privateRoute
             guard !isPrivate, normalRoutes[profile]?.key != normal?.key else { return [] }
             normalRoutes[profile] = normal
             let keys = Set(normalRoutes.values.map(\.key))
@@ -155,8 +155,8 @@ nonisolated extension URLSessionConfiguration {
 }
 
 @MainActor extension URLSessionConfiguration {
-    /// Goes the way the page's store goes (an extension's proxy, Manual, Direct or Secure DNS). A private window's with
-    /// no proxy goes by the Mac's settings, as its page did, never through its profile's extension.
+    /// Goes the way the page's store goes (an extension's proxy, Manual, Direct or Secure DNS). A private window with
+    /// no proxy goes by the Mac's settings, as its page did; it takes its profile's extension only while allowed there.
     func followsProxies(of store: WKWebsiteDataStore) {
         if proxyConfigurations.isEmpty { proxyConfigurations = store.proxyConfigurations }
     }

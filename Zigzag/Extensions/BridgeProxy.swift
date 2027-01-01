@@ -10,8 +10,8 @@ import WebKit
 /// Zigzag's own proxy on loopback (ProxyTunnel), which WebKit is given as the store's one proxy. Auto-detection has
 /// nothing in WebKit to run on, and says so; a page that then fails names the extension.
 ///
-/// Private windows never take an extension's proxy, only their profile's own setting: Chrome applies an extension's
-/// proxy to incognito only when the extension is allowed there, and Zigzag keeps private windows hidden from extensions.
+/// Private windows take the extension's proxy too while it is allowed in private windows and its setting's scope is
+/// `regular`, as Chrome inherits a regular proxy setting into incognito. A `regular_only` setting stays out of them.
 ///
 /// As in Chrome, the extension installed most recently among those that set one is the one in control. What each set
 /// is kept beside it (Extensions/<id>/proxy.json), applied again at launch, and gone when it's turned off or removed.
@@ -33,6 +33,8 @@ final class BridgeProxy: BridgeNamespace {
 
     /// Each extension's setting, as it gave it.
     private var settings: [String: [String: Any]] = [:]
+    /// The scope each setting was given with: `regular` (inherited by private windows when allowed) or `regular_only`.
+    private var scopes: [String: String] = [:]
     /// Proxy sign-ins an extension's onAuthRequired listeners gave, by the extension and the server they're for.
     /// Never written down: the extension gives them again each time it starts.
     private var credentials: [String: (server: ProxyServer, username: String, password: String)] = [:]
@@ -67,7 +69,7 @@ final class BridgeProxy: BridgeNamespace {
             // Read first: a setting WebKit can't follow changes nothing, as a failed set in Chrome. It's noted, so a
             // page that then fails can say which extension's proxy isn't in use.
             let value: [String: Any], parsed: ProxyRules.Parsed
-            try Self.checkScope(details)
+            let scope = try Self.checkScope(details)
             let stamp = (changes[extensionID] ?? 0) + 1
             changes[extensionID] = stamp
             do { (value, parsed) = try Self.setting(in: details) } catch {
@@ -80,14 +82,14 @@ final class BridgeProxy: BridgeNamespace {
                 let failure = await ProxyScript(source: data).check()
                 // Set or cleared again meanwhile, or turned off: this one is out of date.
                 guard changes[extensionID] == stamp, installs.isEnabled(extensionID) else { return nil }
-                guard let failure else { return finishSet(value, parsed: parsed, for: extensionID) }
+                guard let failure else { return finishSet(value, parsed: parsed, for: extensionID, scope: scope) }
                 refused.insert(extensionID)
                 Self.byStore.setObject(self, forKey: store)
                 throw BridgeError("The PAC script didn't load: \(failure.details)")
             }
-            return finishSet(value, parsed: parsed, for: extensionID)
+            return finishSet(value, parsed: parsed, for: extensionID, scope: scope)
         case "settings.clear":
-            try Self.checkScope(details)
+            _ = try Self.checkScope(details)
             forget(extensionID)
             return nil
         case "authAnswer":
@@ -104,10 +106,11 @@ final class BridgeProxy: BridgeNamespace {
         }
     }
 
-    private func finishSet(_ value: [String: Any], parsed: ProxyRules.Parsed, for extensionID: String) -> Any? {
+    private func finishSet(_ value: [String: Any], parsed: ProxyRules.Parsed, for extensionID: String, scope: String) -> Any? {
         refused.remove(extensionID)
         settings[extensionID] = value
-        save(value, for: extensionID)
+        scopes[extensionID] = scope
+        save(value, scope: scope, for: extensionID)
         if case .fixed(let server, _) = parsed, credentials[extensionID]?.server != server { credentials[extensionID] = nil }
         changed()
         askForSignIn(extensionID, again: true)
@@ -116,17 +119,19 @@ final class BridgeProxy: BridgeNamespace {
 
     /// A settings.set's value as Chrome reads it: one for the regular windows that WebKit can follow, else why not.
     static func setting(in details: [String: Any]) throws -> (value: [String: Any], parsed: ProxyRules.Parsed) {
-        try checkScope(details)
+        _ = try checkScope(details)
         guard let value = details["value"] as? [String: Any] else { throw BridgeError("Missing value") }
         return (value, try ProxyRules.parse(value))
     }
 
-    /// Only the regular windows' setting: private windows aren't the extension's to change.
-    private static func checkScope(_ details: [String: Any]) throws {
+    /// Only the regular windows' setting: private windows aren't the extension's to change. Scope `regular` is inherited
+    /// by private windows when the extension is allowed there; `regular_only` is not.
+    private static func checkScope(_ details: [String: Any]) throws -> String {
         let scope = details.string("scope") ?? "regular"
         guard scope == "regular" || scope == "regular_only" else {
             throw BridgeError(scope.hasPrefix("incognito") ? "You do not have permission to access incognito preferences." : "Invalid scope")
         }
+        return scope
     }
 
     // MARK: Who's in control
@@ -218,14 +223,26 @@ final class BridgeProxy: BridgeNamespace {
             tunnel?.stop()
             tunnel = nil
         }
+        // Chrome inherits a `regular` scope into incognito only when the extension is allowed there.
+        let inheritsPrivate = holder.map { scopes[$0] == "regular" && installs.allowsPrivate($0) } ?? false
         // Changing WebKit's proxies can break loads under way: an extension setting the same again (FoxyProxy does
         // each time its background starts) changes nothing.
-        guard key != applied else { return }
-        applied = key
-        // Only its own profile's pages go through it; with none in control, the profile's own setting applies.
+        let appliedKey = "\(key) private:\(inheritsPrivate)"
+        guard appliedKey != applied else { return }
+        applied = appliedKey
+        // Its own profile's pages go through it, with private windows too while allowed; otherwise the profile's own
+        // setting applies.
         ProfileProxy.extensionSet(holder == nil ? nil : configurations, key: key, by: holder.map { host?.displayName(for: $0) ?? $0 },
-                                  in: store, profile: installs.profileID)
+                                  in: store, profile: installs.profileID, inheritsPrivate: inheritsPrivate)
         Self.byStore.setObject(self, forKey: store)
+        for privateStore in ProfileProxy.privateStores(for: installs.profileID) {
+            if inheritsPrivate { Self.byStore.setObject(self, forKey: privateStore) } else { Self.byStore.removeObject(forKey: privateStore) }
+        }
+    }
+
+    /// The person allowed or stopped letting the extension in control into private windows.
+    func privateAccessChanged() {
+        apply()
     }
 
     /// The running tunnel, given the script to run; nil when it can't start.
@@ -328,15 +345,26 @@ final class BridgeProxy: BridgeNamespace {
 
     private func file(for id: String) -> URL { installs.folder(for: id).appendingPathComponent("proxy.json") }
 
-    private func save(_ value: [String: Any], for id: String) {
-        guard let data = try? JSONSerialization.data(withJSONObject: value) else { return }
+    private static let scopeKey = "scope"
+
+    private func save(_ value: [String: Any], scope: String, for id: String) {
+        var stored = value
+        stored[Self.scopeKey] = scope
+        guard let data = try? JSONSerialization.data(withJSONObject: stored) else { return }
         try? data.write(to: file(for: id), options: .atomic)
     }
 
     /// A kept setting, if it's one WebKit can still follow (a file cut short, or from a build that took more, isn't).
     static func setting(from data: Data) -> [String: Any]? {
-        guard let value = try? JSONSerialization.jsonObject(with: data) as? [String: Any], (try? ProxyRules.parse(value)) != nil else { return nil }
-        return value
+        kept(from: data)?.value
+    }
+
+    /// A kept setting and the scope it was given with; a file from before scopes were kept is `regular`.
+    static func kept(from data: Data) -> (value: [String: Any], scope: String)? {
+        guard var value = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
+        let scope = value.removeValue(forKey: scopeKey) as? String ?? "regular"
+        guard (try? ProxyRules.parse(value)) != nil else { return nil }
+        return (value, scope)
     }
 
     private func forget(_ id: String) {
@@ -344,6 +372,7 @@ final class BridgeProxy: BridgeNamespace {
         refused.remove(id)
         try? FileManager.default.removeItem(at: file(for: id))
         credentials[id] = nil
+        scopes.removeValue(forKey: id)
         asking = asking.filter { $0.value.extensionID != id }
         guard settings.removeValue(forKey: id) != nil else { return }
         changed()
@@ -352,8 +381,9 @@ final class BridgeProxy: BridgeNamespace {
     /// At launch, before any page loads: the settings of extensions still installed and on, as they left them.
     func restore() {
         for id in installs.installedIDs where installs.isEnabled(id) && installs.approves(Self.permission, for: id) {
-            guard let data = try? Data(contentsOf: file(for: id)), let value = Self.setting(from: data) else { continue }
-            settings[id] = value
+            guard let data = try? Data(contentsOf: file(for: id)), let kept = Self.kept(from: data) else { continue }
+            settings[id] = kept.value
+            scopes[id] = kept.scope
         }
         if !settings.isEmpty { apply() }
     }
