@@ -746,8 +746,7 @@ struct MiniPlayerPageTests {
         #expect(context.evaluateScript("heard.join()").toString() == "other,")
     }
 
-    @Test(arguments: [false, true])
-    func onlyASingleUserStartedVideoSavesItsPlace(inShadow: Bool) throws {
+    private func playbackContext(inShadow: Bool) throws -> JSContext {
         let context = try #require(JSContext())
         context.evaluateScript("""
         var window = this, top = this, innerWidth = 800, innerHeight = 600;
@@ -779,6 +778,28 @@ struct MiniPlayerPageTests {
         }};
         """)
         context.evaluateScript(PageVideos.script.source)
+        try #require(context.exception == nil)
+        return context
+    }
+
+    @Test(arguments: [false, true])
+    func recoveryLeavesAPlayingVideoAtZeroAlone(inShadow: Bool) throws {
+        let context = try playbackContext(inShadow: inShadow)
+        context.evaluateScript("""
+        clip.currentTime = 0;
+        function restore() { window.__zigzagVideos.restorePlace(location.href, clip.currentSrc, 31, 120); }
+        restore();
+        """)
+        try #require(context.exception == nil)
+        #expect(context.evaluateScript("clip.currentTime").toInt32() == 0)
+        context.evaluateScript("clip.paused = true; restore()")
+        try #require(context.exception == nil)
+        #expect(context.evaluateScript("clip.currentTime").toInt32() == 31)
+    }
+
+    @Test(arguments: [false, true])
+    func onlyASingleUserStartedVideoSavesItsPlace(inShadow: Bool) throws {
+        let context = try playbackContext(inShadow: inShadow)
         context.evaluateScript("""
         if (inShadow) window.__zigzagVideos.look(); else window.__zigzagVideos.report();
         reports = [];

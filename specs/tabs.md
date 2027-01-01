@@ -951,7 +951,8 @@
   Test: WokenPageTests.whatYouSentAsYouLeftNoLongerKeepsTheTabAwake
 - A page too busy to answer as you leave it, with a page of another site here before it does → the answer isn't taken for that page's.
   Test: WokenPageTests.aLateAnswerIsntTakenForTheNextPages
-- WebKit stops a page while a video you started is playing → on the automatic reload, immediately if visible or when you return to a background tab, if the same single video is ready and still at the beginning, seek to its last known position without starting it. Leave streams, changed sources, a player already in use and ordinary reloads alone. Keep the position in memory only (#1021).
+- WebKit stops a page while a video you started is playing → on the automatic reload, immediately if visible or when you return to a background tab, if the same single video is ready and paused at the beginning, seek to its last known position without starting it. Leave streams, changed sources, a player already in use and ordinary reloads alone. Keep the position in memory only (#1021).
+  Test: MiniPlayerPageTests.recoveryLeavesAPlayingVideoAtZeroAlone
   Test: WokenPageTests.aVisibleStoppedPageGetsItsVideoPositionBackOnlyOnce
   Test: WokenPageTests.aBackgroundVideoRecoversOnlyOnAutomaticReload
   Test: MiniPlayerPageTests.onlyASingleUserStartedVideoSavesItsPlace
