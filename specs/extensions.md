@@ -381,6 +381,7 @@
   Test: ProxyTunnelTests.anExtensionsScriptRoutesItsProfilesPages
 - A PAC script runs off the main thread with Chrome's helper functions; one that throws, returns no string or runs over 2 seconds → reported to the extension as `proxy.onProxyError` (`net::ERR_PAC_SCRIPT_FAILED`, fatal false, with the line) and pages go directly, or fail when the setting is `mandatory`; every proxy it names down → `net::ERR_PROXY_CONNECTION_FAILED`, fatal true.
   Test: ProxyScriptTests.theStandardHelpersAnswer
+  Test: ProxyScriptTests.aGuardedChromeOnlyHelperStillRoutesBrowsecLikeScripts
   Test: ProxyScriptTests.aScriptErrorIsReportedWithItsLine
   Test: ProxyScriptTests.aScriptThatNeverReturnsIsStoppedOffTheMainThread
 - A name lookup in a PAC script (`dnsResolve`, `isInNet`) that takes over a second → null, and the connections waiting behind it still get the script's answer.
