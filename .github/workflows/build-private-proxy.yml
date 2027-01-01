@@ -1,0 +1,51 @@
+name: Build private-window proxy fix
+
+on:
+  push:
+    branches: [build/private-proxy-app]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Test and build app
+    runs-on: xcode-27
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Select Xcode 27.2
+        run: |
+          sudo xcode-select -s /Applications/Xcode_27.2.app
+          xcodebuild -version
+
+      - name: Sign ad hoc, without a team or profile
+        run: scripts/ci-prepare.sh
+
+      - name: Restore Swift packages
+        uses: actions/cache@v6
+        with:
+          path: build/dd/SourcePackages
+          key: spm-${{ runner.os }}-${{ hashFiles('Zigzag.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+
+      - name: Build Release app
+        run: |
+          xcodebuild -project Zigzag.xcodeproj -scheme Zigzag -configuration Release \
+            -destination 'generic/platform=macOS' -derivedDataPath build/release \
+            ARCHS='x86_64' ONLY_ACTIVE_ARCH=NO build
+
+      - name: Zip app
+        run: |
+          mkdir -p build/artifact
+          ditto -c -k --sequesterRsrc --keepParent build/release/Build/Products/Release/Zigzag.app build/artifact/Zigzag.app.zip
+
+      - name: Upload app
+        uses: actions/upload-artifact@v7
+        with:
+          name: Zigzag-private-proxy-app
+          path: build/artifact/Zigzag.app.zip
+          retention-days: 3
