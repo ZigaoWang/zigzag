@@ -41,6 +41,30 @@ struct ProxyScriptTests {
         #expect(try await hops(script, url: "https://a.example/", host: "a.example").get() == [.direct])
     }
 
+    /// A script that guards a helper only some browsers define and lists HTTPS proxies, as Browsec's does.
+    @Test func aGuardedChromeOnlyHelperStillRoutesBrowsecLikeScripts() async throws {
+        let script = #"""
+        function FindProxyForURL(url, host) {
+          host = host.toLowerCase();
+          const directCondition = (() => {
+            if (isPlainHostName(host)) return true;
+            if (typeof isInNetEx !== 'undefined') {
+              if (isInNetEx(host, 'fc00::/7') || isInNetEx(host, 'fe80::/10')) return true;
+            }
+            if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) return false;
+            return isInNet(host, '192.168.0.0', '255.255.0.0');
+          })();
+          if (directCondition) return 'DIRECT';
+          return 'HTTPS us1.proxy.example:443; HTTPS us2.proxy.example:8443';
+        }
+        """#
+        #expect(try await hops(script, url: "https://universalcinemas.com/browsing/", host: "universalcinemas.com").get() == [
+            .https(host: "us1.proxy.example", port: 443), .https(host: "us2.proxy.example", port: 8443),
+        ])
+        #expect(try await hops(script, url: "https://192.168.1.5/", host: "192.168.1.5").get() == [.direct])
+        #expect(try await hops(script, url: "http://intranet/", host: "intranet").get() == [.direct])
+    }
+
     @Test func aScriptErrorIsReportedWithItsLine() async {
         #expect(await hops("function FindProxyForURL(url, host) {\n  return missing(host);\n}") ==
                 .failure(.script("line: 2: Uncaught ReferenceError: Can't find variable: missing")))
