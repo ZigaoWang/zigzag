@@ -354,6 +354,38 @@
 - Swap panes while the full-screen title bar is down → when it slides away, neither page inherits the other page’s hidden bar.
   Test: TopBarTests.swappingPanesDuringATitlebarRevealDoesNotHideTheOtherPagesBar
 
+## Native toolbar
+- Browser windows are backed by an empty native toolbar without changing the drawn bar's geometry, appearance or page inset; Mini and WebApp windows stay toolbar-free.
+  Test: NativeToolbarTests.windowsUseAVisibleEmptyNativeToolbar
+  Test: NativeToolbarTests.nativeToolbarKeepsTheTopBarsGeometryAndFrame
+  Test: NativeToolbarTests.nativeToolbarDrawsNoChromeInTheBarBand
+  Test: NativeToolbarTests.miniWindowsStayToolbarFree
+  Test: NativeToolbarTests.installedAppWindowsStayToolbarFree
+- Full-screen phases hide the native toolbar and restore it on exit without changing the drawn full-screen bar; the full-screen titlebar backdrop and traffic lights keep their behavior.
+  Test: NativeToolbarTests.fullScreenHidesTheWindowsToolbarUntilWindowed
+  Test: NativeToolbarTests.nativeToolbarKeepsTheCustomTrafficLightPlacement
+  Test: NativeToolbarTests.attachedNativeToolbarKeepsTheFullScreenTitlebarBackdropAndLights
+- All top-bar and titlebar-band controls are reached by one generic route, with existing empty-chrome, touch, ResizeHandle, menu, drag, hover/tooltip and floating-panel guards preserved; traffic lights and AppKit toolbar controls remain native, and empty-bar drag and double-click still work.
+  Test: TitlebarBandTests.oneResolverReachesEveryControlInTheTopBarBand
+  Test: TitlebarBandTests.rightClickAndControlClickOpenTheControlsMenus
+  Test: TitlebarBandTests.middleClickAndDragsFollowThePressedControl
+  Test: TitlebarBandTests.dragAndReleaseOutsideTheBandStillEndsAtThePressTarget
+  Test: TitlebarBandTests.emptyBarSpaceStillDragsAndDoubleClickZooms
+  Test: TitlebarBandTests.trafficLightsAndAppKitControlsAreLeftNative
+  Test: TitlebarBandTests.hiddenControlsAreNotForcedUnderTheBand
+  Test: TitlebarBandTests.pageUnderTheBarBandAndPageOutsideItKeepTheirPresses
+  Test: TitlebarBandTests.hoverAndTooltipsStayOnTheControlUnderTheBand
+  Test: TitlebarBandTests.panelBareSurfaceInTheTitlebarBandStaysWithThePanel
+  Test: TitlebarBandTests.emptyChromeKeepsNoDebugTargetAndIsEmptyTitlebar
+  Test: TitlebarBandTests.touchTapAndResizeHandleDoubleClickKeepTheirGuards
+- With Hide automatically, pointer moves into the revealed bar keep it revealed and its controls usable; a new scroll-down hides it again, split panes keep their own bars, and full-screen titlebar reveal shows and hides the autohide bar without exposing the native toolbar.
+  Test: NativeToolbarTests.hideAutomaticallyRevealTakesPointerMovesIntoTheRevealedBar
+  Test: NativeToolbarTests.hideAutomaticallyRevealedControlsAcceptClicksMenusAndDrags
+  Test: NativeToolbarTests.hideAutomaticallyRevealsAgainAfterANewScrollDownAndScrollUp
+  Test: NativeToolbarTests.hideAutomaticallyRevealWorksInSplitPanes
+  Test: NativeToolbarTests.fullScreenTitlebarRevealKeepsTheNativeToolbarOutOfTheWay
+  Test: NativeToolbarTests.attachedNativeToolbarKeepsFullScreenTitlebarRevealAndRestore
+
 ## The window buttons
 - Sidebar docked on the left → they stay in its top row while the bar goes and comes back.
   Test: TopBarTests.aDockedSidebarKeepsTheLightsInItsRowWhileTheBarTravels

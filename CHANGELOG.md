@@ -13,6 +13,9 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Drag the grip down past Full and release to show the Bookmarks Bar in every window. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#1093](https://github.com/ZigaoWang/zigzag/issues/1093))
 - Drag the top bar’s grip up past Compact to hide it. Choose Undo, drag down from the top edge, or choose View › Show Top Bar to bring it back. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#1096](https://github.com/ZigaoWang/zigzag/issues/1096))
 
+### Fixed
+- Browser windows backed by the native toolbar keep the top bar's controls, menus, drags and Hide automatically reveal working in every window state. ([#1124](https://github.com/ZigaoWang/zigzag/issues/1124))
+
 ## [1.1.0] - 2026-12-18
 
 ### New
