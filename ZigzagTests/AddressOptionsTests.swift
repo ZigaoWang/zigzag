@@ -136,6 +136,75 @@ struct AddressOptionsTests {
         }
     }
 
+    /// The address can show only the site while editing it or copying its link still uses the whole address.
+    @Test func clickingAddressCommandLAndCopyingUseTheWholeAddress() throws {
+        let url = Self.topic
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let tab = Tab(url: url, title: "Topic", spaceID: space)
+        manager.adopt([tab], in: space)
+        manager.select(tab)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1200, height: 600))
+        defer { controller.commandBar.dismiss(restoringFocus: false); controller.window?.close() }
+        let board = NSPasteboard.general
+        let saved = board.pasteboardItems?.map { item in
+            Dictionary(uniqueKeysWithValues: item.types.compactMap { type in item.data(forType: type).map { (type, $0) } })
+        } ?? []
+        defer {
+            board.clearContents()
+            if !saved.isEmpty {
+                board.writeObjects(saved.map { parts -> NSPasteboardWriting in
+                    let item = NSPasteboardItem()
+                    for (type, data) in parts { item.setData(data, forType: type) }
+                    return item
+                })
+            }
+        }
+        func check(_ values: [String: Any], _ note: String) throws {
+            try Self.with(values) {
+                let site = values[AddressOptions.fullKey] == nil
+                let address = field(url)
+                #expect(label(in: address).stringValue == (site ? "linux.do" : Self.topicText), "\(note)")
+                controller.sidebar.address.onClick?(NSEvent())
+                #expect(controller.commandBar.isVisible && controller.commandBar.mode == .editCurrent, "\(note)")
+                #expect(controller.commandBar.debugState["field"] as? String == url.absoluteString, "\(note)")
+                controller.commandBar.dismiss(restoringFocus: false)
+                controller.openLocation(nil)
+                #expect(controller.commandBar.isVisible && controller.commandBar.mode == .editCurrent, "\(note)")
+                #expect(controller.commandBar.debugState["field"] as? String == url.absoluteString, "\(note)")
+                controller.commandBar.dismiss(restoringFocus: false)
+                controller.copyPageURL(nil)
+                #expect(board.string(forType: .string) == url.absoluteString, "\(note)")
+            }
+        }
+        try check([:], "site only")
+        try check(Self.full, "full address")
+    }
+
+    /// Zigzag Mini and pop-up windows always show the whole address, whichever address choice is on.
+    @Test func miniAndPopUpAddressesAlwaysShowTheFullAddress() throws {
+        let url = Self.topic
+        let tab = Tab(url: url, title: "Topic", spaceID: Library.shared.spaces[0].id)
+        defer { tab.close() }
+        let choices: [[String: Any]] = [[:], Self.full]
+        for values in choices {
+            try Self.with(values) {
+                let mini = MiniTitleView(frame: NSRect(x: 0, y: 0, width: 420, height: 30))
+                mini.show(tab)
+                mini.layoutSubtreeIfNeeded()
+                #expect(mini.text == Self.topicText)
+                let header = PopupHeaderView(frame: NSRect(x: 0, y: 0, width: 900, height: PopupWindowController.headerHeight))
+                header.show(url: url, secure: true)
+                header.layoutSubtreeIfNeeded()
+                let title = try #require(header.subviews.compactMap { $0 as? Label }.first)
+                #expect(title.stringValue == Self.topicText)
+            }
+        }
+    }
+
     @Test func theNotSecureMarkStaysBeforeTheSite() throws {
         func mark(_ address: AddressView) throws -> NSRect {
             try #require(address.subviews.compactMap { $0 as? NSImageView }.first { !$0.isHidden && $0.image != nil }).frame
