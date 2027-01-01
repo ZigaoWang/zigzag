@@ -708,6 +708,11 @@
   Test: NestedTabsTests.nestTabGoesUnderTheTabAboveAtItsLevel
 - ⌘Z after nesting or unnesting → the tab is back where it was; a relaunch keeps the nesting.
   Test: NestedTabsTests.nestAndUnnestTabUndoAndAreSaved
+- Drag a tab with tabs nested under it into Pinned, at the root or into a folder → every tab comes down as its own pinned page, the tab first and the ones under it in order, in the same window or another; one ⌘Z puts them back with the nesting.
+  Test: NestedPinTests.aNestedTabDraggedToPinnedRootTakesItsChildren
+  Test: NestedPinTests.aNestedTabDraggedIntoAPinnedFolderTakesItsChildren
+  Test: NestedPinTests.aNestedTabFromAnotherWindowTakesItsChildrenToPinned
+  Test: NestedPinTests.undoAfterPinningANestedTabRestoresItsChildrenUnderIt
 - Drag a tab with tabs nested under it to another space's dot in the same window → the tab and every tab under it, at any depth, move there in the same order and nesting, as they do into another window. A plain drag takes the dragged tab's whole run, once. A pick the user built moves only the marked tabs, plus the run a folded picked tab hides. One ⌘Z puts them back in the source space with their parents.
 - Move to Space on a tab with tabs under it → it goes by the drag's own path, keeping every parent among the moved tabs. A single nested tab goes to the top, as a drag does; a picked set keeps its order at the end. One ⌘Z puts it back in the source space.
 - Drag a nested run into the Tabs section after the space dot has already switched the window → the run keeps every parent and the source order, exactly as a drop into another window or onto the dot before the switch. It lands at the line's place, and one ⌘Z puts it back in the source space.
@@ -1428,6 +1433,8 @@
 - Drag a tab or pinned page from another window onto a group row → the row lights up and the line hides. The page joins the group at the end. At the gap above the first tab of an open group, it goes in first. Several picked pages keep their order.
   Test: CrossWindowGroupJoiningTests.aTabFromAnotherWindowLightsTheGroupRowItWillJoin
   Test: CrossWindowGroupJoiningTests.aPinnedPageFromAnotherWindowLightsTheGroupRowItWillJoin
+  Test: CrossWindowGroupJoiningTests.aPinnedPageFromAnotherWindowOnTheGroupRowJoinsIt
+  Test: CrossWindowGroupJoiningTests.aPickedSetOfPinnedPagesFromAnotherWindowJoinsTheGroup
   Test: CrossWindowGroupJoiningTests.aPinnedPageAboveAnOpenGroupsFirstTabLandsFirst
   Test: TabGroupDragWindowTests.aPinnedPageAboveAnOpenGroupsFirstTabInItsOwnWindowLandsFirst
   Test: CrossWindowGroupJoiningTests.aTabFromAnotherWindowBelowAnOpenGroupRowJoinsIt

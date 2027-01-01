@@ -37,6 +37,8 @@ protocol SidebarListDelegate: AnyObject {
     func listMovePicked(_ items: [SidebarItem], around dragged: SidebarItem, to drop: SidebarDrop, in spaceID: UUID,
                         from originSpace: UUID?)
     func listMovePicked(_ tabs: [Tab], around dragged: Tab, to index: Int, in spaceID: UUID, parent: UUID?, group: UUID?)
+    /// A tab and the tabs nested under it, pinned in order at the line's place.
+    func listPinTabs(_ pages: [Tab], at drop: SidebarDrop, in spaceID: UUID)
     /// A whole picked selection onto another space's dot: one profile question for all of it, one change.
     func listMovePickedToSpace(_ items: [SidebarItem], spaceID: UUID, from originSpace: UUID?)
     func listMovePickedToSpace(_ items: [SidebarItem], spaceID: UUID, from originSpace: UUID?,
@@ -118,6 +120,12 @@ extension SidebarListDelegate {
     }
     func listMovePickedToTabs(_ items: [SidebarItem], at index: Int, in spaceID: UUID, from originSpace: UUID?,
                               group: UUID?, under parent: UUID?) {}
+    /// A host that pins only pages has no nesting of its own to carry: the tab alone goes in.
+    func listPinTabs(_ pages: [Tab], at drop: SidebarDrop, in spaceID: UUID) {
+        guard let first = pages.first else { return }
+        listMove(.tab(first.id), to: drop.folder == nil ? .pinned : .folder, folder: drop.folder,
+                 at: TabManager.ItemLanding(space: spaceID, index: drop.index, gap: drop, alone: true))
+    }
     /// A group dropped at the line's own place, so it lands above the folder the line showed, not after it.
     func listPinGroup(_ id: UUID, to drop: SidebarDrop, in spaceID: UUID) {
         listPinGroup(id, at: drop.index, in: spaceID, folder: drop.folder)
@@ -4392,7 +4400,8 @@ final class SidebarListView: NSView {
             }
             if let tab {
                 if target.section == .bookmarks {
-                    return controller.listPinTabToWindow(tab, from: source, at: target)
+                    // The tab and every tab nested under it, in list order: they all come over and pin.
+                    return controller.listPinTabToWindow(tabs, from: source, at: target)
                 }
                 if target.section == .tabs,
                    delegate?.listMoveToWindow(tabs, controller: controller, index: target.index,
@@ -4540,10 +4549,17 @@ final class SidebarListView: NSView {
                                        at: TabManager.ItemLanding(space: space, index: listIndex, nesting: .under(gapParent), grouping: .into(gapGroup)))
                 }
             case (.tab, .bookmarks):
-                // Among a folder's pages: into that folder.
                 if let tab, let pinned {
-                    delegate?.listMove(.tab(tab.id), to: pinned.folder == nil ? .pinned : .folder, folder: pinned.folder,
-                                       at: TabManager.ItemLanding(space: space, index: pinned.index, gap: pinned, alone: true))
+                    // The tabs nested under it come along, unless the tab pins whole as a group or a split.
+                    let nested = manager.nestedTabs(under: tab)
+                    let pinsWhole = manager.pinsGroup(tab) || manager.pinsSplit(tab)
+                    if !nested.isEmpty, !pinsWhole {
+                        delegate?.listPinTabs([tab] + nested, at: pinned, in: space)
+                    } else {
+                        // Among a folder's pages: into that folder.
+                        delegate?.listMove(.tab(tab.id), to: pinned.folder == nil ? .pinned : .folder, folder: pinned.folder,
+                                           at: TabManager.ItemLanding(space: space, index: pinned.index, gap: pinned, alone: true))
+                    }
                 }
             case (.bookmark(let id), .bookmarks):
                 guard let pinned else { break }

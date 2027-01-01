@@ -6,6 +6,49 @@ import Testing
 /// one tab or a tab that brings its nested tabs, it lands as the group's last tab (or tabs), not above it.
 @MainActor
 struct CrossWindowGroupJoiningTests {
+    /// A pinned page dragged from another window's space onto the group row joins it as its last tab.
+    @Test func aPinnedPageFromAnotherWindowOnTheGroupRowJoinsIt() throws {
+        let saved = Library.shared.snapshot
+        defer { Library.shared.restore(saved) }
+        let target = try makeTarget(open: false)
+        defer { target.manager.invalidate(); target.window.window?.close() }
+        let (sourceManager, sourceWindow, marks) = try makePinSource()
+        defer { sourceManager.invalidate(); sourceWindow.window?.close() }
+        let list = target.window.sidebar.list
+        let frames = rows(list)
+        let groupRow = try #require(frames["group:New Group"])
+        let point = screenPoint(x: groupRow.midX, y: groupRow.midY, in: try #require(target.window.window))
+        _ = drag(sourceWindow, title: "D", to: point, over: list)
+        let tab = try #require(target.manager.tabs(in: target.space).first { $0.url == marks[0].url })
+        #expect(tab.bookmarkID == nil, "the pin comes down as a tab")
+        #expect(tab.groupID == target.group, "actual \(String(describing: tab.groupID))")
+        #expect(target.manager.tabs(inGroup: target.group).map(\.id) == [target.member.id, tab.id])
+        #expect(target.manager.tabs(in: target.space).map(\.id) == [target.before.id, target.member.id, tab.id, target.after.id])
+        #expect(tab.customTitle == "D", "the pin's name comes with it")
+    }
+
+    /// Several picked pinned pages from another window land in the group too, in their order.
+    @Test func aPickedSetOfPinnedPagesFromAnotherWindowJoinsTheGroup() throws {
+        let saved = Library.shared.snapshot
+        defer { Library.shared.restore(saved) }
+        let target = try makeTarget(open: false)
+        defer { target.manager.invalidate(); target.window.window?.close() }
+        let (sourceManager, sourceWindow, marks) = try makePinSource(["One", "Two"])
+        defer { sourceManager.invalidate(); sourceWindow.window?.close() }
+        let drop = SidebarDrop(section: .tabs, index: 2, folder: nil,
+                               place: .gap(above: .tab(target.member.id), below: .tab(target.after.id), depth: 1),
+                               group: target.group)
+        _ = target.window.listMovePickedToWindow(marks.map { .bookmark($0.id) }, around: .bookmark(marks[0].id),
+                                                 to: drop, from: sourceWindow)
+        let tabs = target.manager.tabs(in: target.space)
+        #expect(target.manager.tabs(inGroup: target.group).map(\.displayTitle) == ["member", "One", "Two"],
+                "actual \(target.manager.tabs(inGroup: target.group).map(\.displayTitle))")
+        #expect(tabs.map(\.id) == [target.before.id, target.member.id,
+                                    try #require(tabs.first { $0.customTitle == "One" }).id,
+                                    try #require(tabs.first { $0.customTitle == "Two" }).id,
+                                    target.after.id])
+    }
+
     private struct Target {
         let space: UUID
         let manager: TabManager

@@ -1705,6 +1705,24 @@ final class TabManager {
         Library.shared.addBookmark(url: url, title: Self.bookmarkTitle(tab.displayTitle, url: url), icon: tab.customIcon, to: space, at: index, id: bookmarkID)
     }
 
+    /// Pins each of `pages` as its own pinned page, in order, at `index`. The caller has dealt with the group and split
+    /// rules for the first page. A page already pinned, or one with no page, is left alone.
+    func bookmarkPages(_ pages: [Tab], at index: Int?, in spaceID: UUID) {
+        var at = index
+        for page in pages {
+            guard page.bookmarkID == nil, let url = page.url else { continue }
+            removeFromList(page)
+            let bookmarkID = UUID()
+            page.bookmarkID = bookmarkID
+            page.settleLandingIfLoading()
+            page.setSpace(spaceID)
+            bookmarkTabs[bookmarkID] = page
+            Library.shared.addBookmark(url: url, title: Self.bookmarkTitle(page.displayTitle, url: url),
+                                       icon: page.customIcon, to: spaceID, at: at, id: bookmarkID)
+            at = at.map { $0 + 1 }
+        }
+    }
+
     /// A tab out of the list as the live page of a new kept page, which the caller puts in the library: a pinned page
     /// of `space`, or a favorite (nil).
     private func keepInPlace(_ tab: Tab, in space: UUID?) -> Bookmark? {
@@ -1738,6 +1756,10 @@ final class TabManager {
         if let tab = bookmarkTabs[bookmarkID] {
             bookmarkTabs[bookmarkID] = nil
             tab.customIcon = icon
+            // The name the pin had comes with it into the tab; a name you gave the tab stays.
+            if !isFavorite, tab.customTitle == nil, let title = Library.shared.bookmark(bookmarkID)?.title, !title.isEmpty {
+                tab.customTitle = title
+            }
             tab.bookmarkID = nil
             let at = min(index ?? 0, tabsBySpace[tab.spaceID]?.count ?? 0)
             tab.parentID = TabTree.parent(at: at, preferring: parent, in: treeNodes(in: tab.spaceID))
@@ -1747,6 +1769,8 @@ final class TabManager {
         } else if let bookmark = Library.shared.bookmark(bookmarkID), let index {
             let tab = Tab(url: bookmark.pageURL, title: bookmark.pageTitle, spaceID: space)
             tab.customIcon = icon
+            // The name the pin had is the tab's own until Use Page Title asks for the page's.
+            if !isFavorite, !bookmark.title.isEmpty { tab.customTitle = bookmark.title }
             tab.host = host
             watch(tab)
             if #available(macOS 15.4, *) { ExtensionCenter.tabOpened(tab) }
@@ -1770,6 +1794,12 @@ final class TabManager {
             if let tab = bookmarkTabs[id] {
                 bookmarkTabs[id] = nil
                 tab.customIcon = icon
+                // The name the pin had comes with it into the tab; a name you gave the tab, and a favorite's own
+                // path, stay as they are.
+                if !Library.shared.isFavorite(id), tab.customTitle == nil,
+                   let title = Library.shared.bookmark(id)?.title, !title.isEmpty {
+                    tab.customTitle = title
+                }
                 tab.bookmarkID = nil
                 // A split favorite comes back as tabs in the space you're in.
                 tab.isFavorite = false
@@ -1778,6 +1808,7 @@ final class TabManager {
             } else if anyOpen || index != nil, let bookmark = Library.shared.bookmark(id) {
                 let tab = Tab(url: bookmark.pageURL, title: bookmark.pageTitle, spaceID: space)
                 tab.customIcon = icon
+                if !Library.shared.isFavorite(id), !bookmark.title.isEmpty { tab.customTitle = bookmark.title }
                 tab.host = host
                 watch(tab)
                 halves.append((id, tab))
@@ -1808,6 +1839,10 @@ final class TabManager {
             if let tab = bookmarkTabs[id] {
                 bookmarkTabs[id] = nil
                 tab.customIcon = icon
+                // Every page of a pinned group keeps the name its pin has, not an older name the tab carried.
+                if let title = Library.shared.bookmark(id)?.title, !title.isEmpty {
+                    tab.customTitle = title
+                }
                 tab.bookmarkID = nil
                 tab.isFavorite = false
                 tab.setSpace(space)
@@ -1815,6 +1850,8 @@ final class TabManager {
             } else if let bookmark = Library.shared.bookmark(id) {
                 let tab = Tab(url: bookmark.pageURL, title: bookmark.pageTitle, spaceID: space)
                 tab.customIcon = icon
+                // Every page of a pinned group keeps the name its pin had.
+                if !bookmark.title.isEmpty { tab.customTitle = bookmark.title }
                 tab.host = host
                 watch(tab)
                 pages.append((id, tab))
@@ -3435,6 +3472,8 @@ final class TabManager {
         /// Each tab's nested-fold state when the arrangement was taken. `Tab` is a reference, so reading it later
         /// would see a fold change made after the move.
         fileprivate var collapsed: [UUID: Bool] = [:]
+        /// Each tab's own name when the arrangement was taken, absent when it shows its page's title.
+        fileprivate var customTitles: [UUID: String] = [:]
 
         /// Names of the groups in use: a rename counts as a change, folding doesn't.
         fileprivate var groupNames: [UUID: String] { Dictionary(Set(groupOf.values).map { ($0, groups[$0]?.name ?? "") }, uniquingKeysWith: { a, _ in a }) }
@@ -3456,6 +3495,7 @@ final class TabManager {
                 && (!checkingGroupFold || groupFold == now.groupFold)
                 && (checkingNestedFold.isEmpty
                     || checkingNestedFold.allSatisfy { collapsed[$0] == now.collapsed[$0] })
+                && customTitles == now.customTitles.filter { ids.contains($0.key) }
                 && now.tabs.keys.filter(ids.contains).count == ids.count
         }
 
@@ -3480,7 +3520,11 @@ final class TabManager {
                            parents: Dictionary(tabs.compactMap { tab in tab.parentID.map { (tab.id, $0) } }, uniquingKeysWith: { a, _ in a }),
                            groupOf: Dictionary(tabs.compactMap { tab in tab.groupID.map { (tab.id, $0) } }, uniquingKeysWith: { a, _ in a }),
                            groups: groups,
-                           collapsed: Dictionary(tabs.map { ($0.id, $0.isCollapsed) }, uniquingKeysWith: { a, _ in a }))
+                           collapsed: Dictionary(tabs.map { ($0.id, $0.isCollapsed) }, uniquingKeysWith: { a, _ in a }),
+                           customTitles: Dictionary(tabs.compactMap { tab in
+                               guard let title = tab.customTitle, !title.isEmpty else { return nil }
+                               return (tab.id, title)
+                           }, uniquingKeysWith: { a, _ in a }))
     }
 
     /// `old` with each tab that closed and came back since as the tab it is now, so ⌘Z still finds it.
@@ -3499,7 +3543,7 @@ final class TabManager {
         return Arrangement(lists: old.lists.mapValues { $0.map(now) }, pinned: old.pinned.mapValues(now), pairs: old.pairs.map { $0.map(now) },
                            splits: old.splits.map(reopened), tabs: tabs, spaces: byTab(old.spaces), selected: old.selected.mapValues(now),
                            parents: byTab(old.parents.mapValues(now)), groupOf: byTab(old.groupOf), groups: old.groups,
-                           collapsed: byTab(old.collapsed))
+                           collapsed: byTab(old.collapsed), customTitles: byTab(old.customTitles))
     }
 
     /// The same for a split's or tile group's pages.
@@ -3575,6 +3619,7 @@ final class TabManager {
             tab.isFavorite = tab.bookmarkID.map(Library.shared.isFavorite) ?? false
             tab.parentID = tab.bookmarkID == nil ? target.parents[id] : nil
             tab.groupID = tab.bookmarkID == nil ? target.groupOf[id] : nil
+            tab.customTitle = target.customTitles[id]
         }
         // Restore groups as saved but with current fold state; groups of newer tabs stay.
         var restored = target.groups

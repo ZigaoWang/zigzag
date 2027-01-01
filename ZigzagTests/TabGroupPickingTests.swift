@@ -1159,7 +1159,7 @@ struct TabGroupCrossWindowTests {
             defer { source.window?.close(); target.window?.close() }
             let drop = SidebarDrop(section: .bookmarks, index: 0, folder: nil,
                                    place: .gap(above: nil, below: nil, depth: 0))
-            _ = target.listPinTabToWindow(tab, from: source, at: drop)
+            _ = target.listPinTabToWindow([tab], from: source, at: drop)
             let sheets = target.root.overlay.subviews.compactMap { $0 as? ConfirmSheet }
             #expect(sheets.count == 1, "the profile question is asked")
             #expect(sourceManager.tab(with: tab.id) === tab, "the tab stays in its window until the question is answered")
