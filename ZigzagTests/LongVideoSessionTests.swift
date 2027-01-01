@@ -151,12 +151,16 @@ struct LongVideoSessionTests {
                 content.addUserScript(WKUserScript(source: LongVideoSessionTests.counter, injectionTime: .atDocumentStart, forMainFrameOnly: true, in: world))
             }
             before.forEach(content.addUserScript)
-            tab.load(address.appendingPathComponent("watch"))
-            try await Self.waitUntilLoaded(tab)
-            try await Task.sleep(for: .milliseconds(500))
-            if let error = try await webView.callAsyncJavaScript("return window.playError", contentWorld: .page) as? String {
+            do {
+                tab.load(address.appendingPathComponent("watch"))
+                try await Self.waitUntilLoaded(tab)
+                try await Task.sleep(for: .milliseconds(500))
+                if let error = try await webView.callAsyncJavaScript("return window.playError", contentWorld: .page) as? String {
+                    throw NSError(domain: "VideoPlayback", code: 1, userInfo: [NSLocalizedDescriptionKey: error])
+                }
+            } catch {
                 close()
-                throw NSError(domain: "VideoPlayback", code: 1, userInfo: [NSLocalizedDescriptionKey: error])
+                throw error
             }
         }
 
@@ -213,13 +217,18 @@ struct LongVideoSessionTests {
             let trip = await session.roundTrip()
             let began = session.cpu
             watch.start()
-            for n in start..<(start + Self.batch) {
-                let path = try await webView.callAsyncJavaScript("return await go(n);", arguments: ["n": n], contentWorld: .page) as? String
-                #expect(path == "/watch?v=\(n)")
-                // WebKit takes at most 100 address changes in 10 seconds.
-                try await Task.sleep(for: .milliseconds(110))
+            do {
+                for n in start..<(start + Self.batch) {
+                    let path = try await webView.callAsyncJavaScript("return await go(n);", arguments: ["n": n], contentWorld: .page) as? String
+                    #expect(path == "/watch?v=\(n)")
+                    // WebKit takes at most 100 address changes in 10 seconds.
+                    try await Task.sleep(for: .milliseconds(110))
+                }
+                try await Task.sleep(for: .milliseconds(400))
+            } catch {
+                _ = await watch.stop()
+                throw error
             }
-            try await Task.sleep(for: .milliseconds(400))
             longest = max(longest, await watch.stop())
             let spent = session.cpu - began
             let now = await session.counts()
