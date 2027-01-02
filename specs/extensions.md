@@ -378,6 +378,8 @@
   Test: ProxyTunnelTests.aScriptAtAPlainHTTPAddressIsRead
   Test: ProxyTunnelTests.loopbackGoesDirectly
   Test: ProfileProxyTests.privateWindowsInheritAnExtensionsPACProxyWhileAllowed
+- If the PAC runner cannot start when an extension sets its proxy or Zigzag restores it at launch, requests on that route fail until the runner starts or the proxy setting changes. This includes private windows using the proxy and their search suggestions.
+  Test: ProfileProxyTests.aMissingPACRunnerBlocksNormalAndPrivateTraffic
 - A proxy a PAC script names that can't be reached → tried last for 5 minutes, or until the network changes; one that answers but won't reach the site, or breaks off after the tunnel opened → that page fails, nothing else is tried and the proxy isn't marked down; an HTTP or HTTPS one that wants a sign-in → the extension's `onAuthRequired` listeners are asked as for a fixed proxy, and the answer is sent.
   Test: ProxyTunnelTests.aProxyThatRefusesTheSiteIsNotMarkedDown
   Test: ProxyTunnelTests.aNetworkChangeGivesAProxyAnotherChance

@@ -328,6 +328,42 @@ struct ProfileProxyTests {
         #expect(proxy.requests.contains { $0.contains("private-pac.zigzag-test.invalid") })
     }
 
+    @Test(arguments: [false, true])
+    func aMissingPACRunnerBlocksNormalAndPrivateTraffic(restoring: Bool) async throws {
+        let server = try await LocalProxy()
+        defer { server.stop() }
+        let work = try await Workspace()
+        defer { work.cleanUp() }
+        let proxy = work.profile.extensions.bridge.proxy
+        let privateStore = WKWebsiteDataStore.nonPersistent()
+        ProfileProxy.follow(privateStore, profile: work.profile.id, isPrivate: true)
+        work.profile.installs.setAllowsPrivate(work.id, true)
+        let script = "function FindProxyForURL() { return 'PROXY 127.0.0.1:\(server.port)'; }"
+        let value: [String: Any] = ["mode": "pac_script", "pacScript": ["data": script]]
+        proxy.debugFailTunnelStart = true
+        if restoring {
+            let saved: [String: Any] = ["value": value, "scope": "regular"]
+            try JSONSerialization.data(withJSONObject: saved).write(to: work.proxyFile)
+            proxy.restore()
+        } else {
+            _ = try await proxy.call("settings.set", args: [["value": value]], extensionID: work.id)
+        }
+        #expect(proxy.debugTunnel == nil)
+        #expect(proxy.debugReported.contains { $0.fatal && $0.error == "net::ERR_PROXY_CONNECTION_FAILED" })
+        for store in [work.profile.store, privateStore] {
+            let blocked = try #require(store.proxyConfigurations.first)
+            #expect(!blocked.allowFailover)
+            let route = try #require(SecureDNSRoutes.fetchRoute(for: work.profile.id, isPrivate: store === privateStore))
+            #expect(route.proxies.map(\.debugDescription) == store.proxyConfigurations.map(\.debugDescription))
+        }
+
+        proxy.debugFailTunnelStart = false
+        _ = try await proxy.call("settings.set", args: [["value": value]], extensionID: work.id)
+        let url = URL(string: "http://recovered.zigzag-test.invalid/")!
+        #expect(try await title(loading: url, in: privateStore) == "through")
+        #expect(server.requests.contains { $0.contains("recovered.zigzag-test.invalid") })
+    }
+
     @Test(arguments: ["regular_only", "legacy", "regular"])
     func restoredProxyRespectsItsSavedScope(scope: String) async throws {
         let work = try await Workspace()
