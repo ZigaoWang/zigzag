@@ -113,6 +113,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 网页上的视频正在播放或已暂停时，为滑动预览截取整个页面可能导致点击几秒后才有反应。现在 Zigzag 会用该页面之前的截图或背景色作为预览。 ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - 视频一开始播放，Zigzag 就会停止为滑动预览截图，避免刚点暂停时要等一会儿才有反应。 ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - 打开「显示所有标签页」时，背景里不会再透出侧边栏的标签页。
+- 第一次点开 UnDistracted 等扩展时，有时只能看到弹窗的一角。现在 Zigzag 会等按钮和菜单排好再显示弹窗。
 - 在空白空间里，将指针移到折叠的侧边栏上，分隔线的上下两端现在会像网页的边角一样自然地弯曲。 ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
 - 在从屏幕边缘拉出的侧边栏里，指针停在已固定标签页或收藏的方块上，现在会像停在标签页的行上一样，把它的页面拉到侧边栏旁边。分屏或方块组的方块上，出来的是指针下那一部分的页面。 感谢 [Lakeland97](https://github.com/Lakeland97) 的反馈。 ([#982](https://github.com/ZigaoWang/zigzag/issues/982))
 - 实时文件夹现在会保留只有 magnet: 链接的订阅条目，并用链接里的名称作标题。打开一条会交给你的链接规则或打开 magnet 链接的应用，不会留下标签页。 感谢 [Lakeland97](https://github.com/Lakeland97) 的反馈。 ([#976](https://github.com/ZigaoWang/zigzag/issues/976))

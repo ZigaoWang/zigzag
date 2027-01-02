@@ -4,6 +4,39 @@ import os
 
 /// Extension popups, one to a window.
 enum ExtensionPopups {
+    /// WebKit can ask to present a 1 × 1 document before an extension's module
+    /// has mounted its controls. AppKit rounds it up to a cropped 50 × 50 bubble.
+    /// Attach it immediately so focus, dismissal and the anchor still work.
+    @MainActor static func present(_ popover: NSPopover, page: WKWebView?, show: () -> Void) {
+        guard let page, page.intrinsicContentSize.width <= 1, page.intrinsicContentSize.height <= 1 else {
+            show()
+            return
+        }
+        let animates = popover.animates
+        popover.animates = false
+        show()
+        popover.animates = animates
+        guard let window = page.window, popover.contentSize.width <= 50, popover.contentSize.height <= 50 else { return }
+        window.alphaValue = 0
+        Task { @MainActor [weak window, weak popover, weak page] in
+            guard let window else { return }
+            defer { window.alphaValue = 1 }
+            // Don't hide a legitimately small popup indefinitely. Most pages
+            // size themselves on the very next layout.
+            let deadline = ContinuousClock.now + .seconds(1)
+            while let popover, let page, popover.isShown, page.window === window,
+                  popover.contentSize.width <= 50, popover.contentSize.height <= 50 {
+                let size = page.intrinsicContentSize
+                if size.width > 50 || size.height > 50 {
+                    popover.contentSize = NSSize(width: min(800, max(50, size.width)), height: min(600, max(50, size.height)))
+                    return
+                }
+                guard ContinuousClock.now < deadline else { return }
+                try? await Task.sleep(for: .milliseconds(16))
+            }
+        }
+    }
+
     /// The popups that close as `opening` shows in `window`: every other one showing in that window, whichever
     /// extension it's from and whether it came from Site Controls, a pin or a shortcut. Other windows keep theirs.
     static func makingWay<Key: Hashable>(for opening: Key, in window: ObjectIdentifier?, among shown: [Key: ObjectIdentifier?]) -> [Key] {
@@ -2281,7 +2314,9 @@ extension ExtensionHost: WKWebExtensionControllerDelegate {
         // popup. From the window behind, it would be out of sight and close at the first click back in the popup.
         if let popup = (action.associatedTab as? PopupTab)?.popup ?? PopupWindowController.key, popup.window?.isVisible == true {
             endCapturesWhenClosed(popover, action: action, extensionID: context.uniqueIdentifier, window: popup.window, fromPin: false)
-            popup.showExtensionPopover(popover)
+            ExtensionPopups.present(popover, page: action.popupWebView) {
+                popup.showExtensionPopover(popover)
+            }
             popover.contentViewController?.view.window?.makeKey()
             popupsChanged.send()
             completionHandler(nil)
@@ -2303,7 +2338,9 @@ extension ExtensionHost: WKWebExtensionControllerDelegate {
         // One popup to a window: another extension's steps aside, however this one was asked for.
         closeOtherPopups(than: popover, in: place.view.window)
         endCapturesWhenClosed(popover, action: action, extensionID: context.uniqueIdentifier, window: place.view.window, fromPin: fromPin)
-        show(popover, from: place.rect, of: place.view)
+        ExtensionPopups.present(popover, page: action.popupWebView) {
+            show(popover, from: place.rect, of: place.view)
+        }
         // Key, as in Chrome: WebKit sends the pointer's moves only to a key window's page, so tooltips and hover need it (#277).
         popover.contentViewController?.view.window?.makeKey()
         popupsChanged.send()

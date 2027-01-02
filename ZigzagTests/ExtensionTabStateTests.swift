@@ -516,6 +516,31 @@ struct ExtensionTabStateTests {
         }
     }
 
+    @Test func anEmptyPopupWaitsForItsFirstLayout() async throws {
+        guard #available(macOS 15.4, *) else { return }
+        try await world(.chromium, popup: "late.html", prepare: { folder in
+            let html = "<!doctype html><style>body { margin: 0 }</style><body></body>"
+            try Data(html.utf8).write(to: folder.appendingPathComponent("late.html"))
+        }) { _, manager, tabs, context, profile in
+            let controller = try #require(manager.host as? BrowserWindowController)
+            let host = profile.extensions
+            let button = try #require(host.actions(for: tabs[3]).first { $0.id == context.uniqueIdentifier })
+            host.performAction(button, tab: tabs[3], in: controller)
+            defer { host.closePopups(in: controller.window) }
+            try #require(await until { host.isPopupShown(for: button.id) })
+            let popover = try #require(host.lastAction?.popupPopover)
+            let page = try #require(host.lastAction?.popupWebView)
+            let window = try #require(page.window)
+            #expect(window.alphaValue == 0)
+            _ = try await page.evaluateJavaScript("""
+                document.documentElement.style.width = '500px';
+                document.body.style.height = '420px';
+                document.body.textContent = 'Settings';
+                """)
+            #expect(await until { window.alphaValue == 1 && popover.contentSize == NSSize(width: 500, height: 420) })
+        }
+    }
+
     @Test func anExtensionPopupKeepsCoveredTabsFromPreviewing() async throws {
         guard #available(macOS 15.4, *) else { return }
         try await world(.chromium, popup: "page.html") { _, manager, tabs, context, profile in
