@@ -5,6 +5,45 @@ import Testing
 
 /// ConnectGuard, which throttles content scripts reconnecting in a loop, on a fake clock against a stand-in `chrome.runtime`.
 struct ExtensionStormTests {
+    @Test func onlyTheExtensionsOwnModifiedLinkClickIsForwarded() throws {
+        let js = try #require(JSContext())
+        js.exceptionHandler = { _, error in Issue.record("JavaScript: \(error?.toString() ?? "?")") }
+        js.evaluateScript("""
+        var window = globalThis, sent = [], listeners = new Set();
+        var navigator = {userActivation:{isActive:true}};
+        var webkit = {messageHandlers:{zigzagExtensionLink:{postMessage:m=>sent.push(m)}}};
+        function addEventListener(type, f) { listeners.add(f); }
+        function removeEventListener(type, f) { listeners.delete(f); }
+        class Element {
+          dispatchEvent(e) { e.composedPath = () => [this]; listeners.forEach(f=>f(e)); return !e.defaultPrevented; }
+        }
+        const pageDispatch = Element.prototype.dispatchEvent;
+        class HTMLAnchorElement extends Element {
+          hasAttribute(name) { return name === 'href'; }
+        }
+        class HTMLAreaElement extends Element {}
+        class URL { constructor(href) { this.href = href; this.protocol = href.split(':')[0] + ':'; } }
+        class MouseEvent {
+          constructor(init) { Object.assign(this, {type:'click', metaKey:true, shiftKey:false, button:0, bubbles:true, cancelable:true}, init); }
+          preventDefault() { this.defaultPrevented = true; }
+        }
+        const a = new HTMLAnchorElement();
+        a.href = 'https://example.org/';
+        \(ExtensionLinkClick.source)
+        \(ExtensionLinkClick.source)
+        pageDispatch.call(a, new MouseEvent());
+        for (const init of [{defaultPrevented:true}, {metaKey:false}, {altKey:true}, {cancelable:false}])
+          a.dispatchEvent(new MouseEvent(init));
+        navigator.userActivation.isActive = false;
+        a.dispatchEvent(new MouseEvent());
+        navigator.userActivation.isActive = true;
+        """)
+        #expect(js.evaluateScript("sent.length")?.toInt32() == 0)
+        #expect(js.evaluateScript("a.dispatchEvent(new MouseEvent())")?.toBool() == false)
+        #expect(js.evaluateScript("a.dispatchEvent(new MouseEvent({shiftKey:true}))")?.toBool() == false)
+        #expect(js.evaluateScript("sent.length === 2 && sent[0].kind === 'link' && !sent[0].shift && sent[1].shift && listeners.size === 0")?.toBool() == true)
+    }
+
     /// The guard on a stand-in runtime. `connects` counts connects; `ports` holds them with `close()`; with `turnAway` set the background closes each port right after opening.
     private func world() throws -> JSContext {
         let context = try #require(JSContext())

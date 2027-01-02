@@ -308,6 +308,7 @@ final class BridgeUserScripts: BridgeNamespace {
             guard let context = host.context(for: id), PrivateAccess.sees(isPrivate: isPrivate, allowed: context.hasAccessToPrivateData) else { continue }
             // Any extension's content-script world may report throttled connects (ConnectGuard).
             handlers.append((Self.contentScriptWorld(id), ConnectGuard.handlerName))
+            handlers.append((Self.contentScriptWorld(id), ExtensionLinkClick.handler))
             let firefox = firefoxScripts(id, context: context)
             scripts += firefox.scripts
             if firefox.usesPage { usesPage = true }
@@ -722,6 +723,19 @@ final class BridgeUserScripts: BridgeNamespace {
         guard let webView = message.webView, let body = message.body as? [String: Any], let kind = body.string("kind") else { return (nil, "Unknown message") }
         let frame = message.frameInfo
         let isPrivate = !webView.configuration.websiteDataStore.isPersistent
+        if message.name == ExtensionLinkClick.handler {
+            guard let world = message.world.name, world.hasPrefix("WebExtension-") else { return (nil, nil) }
+            let id = String(world.dropFirst("WebExtension-".count))
+            guard let context = host.context(for: id),
+                  PrivateAccess.sees(isPrivate: isPrivate, allowed: context.hasAccessToPrivateData),
+                  let tab = (webView as? BrowserWebView)?.owner, tab.webView === webView, !tab.isClosed,
+                  let raw = body["url"] as? String, let url = URL(string: raw),
+                  ["http", "https"].contains(url.scheme?.lowercased() ?? ""), url.host != nil,
+                  url.user == nil, url.password == nil, let front = body["shift"] as? Bool else { return (nil, nil) }
+            tab.host?.tab(tab, openURL: url, disposition: front ? .foregroundTab : .backgroundTab,
+                          by: tab.linkSender(asker: frame.securityOrigin, wasClicked: false))
+            return (nil, nil)
+        }
         if message.name == Self.relayHandler {
             // From the extension's content-script world: something for a user-script world in the same frame.
             guard let worldName = message.world.name, worldName.hasPrefix("WebExtension-") else { return (nil, nil) }

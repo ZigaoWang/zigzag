@@ -1,6 +1,44 @@
 import AppKit
 import WebKit
 
+/// WebKit drops the modifiers on a content script's simulated link click (#1138).
+/// Observe only dispatches made in that isolated world. A page dispatching an
+/// identical event does not call this world's dispatchEvent.
+nonisolated enum ExtensionLinkClick {
+    static let handler = "zigzagExtensionLink"
+    static let source = """
+    (() => {
+      if (typeof Element === 'undefined' || typeof window === 'undefined') return;
+      const relay = window.webkit?.messageHandlers?.zigzagExtensionLink;
+      if (!relay || globalThis.__zigzagLinkDispatch) return;
+      const dispatch = Element.prototype.dispatchEvent;
+      const withModifiers = function(event) {
+        if (!(event instanceof MouseEvent) || event.type !== 'click' || !event.metaKey || event.button !== 0 ||
+            event.ctrlKey || event.altKey || !event.bubbles || !event.cancelable || !navigator.userActivation?.isActive)
+          return dispatch.call(this, event);
+        // Let the page handle or cancel its link first. Remove the listener even
+        // if propagation stops before the event reaches the window.
+        const follow = click => {
+          if (click !== event || click.defaultPrevented) return;
+          const a = click.composedPath().find(node => node instanceof HTMLAnchorElement || node instanceof HTMLAreaElement);
+          if (!a || a.isContentEditable || a.hasAttribute('download') || !a.hasAttribute('href')) return;
+          let url;
+          try { url = new URL(a.href); } catch { return; }
+          if (!/^https?:$/.test(url.protocol) || url.username || url.password ||
+              (url.hash && url.href.split('#')[0] === location.href.split('#')[0])) return;
+          relay.postMessage({kind: 'link', url: url.href, shift: click.shiftKey});
+          click.preventDefault();
+        };
+        window.addEventListener('click', follow);
+        try { return dispatch.call(this, event); }
+        finally { window.removeEventListener('click', follow); }
+      };
+      Object.defineProperty(Element.prototype, 'dispatchEvent', {value: withModifiers, configurable: true, writable: true});
+      globalThis.__zigzagLinkDispatch = true;
+    })();
+    """
+}
+
 /// Throttles a content script that reconnects to its background in a tight loop.
 ///
 /// Some extensions reconnect a port from every frame as soon as it closes (vuex-webextensions' store sync). When the
