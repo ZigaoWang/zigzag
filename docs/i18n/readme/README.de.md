@@ -18,7 +18,7 @@ Diese Seite ist eine Übersetzung der README.md. Weichen sie voneinander ab, gil
 
 <p align="center">
   Deine Tabs in einer Seitenleiste, in Spaces gruppiert. Eine native Mac-App in Swift auf WebKit,<br>
-  installiert etwa 55 MB groß, ohne Account und ohne Telemetrie.
+  ohne Account und ohne Telemetrie.
 </p>
 
 ## Warum ich es gebaut habe
@@ -99,11 +99,12 @@ Unter [Datenschutz](#datenschutz) steht alles, womit Zigzag sich von selbst verb
 | **Website-Einstellungen** | Ein Bereich pro Website: Zoom, Berechtigungen (Kamera, Mikrofon, Standort, Mitteilungen, Pop-ups, Öffnen von Apps, Bildschirmfreigabe, WebRTC), jede auf „Fragen“, „Erlauben“ oder „Blockieren“ gestellt, JavaScript ein oder aus, das Zertifikat, Erweiterungen und Schalter für dunkle Seiten, Werbeblocker und Cookie-Banner. Fragt eine Website nach einer davon, fragt sie auf einer einzigen Karte über der Seite, für dieses Mal oder immer, und eine Website, der du abgesagt hast, fragt nicht mehr. |
 | **Boosts** | „Element ausblenden“ blendet die Teile einer Website aus, die du nicht willst, etwa ein Banner oder eine Seitenleiste, und „Stil bearbeiten“ gibt einer Website eigenes CSS. Beides findest du im Menü ⋯ der Website-Einstellungen, und es bleibt bei der Website. |
 | **Entwicklermodus** | Für die Websites, die du baust, zunächst `localhost`: die Konsole mit Fehlerzähler, „Element untersuchen“, Gerätegrößen, hell und dunkel, Druckstile, JavaScript, Bilder oder Stile aus, ein anderer User-Agent und ein QR-Code, um die Seite auf dem iPhone zu öffnen. |
-| **Erweiterungen** | Aus dem Chrome Web Store, wo der Button des Stores „Zu Zigzag hinzufügen“ heißt. 1Password, Bitwarden, Dark Reader, Tampermonkey und die meisten beliebten funktionieren; was nicht geht, steht weiter unten. |
-| **Import** | Lesezeichen, Verlauf, Passwörter, Anmeldungen und Erweiterungen aus Arc, Chrome, Safari, Dia, Edge, Brave, Vivaldi, Opera, Comet, Helium, Yandex, Whale, Chromium, Thorium, Firefox, Zen und Orion. |
+| **Erweiterungen** | Aus dem Chrome Web Store oder von Firefox Add-ons, wo der Button des Stores „Zu Zigzag hinzufügen“ heißt. 1Password, Bitwarden, Dark Reader, Tampermonkey und die meisten beliebten funktionieren; was nicht geht, steht weiter unten. |
+| **Import** | Lesezeichen und Verlauf aus Arc, Chrome, Safari, Dia, Edge, Brave, Vivaldi, Opera, Comet, Helium, Yandex, Whale, Chromium, Thorium, Firefox, Zen und Orion. Ob auch Passwörter, Anmeldungen und Erweiterungen mitkommen, hängt vom Browser ab. |
 | **Downloads** | Schicke Dateien eines Typs in einen eigenen Ordner oder öffne sichere wie PDFs, sobald sie gesichert sind. Regeln übergeben einen Link oder einen Download an eine App, ein Skript oder einen Download-Manager wie aria2, nachdem sie dich gefragt haben. Siehe [docs/download-rules.md](../../../docs/download-rules.md). |
 | **Automation** | AppleScript, Kurzbefehle und `osascript` können Tabs auflisten und öffnen und Seiten lesen, in der Form, wie Safari und Chrome sie annehmen. Siehe [docs/automation.md](../../../docs/automation.md). |
-| **KI-Apps** | Aus, bis du es einschaltest: KI-Apps auf deinem Mac können deine Tabs über MCP nutzen, nie private Fenster oder Passwörter. Siehe [docs/automation.md](../../../docs/automation.md#ai-apps-mcp). |
+| **KI-Apps** | Aus, bis du es einschaltest: KI-Apps auf deinem Mac können deine Tabs über MCP nutzen, nie private Fenster oder Passwörter. Siehe [docs/automation.md](../../../docs/automation.md#ai-apps-mcp). [Terminal](../../../docs/automation.md#the-zigzag-command) |
+| **iCloud** | Einstellungen › Allgemein › Mit iCloud synchronisieren. Auf jedem Mac wählst du aus, was du synchronisieren möchtest. Wenn du einen synchronisierten Tab schließt, wird er auf allen Macs geschlossen. |
 | **Deine Daten** | „Ablage“ › „Deine Daten exportieren …“ sichert deine fixierten Tabs und Favoriten als Standard-HTML-Datei, die jeder Browser importiert, und ein vollständiges Zigzag-Backup samt Lesezeichen, das du auf einem anderen Mac wiederherstellen kannst. |
 | **Sprachen** | Englisch, Vereinfachtes Chinesisch, Traditionelles Chinesisch, Japanisch, Koreanisch, Deutsch, Französisch, Italienisch, Spanisch, Brasilianisches Portugiesisch, Russisch, Niederländisch, Polnisch und Türkisch. |
 | **Und** | Reader, PDF-Viewer, Handoff auf dein iPhone, iPad oder einen anderen Mac, Bildschirmfoto eines Bereichs, eines Teils der Seite oder der ganzen Seite (⇧⌘2), Übersetzung auf dem Gerät, „Auf Seite suchen“ mit Markierung jedes Treffers, ein Menü „Verlauf“ mit „Zuletzt geschlossen“ und den letzten sieben Tagen, ein Standard-Seitenzoom, eine Adressleiste über der Seite, wenn du eine haben möchtest, Bild-in-Bild, private Fenster, Web-Inspektor. |
@@ -112,24 +113,24 @@ Unter [Datenschutz](#datenschutz) steht alles, womit Zigzag sich von selbst verb
 
 Es ist mein Alltagsbrowser, aber Zigzag ist jung, und du wirst Fehler finden. Was Arc-Nutzern auffallen wird:
 
-- Kein Sync zwischen Macs oder aufs iPhone. Passwörter synchronisieren über den iCloud-Schlüsselbund; Spaces und Tabs nicht.
+- Keine App für iPhone oder iPad.
 - Space-Symbole kommen nicht aus Arc mit; wähle sie in Zigzag neu aus. Space-Farben werden als nächstliegende Zigzag-Farbe übernommen.
 - Keine Easels oder Notes, und Boosts sind nur CSS („Element ausblenden“ und „Stil bearbeiten“, keine Skripte pro Website). Keine in den Browser eingebaute KI: KI-Apps können Zigzag nur über MCP nutzen, wenn du es einschaltest.
-- Ein paar Chrome-Erweiterungs-APIs fehlen noch: die Tabgruppen-API, Debugger-Einstellungen, Chromes eigene Anmeldung mit dem Google-Account (`identity.getAuthToken`) und das alte Request-Blocking per webRequest. Proxy-Erweiterungen können einen festen HTTP-, HTTPS- oder SOCKS5-Proxy oder ein PAC-Skript festlegen. Die automatische Proxy-Erkennung wird nicht unterstützt.
+- Ein paar Chrome-Erweiterungs-APIs fehlen noch: die Tabgruppen-API, Debugger-Einstellungen, Chromes eigene Anmeldung mit dem Google-Account (`identity.getAuthToken`) und das alte Request-Blocking per webRequest. Proxy-Erweiterungen können einen festen HTTP-, HTTPS- oder SOCKS5-Proxy oder ein PAC-Skript festlegen. Die automatische Proxy-Erkennung wird nicht unterstützt. Für Updates von Firefox-Add-ons installierst du die neue Version aus dem Store.
 - Websites können dir nur Mitteilungen schicken, solange sie in einem Tab geöffnet sind. Web Push, also Mitteilungen einer geschlossenen Website, wird noch nicht unterstützt.
 - EasyList und die anderen eingebauten Blocklisten werden mit Zigzag aktualisiert, nicht von selbst; nur die Listen von uBlock Origin tun das.
 - Nur ab macOS 15.4.
 
 ## Wie es gebaut ist
 
-Zigzag besteht aus etwa 170.000 Zeilen Swift 6 und AppKit rund um `WKWebView`. Es gibt kein Chromium und kein Electron: Die
+Zigzag verwendet Swift 6 und AppKit rund um `WKWebView`. Es gibt kein Chromium und kein Electron: Die
 Engine ist das WebKit, das mit macOS kommt, weshalb die App klein ist und Sicherheitskorrekturen der Engine
 mit macOS-Updates eintreffen statt von mir.
 
 | Teil | Wie |
 |---|---|
 | **Seiten** | Ein `WKWebView` pro Tab. Tabs, die du länger nicht benutzt hast, können ruhen gelassen werden: Die Web View wird freigegeben, und der Tab behält seinen Schnappschuss und Zustand, dann lädt er neu, wenn du zurückkommst. Private Fenster nutzen einen nicht persistenten Datenspeicher. |
-| **Erweiterungen** | WebKits Unterstützung für Web-Erweiterungen (`WKWebExtensionController`, der Grund für das Minimum macOS 15.4). Zigzag lädt das CRX3-Paket aus dem Chrome Web Store, prüft seine Signaturen und lädt es. Chrome-APIs, die WebKit nicht hat (Verlauf, Lesezeichen, Downloads, Mitteilungen, Seitenbereiche, Offscreen-Seiten, Web-Anmeldung, Tab-Audio, Seiten für neue Tabs, Benutzerskripte, Proxys und mehr), beantwortet Zigzag selbst über eine kleine Brücke, geprüft gegen die eigenen Berechtigungen jeder Erweiterung. Eine Suchmaschine, die eine Erweiterung mitbringt (`search_provider`), kommt in die Auswahl unter „Einstellungen“ und wird erst verwendet, wenn du sie wählst. Native Messaging verbindet die Helfer-Apps von 1Password und anderen Erweiterungen. |
+| **Erweiterungen** | WebKits Unterstützung für Web-Erweiterungen (`WKWebExtensionController`, der Grund für das Minimum macOS 15.4). Zigzag lädt das CRX3-Paket aus dem Chrome Web Store, prüft seine Signaturen und lädt es. Bei Firefox-Add-ons prüft Zigzag die SHA-256-Prüfsumme des Pakets anhand der Angabe auf addons.mozilla.org. Chrome-APIs, die WebKit nicht hat (Verlauf, Lesezeichen, Downloads, Mitteilungen, Seitenbereiche, Offscreen-Seiten, Web-Anmeldung, Tab-Audio, Seiten für neue Tabs, Benutzerskripte, Proxys und mehr), beantwortet Zigzag selbst über eine kleine Brücke, geprüft gegen die eigenen Berechtigungen jeder Erweiterung. Eine Suchmaschine, die eine Erweiterung mitbringt (`search_provider`), kommt in die Auswahl unter „Einstellungen“ und wird erst verwendet, wenn du sie wählst. Native Messaging verbindet die Helfer-Apps von 1Password und anderen Erweiterungen. |
 | **Sandboxing** | Bilder und PDFs von Websites werden in zwei Sandbox-XPC-Helfern gelesen, `ZigzagImageDecoder` und `ZigzagPDFRenderer`, ohne Netzwerk und ohne Dateizugriff, sodass ein fehlerhaftes Bild oder PDF nicht an deine Passwörter oder Profile kommt. Der PDF-Viewer zeichnet die Seiten, die der Helfer rendert; die App öffnet das PDF einer Website nie selbst. |
 | **Sichere Verbindungen** | Zertifikatswarnungen sagen unter „Details“, was nicht stimmt. Eine Website, die per HSTS-Header oder auf Chromiums Preload-Liste (mitgeliefert, etwa 95.000 Namen, nur gelesen, wenn eine Warnung es braucht) ausschließlich sichere Verbindungen verlangt hat, bekommt kein „Trotzdem besuchen“, wie in Safari und Chrome. Einer Website, die ein Zertifikat zu deiner Identifizierung verlangt, werden die Zertifikate in deinem Schlüsselbund angeboten, die sie akzeptieren würde, wie in Safari: Füge eines hinzu, indem du seine .p12 in der Schlüsselbundverwaltung öffnest. |
 | **Werbeblocker** | EasyList, EasyPrivacy und EasyList China, vorab mit SafariConverterLib in Content-Rule-Listen (`WKContentRuleListStore`) umgewandelt, einmal kompiliert und gecacht. Die Listen von uBlock Origin, geladen, wenn sie ablaufen, werden von der Adblocker-Engine von Ghostery in einem eigenen JavaScript-Kontext abgeglichen, und jede Seite bekommt die Scriptlets und Ausblendregeln, die ihre Website braucht, sobald sie zu laden beginnt. |
@@ -143,7 +144,7 @@ mit macOS-Updates eintreffen statt von mir.
 | **Updates** | Sparkle 2, mit EdDSA-signierten Updates von zigzagbrowser.com, auf einem stabilen oder einem Beta-Feed. Releases sind mit Developer ID signiert und notarisiert. |
 
 Der Quellcode ist nach Funktionen gegliedert: `Sidebar`, `Tabs`, `Web`, `Extensions`, `Passwords`, `Import`, `Profiles`,
-`CommandBar`, `Desk` (alle Tabs auf einmal), `WebApps`, `Developer`, `MCP` (KI-Apps), `Settings`, `Window` und
+`CommandBar`, `Desk` (alle Tabs auf einmal), `WebApps`, `Developer`, `MCP` (KI-Apps), `Sync` (iCloud), `Settings`, `Window` und
 `Design` (Zigzags eigene gezeichnete Bedienelemente und Design-Tokens). Über 4.000 Tests decken Import, Passwörter, Erweiterungen,
 Adressverarbeitung, Verlauf, KI-Apps und die Sicherheitskorrekturen ab.
 
@@ -155,16 +156,16 @@ Verbindungen, die Zigzag von selbst aufbaut, abgesehen von den Seiten, die du ö
 - **Updates.** Alle paar Stunden und nachdem dein Mac aufgewacht ist, liest Zigzag den Update-Feed auf zigzagbrowser.com. Die
   Anfrage nennt die Version von Zigzag und sonst nichts; kein Systemprofil wird gesendet. Eine neue Version wird ebenfalls von dort geladen.
 - **Suchvorschläge.** Während du in der Adressleiste tippst, geht der Text für Vorschläge an deine Suchmaschine,
-  ohne Cookies. Google, DuckDuckGo, Brave, Bing, Kagi und Ecosia bieten sie an; bei jeder anderen Suchmaschine wird nichts
-  gesendet. Schalte sie unter „Einstellungen“ › „Suche“ aus.
+  ohne Cookies. Google, DuckDuckGo, Brave, Bing, Kagi und Ecosia bieten sie an. Erweiterungen mit einer eigenen Adresse für Suchvorschläge können ebenfalls Anfragen erhalten. Schalte sie unter „Einstellungen“ › „Suche“ aus.
 - **Website-Symbole.** Symbole kommen von jeder Website selbst, auch für fixierte Tabs, Favoriten und importierte Lesezeichen, die du
   noch nicht geöffnet hast.
 - **Filterlisten.** Beim Start und dann, wenn sie ablaufen, alle paar Stunden bis einmal am Tag, lädt Zigzag die Filterlisten von uBlock
   Origin von den eigenen Adressen von uBlock Origin (GitHub Pages, Cloudflare Pages oder jsDelivr) und dessen
   Scriptlets vom CDN von Ghostery. Außerdem lädt es Zigzags eigene kurze Liste mit Website-Korrekturen von zigzagbrowser.com.
   Die Anfragen tragen keine Cookies und nichts über dich oder dein Surfen.
-- **Erweiterungen.** Beim Installieren wird eine aus dem Chrome Web Store geladen. Beim Start, höchstens einmal am Tag, fragt Zigzag
-  den Store, ob es für deine Erweiterungen Updates gibt, wodurch ihre IDs und Versionen an Google gehen.
+- **Erweiterungen.** Erweiterungen kommen aus dem Chrome Web Store oder von addons.mozilla.org. Höchstens einmal täglich fragt Zigzag bei Google mit ID und Version der Chrome-Erweiterungen nach Updates.
+- Live-Ordner prüfen ihre Quellen alle 30 Minuten ohne Cookies, im Stromsparmodus stündlich.
+- **iCloud.** Standardmäßig ausgeschaltet. Deine Spaces, Profile, fixierten Tabs, Ordner, Favoriten, Live-Ordner und Einstellungen werden über deine eigene iCloud synchronisiert. Offene Tabs und die Liste der Erweiterungen sind standardmäßig aus. Für offene Tabs müssen Spaces synchronisiert werden. Andere Macs bieten dir die Erweiterungen zur Installation an. Verlauf, Lesezeichen, Websitedaten und Downloads bleiben auf diesem Mac.
 - **Konfiguration.** Die Willkommensbildschirme zeigen ein paar Website-Symbole aus dem Symboldienst von Google.
 
 Die Übersetzung läuft auf deinem Mac, mit der Übersetzung von Apple auf dem Gerät. Warnungen vor betrügerischen Websites stammen von WebKit selbst,
@@ -192,29 +193,27 @@ Updates installieren sich von selbst. Was sich in jeder Version geändert hat, s
 
 ## Aus dem Quellcode bauen
 
-Voraussetzungen: macOS 15.4 oder neuer, Xcode 27 oder neuer und [XcodeGen](https://github.com/yonaskolb/XcodeGen).
+Voraussetzungen: macOS 15.4 oder neuer, Xcode 27 oder neuer mit dem macOS 27 SDK und [XcodeGen](https://github.com/yonaskolb/XcodeGen).
 
 ```sh
 brew install xcodegen
 git clone https://github.com/ZigaoWang/zigzag.git
 cd zigzag
+cp -n Config/Local.example.xcconfig Config/Local.xcconfig
 scripts/generate.sh
 open Zigzag.xcodeproj
 ```
 
+Wähle in `Config/Local.xcconfig` eine eigene Bundle-ID. Für die Ad-hoc-Signierung bleibt das Team leer. [Signierung](../../../CONTRIBUTING.md#build-and-run)
+
 Führe das Schema **Zigzag** aus. Debug-Builds laufen als eigene App, „Zigzag Dev“, mit eigenen Daten, sodass sie dein
 alltägliches Zigzag nie anrühren.
 
-Kopiere für einen Debug-Build `Config/Local.example.xcconfig` nach `Config/Local.xcconfig` und passe die Kopie an.
-
-- `DEVELOPMENT_TEAM`: deine eigene Team-ID („Xcode“ › „Einstellungen“ › „Accounts“ zeigt sie).
-- Der Debug-`PRODUCT_BUNDLE_IDENTIFIER`: eine eigene, etwa `com.yourname.zigzag.dev`, da
-  `wang.zigao.zigzag.dev` für mein Team registriert ist.
 
 Die Tests ausführen:
 
 ```sh
-xcodebuild test -project Zigzag.xcodeproj -scheme Zigzag
+TEST_RUNNER_ZIGZAG_TEST_VAULT=memory xcodebuild test -project Zigzag.xcodeproj -scheme Zigzag
 ```
 
 ## Mitwirken

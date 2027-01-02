@@ -18,7 +18,7 @@ Ta strona jest tłumaczeniem pliku README.md; jeśli się różnią, obowiązuje
 
 <p align="center">
   Twoje karty na pasku bocznym, pogrupowane w przestrzenie. Natywna aplikacja na Maca napisana w Swift na WebKit,<br>
-  po instalacji zajmuje około 55 MB, bez konta i bez telemetrii.
+  bez konta i bez telemetrii.
 </p>
 
 ## Dlaczego go stworzyłem
@@ -84,12 +84,12 @@ Cześć, jestem Zigao, uczeń liceum z Szanghaju. Codziennie korzystałem z Arc.
 | **Ustawienia witryny** | Jeden panel na witrynę: powiększenie, uprawnienia (kamera, mikrofon, lokalizacja, powiadomienia, wyskakujące okna, otwieranie aplikacji, udostępnianie ekranu, WebRTC), każde ustawione na „Pytaj”, „Zezwól” lub „Zablokuj”, JavaScript włączony lub wyłączony, certyfikat, rozszerzenia oraz przełączniki ciemnych stron, blokowania reklam i banerów cookie. Gdy witryna o coś prosi, pyta na jednej karcie nad stroną, na tym razie lub na stałe, a witryna, której odmówisz, przestaje pytać. |
 | **Boosts** | „Ukryj element” ukrywa części witryny, których nie chcesz, na przykład baner lub pasek boczny, a „Edytuj styl” dodaje witrynie twój własny CSS. Oba są w menu ⋯ panelu „Ustawienia witryny” i zostają przy witrynie. |
 | **Tryb programisty** | Dla witryn, które budujesz, na początek `localhost`: konsola z licznikiem błędów, „Zbadaj element”, rozmiary urządzeń, jasny i ciemny wygląd, style do druku, JavaScript, obrazy lub style wyłączone, inny user agent i kod QR do otwarcia strony na telefonie. |
-| **Rozszerzenia** | Z Chrome Web Store, gdzie przycisk sklepu brzmi „Dodaj do Zigzag”. 1Password, Bitwarden, Dark Reader, Tampermonkey i większość popularnych działają; poniżej opisano, co nie działa. |
-| **Import** | Zakładki, historia, hasła, logowania i rozszerzenia z Arc, Chrome, Safari, Dia, Edge, Brave, Vivaldi, Opera, Comet, Helium, Yandex, Whale, Chromium, Thorium, Firefox, Zen i Orion. |
+| **Rozszerzenia** | Zainstalujesz je z Chrome Web Store lub Firefox Add-ons przyciskiem „Dodaj do Zigzag”. Działają 1Password, Bitwarden, Dark Reader, Tampermonkey i większość popularnych rozszerzeń. Ograniczenia opisano poniżej. |
+| **Import** | Zakładki i historia z przeglądarek Arc, Chrome, Safari, Dia, Edge, Brave, Vivaldi, Opera, Comet, Helium, Yandex, Whale, Chromium, Thorium, Firefox, Zen i Orion. Możliwość przeniesienia haseł, aktywnych sesji i rozszerzeń zależy od przeglądarki. |
 | **Pobrane** | Wysyłaj pliki danego typu do osobnego folderu albo otwieraj bezpieczne, takie jak PDF-y, po zachowaniu. Reguły przekazują link lub pobranie do aplikacji, skryptu albo menedżera pobierania, takiego jak aria2, zawsze po zapytaniu. Zobacz [docs/download-rules.md](../../../docs/download-rules.md). |
 | **Automatyzacja** | AppleScript, Skróty i `osascript` mogą wyświetlać i otwierać karty oraz czytać strony, w sposób przyjęty w Safari i Chrome. Zobacz [docs/automation.md](../../../docs/automation.md). |
-| **Aplikacje AI** | Wyłączone, dopóki ich nie włączysz: aplikacje AI na twoim Macu mogą używać twoich kart przez MCP, nigdy okien prywatnych ani haseł. Zobacz [docs/automation.md](../../../docs/automation.md#ai-apps-mcp). |
-| **Twoje dane** | „Plik” › „Eksportuj dane…” zachowuje przypięte karty i ulubione jako standardowy plik HTML, który zaimportuje każda przeglądarka, oraz pełną kopię zapasową Zigzag, razem z zakładkami, którą można przywrócić na innym Macu. |
+| **Aplikacje AI** | Domyślnie dostęp jest wyłączony. Aplikacje AI na Macu mogą korzystać z kart przez MCP, ale nie mają dostępu do okien prywatnych ani haseł. [Polecenie `zigzag`](../../../docs/automation.md#the-zigzag-command) korzysta z tych samych [uprawnień MCP](../../../docs/automation.md#ai-apps-mcp). |
+| **Twoje dane** | W sekcji „Ustawienia” › „Ogólne” › „Synchronizuj z iCloud” wybierz, co synchronizować między Macami. Po włączeniu synchronizacji otwartych kart zamknięcie karty na jednym Macu zamyka ją też na pozostałych. „Plik” › „Eksportuj dane…” zachowuje przypięte karty i ulubione jako standardowy plik HTML, który zaimportuje każda przeglądarka, oraz pełną kopię zapasową Zigzag, razem z zakładkami, którą można przywrócić na innym Macu. |
 | **Języki** | Angielski, chiński uproszczony, chiński tradycyjny, japoński, koreański, niemiecki, francuski, włoski, hiszpański, portugalski brazylijski, rosyjski, niderlandzki, polski i turecki. |
 | **Oraz** | Czytnik, przeglądarka PDF, Handoff na iPhone'a, iPada lub innego Maca, przechwytywanie obszaru, fragmentu strony albo całej strony (⇧⌘2), tłumaczenie na urządzeniu, wyszukiwanie na stronie zaznaczające każde trafienie, menu „Historia” z pozycją „Ostatnio zamknięte” i ostatnimi siedmioma dniami, domyślne powiększenie strony, pasek adresu nad stroną, jeśli wolisz go mieć, Obraz w obrazie, okna prywatne, Inspektor WWW. |
 
@@ -97,22 +97,22 @@ Cześć, jestem Zigao, uczeń liceum z Szanghaju. Codziennie korzystałem z Arc.
 
 To moja codzienna przeglądarka, ale Zigzag jest młody i znajdziesz w nim błędy. Rzeczy, które zauważą użytkownicy Arc:
 
-- Brak synchronizacji między Macami ani z iPhone'em. Hasła synchronizują się przez Pęk kluczy iCloud; przestrzenie i karty nie.
+- Nie ma aplikacji na iPhone’a ani iPada. Historia i zakładki są przechowywane lokalnie na każdym Macu.
 - Ikony przestrzeni nie przenoszą się z Arc; wybierz je ponownie w Zigzag. Kolory przestrzeni przenoszą się jako najbliższy kolor Zigzag.
 - Brak Easeli i Notatek, a Boosts to tylko CSS („Ukryj element” i „Edytuj styl”, bez skryptów dla witryn). Brak AI wbudowanego w przeglądarkę: aplikacje AI mogą używać Zigzag przez MCP tylko wtedy, gdy to włączysz.
-- Brakuje kilku API rozszerzeń Chrome: API grup kart, ustawień debuggera, logowania do konta Google w Chrome (`identity.getAuthToken`) oraz starego blokowania żądań webRequest. Rozszerzenia proxy mogą ustawić stały serwer proxy HTTP, HTTPS lub SOCKS5 albo skrypt PAC. Automatyczne wykrywanie serwera proxy nie jest obsługiwane.
+- Brakuje kilku API rozszerzeń Chrome: API grup kart, API debuggera, logowania do konta Google w Chrome (`identity.getAuthToken`) oraz starego blokowania żądań webRequest. Rozszerzenia proxy mogą ustawić stały serwer proxy HTTP, HTTPS lub SOCKS5 albo skrypt PAC. Automatyczne wykrywanie serwera proxy nie jest obsługiwane. Dodatki z Firefox Add-ons nie aktualizują się automatycznie. Aby zaktualizować dodatek, zainstaluj nowszą wersję ze sklepu.
 - Witryny mogą wysyłać powiadomienia tylko wtedy, gdy są otwarte w karcie. Web Push, czyli powiadomienia z zamkniętej witryny, nie jest jeszcze obsługiwany.
 - EasyList i pozostałe wbudowane listy blokujące aktualizują się wraz z Zigzag, a nie same; tylko listy uBlock Origin aktualizują się same.
 - Tylko macOS 15.4 lub nowszy.
 
 ## Jak jest zbudowany
 
-Zigzag to około 170 000 linii Swift 6 i AppKit wokół `WKWebView`. Nie ma w nim Chromium ani Electrona: silnikiem jest WebKit dostarczany z macOS, dlatego aplikacja jest mała, a poprawki bezpieczeństwa silnika przychodzą z aktualizacjami macOS, a nie ode mnie.
+Zigzag powstał w języku Swift 6 z użyciem AppKit i `WKWebView`. Nie korzysta z Chromium ani Electrona. Silnik WebKit jest częścią macOS, dzięki czemu aplikacja zajmuje mało miejsca, a poprawki bezpieczeństwa silnika trafiają na Maca wraz z aktualizacjami systemu.
 
 | Część | Jak |
 |---|---|
 | **Strony** | Jeden `WKWebView` na kartę. Karty, których od dawna nie używasz, mogą zostać uśpione: widok internetowy jest zwalniany, a karta zachowuje swój obraz i stan, po czym wczytuje się ponownie, gdy do niej wrócisz. Okna prywatne używają nietrwałego magazynu danych. |
-| **Rozszerzenia** | Obsługa rozszerzeń internetowych w WebKit (`WKWebExtensionController`, powód minimum macOS 15.4). Zigzag pobiera pakiet CRX3 z Chrome Web Store, sprawdza jego podpisy i go ładuje. API Chrome, których WebKit nie ma (historia, zakładki, pobieranie, powiadomienia, panele boczne, strony offscreen, logowanie przez internet, dźwięk kart, strony nowej karty, skrypty użytkownika, proxy i inne), obsługuje sam Zigzag przez niewielki most, sprawdzany względem uprawnień każdego rozszerzenia. Wyszukiwarka dodana przez rozszerzenie (`search_provider`) trafia na listę wyborów w ustawieniach i jest używana dopiero po jej wybraniu. Native messaging łączy aplikacje pomocnicze 1Password i innych rozszerzeń. |
+| **Rozszerzenia** | Obsługa rozszerzeń internetowych w WebKit (`WKWebExtensionController`, powód minimum macOS 15.4). Zigzag sprawdza podpisy pakietów CRX3 z Chrome Web Store. W przypadku dodatków z addons.mozilla.org porównuje sumę kontrolną SHA-256 pakietu z wartością opublikowaną w sklepie. API Chrome, których WebKit nie ma (historia, zakładki, pobieranie, powiadomienia, panele boczne, strony offscreen, logowanie przez internet, dźwięk kart, strony nowej karty, skrypty użytkownika, proxy i inne), obsługuje sam Zigzag przez niewielki most, sprawdzany względem uprawnień każdego rozszerzenia. Wyszukiwarka dodana przez rozszerzenie (`search_provider`) trafia na listę wyborów w ustawieniach i jest używana dopiero po jej wybraniu. Native messaging łączy aplikacje pomocnicze 1Password i innych rozszerzeń. |
 | **Piaskownica** | Obrazy i PDF-y z witryn są odczytywane w dwóch izolowanych pomocnikach XPC, `ZigzagImageDecoder` i `ZigzagPDFRenderer`, bez dostępu do sieci i plików, więc uszkodzony obraz lub PDF nie dosięgnie twoich haseł ani profili. Przeglądarka PDF rysuje strony wyrenderowane przez pomocnika; aplikacja nigdy sama nie otwiera PDF-a z witryny. |
 | **Bezpieczne połączenia** | Ostrzeżenia o certyfikatach wyjaśniają, co jest nie tak, w sekcji „Szczegóły”. Witryna, która zażądała wyłącznie bezpiecznych połączeń przez nagłówek HSTS lub z listy preload Chromium (dołączonej, około 95 000 nazw, odczytywanej w miejscu tylko wtedy, gdy wymaga tego ostrzeżenie), nie dostaje opcji „Odwiedź tę witrynę mimo to”, jak w Safari i Chrome. Witrynie, która prosi o certyfikat identyfikujący ciebie, są proponowane te z twojego Pęku kluczy, które przyjmie, jak w Safari: dodasz taki, otwierając jego plik .p12 w Dostępie do kluczy. |
 | **Blokowanie reklam** | EasyList, EasyPrivacy i EasyList China, wcześniej skonwertowane przez SafariConverterLib do list reguł treści (`WKContentRuleListStore`), kompilowane raz i buforowane. Listy uBlock Origin, pobierane w miarę wygasania, są dopasowywane przez silnik adblockera Ghostery we własnym kontekście JavaScript, a każda strona dostaje skryptlety i reguły ukrywania potrzebne jej witrynie, gdy zaczyna się wczytywać. |
@@ -120,23 +120,25 @@ Zigzag to około 170 000 linii Swift 6 i AppKit wokół `WKWebView`. Nie ma w ni
 | **Banery cookie** | Autoconsent od DuckDuckGo i jego reguły, dołączone, we własnym świecie skryptów. |
 | **Hasła** | Zachowywane jako elementy Pęku kluczy, więc synchronizuje je Pęk kluczy iCloud, a odblokowuje Touch ID. Klucze dostępu korzystają z uprawnienia Apple dla kluczy dostępu w przeglądarkach. Autouzupełnianie to mały skrypt treści, który wypełnia tylko pola widoczne dla ciebie. |
 | **Import** | Odczytuje własne pliki każdej przeglądarki: `StorableSidebar.json` z Arc, zakładki i historię SQLite z Chromium, `Bookmarks.plist` z Safari, `places.sqlite` z Firefoksa, `favourites.plist` i `history` z Oriona. Hasła z Chromium są odszyfrowywane kluczem z elementu Pęku kluczy tej przeglądarki, po zapytaniu macOS o zgodę. |
-| **Twoje dane** | Przestrzenie, przypięte karty i ulubione w `Library.json`, profile w `Profiles.json`, otwarte karty w `Session.json`, historia w SQLite (jeden plik na profil), wszystko w `~/Library/Application Support/Zigzag`. Zapisy są opóźniane i atomowe, a plik, którego nie da się odczytać, jest odkładany na bok i nigdy nie nadpisywany. |
+| **Twoje dane** | Przestrzenie, przypięte karty i ulubione w `Library.json`, profile w `Profiles.json`, otwarte karty w `Session.json`, historia w SQLite (jeden plik na profil), wszystko w `~/Library/Application Support/Zigzag`. Zapisy są opóźniane i atomowe, a plik, którego nie da się odczytać, jest odkładany na bok i nigdy nie nadpisywany. Do synchronizacji z iCloud Zigzag używa `CKSyncEngine`. Przy pierwszej synchronizacji łączy dane na Macu z danymi w iCloud. |
 | **Czytnik** | Readability od Mozilli, uruchamiane na stronie, wyświetlane własną typografią Zigzag. |
 | **Aplikacje WWW** | Witryna zainstalowana jako aplikacja to osobna mała aplikacja w `~/Applications/Zigzag Apps`, która przekazuje każde uruchomienie do Zigzag, więc strona działa w Zigzag z twoimi logowaniami, rozszerzeniami i blokowaniem. |
 | **Aktualizacje** | Sparkle 2, z aktualizacjami podpisanymi EdDSA z zigzagbrowser.com, w kanale stabilnym lub beta. Wydania są podpisywane Developer ID i notaryzowane. |
 
-Kod źródłowy jest zorganizowany według funkcji: `Sidebar`, `Tabs`, `Web`, `Extensions`, `Passwords`, `Import`, `Profiles`, `CommandBar`, `Desk` (wszystkie karty naraz), `WebApps`, `Developer`, `MCP` (aplikacje AI), `Settings`, `Window` i `Design` (własne rysowane kontrolki i tokeny projektowe Zigzag). Ponad 4000 testów obejmuje import, hasła, rozszerzenia, obsługę adresów, historię, aplikacje AI i poprawki bezpieczeństwa.
+Kod źródłowy jest zorganizowany według funkcji: `Sidebar`, `Tabs`, `Web`, `Extensions`, `Passwords`, `Import`, `Profiles`, `CommandBar`, `Desk` (wszystkie karty naraz), `WebApps`, `Developer`, `MCP` (aplikacje AI), `Sync` (iCloud), `Settings`, `Window` i `Design` (własne rysowane kontrolki i tokeny projektowe Zigzag). Ponad 4000 testów obejmuje import, hasła, rozszerzenia, obsługę adresów, historię, aplikacje AI i poprawki bezpieczeństwa.
 
 ## Prywatność
 
 Bez konta, bez analityki, bez telemetrii. Nic o tym, jak przeglądasz, nie jest do mnie wysyłane. To jedyne połączenia, jakie Zigzag nawiązuje samodzielnie, poza stronami, które otwierasz:
 
 - **Aktualizacje.** Co kilka godzin oraz po wybudzeniu Maca Zigzag odczytuje kanał aktualizacji na zigzagbrowser.com. Żądanie podaje wersję Zigzag i nic więcej; nie jest wysyłany żaden profil systemu. Nowa wersja pobiera się stamtąd.
-- **Podpowiedzi wyszukiwania.** Gdy piszesz w pasku adresu, tekst trafia do twojej wyszukiwarki po podpowiedzi, bez plików cookie. Oferują je Google, DuckDuckGo, Brave, Bing, Kagi i Ecosia; w przypadku każdej innej wyszukiwarki nic nie jest wysyłane. Wyłącz je w „Ustawienia” › „Wyszukiwanie”.
+- **Podpowiedzi wyszukiwania.** Aby wyświetlić podpowiedzi, Zigzag wysyła tekst wpisywany w pasku adresu do wybranej wyszukiwarki bez plików cookie. Obsługują to Google, DuckDuckGo, Brave, Bing, Kagi, Ecosia oraz wyszukiwarki dodane przez rozszerzenia, które podają adres usługi podpowiedzi. Do pozostałych wyszukiwarek nic nie jest wysyłane. Podpowiedzi wyłączysz w sekcji „Ustawienia” › „Wyszukiwanie”.
 - **Ikony witryn.** Ikony pochodzą z samych witryn, także dla przypiętych kart, ulubionych i zaimportowanych zakładek, których jeszcze nie otworzyłeś.
 - **Listy filtrów.** Przy uruchomieniu, a potem w miarę wygasania, co kilka godzin do raz na dzień, Zigzag pobiera listy filtrów uBlock Origin z własnych adresów uBlock Origin (GitHub Pages, Cloudflare Pages lub jsDelivr), a jego skryptlety z CDN Ghostery. Pobiera też krótką listę poprawek witryn Zigzag z zigzagbrowser.com. Żądania nie zawierają plików cookie ani niczego o tobie i twoim przeglądaniu.
-- **Rozszerzenia.** Instalacja pobiera rozszerzenie z Chrome Web Store. Przy uruchomieniu, najwyżej raz na dzień, Zigzag pyta sklep, czy twoje rozszerzenia mają aktualizacje, co wysyła Google ich identyfikatory i wersje.
+- **Rozszerzenia.** Podczas instalacji Zigzag pobiera rozszerzenie z Chrome Web Store lub addons.mozilla.org. Przy uruchamianiu, najwyżej raz dziennie, sprawdza dostępność aktualizacji rozszerzeń z Chrome Web Store, wysyłając do Google ich identyfikatory i wersje.
+- **Foldery na żywo.** Zigzag sprawdza kanał, witrynę lub listę w serwisie GitHub co 30 minut, a w trybie niskiego zużycia energii co godzinę. Żądania nie zawierają plików cookie.
 - **Konfiguracja.** Ekrany powitalne pokazują kilka ikon witryn z usługi ikon Google.
+- **Synchronizacja z iCloud.** Domyślnie wyłączona. Na każdym Macu możesz wybrać, które dane synchronizować za pośrednictwem prywatnej bazy danych iCloud. Do wyboru są przestrzenie, profile, przypięte karty, foldery, ulubione, źródła folderów na żywo, reguły witryn i ustawienia. Synchronizację otwartych kart i rozszerzeń włącza się osobno. Otwarte karty wymagają synchronizacji przestrzeni i przypiętych kart. Na pozostałych Macach Zigzag zaproponuje instalację rozszerzeń z listy. Historia, zakładki, pliki cookie, dane witryn i pobrane pliki pozostają na tym Macu.
 
 Tłumaczenie działa na twoim Macu, z użyciem tłumaczenia na urządzeniu od Apple. Ostrzeżenia o oszukańczych witrynach pochodzą z samego WebKit, tak samo jak w Safari. Hasła pozostają w Pęku kluczy na Macu i synchronizują się wyłącznie przez twój własny Pęk kluczy iCloud. „Pomoc” › „Zgłoś problem…” tworzy raport, który możesz najpierw przeczytać, a nic nie jest wysyłane, dopóki sam tego nie zrobisz. Lista haseł na Macu prowadzi niewielki dziennik swoich kroków w `~/Library/Logs/Zigzag/passwords.log`, nigdy z loginem ani witryną, i zostaje on na twoim Macu. Twoja karta Zigzag jest tworzona na twoim Macu z nazwy twojego konta i dnia pierwszego uruchomienia Zigzag, a jej obraz zawiera tylko to, co pokazuje karta.
 
@@ -156,28 +158,26 @@ Aktualizacje instalują się same. Co zmieniło się w każdej wersji, opisują 
 
 ## Kompilacja ze źródeł
 
-Wymagania: macOS 15.4 lub nowszy, Xcode 27 lub nowszy i [XcodeGen](https://github.com/yonaskolb/XcodeGen).
+Wymagania: macOS 15.4 lub nowszy, Xcode 27 lub nowszy z SDK macOS 27 i [XcodeGen](https://github.com/yonaskolb/XcodeGen).
 
 ```sh
 brew install xcodegen
 git clone https://github.com/ZigaoWang/zigzag.git
 cd zigzag
+cp -n Config/Local.example.xcconfig Config/Local.xcconfig
 scripts/generate.sh
 open Zigzag.xcodeproj
 ```
 
-Uruchom schemat **Zigzag**. Kompilacje Debug działają jako osobna aplikacja, „Zigzag Dev”, z własnymi danymi, więc nigdy nie dotykają twojego codziennego Zigzag.
-
-Aby zbudować wersję Debug, skopiuj `Config/Local.example.xcconfig` do `Config/Local.xcconfig` i edytuj kopię.
-
-- `DEVELOPMENT_TEAM`: identyfikator twojego zespołu (pokazuje go Xcode › Settings › Accounts).
-- `PRODUCT_BUNDLE_IDENTIFIER` w Debug: własny, na przykład `com.yourname.zigzag.dev`, ponieważ `wang.zigao.zigzag.dev` jest zarejestrowany na mój zespół.
+Przed uruchomieniem schematu **Zigzag** ustaw unikalny `PRODUCT_BUNDLE_IDENTIFIER` w pliku `Config/Local.xcconfig`. Przy podpisywaniu ad hoc pozostaw pole `DEVELOPMENT_TEAM` puste. Jeśli korzystasz z Personal Team, postępuj zgodnie z [instrukcją podpisywania](../../../CONTRIBUTING.md#build-and-run). Wersja Debug działa jako osobna aplikacja Zigzag Dev z własnymi danymi.
 
 Uruchom testy:
 
 ```sh
-xcodebuild test -project Zigzag.xcodeproj -scheme Zigzag
+TEST_RUNNER_ZIGZAG_TEST_VAULT=memory xcodebuild test -project Zigzag.xcodeproj -scheme Zigzag
 ```
+
+Dzięki `ZIGZAG_TEST_VAULT=memory` testy nie korzystają z twojego pęku kluczy. Więcej informacji znajdziesz w [CONTRIBUTING.md](../../../CONTRIBUTING.md#tests).
 
 ## Współtworzenie
 

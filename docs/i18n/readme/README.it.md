@@ -18,7 +18,7 @@ Questa pagina è la traduzione di README.md; in caso di differenze, fa fede la v
 
 <p align="center">
   I tuoi pannelli in una barra laterale, raggruppati in spazi. Un’app nativa per Mac scritta in Swift su WebKit,<br>
-  circa 55 MB installata, senza account e senza telemetria.
+  senza account e senza telemetria.
 </p>
 
 ## Perché l’ho creato
@@ -97,11 +97,12 @@ ospito sono il feed degli aggiornamenti e una breve lista di correzioni per il b
 | **Controlli del sito** | Un pannello per ogni sito: zoom, permessi (fotocamera, microfono, posizione, notifiche, pop-up, apertura di app, condivisione dello schermo, WebRTC), ciascuno impostato su Chiedi, Consenti o Blocca, JavaScript attivo o disattivo, il certificato, le estensioni e gli interruttori per pagine scure, blocco pubblicità e banner dei cookie. Quando un sito ne richiede uno, lo chiede su un’unica scheda sopra la pagina, per questa volta o per sempre, e un sito a cui hai detto di no smette di chiedere. |
 | **Boost** | Nascondi elemento nasconde le parti di un sito che non vuoi, come un banner o una barra laterale, e Modifica stile dà a un sito un CSS tutto tuo. Entrambi si trovano nel menu ⋯ dei Controlli del sito e restano legati al sito. |
 | **Modalità sviluppatore** | Per i siti che crei, a cominciare da `localhost`: la console con il conteggio degli errori, Ispeziona elemento, dimensioni dei dispositivi, chiaro e scuro, stili di stampa, JavaScript, immagini o stili disattivati, un altro user agent e un codice QR per aprire la pagina sul telefono. |
-| **Estensioni** | Dal Chrome Web Store, dove il pulsante dello store stesso dice Aggiungi a Zigzag. 1Password, Bitwarden, Dark Reader, Tampermonkey e la maggior parte di quelle più diffuse funzionano; più sotto trovi quelle che non funzionano. |
-| **Importa** | Segnalibri, cronologia, password, accessi ed estensioni da Arc, Chrome, Safari, Dia, Edge, Brave, Vivaldi, Opera, Comet, Helium, Yandex, Whale, Chromium, Thorium, Firefox, Zen e Orion. |
+| **Estensioni** | Dal Chrome Web Store o da Firefox Add-ons, dove il pulsante dello store stesso dice Aggiungi a Zigzag. 1Password, Bitwarden, Dark Reader, Tampermonkey e la maggior parte di quelle più diffuse funzionano; più sotto trovi quelle che non funzionano. |
+| **Importa** | Segnalibri e cronologia da Arc, Chrome, Safari, Dia, Edge, Brave, Vivaldi, Opera, Comet, Helium, Yandex, Whale, Chromium, Thorium, Firefox, Zen e Orion. L’importazione di password, sessioni ed estensioni dipende dal browser di origine. |
 | **Download** | Invia i file di un certo tipo in una cartella dedicata, oppure apri quelli sicuri come i PDF una volta salvati. Le regole trasferiscono un link o un download a un’app, a uno script o a un gestore di download come aria2, chiedendo prima a te. Vedi [docs/download-rules.md](../../../docs/download-rules.md). |
 | **Automazione** | AppleScript, Comandi rapidi e `osascript` possono elencare e aprire pannelli e leggere pagine, scritti nel modo in cui li accettano Safari e Chrome. Vedi [docs/automation.md](../../../docs/automation.md). |
-| **App IA** | Disattivato finché non lo attivi: le app IA sul tuo Mac possono usare i tuoi pannelli tramite MCP, mai le finestre private né le password. Vedi [docs/automation.md](../../../docs/automation.md#ai-apps-mcp). |
+| **App IA** | Disattivato finché non lo attivi: le app IA sul tuo Mac possono usare i tuoi pannelli tramite MCP, mai le finestre private né le password. Vedi [docs/automation.md](../../../docs/automation.md#ai-apps-mcp). [Terminale](../../../docs/automation.md#the-zigzag-command) |
+| **iCloud** | Impostazioni › Generali › Sincronizza con iCloud. Su ogni Mac scegli cosa sincronizzare. Quando chiudi un pannello sincronizzato, si chiude su tutti i tuoi Mac. |
 | **I tuoi dati** | File › Esporta i tuoi dati… salva i pannelli fissati e i preferiti come file HTML standard che qualsiasi browser importa, e un backup completo di Zigzag, segnalibri inclusi, che puoi ripristinare su un altro Mac. |
 | **Lingue** | Inglese, cinese semplificato, cinese tradizionale, giapponese, coreano, tedesco, francese, italiano, spagnolo, portoghese brasiliano, russo, olandese, polacco e turco. |
 | **E inoltre** | Lettore, visualizzatore PDF, Handoff verso iPhone, iPad o un altro Mac, Cattura di un’area, di una parte della pagina o dell’intera pagina (⇧⌘2), traduzione sul dispositivo, ricerca nella pagina che segna ogni corrispondenza, un menu Cronologia con Chiusi di recente e gli ultimi sette giorni, uno zoom predefinito delle pagine, una barra degli indirizzi sopra la pagina se la preferisci, Picture in Picture, finestre private, Web Inspector. |
@@ -110,24 +111,24 @@ ospito sono il feed degli aggiornamenti e una breve lista di correzioni per il b
 
 È il mio browser di tutti i giorni, ma Zigzag è giovane e troverai dei bug. Cose che gli utenti di Arc noteranno:
 
-- Nessuna sincronizzazione tra Mac o con iPhone. Le password si sincronizzano tramite il Portachiavi di iCloud; spazi e pannelli no.
+- Non c’è un’app per iPhone o iPad.
 - Le icone degli spazi non arrivano da Arc; scegliile di nuovo in Zigzag. I colori degli spazi arrivano come il colore Zigzag più vicino.
 - Niente Easel né Note, e i Boost sono solo CSS (Nascondi elemento e Modifica stile, nessuno script per sito). Nessuna IA integrata nel browser: le app IA possono usare Zigzag tramite MCP solo se lo attivi.
-- Mancano ancora alcune API delle estensioni di Chrome: l’API dei gruppi di pannelli, le impostazioni del debugger, l’accesso con l’account Google di Chrome (`identity.getAuthToken`) e il vecchio webRequest che blocca le richieste. Le estensioni proxy possono impostare un proxy HTTP, HTTPS o SOCKS5 fisso oppure uno script PAC. Il rilevamento automatico del proxy non è supportato.
+- Mancano ancora alcune API delle estensioni di Chrome: l’API dei gruppi di pannelli, le impostazioni del debugger, l’accesso con l’account Google di Chrome (`identity.getAuthToken`) e il vecchio webRequest che blocca le richieste. Le estensioni proxy possono impostare un proxy HTTP, HTTPS o SOCKS5 fisso oppure uno script PAC. Il rilevamento automatico del proxy non è supportato. Per aggiornare un componente aggiuntivo di Firefox, installa la nuova versione dallo store.
 - I siti possono inviarti notifiche solo mentre sono aperti in un pannello. Web Push, per riceverle da un sito chiuso, non è ancora supportato.
 - EasyList e le altre liste di blocco integrate si aggiornano con Zigzag, non da sole; solo le liste di uBlock Origin lo fanno.
 - Solo macOS 15.4 o versioni successive.
 
 ## Com’è fatto
 
-Zigzag è composto da circa 170.000 righe di Swift 6 e AppKit attorno a `WKWebView`. Non c’è Chromium e non c’è Electron: il
+Zigzag usa Swift 6 e AppKit attorno a `WKWebView`. Non c’è Chromium e non c’è Electron: il
 motore è il WebKit incluso in macOS, per questo l’app è piccola e per questo le correzioni di sicurezza del motore arrivano
 con gli aggiornamenti di macOS e non da me.
 
 | Parte | Come |
 |---|---|
 | **Pagine** | Un `WKWebView` per pannello. I pannelli che non usi da un po’ possono essere sospesi: la web view viene rilasciata e il pannello conserva la sua istantanea e il suo stato, poi si ricarica quando ci torni. Le finestre private usano un archivio dati non persistente. |
-| **Estensioni** | Il supporto di WebKit alle estensioni web (`WKWebExtensionController`, il motivo del minimo macOS 15.4). Zigzag scarica il pacchetto CRX3 dal Chrome Web Store, ne controlla le firme e lo carica. Le API di Chrome che WebKit non ha (cronologia, segnalibri, download, notifiche, riquadri laterali, pagine offscreen, accesso web, audio dei pannelli, pagine nuovo pannello, script utente, proxy e altro) sono gestite da Zigzag stesso tramite un piccolo bridge, controllate in base ai permessi di ciascuna estensione. Un motore di ricerca fornito da un’estensione (`search_provider`) si aggiunge alle scelte in Impostazioni, usato solo dopo che lo scegli. La messaggistica nativa collega le app di supporto di 1Password e di altre estensioni. |
+| **Estensioni** | Il supporto di WebKit alle estensioni web (`WKWebExtensionController`, il motivo del minimo macOS 15.4). Zigzag scarica il pacchetto CRX3 dal Chrome Web Store, ne controlla le firme e lo carica. Per i componenti aggiuntivi di Firefox, Zigzag confronta l’impronta SHA-256 del pacchetto con quella pubblicata su addons.mozilla.org. Le API di Chrome che WebKit non ha (cronologia, segnalibri, download, notifiche, riquadri laterali, pagine offscreen, accesso web, audio dei pannelli, pagine nuovo pannello, script utente, proxy e altro) sono gestite da Zigzag stesso tramite un piccolo bridge, controllate in base ai permessi di ciascuna estensione. Un motore di ricerca fornito da un’estensione (`search_provider`) si aggiunge alle scelte in Impostazioni, usato solo dopo che lo scegli. La messaggistica nativa collega le app di supporto di 1Password e di altre estensioni. |
 | **Sandbox** | Le immagini e i PDF dei siti web vengono letti in due helper XPC in sandbox, `ZigzagImageDecoder` e `ZigzagPDFRenderer`, senza rete e senza accesso ai file, così un’immagine o un PDF malformato non può raggiungere le tue password o i tuoi profili. Il visualizzatore PDF disegna le pagine che l’helper elabora; l’app non apre mai da sola il PDF di un sito. |
 | **Connessioni sicure** | Gli avvisi sui certificati dicono cosa non va sotto Dettagli. Un sito che ha richiesto solo connessioni sicure, tramite l’intestazione HSTS o l’elenco di precaricamento di Chromium (incluso, circa 95.000 nomi, letto sul posto solo quando un avviso lo richiede), non ottiene Visita comunque, come in Safari e Chrome. A un sito che chiede un certificato per identificarti vengono proposti quelli del tuo Portachiavi che accetterebbe, come in Safari: aggiungine uno aprendo il suo .p12 in Accesso Portachiavi. |
 | **Blocco pubblicità** | EasyList, EasyPrivacy e EasyList China convertite in anticipo con SafariConverterLib in liste di regole per i contenuti (`WKContentRuleListStore`), compilate una volta e messe in cache. Le liste di uBlock Origin, scaricate alla loro scadenza, vengono confrontate dal motore adblocker di Ghostery nel suo contesto JavaScript, e ogni pagina riceve gli scriptlet e le regole di occultamento di cui il suo sito ha bisogno non appena inizia a caricarsi. |
@@ -141,7 +142,7 @@ con gli aggiornamenti di macOS e non da me.
 | **Aggiornamenti** | Sparkle 2, con aggiornamenti firmati EdDSA da zigzagbrowser.com, su un feed stabile o beta. Le versioni sono firmate con Developer ID e notarizzate. |
 
 Il sorgente è organizzato per funzione: `Sidebar`, `Tabs`, `Web`, `Extensions`, `Passwords`, `Import`, `Profiles`,
-`CommandBar`, `Desk` (tutti i pannelli insieme), `WebApps`, `Developer`, `MCP` (app IA), `Settings`, `Window` e
+`CommandBar`, `Desk` (tutti i pannelli insieme), `WebApps`, `Developer`, `MCP` (app IA), `Sync` (iCloud), `Settings`, `Window` e
 `Design` (i controlli disegnati da Zigzag e i token di design). Oltre 4.000 test coprono importazione, password, estensioni,
 gestione degli indirizzi, cronologia, app IA e le correzioni di sicurezza.
 
@@ -153,16 +154,16 @@ connessioni che Zigzag stabilisce da solo, oltre alle pagine che apri:
 - **Aggiornamenti.** Ogni poche ore, e dopo la riattivazione del Mac, Zigzag legge il feed degli aggiornamenti su
   zigzagbrowser.com. La richiesta indica la versione di Zigzag e nient’altro; non viene inviato alcun profilo del sistema. Anche la nuova versione si scarica da lì.
 - **Suggerimenti di ricerca.** Mentre scrivi nella barra degli indirizzi, il testo va al tuo motore di ricerca per ottenere suggerimenti,
-  senza cookie. Google, DuckDuckGo, Brave, Bing, Kagi ed Ecosia li offrono; con qualsiasi altro motore non viene
-  inviato nulla. Disattivali in Impostazioni › Cerca.
+  senza cookie. Google, DuckDuckGo, Brave, Bing, Kagi ed Ecosia li offrono. Anche il motore di ricerca di un’estensione può ricevere le richieste se specifica un indirizzo per i suggerimenti. Disattivali in Impostazioni › Cerca.
 - **Icone dei siti.** Le icone arrivano da ogni sito stesso, anche per i pannelli fissati, i preferiti e i segnalibri importati che
   non hai ancora aperto.
 - **Liste di filtri.** All’avvio e poi alla loro scadenza, da ogni poche ore a una volta al giorno, Zigzag scarica le
   liste di filtri di uBlock Origin dagli indirizzi di uBlock Origin stesso (GitHub Pages, Cloudflare Pages o jsDelivr) e i suoi
   scriptlet dalla CDN di Ghostery. Scarica anche la breve lista di correzioni per i siti di Zigzag da zigzagbrowser.com.
   Le richieste non portano cookie, né nulla su di te o sulla tua navigazione.
-- **Estensioni.** Installarne una la scarica dal Chrome Web Store. All’avvio, al massimo una volta al giorno, Zigzag
-  chiede allo store se le tue estensioni hanno aggiornamenti, e questo invia a Google i loro ID e le loro versioni.
+- **Estensioni.** Le estensioni provengono dal Chrome Web Store o da addons.mozilla.org. Al massimo una volta al giorno Zigzag invia a Google gli ID e le versioni delle estensioni di Chrome per cercare aggiornamenti.
+- Le cartelle live controllano le fonti senza cookie ogni 30 minuti, oppure ogni ora in modalità Risparmio energetico.
+- **iCloud.** La sincronizzazione è disattivata di default. I tuoi spazi, profili, pannelli fissati, cartelle, preferiti, cartelle live e impostazioni si sincronizzano tramite il tuo iCloud. I pannelli aperti e l’elenco delle estensioni sono disattivati di default. Per sincronizzare i pannelli devi sincronizzare gli spazi. Gli altri Mac ti propongono di installare le estensioni. La cronologia, i segnalibri, i dati dei siti web e i download restano su questo Mac.
 - **Configurazione.** Le schermate di benvenuto mostrano alcune icone di siti dal servizio di icone di Google.
 
 La traduzione avviene sul tuo Mac, con la Traduzione sul dispositivo di Apple. Gli avvisi sui siti web fraudolenti sono quelli di WebKit,
@@ -190,29 +191,27 @@ Gli aggiornamenti si installano da soli. Cosa è cambiato in ogni versione si tr
 
 ## Compilare dal sorgente
 
-Requisiti: macOS 15.4 o versioni successive, Xcode 27 o successivo e [XcodeGen](https://github.com/yonaskolb/XcodeGen).
+Requisiti: macOS 15.4 o versioni successive, Xcode 27 o successivo con l’SDK di macOS 27 e [XcodeGen](https://github.com/yonaskolb/XcodeGen).
 
 ```sh
 brew install xcodegen
 git clone https://github.com/ZigaoWang/zigzag.git
 cd zigzag
+cp -n Config/Local.example.xcconfig Config/Local.xcconfig
 scripts/generate.sh
 open Zigzag.xcodeproj
 ```
 
+Scegli un identificatore di bundle univoco in `Config/Local.xcconfig`. Per la firma ad hoc lascia vuoto il campo del team. [Firma del codice](../../../CONTRIBUTING.md#build-and-run)
+
 Esegui lo schema **Zigzag**. Le build Debug girano come un’app separata, “Zigzag Dev”, con i propri dati, così non
 toccano mai il tuo Zigzag di tutti i giorni.
 
-Per la build di debug, copia `Config/Local.example.xcconfig` in `Config/Local.xcconfig` e modifica la copia.
-
-- `DEVELOPMENT_TEAM`: l’ID del tuo team (lo mostra Xcode › Settings › Accounts).
-- Il `PRODUCT_BUNDLE_IDENTIFIER` di Debug: uno tuo, come `com.yourname.zigzag.dev`, dato che
-  `wang.zigao.zigzag.dev` è registrato sul mio team.
 
 Esegui i test:
 
 ```sh
-xcodebuild test -project Zigzag.xcodeproj -scheme Zigzag
+TEST_RUNNER_ZIGZAG_TEST_VAULT=memory xcodebuild test -project Zigzag.xcodeproj -scheme Zigzag
 ```
 
 ## Contribuire

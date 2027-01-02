@@ -17,8 +17,8 @@
 </p>
 
 <p align="center">
-  탭이 사이드바에 있고, 스페이스별로 묶입니다. WebKit 위에서 Swift로 만든 네이티브 Mac 앱으로,<br>
-  설치 후 용량은 약 55 MB입니다. 계정도, 텔레메트리도 없습니다.
+  Swift와 WebKit으로 만든 Mac용 네이티브 앱입니다. 사이드바에서 탭을 스페이스별로 정리할 수 있습니다.<br>
+  계정이 필요 없고 원격 측정 데이터도 수집하지 않습니다.
 </p>
 
 ## 만든 이유
@@ -68,7 +68,7 @@
 | **탭 그룹** | 탭 몇 개를 골라 그룹으로 묶으면 사이드바에서 하나의 폴더가 되어, 한꺼번에 열고 닫고, 이름을 바꾸고, 옮길 수 있습니다. 탭을 오른쪽으로 끌면 위의 탭 아래에 중첩되고, 왼쪽으로 끌면 다시 빠져나옵니다. |
 | **라이브 폴더** | 피드나 사이트, 또는 GitHub에서 스스로 채워지는 고정된 폴더입니다. GitHub에서는 풀 리퀘스트, 리뷰 요청, 저장소의 열린 이슈와 풀 리퀘스트를 가져옵니다. 새로운 페이지에는 점이 붙습니다. |
 | **Split View** | 탭 최대 4개. 탭을 페이지 가장자리로 끌면 절반, 모서리로 끌면 4분의 1 크기가 됩니다. 페이지의 띠를 끌어 옮기고, Split View를 고정하면 유지됩니다. |
-| **윈도우** | 탭을 다른 윈도우로 끌면 다시 로드하지 않고 그대로 옮겨 갑니다. ‘설정 › 탭 › 윈도우 간 스페이스 탭 공유’를 켜면 Arc처럼 같은 스페이스의 모든 윈도우에 같은 탭이 표시됩니다. 사이드바는 왼쪽이나 오른쪽에 둘 수 있습니다. |
+| **윈도우** | 탭을 다른 윈도우로 끌면 다시 로드하지 않고 그대로 옮겨 갑니다. ‘설정 › 탭 › 윈도우 간 스페이스 탭 공유’를 켜면 Arc처럼 같은 스페이스의 모든 윈도우에 같은 탭이 표시됩니다. 사이드바는 왼쪽이나 오른쪽에 둘 수 있습니다. ‘설정 › 사이드바 › 화면 가장자리에서 사이드바 표시’를 켜고 포인터를 화면 가장자리로 이동하면 다른 앱 위로 사이드바가 나타납니다. 탭 위에 포인터를 올려 두면 옆에 페이지가 표시됩니다. |
 | **웹 앱** | ‘앱으로 설치’를 쓰면 사이트가 별도의 앱이 되어 응용 프로그램 폴더, Dock, ⌘Tab에 나타나고, 도구 막대가 사이트의 색상으로 표시됩니다. |
 | **미니 플레이어** | 비디오가 재생되는 동안 탭을 떠나면 비디오가 작은 플레이어로 따라옵니다. 어느 가장자리에서든 크기를 바꿀 수 있고, 윈도우 밖 다른 앱 위를 포함해 어디든 둘 수 있습니다. 원치 않으면 플레이어의 메뉴에서 끌 수 있습니다. 다른 앱으로 전환하면 비디오가 PIP로 그 위에 떠 있습니다. |
 | **스트리밍** | 보호된 음악과 비디오가 Safari처럼 WebKit의 FairPlay Streaming으로 재생됩니다. Spotify 웹 플레이어가 동작하고, Safari를 지원하는 다른 서비스도 마찬가지입니다. |
@@ -84,12 +84,12 @@
 | **사이트 제어** | 사이트마다 패널 하나가 있습니다. 확대/축소, 권한(카메라, 마이크, 위치, 알림, 팝업, 앱 열기, 화면 공유, WebRTC)을 각각 묻기, 허용, 차단 중에서 정하고, JavaScript 켜기/끄기, 인증서, 확장 프로그램, 다크 페이지, 광고 차단, 쿠키 배너 스위치가 모여 있습니다. 사이트가 이 중 하나를 요청하면 페이지 위의 카드 하나로 묻고, 이번만 또는 항상으로 답할 수 있으며, 거절한 사이트는 더 이상 묻지 않습니다. |
 | **Boosts** | ‘요소 숨기기’는 배너나 사이드바처럼 사이트에서 원하지 않는 부분을 숨기고, ‘스타일 편집…’은 사이트에 직접 쓴 CSS를 적용합니다. 둘 다 사이트 제어의 ⋯ 메뉴에 있으며 사이트별로 유지됩니다. |
 | **개발자 모드** | 직접 만드는 사이트를 위한 모드로, 처음에는 `localhost`가 대상입니다. 오류 개수가 표시되는 콘솔, ‘요소 검사’, 기기 크기, 라이트와 다크, 프린트 스타일, JavaScript, 이미지, 스타일 끄기, 다른 사용자 에이전트, 휴대폰에서 페이지를 여는 QR 코드를 제공합니다. |
-| **확장 프로그램** | Chrome 웹 스토어에서 설치하며, 스토어의 버튼에는 ‘Zigzag에 추가’라고 표시됩니다. 1Password, Bitwarden, Dark Reader, Tampermonkey와 인기 있는 대부분의 확장 프로그램이 동작합니다. 동작하지 않는 것은 아래를 참고하세요. |
-| **가져오기** | Arc, Chrome, Safari, Dia, Edge, Brave, Vivaldi, Opera, Comet, Helium, Yandex, Whale, Chromium, Thorium, Firefox, Zen, Orion에서 책갈피, 방문 기록, 암호, 로그인 상태, 확장 프로그램을 가져옵니다. |
+| **확장 프로그램** | Chrome 웹 스토어 또는 Firefox 부가 기능 사이트에서 설치하며, 스토어의 버튼에는 ‘Zigzag에 추가’라고 표시됩니다. 1Password, Bitwarden, Dark Reader, Tampermonkey와 인기 있는 대부분의 확장 프로그램이 동작합니다. 동작하지 않는 것은 아래를 참고하세요. |
+| **가져오기** | Arc, Chrome, Safari, Dia, Edge, Brave, Vivaldi, Opera, Comet, Helium, Yandex, Whale, Chromium, Thorium, Firefox, Zen, Orion에서 책갈피와 방문 기록을 가져옵니다. 암호, 로그인 상태, 확장 프로그램을 가져올 수 있는지는 브라우저에 따라 다릅니다. |
 | **다운로드** | 파일 형식별로 전용 폴더에 보내거나, PDF처럼 안전한 파일은 저장된 뒤 바로 엽니다. 규칙을 만들면 링크나 다운로드를 앱, 스크립트, aria2 같은 다운로드 관리자에 전달하며, 먼저 확인을 받습니다. [docs/download-rules.md](../../../docs/download-rules.md)를 참고하세요. |
 | **자동화** | AppleScript, 단축어, `osascript`로 탭 목록을 보고, 탭을 열고, 페이지를 읽을 수 있습니다. Safari와 Chrome이 받는 방식 그대로 작성합니다. [docs/automation.md](../../../docs/automation.md)를 참고하세요. |
-| **AI 앱** | 켜기 전에는 꺼져 있습니다. 켜면 Mac의 AI 앱이 MCP로 탭을 사용할 수 있으며, 개인 정보 보호 윈도우와 암호에는 접근할 수 없습니다. [docs/automation.md](../../../docs/automation.md#ai-apps-mcp)를 참고하세요. |
-| **데이터** | ‘파일 › 데이터 내보내기…’는 어떤 브라우저에서든 가져올 수 있는 표준 HTML 파일로 고정된 탭과 즐겨찾기를 저장하고, 다른 Mac에서 복원할 수 있는, 책갈피까지 담은 Zigzag 전체 백업도 저장합니다. |
+| **AI 앱** | 기본적으로 꺼져 있습니다. 켜면 Mac의 AI 앱에서 [MCP](../../../docs/automation.md#ai-apps-mcp)나 [`zigzag` 명령어](../../../docs/automation.md#the-zigzag-command)로 허용한 탭을 사용할 수 있습니다. 개인 정보 보호 윈도우와 암호에는 접근할 수 없습니다. |
+| **데이터** | ‘설정 › 일반 › iCloud와 동기화’에서 스페이스, 프로필, 고정된 탭, 즐겨찾기, 설정을 여러 Mac 간에 동기화할 수 있습니다. 열린 탭과 확장 프로그램의 동기화는 각각 따로 켜야 합니다. ‘파일 › 데이터 내보내기…’는 어떤 브라우저에서든 가져올 수 있는 표준 HTML 파일로 고정된 탭과 즐겨찾기를 저장하고, 다른 Mac에서 복원할 수 있는, 책갈피까지 담은 Zigzag 전체 백업도 저장합니다. |
 | **언어** | 영어, 중국어(간체), 중국어(번체), 일본어, 한국어, 독일어, 프랑스어, 이탈리아어, 스페인어, 포르투갈어(브라질), 러시아어, 네덜란드어, 폴란드어, 튀르키예어. |
 | **그 밖에** | 읽기 도우미, PDF 뷰어, iPhone, iPad, 다른 Mac으로의 Handoff, 영역, 페이지 일부, 전체 페이지 캡처(⇧⌘2), 온디바이스 번역, 일치하는 항목을 모두 표시하는 페이지에서 찾기, ‘최근에 닫은 항목’과 최근 7일이 있는 방문 기록 메뉴, 기본 페이지 확대/축소, 원하면 페이지 위에 두는 주소 막대, PIP, 개인 정보 보호 윈도우, 웹 속성 보기. |
 
@@ -97,22 +97,22 @@
 
 매일 쓰는 브라우저이지만 Zigzag는 아직 어리고, 버그가 있을 수 있습니다. Arc 사용자가 알아챌 만한 점은 다음과 같습니다.
 
-- Mac 간 동기화나 iPhone 동기화는 없습니다. 암호는 iCloud 키체인으로 동기화되지만 스페이스와 탭은 동기화되지 않습니다.
+- iPhone이나 iPad용 앱은 없습니다. Mac 간에는 iCloud로 동기화할 수 있지만 방문 기록과 책갈피는 각 Mac에만 저장됩니다.
 - 스페이스 아이콘은 Arc에서 넘어오지 않으므로 Zigzag에서 다시 골라야 합니다. 스페이스 색상은 가장 가까운 Zigzag 색상으로 넘어옵니다.
 - Easel과 Notes는 없고, Boosts는 CSS만 지원합니다(‘요소 숨기기’와 ‘스타일 편집…’이며 사이트별 스크립트는 없습니다). 브라우저에 내장된 AI는 없습니다. AI 앱은 켠 경우에만 MCP로 Zigzag를 사용할 수 있습니다.
-- Chrome 확장 프로그램 API 몇 가지는 아직 없습니다. 탭 그룹 API, 디버거 설정, Chrome 자체의 Google 계정 로그인(`identity.getAuthToken`), 예전 방식의 요청 차단 webRequest가 그렇습니다. 프록시 확장 프로그램에서 고정 HTTP, HTTPS 또는 SOCKS5 프록시나 PAC 스크립트를 설정할 수 있습니다. 프록시 자동 감지는 지원하지 않습니다.
+- Chrome 확장 프로그램 API 몇 가지는 아직 없습니다. 탭 그룹 API, 디버거 API, Chrome 자체의 Google 계정 로그인(`identity.getAuthToken`), 예전 방식의 요청 차단 webRequest가 그렇습니다. 프록시 확장 프로그램에서 고정 HTTP, HTTPS 또는 SOCKS5 프록시나 PAC 스크립트를 설정할 수 있습니다. 프록시 자동 감지는 지원하지 않습니다. Firefox 부가 기능 사이트에서 설치한 확장 프로그램은 자동으로 업데이트되지 않습니다. 해당 사이트에서 새 버전을 설치하세요.
 - 사이트가 탭에 열려 있는 동안에만 알림을 받을 수 있습니다. 닫힌 사이트의 알림을 받는 웹 푸시는 아직 지원하지 않습니다.
 - EasyList와 그 밖의 내장 차단 목록은 스스로 업데이트되지 않고 Zigzag 업데이트와 함께 갱신됩니다. 스스로 업데이트되는 것은 uBlock Origin 목록뿐입니다.
 - macOS 15.4 이상에서만 동작합니다.
 
 ## 구성 방식
 
-Zigzag는 `WKWebView`를 중심으로 한 Swift 6와 AppKit 코드 약 170,000줄입니다. Chromium도 Electron도 없습니다. 엔진은 macOS에 포함된 WebKit이어서 앱이 작고, 엔진의 보안 수정도 제가 아니라 macOS 업데이트로 전달됩니다.
+Zigzag는 Swift 6와 AppKit으로 만들었으며 `WKWebView`로 페이지를 표시합니다. Chromium도 Electron도 없습니다. 엔진은 macOS에 포함된 WebKit이어서 앱이 작고, 엔진의 보안 수정도 제가 아니라 macOS 업데이트로 전달됩니다.
 
 | 구성 요소 | 방식 |
 |---|---|
 | **페이지** | 탭마다 `WKWebView` 하나. 한동안 쓰지 않은 탭은 잠재울 수 있습니다. 웹 뷰는 해제되고 탭은 스냅숏과 상태를 유지하다가, 돌아오면 다시 로드합니다. 개인 정보 보호 윈도우는 영구 저장하지 않는 데이터 저장소를 씁니다. |
-| **확장 프로그램** | WebKit의 웹 확장 프로그램 지원(`WKWebExtensionController`)을 씁니다. macOS 15.4 이상이 필요한 이유입니다. Zigzag가 Chrome 웹 스토어에서 CRX3 패키지를 내려받고, 서명을 확인한 다음 로드합니다. WebKit에 없는 Chrome API(방문 기록, 책갈피, 다운로드, 알림, 사이드 패널, 오프스크린 페이지, 웹 로그인, 탭 오디오, 새로운 탭 페이지, 사용자 스크립트, 프록시 등)는 작은 브리지를 통해 Zigzag가 직접 처리하며, 각 확장 프로그램의 권한에 맞춰 검사합니다. 확장 프로그램이 제공하는 검색 엔진(`search_provider`)은 설정의 선택지에 추가되고, 직접 고를 때만 사용됩니다. 네이티브 메시징으로 1Password 등 확장 프로그램의 도우미 앱과 연결합니다. |
+| **확장 프로그램** | WebKit의 웹 확장 프로그램 지원(`WKWebExtensionController`)을 씁니다. macOS 15.4 이상이 필요한 이유입니다. Zigzag가 Chrome 웹 스토어에서 CRX3 패키지를 내려받고, 서명을 확인한 다음 로드합니다. addons.mozilla.org에서 받은 확장 프로그램은 사이트에 공개된 SHA-256 해시와 대조한 뒤 로드합니다. WebKit에 없는 Chrome API(방문 기록, 책갈피, 다운로드, 알림, 사이드 패널, 오프스크린 페이지, 웹 로그인, 탭 오디오, 새로운 탭 페이지, 사용자 스크립트, 프록시 등)는 작은 브리지를 통해 Zigzag가 직접 처리하며, 각 확장 프로그램의 권한에 맞춰 검사합니다. 확장 프로그램이 제공하는 검색 엔진(`search_provider`)은 설정의 선택지에 추가되고, 직접 고를 때만 사용됩니다. 네이티브 메시징으로 1Password 등 확장 프로그램의 도우미 앱과 연결합니다. |
 | **샌드박스** | 웹 사이트의 이미지와 PDF는 네트워크와 파일 접근이 없는 샌드박스 XPC 도우미 두 개, `ZigzagImageDecoder`와 `ZigzagPDFRenderer`에서 읽습니다. 그래서 잘못된 이미지나 PDF가 암호나 프로필에 닿을 수 없습니다. PDF 뷰어는 도우미가 렌더링한 페이지를 그리며, 앱이 사이트의 PDF를 직접 여는 일은 없습니다. |
 | **보안 연결** | 인증서 경고는 ‘세부 사항’에서 무엇이 문제인지 알려 줍니다. HSTS 헤더나 Chromium의 사전 로드 목록(내장, 약 95,000개 이름이며 경고에 필요할 때만 그 자리에서 읽습니다)으로 보안 연결만 쓰겠다고 밝힌 사이트에는 Safari와 Chrome처럼 ‘그래도 이 사이트 방문하기’ 선택지가 없습니다. 사이트가 사용자를 확인할 인증서를 요청하면 Safari처럼 키체인에서 그 사이트가 받아들일 만한 인증서를 보여 줍니다. 인증서를 추가하려면 .p12 파일을 키체인 접근으로 여세요. |
 | **광고 차단** | EasyList, EasyPrivacy, EasyList China를 SafariConverterLib으로 미리 변환해 콘텐츠 규칙 목록(`WKContentRuleListStore`)으로 만들고, 한 번 컴파일해 캐시에 보관합니다. 만료될 때마다 내려받는 uBlock Origin 목록은 별도의 JavaScript 컨텍스트에서 Ghostery의 adblocker 엔진이 매칭하며, 페이지마다 로드가 시작될 때 해당 사이트에 필요한 스크립틀릿과 숨김 규칙이 적용됩니다. |
@@ -120,23 +120,25 @@ Zigzag는 `WKWebView`를 중심으로 한 Swift 6와 AppKit 코드 약 170,000�
 | **쿠키 배너** | DuckDuckGo의 Autoconsent와 그 규칙을 내장하고, 별도의 스크립트 월드에서 실행합니다. |
 | **암호** | 키체인 항목으로 저장되므로 iCloud 키체인이 동기화하고 Touch ID로 잠금을 풉니다. 패스키는 Apple의 브라우저 패스키 권한을 거칩니다. 자동 완성은 보이는 필드만 채우는 작은 콘텐츠 스크립트입니다. |
 | **가져오기** | 각 브라우저의 파일을 직접 읽습니다. Arc의 `StorableSidebar.json`, Chromium의 책갈피와 SQLite 방문 기록, Safari의 `Bookmarks.plist`, Firefox의 `places.sqlite`, Orion의 `favourites.plist`와 `history`입니다. Chromium 암호는 macOS가 허용 여부를 물은 뒤, 해당 브라우저의 키체인 항목에 있는 키로 복호화합니다. |
-| **데이터** | 스페이스, 고정된 탭, 즐겨찾기는 `Library.json`, 프로필은 `Profiles.json`, 열린 탭은 `Session.json`, 방문 기록은 SQLite(프로필마다 파일 하나)에 있으며, 모두 `~/Library/Application Support/Zigzag` 아래에 있습니다. 쓰기는 디바운스되고 원자적이며, 읽을 수 없는 파일은 덮어쓰지 않고 따로 보관합니다. |
+| **데이터** | 스페이스, 고정된 탭, 즐겨찾기는 `Library.json`, 프로필은 `Profiles.json`, 열린 탭은 `Session.json`, 방문 기록은 SQLite(프로필마다 파일 하나)에 있으며, 모두 `~/Library/Application Support/Zigzag` 아래에 있습니다. 쓰기는 디바운스되고 원자적이며, 읽을 수 없는 파일은 덮어쓰지 않고 따로 보관합니다. 동기화에는 `CKSyncEngine`을 사용합니다. 각 스페이스, 프로필, 고정 페이지, 폴더, 즐겨찾기를 iCloud 비공개 데이터베이스에 개별 레코드로 저장하며, 처음 동기화할 때 양쪽 데이터를 합칩니다. |
 | **읽기 도우미** | Mozilla의 Readability를 페이지에서 실행하고, Zigzag 고유의 타이포그래피로 보여 줍니다. |
 | **웹 앱** | 앱으로 설치한 사이트는 `~/Applications/Zigzag Apps`에 있는 작은 앱이며, 실행할 때마다 Zigzag에 넘깁니다. 그래서 페이지는 Zigzag 안에서 로그인 상태, 확장 프로그램, 차단 기능과 함께 실행됩니다. |
 | **업데이트** | Sparkle 2를 쓰며, zigzagbrowser.com에서 EdDSA 서명된 업데이트를 안정 또는 베타 피드로 받습니다. 릴리스는 Developer ID로 서명하고 공증합니다. |
 
-소스는 기능별로 나뉘어 있습니다. `Sidebar`, `Tabs`, `Web`, `Extensions`, `Passwords`, `Import`, `Profiles`, `CommandBar`, `Desk`(모든 탭), `WebApps`, `Developer`, `MCP`(AI 앱), `Settings`, `Window`, `Design`(Zigzag가 직접 그린 컨트롤과 디자인 토큰)입니다. 테스트 4,000개 이상이 가져오기, 암호, 확장 프로그램, 주소 처리, 방문 기록, AI 앱, 보안 수정을 다룹니다.
+소스는 기능별로 나뉘어 있습니다. `Sidebar`, `Tabs`, `Web`, `Extensions`, `Passwords`, `Import`, `Profiles`, `CommandBar`, `Desk`(모든 탭), `WebApps`, `Developer`, `MCP`(AI 앱), `Sync`(iCloud), `Settings`, `Window`, `Design`(Zigzag가 직접 그린 컨트롤과 디자인 토큰)입니다. 테스트 4,000개 이상이 가져오기, 암호, 확장 프로그램, 주소 처리, 방문 기록, AI 앱, 보안 수정을 다룹니다.
 
 ## 개인정보 보호
 
 계정도, 분석도, 텔레메트리도 없습니다. 어떻게 브라우징하는지는 저에게 전혀 전송되지 않습니다. 열어 보는 페이지를 제외하면, Zigzag가 스스로 연결하는 곳은 다음뿐입니다.
 
 - **업데이트.** 몇 시간마다, 그리고 Mac이 잠자기에서 깨어난 뒤에 Zigzag가 zigzagbrowser.com의 업데이트 피드를 읽습니다. 요청에는 Zigzag 버전만 담기고, 시스템 프로필은 전송되지 않습니다. 새로운 버전도 같은 곳에서 내려받습니다.
-- **검색 제안.** 주소 막대에 입력하는 동안 제안을 받기 위해 입력한 텍스트가 검색 엔진으로 전송되며, 쿠키는 포함되지 않습니다. Google, DuckDuckGo, Brave, Bing, Kagi, Ecosia가 제안을 제공하고, 다른 검색 엔진에서는 아무것도 전송되지 않습니다. ‘설정 › 검색’에서 끌 수 있습니다.
+- **검색 제안.** 주소 막대에 입력하는 동안 제안을 받기 위해 입력한 텍스트가 검색 엔진으로 전송되며, 쿠키는 포함되지 않습니다. Google, DuckDuckGo, Brave, Bing, Kagi, Ecosia가 검색 제안을 지원합니다. 확장 프로그램이 제공하는 검색 엔진에도 제안 요청 주소가 지정된 경우 입력한 텍스트가 전송됩니다. 그 외의 검색 엔진에는 전송되지 않습니다. ‘설정 › 검색’에서 끌 수 있습니다.
 - **사이트 아이콘.** 아이콘은 각 사이트에서 직접 가져오며, 고정된 탭, 즐겨찾기, 아직 열어 보지 않은 가져온 책갈피에도 마찬가지입니다.
 - **필터 목록.** 실행할 때, 그리고 만료될 때마다(몇 시간에서 하루에 한 번 사이) Zigzag가 uBlock Origin의 필터 목록을 uBlock Origin의 주소(GitHub Pages, Cloudflare Pages, jsDelivr)에서, 스크립틀릿을 Ghostery의 CDN에서 내려받습니다. Zigzag의 짧은 사이트 수정 목록도 zigzagbrowser.com에서 내려받습니다. 요청에는 쿠키도, 사용자나 브라우징에 관한 정보도 담기지 않습니다.
-- **확장 프로그램.** 설치하면 Chrome 웹 스토어에서 내려받습니다. 실행할 때, 하루에 최대 한 번 Zigzag가 확장 프로그램에 업데이트가 있는지 스토어에 묻고, 이때 확장 프로그램의 ID와 버전이 Google에 전송됩니다.
+- **확장 프로그램.** Chrome 웹 스토어 또는 addons.mozilla.org에서 다운로드합니다. Zigzag는 실행 시 하루에 한 번까지 Chrome 웹 스토어에서 설치한 확장 프로그램의 ID와 버전을 Google에 보내 업데이트를 확인합니다.
+- **라이브 폴더.** 30분마다 피드, 사이트 또는 GitHub 목록을 확인합니다. 저전력 모드에서는 한 시간마다 확인합니다. 쿠키는 보내지 않습니다.
 - **설정.** 환영 화면은 Google 아이콘 서비스의 사이트 아이콘 몇 개를 보여 줍니다.
+- **iCloud와 동기화.** 기본적으로 꺼져 있습니다. 켜면 동기화 대상으로 선택한 스페이스, 프로필, 고정된 탭, 폴더, 즐겨찾기, 라이브 폴더의 출처, 사이트별 스페이스 지정 정보, 설정이 본인의 iCloud 비공개 데이터베이스에 저장됩니다. 열린 탭을 동기화하려면 스페이스 동기화가 필요합니다. 탭을 닫으면 다른 Mac에서도 닫힙니다. 확장 프로그램 동기화를 켜면 다른 Mac에서 설치 여부를 묻습니다. 방문 기록, 책갈피, 쿠키, 웹 사이트 데이터, 다운로드 항목은 각 Mac에만 저장됩니다.
 
 번역은 Apple의 온디바이스 번역으로 Mac에서 실행됩니다. 사기 웹 사이트 경고는 Safari와 같은 WebKit 고유의 기능입니다. 암호는 Mac의 키체인에만 있고, 사용자 본인의 iCloud 키체인을 통해서만 동기화됩니다. ‘도움말 › 문제 보고…’는 보내기 전에 읽어 볼 수 있는 보고서를 작성하며, 사용자가 보내지 않으면 아무것도 전송되지 않습니다. Mac의 암호 목록은 `~/Library/Logs/Zigzag/passwords.log`에 작업 단계를 짧게 기록하지만 로그인 정보나 사이트는 담지 않으며, 이 기록은 Mac에만 남습니다. Zigzag 카드는 계정 이름과 Zigzag를 처음 실행한 날로 Mac에서 만들어지며, 카드 이미지에는 카드에 표시된 내용만 들어 있습니다.
 
@@ -156,28 +158,28 @@ Zigzag는 `WKWebView`를 중심으로 한 Swift 6와 AppKit 코드 약 170,000�
 
 ## 소스에서 빌드하기
 
-요구 사항: macOS 15.4 이상, Xcode 27 이상, [XcodeGen](https://github.com/yonaskolb/XcodeGen).
+요구 사항: macOS 15.4 이상, Xcode 27 이상(macOS 27 SDK 포함), [XcodeGen](https://github.com/yonaskolb/XcodeGen).
 
 ```sh
 brew install xcodegen
 git clone https://github.com/ZigaoWang/zigzag.git
 cd zigzag
+cp -n Config/Local.example.xcconfig Config/Local.xcconfig
 scripts/generate.sh
 open Zigzag.xcodeproj
 ```
 
+`Config/Local.xcconfig`에서 `PRODUCT_BUNDLE_IDENTIFIER`를 고유한 값으로 설정하세요. 임시 서명을 사용하려면 `DEVELOPMENT_TEAM`을 비워 두세요. 개인 팀을 사용하는 경우 [서명 안내](../../../CONTRIBUTING.md#build-and-run)를 참고하세요.
+
 **Zigzag** 스킴을 실행하세요. 디버그 빌드는 별도의 앱 ‘Zigzag Dev’로 실행되며 데이터도 따로 쓰므로, 평소 쓰는 Zigzag에는 영향을 주지 않습니다.
-
-Debug 빌드의 경우 `Config/Local.example.xcconfig`를 `Config/Local.xcconfig`로 복사한 다음 복사본을 수정하세요.
-
-- `DEVELOPMENT_TEAM`: 사용자의 팀 ID입니다(Xcode › Settings › Accounts에서 볼 수 있습니다).
-- Debug의 `PRODUCT_BUNDLE_IDENTIFIER`: `com.yourname.zigzag.dev`처럼 직접 정한 값입니다. `wang.zigao.zigzag.dev`는 제 팀에 등록되어 있기 때문입니다.
 
 테스트 실행:
 
 ```sh
-xcodebuild test -project Zigzag.xcodeproj -scheme Zigzag
+TEST_RUNNER_ZIGZAG_TEST_VAULT=memory xcodebuild test -project Zigzag.xcodeproj -scheme Zigzag
 ```
+
+테스트에서는 암호를 메모리에 저장하므로 Mac의 키체인을 사용하지 않습니다. [테스트 안내](../../../CONTRIBUTING.md#tests)
 
 ## 기여하기
 

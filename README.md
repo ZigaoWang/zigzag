@@ -12,7 +12,7 @@
 
 <p align="center">
   Your tabs in a sidebar, grouped into spaces. A native Mac app in Swift on WebKit,<br>
-  about 55 MB installed, with no account and no telemetry.
+  with no account and no telemetry.
 </p>
 
 ## Why I built it
@@ -92,11 +92,11 @@ host are the update feed and a short list of ad blocking fixes, and if they went
 | **Boosts** | Zap Element hides the parts of a site you don't want, like a banner or a sidebar, and Edit Style gives a site CSS of your own. Both are in Site Controls' ⋯ menu and stay with the site. |
 | **Developer Mode** | For the sites you build, `localhost` to begin with: the console with an error count, Inspect Element, device sizes, light and dark, print styles, JavaScript, images or styles off, another user agent, and a QR code to open the page on your phone. |
 | **Extensions** | From the Chrome Web Store or Firefox Add-ons, where the store's own button reads Add to Zigzag. 1Password, Bitwarden, Dark Reader, Tampermonkey and most popular ones work; see below for what doesn't. |
-| **Import** | Bookmarks, history, passwords, sign-ins and extensions from Arc, Chrome, Safari, Dia, Edge, Brave, Vivaldi, Opera, Comet, Helium, Yandex, Whale, Chromium, Thorium, Firefox, Zen and Orion. |
+| **Import** | Bookmarks and history from Arc, Chrome, Safari, Dia, Edge, Brave, Vivaldi, Opera, Comet, Helium, Yandex, Whale, Chromium, Thorium, Firefox, Zen and Orion. Passwords, sign-ins and extensions depend on the source browser. |
 | **Downloads** | Send files of a type to a folder of their own, or open safe ones like PDFs once they're saved. Rules hand a link or a download to an app, a script or a download manager like aria2, asking you first, and can download the file first and hand over the saved file. See [docs/download-rules.md](docs/download-rules.md). |
 | **Automation** | AppleScript, Shortcuts and `osascript` can list and open tabs and read pages, written the way Safari and Chrome take them. See [docs/automation.md](docs/automation.md). |
-| **AI apps** | Off until you turn it on: AI apps on your Mac can use your tabs over MCP, never private windows or passwords. See [docs/automation.md](docs/automation.md#ai-apps-mcp). |
-| **Your data** | Turn on Sync with iCloud in Settings › General, and your spaces, profiles, pinned tabs, favorites and settings are the same on every Mac signed in to your iCloud. File › Export Your Data… saves your pinned tabs and favorites as a standard HTML file any browser imports, and a full Zigzag backup, bookmarks included, you can restore on another Mac. |
+| **AI apps** | Off until you turn it on: AI apps on your Mac can use your tabs over MCP, never private windows or passwords. The [zigzag command](docs/automation.md#the-zigzag-command) uses the same [MCP permissions](docs/automation.md#ai-apps-mcp). |
+| **Your data** | Choose what to sync between Macs in Settings › General › Sync with iCloud. If you turn on Open tabs, closing a tab closes it on your other Macs too. File › Export Your Data… saves your pinned tabs and favorites as a standard HTML file any browser imports, and a full Zigzag backup, bookmarks included, you can restore on another Mac. |
 | **Languages** | English, Simplified Chinese, Traditional Chinese, Japanese, Korean, German, French, Italian, Spanish, Brazilian Portuguese, Russian, Dutch, Polish, and Turkish. |
 | **And** | Reader, PDF viewer, Handoff to your iPhone, iPad or other Mac, Capture of an area, a part of the page or the whole page (⇧⌘2), on-device translation, find on page that marks every match, a History menu with Recently Closed and the last seven days, a default page zoom, an address bar above the page if you'd rather have one, Picture in Picture, private windows, Web Inspector. |
 
@@ -104,7 +104,7 @@ host are the update feed and a short list of ad blocking fixes, and if they went
 
 It's my everyday browser, but Zigzag is young and you'll find bugs. Things Arc users will notice:
 
-- No iPhone or iPad app. Spaces, pinned tabs, favorites and settings sync between Macs through iCloud, but open tabs and history stay on each Mac.
+- No iPhone or iPad app. History and bookmarks stay on each Mac.
 - Space icons don't come over from Arc; pick them again in Zigzag. Space colors come over as the nearest Zigzag color.
 - No Easels or Notes, and Boosts are CSS only (Zap Element and Edit Style, no per-site scripts). No AI built into the browser: AI apps can use Zigzag over MCP only if you turn it on.
 - A few Chrome extension APIs aren't there yet: the tab groups API, the debugger API, Chrome's own Google account sign-in (`identity.getAuthToken`), and the old request-blocking webRequest. Proxy extensions can set a fixed HTTP, HTTPS or SOCKS5 proxy, or a PAC script; proxy auto-detection isn't supported. Add-ons from Firefox Add-ons don't update on their own; add a newer version from the store to replace one.
@@ -114,7 +114,7 @@ It's my everyday browser, but Zigzag is young and you'll find bugs. Things Arc u
 
 ## How it's built
 
-Zigzag is about 170,000 lines of Swift 6 and AppKit around `WKWebView`. There's no Chromium and no Electron: the
+Zigzag uses Swift 6 and AppKit around `WKWebView`. There's no Chromium and no Electron: the
 engine is the WebKit that ships with macOS, which is why the app is small and why engine security fixes arrive
 with macOS updates rather than from me.
 
@@ -161,10 +161,10 @@ connections Zigzag makes on its own, apart from the pages you open:
 - **Live folders.** A live folder checks its feed, site or GitHub list every 30 minutes (hourly in Low Power Mode),
   without cookies.
 - **Setup.** The welcome screens show a few site icons from Google's icon service.
-- **iCloud sync.** Off until you turn on Sync with iCloud in Settings › General. Then your spaces, profiles' names,
-  pinned tabs, folders, favorites, live folders' sources, the sites you chose for spaces and settings go to the
-  private database of your own iCloud account, which only you can read; nothing goes to me. Open tabs, history,
-  cookies, website data, extensions and downloads stay on your Mac.
+- **iCloud sync.** Off by default. When enabled, Zigzag uses your private iCloud database for spaces, profiles,
+  pinned tabs, folders, favorites, live folder sources, site rules and settings. You can choose what to sync on each Mac.
+  Open tabs and extensions are separate opt-ins. Syncing open tabs requires syncing spaces. Your other Macs offer to install
+  extensions from the synced list. History, bookmarks, cookies, website data and downloads stay on your Mac.
 
 Translation runs on your Mac, with Apple's on-device Translation. Fraudulent website warnings are WebKit's own,
 the same as Safari's. Passwords stay in your Mac's Keychain and sync only through your own iCloud Keychain.
@@ -197,18 +197,14 @@ Requirements: macOS 15.4 or later, Xcode 27 or later with the macOS 27 SDK, and 
 brew install xcodegen
 git clone https://github.com/ZigaoWang/zigzag.git
 cd zigzag
+cp -n Config/Local.example.xcconfig Config/Local.xcconfig
 scripts/generate.sh
 open Zigzag.xcodeproj
 ```
 
-Run the **Zigzag** scheme. Debug builds run as a separate app, "Zigzag Dev", with their own data, so they never
-touch your everyday Zigzag.
-
-For a local Debug build, copy `Config/Local.example.xcconfig` to `Config/Local.xcconfig` and edit the copy.
-
-- `DEVELOPMENT_TEAM`: your own team ID (Xcode › Settings › Accounts shows it).
-- The Debug `PRODUCT_BUNDLE_IDENTIFIER`: one of your own, such as `com.yourname.zigzag.dev`, since
-  `wang.zigao.zigzag.dev` is registered to my team.
+Set a unique `PRODUCT_BUNDLE_IDENTIFIER` in `Config/Local.xcconfig` before running the **Zigzag** scheme.
+Leave `DEVELOPMENT_TEAM` empty for ad hoc signing. For a Personal Team, follow the
+[signing instructions](CONTRIBUTING.md#build-and-run). Debug builds use a separate app, Zigzag Dev, with its own data.
 
 Run the tests:
 

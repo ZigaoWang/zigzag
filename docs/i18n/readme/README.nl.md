@@ -18,7 +18,7 @@ Deze pagina is een vertaling van README.md. Als ze van elkaar verschillen, is de
 
 <p align="center">
   Je tabbladen in een navigatiekolom, gegroepeerd in spaces. Een native Mac-app in Swift op WebKit,<br>
-  ongeveer 55 MB na installatie, zonder account en zonder telemetrie.
+  zonder account en zonder telemetrie.
 </p>
 
 ## Waarom ik het heb gemaakt
@@ -84,12 +84,12 @@ Hoi, ik ben Zigao, een middelbare scholier in Shanghai. Ik gebruikte Arc elke da
 | **Website-instellingen** | Eén paneel per website: zoom, toestemmingen (camera, microfoon, locatie, meldingen, pop-ups, apps openen, scherm delen, WebRTC), elk ingesteld op Vraag, Sta toe of Blokkeer, JavaScript aan of uit, het certificaat, extensies, en schakelaars voor donkere pagina's, advertenties blokkeren en cookiebanners. Als een website om een van deze vraagt, doet hij dat op één kaart boven de pagina, voor deze keer of altijd, en een website waaraan je nee hebt gezegd, vraagt niet meer. |
 | **Boosts** | Verberg element verbergt de delen van een website die je niet wilt, zoals een banner of een zijbalk, en Wijzig stijl geeft een website je eigen CSS. Beide staan in het menu ⋯ van Website-instellingen en blijven bij de website. |
 | **Ontwikkelaarsmodus** | Voor de websites die je bouwt, om te beginnen `localhost`: de console met een foutenteller, Inspecteer element, apparaatformaten, licht en donker, printstijlen, JavaScript, afbeeldingen of stijlen uit, een andere user-agent, en een QR-code om de pagina op je telefoon te openen. |
-| **Extensies** | Uit de Chrome Web Store, waar de eigen knop van de store Voeg toe aan Zigzag zegt. 1Password, Bitwarden, Dark Reader, Tampermonkey en de meeste populaire werken; zie hieronder wat niet werkt. |
-| **Importeer** | Bladwijzers, geschiedenis, wachtwoorden, aanmeldingen en extensies uit Arc, Chrome, Safari, Dia, Edge, Brave, Vivaldi, Opera, Comet, Helium, Yandex, Whale, Chromium, Thorium, Firefox, Zen en Orion. |
+| **Extensies** | Installeer extensies uit de Chrome Web Store of Firefox Add-ons met de knop ‘Voeg toe aan Zigzag’. 1Password, Bitwarden, Dark Reader, Tampermonkey en de meeste andere populaire extensies werken. Zie hieronder voor de beperkingen. |
+| **Importeer** | Bladwijzers en geschiedenis uit Arc, Chrome, Safari, Dia, Edge, Brave, Vivaldi, Opera, Comet, Helium, Yandex, Whale, Chromium, Thorium, Firefox, Zen en Orion. Of je ook wachtwoorden, actieve sessies en extensies kunt overzetten, hangt af van de browser. |
 | **Downloads** | Stuur bestanden van een bepaald type naar een eigen map, of open veilige, zoals pdf's, zodra ze zijn bewaard. Regels geven een link of een download door aan een app, een script of een downloadmanager zoals aria2, en vragen eerst om jouw toestemming. Zie [docs/download-rules.md](../../../docs/download-rules.md). |
 | **Automatisering** | AppleScript, Opdrachten en `osascript` kunnen tabbladen weergeven en openen en pagina's lezen, geschreven zoals Safari en Chrome ze accepteren. Zie [docs/automation.md](../../../docs/automation.md). |
-| **AI-apps** | Uit tot je het aanzet: AI-apps op je Mac kunnen je tabbladen gebruiken via MCP, nooit privévensters of wachtwoorden. Zie [docs/automation.md](../../../docs/automation.md#ai-apps-mcp). |
-| **Jouw gegevens** | Archief › Exporteer je gegevens… bewaart je vastgezette tabbladen en favorieten als standaard HTML-bestand dat elke browser importeert, en een volledige Zigzag-reservekopie, inclusief bladwijzers, die je op een andere Mac kunt terugzetten. |
+| **AI-apps** | Standaard uitgeschakeld. AI-apps op je Mac kunnen via MCP met je tabbladen werken. Ze hebben geen toegang tot privévensters of wachtwoorden. Voor het [commando `zigzag`](../../../docs/automation.md#the-zigzag-command) gelden dezelfde [MCP-machtigingen](../../../docs/automation.md#ai-apps-mcp). |
+| **Jouw gegevens** | Kies in Instellingen › Algemeen › Synchroniseer met iCloud wat je tussen Macs wilt synchroniseren. Als je open tabbladen synchroniseert en een tabblad sluit, gaat het ook op je andere Macs dicht. Archief › Exporteer je gegevens… bewaart je vastgezette tabbladen en favorieten als standaard HTML-bestand dat elke browser importeert, en een volledige Zigzag-reservekopie, inclusief bladwijzers, die je op een andere Mac kunt terugzetten. |
 | **Talen** | Engels, vereenvoudigd Chinees, traditioneel Chinees, Japans, Koreaans, Duits, Frans, Italiaans, Spaans, Braziliaans Portugees, Russisch, Nederlands, Pools en Turks. |
 | **En** | Reader, pdf-viewer, Handoff naar je iPhone, iPad of andere Mac, Opname van een gebied, een deel van de pagina of de hele pagina (⇧⌘2), vertalen op het apparaat, zoeken op pagina dat elke treffer markeert, een menu Geschiedenis met Recent gesloten en de laatste zeven dagen, een standaardzoom voor pagina's, een adresbalk boven de pagina als je die liever hebt, Beeld-in-beeld, privévensters, Webinspector. |
 
@@ -97,22 +97,22 @@ Hoi, ik ben Zigao, een middelbare scholier in Shanghai. Ik gebruikte Arc elke da
 
 Het is mijn dagelijkse browser, maar Zigzag is jong en je zult bugs vinden. Dingen die Arc-gebruikers zullen merken:
 
-- Geen synchronisatie tussen Macs of naar de iPhone. Wachtwoorden synchroniseren via iCloud-sleutelhanger; spaces en tabbladen niet.
+- Er is geen app voor de iPhone of iPad. Geschiedenis en bladwijzers blijven op elke Mac lokaal bewaard.
 - Space-pictogrammen komen niet mee uit Arc; kies ze opnieuw in Zigzag. Space-kleuren worden overgenomen als de dichtstbijzijnde Zigzag-kleur.
 - Geen Easels of Notes, en Boosts zijn alleen CSS (Verberg element en Wijzig stijl, geen scripts per website). Geen AI ingebouwd in de browser: AI-apps kunnen Zigzag alleen via MCP gebruiken als je dat aanzet.
-- Een paar API's voor Chrome-extensies ontbreken nog: de API voor tabbladgroepen, debugger-instellingen, de eigen aanmelding van Chrome met een Google-account (`identity.getAuthToken`) en de oude request-blokkering webRequest. Proxy-extensies kunnen een vaste HTTP-, HTTPS- of SOCKS5-proxy of een PAC-script instellen. Automatische proxydetectie wordt niet ondersteund.
+- Een paar API's voor Chrome-extensies ontbreken nog: de API voor tabbladgroepen, de debugger-API, de eigen aanmelding van Chrome met een Google-account (`identity.getAuthToken`) en de oude request-blokkering webRequest. Proxy-extensies kunnen een vaste HTTP-, HTTPS- of SOCKS5-proxy of een PAC-script instellen. Automatische proxydetectie wordt niet ondersteund. Extensies uit Firefox Add-ons worden niet automatisch bijgewerkt. Installeer de nieuwere versie uit de winkel om een extensie bij te werken.
 - Websites kunnen je alleen meldingen sturen zolang ze in een tabblad openstaan. Web Push, voor meldingen van een gesloten website, wordt nog niet ondersteund.
 - EasyList en de andere ingebouwde blokkeerlijsten worden samen met Zigzag bijgewerkt, niet zelf; alleen de lijsten van uBlock Origin doen dat.
 - Alleen macOS 15.4 of nieuwer.
 
 ## Hoe het is gebouwd
 
-Zigzag is ongeveer 170.000 regels Swift 6 en AppKit rond `WKWebView`. Er is geen Chromium en geen Electron: de engine is het WebKit dat met macOS wordt meegeleverd, en daarom is de app klein en komen beveiligingsfixes van de engine met macOS-updates in plaats van van mij.
+Zigzag gebruikt Swift 6, AppKit en `WKWebView`. Er komt geen Chromium of Electron aan te pas. WebKit is onderdeel van macOS, waardoor de app klein blijft en je beveiligingsupdates voor de browserengine via macOS krijgt.
 
 | Onderdeel | Hoe |
 |---|---|
 | **Pagina's** | Eén `WKWebView` per tabblad. Tabbladen die je een tijdje niet hebt gebruikt kunnen worden opgeschort: de webweergave wordt vrijgegeven en het tabblad bewaart zijn snapshot en status, en laadt opnieuw als je terugkomt. Privévensters gebruiken een niet-persistente gegevensopslag. |
-| **Extensies** | De ondersteuning van WebKit voor webextensies (`WKWebExtensionController`, de reden voor het minimum van macOS 15.4). Zigzag downloadt het CRX3-pakket uit de Chrome Web Store, controleert de handtekeningen en laadt het. Chrome-API's die WebKit niet heeft (geschiedenis, bladwijzers, downloads, meldingen, zijpanelen, offscreen-pagina's, aanmelden via het web, tabbladgeluid, nieuwetabbladpagina's, gebruikersscripts, proxy's en meer) worden door Zigzag zelf beantwoord via een kleine brug, getoetst aan de eigen rechten van elke extensie. Een zoekmachine die een extensie meegeeft (`search_provider`) komt bij de keuzes in Instellingen te staan en wordt pas gebruikt als je hem kiest. Native messaging verbindt de hulp-apps van 1Password en andere extensies. |
+| **Extensies** | De ondersteuning van WebKit voor webextensies (`WKWebExtensionController`, de reden voor het minimum van macOS 15.4). Zigzag controleert de handtekeningen van CRX3-pakketten uit de Chrome Web Store. Bij extensies van addons.mozilla.org vergelijkt Zigzag de SHA-256-hash van het pakket met de waarde die de winkel publiceert. Chrome-API's die WebKit niet heeft (geschiedenis, bladwijzers, downloads, meldingen, zijpanelen, offscreen-pagina's, aanmelden via het web, tabbladgeluid, nieuwetabbladpagina's, gebruikersscripts, proxy's en meer) worden door Zigzag zelf beantwoord via een kleine brug, getoetst aan de eigen rechten van elke extensie. Een zoekmachine die een extensie meegeeft (`search_provider`) komt bij de keuzes in Instellingen te staan en wordt pas gebruikt als je hem kiest. Native messaging verbindt de hulp-apps van 1Password en andere extensies. |
 | **Sandboxing** | Afbeeldingen en pdf's van websites worden gelezen in twee XPC-hulpprogramma's in een sandbox, `ZigzagImageDecoder` en `ZigzagPDFRenderer`, zonder netwerk en zonder bestandstoegang, zodat een misvormde afbeelding of pdf je wachtwoorden of profielen niet kan bereiken. De pdf-viewer tekent de pagina's die het hulpprogramma rendert; de app opent de pdf van een website nooit zelf. |
 | **Beveiligde verbindingen** | Certificaatwaarschuwingen zeggen onder Details wat er mis is. Een website die alleen om beveiligde verbindingen vroeg, via zijn HSTS-header of op de preloadlijst van Chromium (meegeleverd, ongeveer 95.000 namen, alleen ter plekke gelezen als een waarschuwing het nodig heeft), krijgt geen Bezoek deze website toch, zoals in Safari en Chrome. Een website die om een certificaat vraagt om je te identificeren, krijgt de certificaten uit je sleutelhanger aangeboden die hij zou accepteren, zoals in Safari: voeg er een toe door het .p12-bestand in Sleutelhangertoegang te openen. |
 | **Advertenties blokkeren** | EasyList, EasyPrivacy en EasyList China vooraf omgezet met SafariConverterLib naar contentregellijsten (`WKContentRuleListStore`), eenmaal gecompileerd en gecachet. De lijsten van uBlock Origin, gedownload zodra ze verlopen, worden vergeleken door de adblocker-engine van Ghostery in een eigen JavaScript-context, en elke pagina krijgt de scriptlets en verbergregels die zijn website nodig heeft zodra hij begint te laden. |
@@ -120,23 +120,25 @@ Zigzag is ongeveer 170.000 regels Swift 6 en AppKit rond `WKWebView`. Er is geen
 | **Cookiebanners** | Autoconsent van DuckDuckGo en zijn regels, meegeleverd, in een eigen scriptwereld. |
 | **Wachtwoorden** | Bewaard als sleutelhangeritems, zodat iCloud-sleutelhanger ze synchroniseert en Touch ID ze ontgrendelt. Passkeys lopen via de browser-passkey-entitlement van Apple. Automatisch invullen is een klein contentscript dat alleen velden invult die je kunt zien. |
 | **Importeer** | Leest de eigen bestanden van elke browser: `StorableSidebar.json` van Arc, de bladwijzers en SQLite-geschiedenis van Chromium, `Bookmarks.plist` van Safari, `places.sqlite` van Firefox, `favourites.plist` en `history` van Orion. Chromium-wachtwoorden worden ontsleuteld met de sleutel uit het sleutelhangeritem van die browser, nadat macOS het je heeft gevraagd. |
-| **Jouw gegevens** | Spaces, vastgezette tabbladen en favorieten in `Library.json`, profielen in `Profiles.json`, open tabbladen in `Session.json`, geschiedenis in SQLite (één bestand per profiel), alles in `~/Library/Application Support/Zigzag`. Schrijfacties worden gebundeld en zijn atomair, en een bestand dat niet kan worden gelezen wordt apart gezet, nooit overschreven. |
+| **Jouw gegevens** | Spaces, vastgezette tabbladen en favorieten in `Library.json`, profielen in `Profiles.json`, open tabbladen in `Session.json`, geschiedenis in SQLite (één bestand per profiel), alles in `~/Library/Application Support/Zigzag`. Schrijfacties worden gebundeld en zijn atomair, en een bestand dat niet kan worden gelezen wordt apart gezet, nooit overschreven. Zigzag gebruikt `CKSyncEngine` voor iCloud-synchronisatie. Bij de eerste synchronisatie voegt Zigzag de gegevens op de Mac samen met die in iCloud. |
 | **Reader** | Readability van Mozilla, uitgevoerd in de pagina, getoond in de eigen typografie van Zigzag. |
 | **Web-apps** | Een als app geïnstalleerde website is een kleine eigen app in `~/Applications/Zigzag Apps` die elke start doorgeeft aan Zigzag, zodat de pagina in Zigzag draait met je aanmeldingen, extensies en blokkering. |
 | **Updates** | Sparkle 2, met EdDSA-ondertekende updates van zigzagbrowser.com, op een stabiele of een bèta-feed. Releases zijn ondertekend met Developer ID en genotariseerd. |
 
-De broncode is georganiseerd per functie: `Sidebar`, `Tabs`, `Web`, `Extensions`, `Passwords`, `Import`, `Profiles`, `CommandBar`, `Desk` (alle tabbladen tegelijk), `WebApps`, `Developer`, `MCP` (AI-apps), `Settings`, `Window` en `Design` (de eigen getekende regelaars en designtokens van Zigzag). Meer dan 4.000 tests dekken importeren, wachtwoorden, extensies, adresverwerking, geschiedenis, AI-apps en de beveiligingsfixes.
+De broncode is georganiseerd per functie: `Sidebar`, `Tabs`, `Web`, `Extensions`, `Passwords`, `Import`, `Profiles`, `CommandBar`, `Desk` (alle tabbladen tegelijk), `WebApps`, `Developer`, `MCP` (AI-apps), `Sync` (iCloud), `Settings`, `Window` en `Design` (de eigen getekende regelaars en designtokens van Zigzag). Meer dan 4.000 tests dekken importeren, wachtwoorden, extensies, adresverwerking, geschiedenis, AI-apps en de beveiligingsfixes.
 
 ## Privacy
 
 Geen account, geen analytics, geen telemetrie. Niets over hoe je browset wordt naar mij gestuurd. Dit zijn de enige verbindingen die Zigzag uit zichzelf maakt, afgezien van de pagina's die je opent:
 
 - **Updates.** Om de paar uur, en nadat je Mac uit de slaap komt, leest Zigzag de updatefeed op zigzagbrowser.com. Het verzoek vermeldt de versie van Zigzag en verder niets; er wordt geen systeemprofiel verstuurd. Een nieuwe versie wordt ook daarvandaan gedownload.
-- **Zoeksuggesties.** Terwijl je in de adresbalk typt, gaat de tekst zonder cookies naar je zoekmachine voor suggesties. Google, DuckDuckGo, Brave, Bing, Kagi en Ecosia bieden ze aan; bij elke andere zoekmachine wordt niets verstuurd. Zet ze uit in Instellingen › Zoek.
+- **Zoeksuggesties.** Voor zoeksuggesties stuurt Zigzag wat je in de adresbalk typt zonder cookies naar je zoekmachine. Google, DuckDuckGo, Brave, Bing, Kagi en Ecosia ondersteunen dit, net als zoekmachines van extensies die een adres voor suggesties opgeven. Naar andere zoekmachines wordt niets verstuurd. Schakel suggesties uit in Instellingen › Zoek.
 - **Websitepictogrammen.** Pictogrammen komen van de websites zelf, ook voor vastgezette tabbladen, favorieten en geïmporteerde bladwijzers die je nog niet hebt geopend.
 - **Filterlijsten.** Bij het starten en daarna zodra ze verlopen, om de paar uur tot eens per dag, downloadt Zigzag de filterlijsten van uBlock Origin van de eigen adressen van uBlock Origin (GitHub Pages, Cloudflare Pages of jsDelivr) en de scriptlets ervan van de CDN van Ghostery. Ook downloadt het Zigzags eigen korte lijst met websitefixes van zigzagbrowser.com. De verzoeken bevatten geen cookies en niets over jou of je browsen.
-- **Extensies.** Een extensie installeren downloadt hem uit de Chrome Web Store. Bij het starten, hooguit eens per dag, vraagt Zigzag de store of je extensies updates hebben, waarbij hun ID's en versies naar Google gaan.
+- **Extensies.** Bij de installatie downloadt Zigzag de extensie uit de Chrome Web Store of van addons.mozilla.org. Bij het opstarten controleert Zigzag hoogstens één keer per dag of er updates zijn voor extensies uit de Chrome Web Store. Daarvoor stuurt Zigzag de ID’s en versienummers van die extensies naar Google.
+- **Livemappen.** Zigzag controleert de feed, website of GitHub-lijst elke 30 minuten en in de energiebesparingsmodus elk uur. Daarbij worden geen cookies meegestuurd.
 - **Configuratie.** De welkomstschermen tonen een paar websitepictogrammen van de pictogramdienst van Google.
+- **iCloud-synchronisatie.** Standaard uitgeschakeld. Op elke Mac kies je wat je via je privédatabase in iCloud wilt synchroniseren. Je kunt kiezen uit spaces, profielen, vastgezette tabbladen, mappen, favorieten, bronnen van livemappen, regels voor websites en instellingen. Synchronisatie van open tabbladen en van extensies zet je elk apart aan. Voor open tabbladen moet je ook spaces en vastgezette tabbladen synchroniseren. Op je andere Macs biedt Zigzag aan de extensies uit de lijst te installeren. Geschiedenis, bladwijzers, cookies, websitegegevens en downloads blijven op deze Mac.
 
 Vertalen gebeurt op je Mac, met de Vertaling van Apple op het apparaat. Waarschuwingen voor frauduleuze websites zijn die van WebKit zelf, dezelfde als die van Safari. Wachtwoorden blijven in de sleutelhanger van je Mac en synchroniseren alleen via je eigen iCloud-sleutelhanger. Help › Meld een probleem schrijft een rapport dat je eerst kunt lezen, en er wordt niets verstuurd tenzij jij het verstuurt. De lijst Wachtwoorden van de Mac houdt een klein logboek van zijn stappen bij in `~/Library/Logs/Zigzag/passwords.log`, nooit een aanmelding of een website, en het blijft op je Mac. Je Zigzag-kaart wordt op je Mac gemaakt van de naam van je account en de dag waarop Zigzag voor het eerst draaide, en de afbeelding bevat alleen wat de kaart toont.
 
@@ -156,28 +158,26 @@ Updates worden vanzelf geïnstalleerd. Wat er in elke versie is veranderd, staat
 
 ## Zelf bouwen vanuit de broncode
 
-Vereisten: macOS 15.4 of nieuwer, Xcode 27 of nieuwer en [XcodeGen](https://github.com/yonaskolb/XcodeGen).
+Vereisten: macOS 15.4 of nieuwer, Xcode 27 of nieuwer met de macOS 27 SDK en [XcodeGen](https://github.com/yonaskolb/XcodeGen).
 
 ```sh
 brew install xcodegen
 git clone https://github.com/ZigaoWang/zigzag.git
 cd zigzag
+cp -n Config/Local.example.xcconfig Config/Local.xcconfig
 scripts/generate.sh
 open Zigzag.xcodeproj
 ```
 
-Draai het schema **Zigzag**. Debug-builds draaien als een aparte app, “Zigzag Dev”, met eigen gegevens, zodat ze nooit aan je dagelijkse Zigzag komen.
-
-Kopieer voor een Debug-build `Config/Local.example.xcconfig` naar `Config/Local.xcconfig` en pas de kopie aan.
-
-- `DEVELOPMENT_TEAM`: je eigen team-ID (Xcode › Settings › Accounts toont het).
-- De Debug-`PRODUCT_BUNDLE_IDENTIFIER`: een eigen ID, zoals `com.yourname.zigzag.dev`, omdat `wang.zigao.zigzag.dev` op mijn team is geregistreerd.
+Stel in `Config/Local.xcconfig` een unieke `PRODUCT_BUNDLE_IDENTIFIER` in voordat je het schema **Zigzag** uitvoert. Laat `DEVELOPMENT_TEAM` leeg voor ad-hocondertekening. Gebruik je een Personal Team, volg dan de [instructies voor ondertekening](../../../CONTRIBUTING.md#build-and-run). Debug-builds draaien als een aparte app, Zigzag Dev, met eigen gegevens.
 
 Draai de tests:
 
 ```sh
-xcodebuild test -project Zigzag.xcodeproj -scheme Zigzag
+TEST_RUNNER_ZIGZAG_TEST_VAULT=memory xcodebuild test -project Zigzag.xcodeproj -scheme Zigzag
 ```
+
+Met `ZIGZAG_TEST_VAULT=memory` blijven de tests uit je sleutelhanger. Lees meer in [CONTRIBUTING.md](../../../CONTRIBUTING.md#tests).
 
 ## Bijdragen
 

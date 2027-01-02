@@ -17,8 +17,8 @@ Bu sayfa README.md dosyasının çevirisidir; aralarında fark olursa başvuru k
 </p>
 
 <p align="center">
-  Sekmeleriniz kenar çubuğunda, Space’lere ayrılmış durumda. WebKit üzerinde Swift ile yazılmış yerel bir Mac uygulaması,<br>
-  kurulu hâlde yaklaşık 55 MB; hesap yok, telemetri yok.
+  Sekmeleriniz kenar çubuğunda, Space’lere ayrılmış durumda. WebKit üzerinde Swift ile yazılmış yerel bir Mac uygulaması.<br>
+  Hesap gerektirmez ve telemetri verisi toplamaz.
 </p>
 
 ## Neden yaptım
@@ -84,12 +84,12 @@ Merhaba, ben Zigao, Şanghay’da lise öğrencisiyim. Her gün Arc kullanıyord
 | **Site Ayarları** | Site başına tek bir panel: yakınlaştırma, izinler (kamera, mikrofon, konum, bildirimler, açılır pencereler, uygulama açma, ekran paylaşımı, WebRTC), her biri Sor, İzin Ver veya Engelle olarak; JavaScript açık ya da kapalı, sertifika, genişletmeler ve koyu sayfalar, reklam engelleme ve çerez açılır pencereleri için düğmeler. Bir site bunlardan birini istediğinde, sayfanın üzerinde tek bir kartta sorar: bu seferlik veya her zaman; hayır dediğiniz site bir daha sormaz. |
 | **Boosts** | “Öğeyi Gizle” bir sitenin istemediğiniz kısımlarını, örneğin bir afişi veya bir kenar çubuğunu gizler; “Stili Düzenle” siteye kendi CSS’inizi verir. İkisi de Site Ayarları’nın ⋯ menüsündedir ve siteyle birlikte kalır. |
 | **Geliştirici Modu** | Yaptığınız siteler için, başta `localhost`: hata sayısıyla konsol, Öğeyi İncele, cihaz boyutları, açık ve koyu görünüm, yazdırma stilleri, JavaScript, görüntüler veya stiller kapalı, başka bir kullanıcı aracısı ve sayfayı telefonunuzda açmak için bir QR kodu. |
-| **Genişletmeler** | Chrome Web Store’dan; mağazanın kendi düğmesinde “Zigzag’e Ekle” yazar. 1Password, Bitwarden, Dark Reader, Tampermonkey ve popüler olanların çoğu çalışır; çalışmayanlar için aşağıya bakın. |
-| **İçe aktarma** | Arc, Chrome, Safari, Dia, Edge, Brave, Vivaldi, Opera, Comet, Helium, Yandex, Whale, Chromium, Thorium, Firefox, Zen ve Orion’dan yer işaretleri, geçmiş, parolalar, girişler ve genişletmeler. |
+| **Genişletmeler** | Chrome Web Store veya Firefox Add-ons üzerinden “Zigzag’e Ekle” düğmesiyle kurabilirsiniz. 1Password, Bitwarden, Dark Reader, Tampermonkey ve diğer popüler genişletmelerin çoğu çalışır. Sınırlamalar aşağıda. |
+| **İçe aktarma** | Arc, Chrome, Safari, Dia, Edge, Brave, Vivaldi, Opera, Comet, Helium, Yandex, Whale, Chromium, Thorium, Firefox, Zen ve Orion’dan yer işaretlerini ve geçmişi aktarabilirsiniz. Parolaların, açık oturumların ve genişletmelerin aktarılıp aktarılamayacağı kaynak tarayıcıya bağlıdır. |
 | **İndirilenler** | Bir türdeki dosyaları kendi klasörlerine gönderin veya PDF gibi güvenli olanları kaydedildikten sonra açın. Kurallar bir bağlantıyı veya indirmeyi bir uygulamaya, bir betiğe ya da aria2 gibi bir indirme yöneticisine devreder; önce size sorarak. Bkz. [docs/download-rules.md](../../../docs/download-rules.md). |
 | **Otomasyon** | AppleScript, Kısayollar ve `osascript` sekmeleri listeleyebilir, açabilir ve sayfaları okuyabilir; Safari ve Chrome’un kabul ettiği biçimde yazılır. Bkz. [docs/automation.md](../../../docs/automation.md). |
-| **Yapay zekâ uygulamaları** | Siz açana kadar kapalı: Mac’inizdeki yapay zekâ uygulamaları sekmelerinizi MCP üzerinden kullanabilir; özel pencereleri veya parolaları asla. Bkz. [docs/automation.md](../../../docs/automation.md#ai-apps-mcp). |
-| **Verileriniz** | Dosya › Verilerinizi Dışa Aktar…, sabitlenmiş sekmelerinizi ve favorilerinizi her tarayıcının içe aktarabildiği standart bir HTML dosyası olarak, yer işaretleri dahil her şeyi de başka bir Mac’te geri yükleyebileceğiniz tam bir Zigzag yedeği olarak kaydeder. |
+| **Yapay zekâ uygulamaları** | Varsayılan olarak kapalıdır. Mac’inizdeki yapay zekâ uygulamaları MCP üzerinden sekmelerinizi kullanabilir. Gizli pencerelere veya parolalara erişemezler. [`zigzag` komutu](../../../docs/automation.md#the-zigzag-command) da aynı [MCP izinlerini](../../../docs/automation.md#ai-apps-mcp) kullanır. |
+| **Verileriniz** | Mac’leriniz arasında nelerin eşzamanlanacağını Ayarlar › Genel › iCloud ile eşzamanla bölümünden seçin. Açık sekmeleri eşzamanlarsanız kapattığınız sekme diğer Mac’lerinizde de kapanır. Dosya › Verilerinizi Dışa Aktar…, sabitlenmiş sekmelerinizi ve favorilerinizi her tarayıcının içe aktarabildiği standart bir HTML dosyası olarak, yer işaretleri dahil her şeyi de başka bir Mac’te geri yükleyebileceğiniz tam bir Zigzag yedeği olarak kaydeder. |
 | **Diller** | İngilizce, Basitleştirilmiş Çince, Geleneksel Çince, Japonca, Korece, Almanca, Fransızca, İtalyanca, İspanyolca, Brezilya Portekizcesi, Rusça, Felemenkçe, Lehçe ve Türkçe. |
 | **Ve** | Okuyucu, PDF görüntüleyici, iPhone’unuza, iPad’inize veya başka bir Mac’e Handoff, bir alanın, sayfanın bir bölümünün veya tüm sayfanın yakalanması (⇧⌘2), cihaz üzerinde çeviri, her eşleşmeyi işaretleyen sayfada bul, Son Kapatılanlar ve son yedi günü içeren bir Geçmiş menüsü, varsayılan sayfa yakınlaştırması, isterseniz sayfanın üstünde bir adres çubuğu, Pencere İçinde Pencere, özel pencereler, Web Denetçisi. |
 
@@ -97,22 +97,22 @@ Merhaba, ben Zigao, Şanghay’da lise öğrencisiyim. Her gün Arc kullanıyord
 
 Günlük tarayıcım bu, ama Zigzag genç ve hatalarla karşılaşacaksınız. Arc kullanıcılarının fark edeceği şeyler:
 
-- Mac’ler arasında veya iPhone’a eşzamanlama yok. Parolalar iCloud Anahtar Zinciri ile eşzamanlanır; Space’ler ve sekmeler eşzamanlanmaz.
+- iPhone veya iPad uygulaması yok. Geçmiş ve yer işaretleri her Mac’te yerel olarak saklanır.
 - Space simgeleri Arc’tan gelmez; Zigzag’de yeniden seçin. Space renkleri en yakın Zigzag rengi olarak gelir.
 - Easel’lar veya Notlar yok, Boosts yalnızca CSS (“Öğeyi Gizle” ve “Stili Düzenle”; site başına betik yok). Tarayıcıya yerleşik yapay zekâ yok: yapay zekâ uygulamaları Zigzag’i yalnızca siz açarsanız MCP üzerinden kullanabilir.
-- Birkaç Chrome genişletme API’si henüz yok: sekme grupları API’si, hata ayıklayıcı ayarları, Chrome’un kendi Google hesabı girişi (`identity.getAuthToken`) ve eski istek engelleme webRequest. Vekil sunucu genişletmeleri sabit bir HTTP, HTTPS veya SOCKS5 vekil sunucusu ya da bir PAC betiği ayarlayabilir. Vekil sunucunun otomatik olarak algılanması desteklenmez.
+- Birkaç Chrome genişletme API’si henüz yok: sekme grupları API’si, hata ayıklayıcı API’si, Chrome’un kendi Google hesabı girişi (`identity.getAuthToken`) ve eski istek engelleme webRequest. Vekil sunucu genişletmeleri sabit bir HTTP, HTTPS veya SOCKS5 vekil sunucusu ya da bir PAC betiği ayarlayabilir. Vekil sunucunun otomatik olarak algılanması desteklenmez. Firefox Add-ons üzerinden kurulan eklentiler kendiliğinden güncellenmez. Güncellemek için yeni sürümü mağazadan kurun.
 - Siteler yalnızca bir sekmede açıkken bildirim gönderebilir. Kapalı bir sitenin bildirimleri için gereken Web Push henüz desteklenmiyor.
 - EasyList ve yerleşik diğer engelleme listeleri kendi kendine değil, Zigzag ile güncellenir; yalnızca uBlock Origin’in listeleri kendiliğinden güncellenir.
 - Yalnızca macOS 15.4 veya sonrası.
 
 ## Nasıl yapıldı
 
-Zigzag, `WKWebView` etrafında yaklaşık 170.000 satır Swift 6 ve AppKit. Chromium yok, Electron yok: motor, macOS ile gelen WebKit’tir; uygulamanın küçük olmasının ve motorun güvenlik düzeltmelerinin benden değil macOS güncellemeleriyle gelmesinin nedeni de budur.
+Zigzag, Swift 6 ve AppKit ile yazılmıştır ve `WKWebView` kullanır. Chromium veya Electron içermez. WebKit motoru macOS ile birlikte geldiğinden uygulama az yer kaplar ve motorun güvenlik düzeltmeleri macOS güncellemeleriyle gelir.
 
 | Bölüm | Nasıl |
 |---|---|
 | **Sayfalar** | Sekme başına bir `WKWebView`. Bir süredir kullanmadığınız sekmeler askıya alınabilir: web görünümü serbest bırakılır, sekme anlık görüntüsünü ve durumunu tutar, siz dönünce yeniden yüklenir. Özel pencereler kalıcı olmayan bir veri deposu kullanır. |
-| **Genişletmeler** | WebKit’in web genişletme desteği (`WKWebExtensionController`, macOS 15.4 gereksiniminin nedeni). Zigzag, CRX3 paketini Chrome Web Store’dan indirir, imzalarını denetler ve yükler. WebKit’te olmayan Chrome API’lerini (geçmiş, yer işaretleri, indirmeler, bildirimler, yan paneller, ekran dışı sayfalar, web girişi, sekme sesi, yeni sekme sayfaları, kullanıcı betikleri, vekil sunucular ve daha fazlası) Zigzag küçük bir köprüyle kendisi yanıtlar ve her genişletmenin kendi izinlerine göre denetler. Bir genişletmenin sunduğu arama motoru (`search_provider`), Ayarlar’daki seçeneklere katılır ve yalnızca siz onu seçince kullanılır. Yerel mesajlaşma, 1Password’ün ve diğer genişletmelerin yardımcı uygulamalarını bağlar. |
+| **Genişletmeler** | WebKit’in web genişletme desteği (`WKWebExtensionController`, macOS 15.4 gereksiniminin nedeni). Zigzag, Chrome Web Store’dan indirdiği CRX3 paketlerinin imzalarını doğrular. addons.mozilla.org üzerinden indirilen eklentilerin SHA-256 değerini mağazanın yayımladığı değerle karşılaştırır. WebKit’te olmayan Chrome API’lerini (geçmiş, yer işaretleri, indirmeler, bildirimler, yan paneller, ekran dışı sayfalar, web girişi, sekme sesi, yeni sekme sayfaları, kullanıcı betikleri, vekil sunucular ve daha fazlası) Zigzag küçük bir köprüyle kendisi yanıtlar ve her genişletmenin kendi izinlerine göre denetler. Bir genişletmenin sunduğu arama motoru (`search_provider`), Ayarlar’daki seçeneklere katılır ve yalnızca siz onu seçince kullanılır. Yerel mesajlaşma, 1Password’ün ve diğer genişletmelerin yardımcı uygulamalarını bağlar. |
 | **Korumalı alan** | Web sitelerinden gelen resimler ve PDF’ler, ağ ve dosya erişimi olmayan iki korumalı XPC yardımcısında, `ZigzagImageDecoder` ve `ZigzagPDFRenderer` içinde okunur; böylece bozuk bir resim veya PDF parolalarınıza ya da profillerinize ulaşamaz. PDF görüntüleyici, yardımcının oluşturduğu sayfaları çizer; uygulama bir sitenin PDF’sini asla kendisi açmaz. |
 | **Güvenli bağlantılar** | Sertifika uyarıları neyin yanlış olduğunu Ayrıntılar altında söyler. HSTS başlığıyla veya Chromium’un ön yükleme listesinde (pakete dahil, yaklaşık 95.000 ad, yalnızca bir uyarı gerektirdiğinde yerinde okunur) yalnızca güvenli bağlantı isteyen bir site, Safari ve Chrome’daki gibi “Yine de ziyaret et” seçeneği sunmaz. Sizi tanımlamak için sertifika isteyen bir siteye, Safari’deki gibi, Anahtar Zinciri’nizdeki kabul edeceği sertifikalar önerilir: eklemek için .p12 dosyasını Anahtar Zinciri Erişimi’nde açın. |
 | **Reklam engelleme** | EasyList, EasyPrivacy ve EasyList China, SafariConverterLib ile önceden içerik kuralı listelerine (`WKContentRuleListStore`) dönüştürülür, bir kez derlenir ve önbelleğe alınır. Süreleri doldukça indirilen uBlock Origin listeleri, Ghostery’nin reklam engelleyici motoru tarafından kendi JavaScript bağlamında eşleştirilir; her sayfa yüklenmeye başlarken sitesinin gerektirdiği betikleri ve gizleme kurallarını alır. |
@@ -120,23 +120,25 @@ Zigzag, `WKWebView` etrafında yaklaşık 170.000 satır Swift 6 ve AppKit. Chro
 | **Çerez açılır pencereleri** | DuckDuckGo’nun Autoconsent’i ve kuralları, pakete dahil, kendi betik dünyasında. |
 | **Parolalar** | Anahtar Zinciri öğeleri olarak kaydedilir; böylece iCloud Anahtar Zinciri onları eşzamanlar, Touch ID de açar. Geçiş anahtarları Apple’ın tarayıcı geçiş anahtarı yetkisinden geçer. Otomatik doldurma, yalnızca görebildiğiniz alanları dolduran küçük bir içerik betiğidir. |
 | **İçe aktarma** | Her tarayıcının kendi dosyalarını okur: Arc’ın `StorableSidebar.json`, Chromium’un yer işaretleri ve SQLite geçmişi, Safari’nin `Bookmarks.plist`, Firefox’un `places.sqlite`, Orion’un `favourites.plist` ve `history` dosyaları. Chromium parolalarının şifresi, macOS size sorduktan sonra o tarayıcının Anahtar Zinciri öğesindeki anahtarla çözülür. |
-| **Verileriniz** | Space’ler, sabitlenmiş sayfalar ve favoriler `Library.json` içinde, profiller `Profiles.json` içinde, açık sekmeler `Session.json` içinde, geçmiş SQLite’ta (profil başına bir dosya); hepsi `~/Library/Application Support/Zigzag` altında. Yazmalar geciktirilir ve atomiktir; okunamayan bir dosya kenara ayrılır, asla üzerine yazılmaz. |
+| **Verileriniz** | Space’ler, sabitlenmiş sayfalar ve favoriler `Library.json` içinde, profiller `Profiles.json` içinde, açık sekmeler `Session.json` içinde, geçmiş SQLite’ta (profil başına bir dosya); hepsi `~/Library/Application Support/Zigzag` altında. Yazmalar geciktirilir ve atomiktir; okunamayan bir dosya kenara ayrılır, asla üzerine yazılmaz. Zigzag, iCloud ile eşzamanlama için `CKSyncEngine` kullanır. İlk eşzamanlamada Mac’inizdeki verilerle iCloud’dakiler birleştirilir. |
 | **Okuyucu** | Mozilla’nın Readability’si, sayfada çalıştırılır, Zigzag’in kendi tipografisiyle gösterilir. |
 | **Web uygulamaları** | Uygulama olarak yüklenen bir site, `~/Applications/Zigzag Apps` içinde kendi başına küçük bir uygulamadır ve her açılışı Zigzag’e devreder; böylece sayfa, girişleriniz, genişletmeleriniz ve engellemenizle Zigzag’de çalışır. |
 | **Güncellemeler** | Sparkle 2, zigzagbrowser.com’dan EdDSA ile imzalı güncellemeler, kararlı veya beta akışında. Sürümler Developer ID ile imzalanır ve noter onayından geçirilir. |
 
-Kaynak kod özelliğe göre düzenlenmiştir: `Sidebar`, `Tabs`, `Web`, `Extensions`, `Passwords`, `Import`, `Profiles`, `CommandBar`, `Desk` (tüm sekmeler bir arada), `WebApps`, `Developer`, `MCP` (yapay zekâ uygulamaları), `Settings`, `Window` ve `Design` (Zigzag’in kendi çizdiği denetimler ve tasarım belirteçleri). 4.000’den fazla test içe aktarmayı, parolaları, genişletmeleri, adres işlemeyi, geçmişi, yapay zekâ uygulamalarını ve güvenlik düzeltmelerini kapsar.
+Kaynak kod özelliğe göre düzenlenmiştir: `Sidebar`, `Tabs`, `Web`, `Extensions`, `Passwords`, `Import`, `Profiles`, `CommandBar`, `Desk` (tüm sekmeler bir arada), `WebApps`, `Developer`, `MCP` (yapay zekâ uygulamaları), `Sync` (iCloud), `Settings`, `Window` ve `Design` (Zigzag’in kendi çizdiği denetimler ve tasarım belirteçleri). 4.000’den fazla test içe aktarmayı, parolaları, genişletmeleri, adres işlemeyi, geçmişi, yapay zekâ uygulamalarını ve güvenlik düzeltmelerini kapsar.
 
 ## Gizlilik
 
 Hesap yok, analiz yok, telemetri yok. Gezinme biçiminize dair hiçbir şey bana gönderilmez. Açtığınız sayfalar dışında, Zigzag’in kendi kendine yaptığı bağlantılar yalnızca şunlardır:
 
 - **Güncellemeler.** Birkaç saatte bir ve Mac’iniz uyandıktan sonra Zigzag, zigzagbrowser.com’daki güncelleme akışını okur. İstek yalnızca Zigzag’in sürümünü bildirir, başka bir şey değil; sistem profili gönderilmez. Yeni sürüm de oradan indirilir.
-- **Arama önerileri.** Adres çubuğuna yazarken, metin öneriler için arama motorunuza gider, çerezsiz. Google, DuckDuckGo, Brave, Bing, Kagi ve Ecosia öneri sunar; başka bir motorla hiçbir şey gönderilmez. Ayarlar › Ara bölümünden kapatın.
+- **Arama önerileri.** Adres çubuğuna yazdığınız metin, öneriler için seçtiğiniz arama motoruna çerezler olmadan gönderilir. Google, DuckDuckGo, Brave, Bing, Kagi, Ecosia ve öneri adresi belirten genişletmelerin arama motorları bu özelliği destekler. Diğer arama motorlarına hiçbir şey gönderilmez. Önerileri Ayarlar › Ara bölümünden kapatabilirsiniz.
 - **Site simgeleri.** Simgeler, sabitlenmiş sekmeler, favoriler ve henüz açmadığınız içe aktarılmış yer işaretleri için de her sitenin kendisinden gelir.
 - **Filtre listeleri.** Açılışta ve sonra süreleri doldukça, birkaç saatte bir ile günde bir arasında, Zigzag uBlock Origin’in filtre listelerini uBlock Origin’in kendi adreslerinden (GitHub Pages, Cloudflare Pages veya jsDelivr), betiklerini de Ghostery’nin CDN’inden indirir. Zigzag’in kendi kısa site düzeltmeleri listesini de zigzagbrowser.com’dan indirir. İstekler çerez taşımaz; sizinle veya gezinmenizle ilgili hiçbir şey taşımaz.
-- **Genişletmeler.** Bir genişletme kurmak onu Chrome Web Store’dan indirir. Açılışta, günde en çok bir kez, Zigzag mağazaya genişletmelerinizin güncellemesi olup olmadığını sorar; bu, kimliklerini ve sürümlerini Google’a gönderir.
+- **Genişletmeler.** Zigzag, kurduğunuz genişletmeyi Chrome Web Store’dan veya addons.mozilla.org adresinden indirir. Başlangıçta, günde en fazla bir kez, Chrome Web Store’dan kurulan genişletmelerin güncellemelerini denetlemek için bunların kimliklerini ve sürümlerini Google’a gönderir.
+- **Canlı klasörler.** Zigzag, akışı, siteyi veya GitHub listesini 30 dakikada bir, Düşük Güç Modu’nda ise saatte bir denetler. Bu isteklerle çerez gönderilmez.
 - **Kurulum.** Karşılama ekranları Google’ın simge hizmetinden birkaç site simgesi gösterir.
+- **iCloud ile eşzamanlama.** Varsayılan olarak kapalıdır. Her Mac’te özel iCloud veri tabanınızla hangi verilerin eşzamanlanacağını seçebilirsiniz. Bunlar Space’ler, profiller, sabitlenmiş sekmeler, klasörler, favoriler, canlı klasör kaynakları, site kuralları ve ayarlardır. Açık sekmeler ve genişletmeler için eşzamanlama ayrı ayrı açılır. Açık sekmeler için Space’ler ve sabitlenmiş sekmeler de eşzamanlanmalıdır. Diğer Mac’lerinizde Zigzag, listedeki genişletmeleri kurmayı önerir. Geçmiş, yer işaretleri, çerezler, web sitesi verileri ve indirilenler bu Mac’te kalır.
 
 Çeviri Mac’inizde, Apple’ın cihaz üzerindeki Çeviri özelliğiyle çalışır. Sahte web sitesi uyarıları WebKit’in kendisidir, Safari’ninkilerle aynıdır. Parolalar Mac’inizin Anahtar Zinciri’nde kalır ve yalnızca kendi iCloud Anahtar Zinciri’niz aracılığıyla eşzamanlanır. Yardım › Sorun Bildir…, önce okuyabileceğiniz bir rapor yazar ve siz göndermedikçe hiçbir şey gönderilmez. Mac’teki Parolalar listesi, adımlarının küçük bir günlüğünü `~/Library/Logs/Zigzag/passwords.log` içinde tutar; hiçbir zaman bir giriş veya site içermez ve Mac’inizde kalır. Zigzag Kartınız, Mac’inizde hesabınızın adından ve Zigzag’in ilk çalıştığı günden yapılır; resmi yalnızca kartın gösterdiğini içerir.
 
@@ -156,28 +158,26 @@ Güncellemeler kendiliğinden kurulur. Her sürümde nelerin değiştiği [sür�
 
 ## Kaynaktan derleme
 
-Gereksinimler: macOS 15.4 veya sonrası, Xcode 27 veya sonrası ve [XcodeGen](https://github.com/yonaskolb/XcodeGen).
+Gereksinimler: macOS 15.4 veya sonrası, macOS 27 SDK’sını içeren Xcode 27 veya sonrası ve [XcodeGen](https://github.com/yonaskolb/XcodeGen).
 
 ```sh
 brew install xcodegen
 git clone https://github.com/ZigaoWang/zigzag.git
 cd zigzag
+cp -n Config/Local.example.xcconfig Config/Local.xcconfig
 scripts/generate.sh
 open Zigzag.xcodeproj
 ```
 
-**Zigzag** şemasını çalıştırın. Debug derlemeleri, kendi verileriyle ayrı bir uygulama olan “Zigzag Dev” olarak çalışır; böylece günlük Zigzag’inize asla dokunmaz.
-
-Debug derlemesi için `Config/Local.example.xcconfig` dosyasını `Config/Local.xcconfig` olarak kopyalayın ve kopyayı düzenleyin.
-
-- `DEVELOPMENT_TEAM`: kendi ekip kimliğiniz (Xcode › Settings › Accounts bunu gösterir).
-- Debug `PRODUCT_BUNDLE_IDENTIFIER`: `com.yourname.zigzag.dev` gibi kendinize ait bir tanımlayıcı; çünkü `wang.zigao.zigzag.dev` benim ekibime kayıtlı.
+**Zigzag** şemasını çalıştırmadan önce `Config/Local.xcconfig` dosyasında benzersiz bir `PRODUCT_BUNDLE_IDENTIFIER` belirleyin. Ad hoc imzalama için `DEVELOPMENT_TEAM` alanını boş bırakın. Personal Team kullanıyorsanız [imzalama yönergelerini](../../../CONTRIBUTING.md#build-and-run) izleyin. Debug derlemeleri, kendi verilerini tutan ayrı bir uygulama olarak Zigzag Dev adıyla çalışır.
 
 Testleri çalıştırın:
 
 ```sh
-xcodebuild test -project Zigzag.xcodeproj -scheme Zigzag
+TEST_RUNNER_ZIGZAG_TEST_VAULT=memory xcodebuild test -project Zigzag.xcodeproj -scheme Zigzag
 ```
+
+`ZIGZAG_TEST_VAULT=memory` ile testler Anahtar Zinciri’nize erişmez. Ayrıntılar için [CONTRIBUTING.md](../../../CONTRIBUTING.md#tests) dosyasına bakın.
 
 ## Katkıda bulunma
 
