@@ -5316,7 +5316,7 @@ final class SplitDropHint: NSView {
 /// shade darker, their upper wall casts a soft shadow inside them, and their lower rim catches a thin line of light,
 /// so it reads as pressed in on any color, black and white included. Nothing to click or dismiss; ⌘T and the
 /// sidebar's New Tab are where a tab comes from.
-final class EmptySpaceMark: NSView {
+class EmptySpaceMark: NSView {
     /// The outline nudged down a point, less the outline: kept, as working it out takes milliseconds.
     private static func rim(of ink: CGPath) -> CGPath {
         if let kept = rims.first(where: { $0.ink === ink }) { return kept.rim }

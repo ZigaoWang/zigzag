@@ -55,13 +55,26 @@ import WebKit
     }
 
     @Test func thePrintThreadDefersTheEmptyPageMarkToTheScreen() async {
-        let mark = EmptySpaceMark(frame: NSRect(origin: .zero, size: EmptySpaceMark.size))
-        mark.needsDisplay = false
-        await Task.detached { mark.draw(.zero) }.value
-        await withCheckedContinuation { done in
-            DispatchQueue.main.async { done.resume() }
+        // AppKit can clear needsDisplay before the test resumes. Observe the actual invalidation instead.
+        final class Mark: EmptySpaceMark {
+            var redraws = 0
+            override var needsDisplay: Bool {
+                get { super.needsDisplay }
+                set {
+                    if newValue { redraws += 1 }
+                    super.needsDisplay = newValue
+                }
+            }
         }
-        #expect(mark.needsDisplay)
+        let mark = Mark(frame: NSRect(origin: .zero, size: EmptySpaceMark.size))
+        let before = mark.redraws
+        await withCheckedContinuation { done in
+            DispatchQueue.global().async {
+                mark.draw(.zero)
+                DispatchQueue.main.async { done.resume() }
+            }
+        }
+        #expect(mark.redraws == before + 1)
     }
 
     /// WebKit can draw the window frame from its print thread. Even a didSet on contentView
