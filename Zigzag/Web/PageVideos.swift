@@ -307,8 +307,8 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
         if (checkpoint?.video === e.target) clearPlace();
       }
       window.__zigzagVideos = {
-        // Once, when the automatic reload finishes. Leave late players and a site's own resume alone.
-        restorePlace(page, source, time, duration) {
+        // Only the player already present when the automatic reload finishes.
+        restorePlace(page, source, time, duration, waitingFor = null) {
           if (!main || away || pressed || location.href !== page) return;
           // A paused component on the reloaded page hasn't been discovered through sound yet.
           const videos = document.querySelectorAll('video');
@@ -319,6 +319,18 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
           for (const clips of players.values()) {
             if (v || clips.length !== 1) return;
             v = clips[0];
+          }
+          if (waitingFor && waitingFor !== v) return;
+          // The document can finish before the movie duration is known. Listen
+          // once on this exact player, then recheck the page and any user input.
+          if (!waitingFor && v?.readyState === 0 && v.paused && v.currentSrc === source) {
+            const until = performance.now() + 5000;
+            const ready = () => {
+              if (performance.now() < until) this.restorePlace(page, source, time, duration, v);
+            };
+            v.addEventListener('loadedmetadata', ready, {once: true});
+            setTimeout(() => v.removeEventListener('loadedmetadata', ready), 5000);
+            return;
           }
           if (!v || !v.paused || !eligible(v) || v.currentSrc !== source || v.duration !== duration || v.seeking ||
               v.currentTime !== 0 || v.ended || v.readyState < 1) return;

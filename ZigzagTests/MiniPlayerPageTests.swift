@@ -783,6 +783,28 @@ struct MiniPlayerPageTests {
     }
 
     @Test(arguments: [false, true])
+    func aReloadCanFinishBeforeTheMovieMetadata(inShadow: Bool) throws {
+        for change in ["", "now = 6000", "fire('pointerdown')", "clip.currentTime = 12", "clip.paused = false",
+                       "clip.currentSrc += '?new'", "clip.duration = 130", "location.href += '?new'"] {
+            let context = try playbackContext(inShadow: inShadow)
+            context.evaluateScript("""
+            let ready;
+            clip.addEventListener = (kind, f) => { if (kind === 'loadedmetadata') ready = f; };
+            clip.currentTime = 0;
+            clip.paused = true;
+            clip.readyState = 0;
+            window.__zigzagVideos.restorePlace(location.href, clip.currentSrc, 31, 120);
+            clip.readyState = 1;
+            \(change);
+            ready();
+            """)
+            try #require(context.exception == nil)
+            let expected = change.isEmpty ? 31 : change == "clip.currentTime = 12" ? 12 : 0
+            #expect(context.evaluateScript("clip.currentTime").toInt32() == Int32(expected), "\(change)")
+        }
+    }
+
+    @Test(arguments: [false, true])
     func recoveryLeavesAPlayingVideoAtZeroAlone(inShadow: Bool) throws {
         let context = try playbackContext(inShadow: inShadow)
         context.evaluateScript("""
