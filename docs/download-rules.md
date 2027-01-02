@@ -52,11 +52,10 @@ A rule applies to downloads only, or to links and downloads. It matches the addr
 
 With several rules, the first match wins. Whatever no rule matches is saved by Zigzag exactly as before.
 
-The ready-made rules for aria2, Motrix, rTorrent and yt-dlp catch **downloads only**: a file a page sends, or one you
-download, is handed to the service. A link you merely click is not, even if it is a magnet or a video page. Make a
-rule that applies to links and downloads if you want that, and choose what it sends to. The ready-made rules for mpv
-and IINA are the exception: they catch links and downloads whose address contains `youtube.com/watch`, so a
-YouTube video opens in the player.
+The ready-made rules for aria2, Motrix and yt-dlp match any download. The rTorrent rule matches only
+`.torrent` downloads. None of these rules catches a link you simply click, like a magnet link. To handle those,
+choose a rule that applies to links and downloads. The mpv and IINA rules already do this for addresses
+containing `youtube.com/watch`.
 
 ### What a rule does
 
@@ -64,8 +63,9 @@ Add Rule lists the ready-made rules first. **Custom…** holds the four actions 
 
 - **Open App** opens the link in the app at the path chosen in the rule. **Choose…** lists the apps in your
   Applications folders, and Choose an App… picks one kept anywhere else.
-- **Open URL** opens a URL the rule builds, such as `mpv://{encoded_link}`. This is how a scheme another app handles is
-  reached.
+- **Open URL** opens an address the rule builds. For HTTP and HTTPS, use **Opens in** to choose **This Tab**,
+  **New Tab**, **Zigzag Mini** or **Default Browser**. Choose **Ask** to decide each time. Other addresses,
+  such as `mpv://{encoded_link}`, go to the app that handles them.
 - **Run Script** runs an executable, with every value as its own argument or environment variable. A `.sh` file is run
   by `/bin/sh`; anything else must be executable. Zigzag never builds a shell line, so `&`, `;`, `$()` and quotes in a
   URL arrive as part of one argument, not as commands. Scripts can live in Zigzag's Scripts folder, which **Choose… ›
@@ -100,13 +100,13 @@ An Open URL template, a script's arguments and a service's parameters may use:
 | `{query}` | Its query, without the `?`. |
 | `{referrer}` | The page that linked to it. |
 | `{cookies}` | A `cookies.txt` file written for this one handoff. |
-| `{cookie_header}` | A `Cookie:` header, for a service that takes one. |
+| `{cookie_header}` | The cookie header's value. Use `Cookie: {cookie_header}` for the full header. |
 | `{filename}` | The download's name, or a safe name made from the address. |
 | `{mime}` | The file's media type, where there is one. |
 | `{space}` | The name of the space the tab is in. |
 | `{file}` | The saved file's path, for a File handoff. Empty for a URL handoff. |
 | `{file_url}` | The saved file as a `file://` URL, for a File handoff. Empty for a URL handoff. |
-| `{file_raw}` | The saved file's own bytes, base64, for a File handoff. Sent as the XML-RPC binary type in an XML-RPC rule and as base64 text in a JSON-RPC one, which is how rTorrent's `load.raw_start` and a torrent client that takes the metafile itself want it. Filled in only in a service's parameters, and refused past 16 MB. |
+| `{file_raw}` | The saved file's bytes for a File handoff to a service. Use this token alone as an XML-RPC parameter to send binary data, as rTorrent's `load.raw_start` expects. JSON-RPC and longer strings get base64 text. The limit is 16 MB. |
 
 A script also gets `ZIGZAG_LINK`, `ZIGZAG_REFERRER`, `ZIGZAG_FILENAME`, `ZIGZAG_MIME`, `ZIGZAG_SPACE`,
 `ZIGZAG_COOKIES` and `ZIGZAG_COOKIE_HEADER` where they apply. A File handoff also sets `ZIGZAG_FILE` and
@@ -117,12 +117,13 @@ rather than written into the address.
 
 ### Cookies
 
-A rule that names `{cookies}` or `{cookie_header}` gets the tab's cookies from its own profile, never another
-profile's. They are read for the target only when the target is the page's own site, or when you clicked the link
-that led there. A download a page starts on its own, or one from the context menu, is treated as not clicked, so it
-gets no cookies. A page that names another site on its own gets none of this site's cookies, whichever rule it names.
-A JSON-RPC or XML-RPC rule also gets them only when its endpoint is on this Mac: a remote service is reached without
-the site's sign-in.
+For `{cookies}` and `{cookie_header}`, Zigzag uses only cookies from the tab's profile that match the target
+address. If the address has the same origin as the page (scheme, host and port), even a download the page
+starts on its own can include cookies. For a different origin, you must have clicked the link.
+
+For **Open URL** with an HTTP or HTTPS destination and for **JSON-RPC** or **XML-RPC**, the destination
+must also be on this Mac's loopback interface. When Zigzag withholds cookies, `{cookie_header}` is empty
+and the file at `{cookies}` contains no cookies.
 
 The cookie file is made in a private temporary folder, readable by its owner only, and removed once the app or script
 has had its moment to read it. A script's stays until it, and whatever it left running, is done; one left as Zigzag

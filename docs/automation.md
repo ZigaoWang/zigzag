@@ -292,7 +292,8 @@ While an app uses a tab, a strip at the top of the page says so: the name the ap
 doing, in one sentence: "*App* is reading the page", "*App* is typing in "Search Wikipedia"" or "*App* is clicking
 "Search"", with the field or button named as the page names it. The page moves down under the strip rather than being
 covered, the page's edge turns your space's color, and the tab's row in the sidebar shows a small pointer after its
-title, so you can find the tab from anywhere. `list_tabs` puts the strip on the tab in front too. When the app has
+title, so you can find the tab from anywhere. With **All Your Tabs**, `list_tabs` puts the strip on the tab in
+front too. With **Only Tabs You Give Them**, listing tabs leaves the strip alone. When the app has
 done nothing for ten seconds, its session ends or you press Stop, the strip says the app is done and goes; it comes
 back with the next tool. The tab still counts as in use until the app hasn't touched it for five minutes, or its
 connection ends.
@@ -303,7 +304,8 @@ do, copy the setup again and give your apps the new key; the old one opens nothi
 
 ### Only Tabs You Give Them
 
-With **Only Tabs You Give Them**, apps see none of your tabs until you hand one over:
+With **Only Tabs You Give Them**, apps see none of your tabs until you hand one over. All connected AI apps
+share access to the tabs you give them and the tabs they open.
 
 - **Give a tab** from its menu in the sidebar (**Give to AI Apps**) or the command bar (**Give This Tab to AI
   Apps**). The first time, Zigzag says what it means: the app can read and use the tab, take it to other sites, and
@@ -312,14 +314,14 @@ With **Only Tabs You Give Them**, apps see none of your tabs until you hand one 
   glyph to take the tab back. While it's in front, the strip at the top of the page says "You gave this tab to AI
   apps" with **Take Back**; while an app uses it, what the app is doing, with **Take Back** beside **Stop**. Take
   Back is for that tab only; Stop still cuts off every app.
-- **What apps reach**: `list_tabs` lists only tabs you gave and tabs the app opened. Any other id answers as a
+- **What apps reach**: `list_tabs` lists only tabs you gave and tabs AI apps opened. Any other id answers as a
   closed tab would. A tool with no `id` uses the one tab there is; with several, the app has to say which.
-- **Their own tabs**: `open_tab` opens in your front window in the background, never in front of you, and that tab
-  is theirs to use and close. It's on the AI Apps profile, not yours, so it's signed in only to sites you allowed
-  with `request_sign_in`, and it isn't kept when you quit. An app can have 10 of its own open at once, and apps
-  together can open 10 a minute. `activate_tab` is refused, since your view
-  is yours; `screenshot` works without it. `close_tab` closes only tabs the app opened; `release_tab` gives any of
-  its tabs back to you without closing it.
+- **Their own tabs**: `open_tab` opens a background tab in your front window on the AI Apps profile. It uses
+  that profile's existing sign-ins and closes when you quit. Apps can [request your sign-in](#using-your-sign-in)
+  only in **Their Own Window, in the Background**. All apps together can have 10 of their own tabs
+  open at once and open 10 a minute. They can use `screenshot` without bringing a tab forward. Zigzag refuses
+  `activate_tab`. Apps can use `close_tab` only on tabs AI apps opened. They can use `release_tab` to give any
+  tab they can access back to you without closing it.
 - **Links they click**: a new tab or window that opens from an app's click comes as a tab behind the one you're on. From
   one of the app's own tabs it's the app's too, within the same limits; from a tab you gave it's yours, and not given.
 - **A grant ends** when you take the tab back (the glyph, the strip, the tab's menu, or **Take Back All Tabs from AI
@@ -481,8 +483,8 @@ zigzag type e14 "hello" --submit
 zigzag read --max 5000
 ```
 
-It's a thin client of the MCP server above, not a second way in. Every command runs one of the server's tools, under
-the same rules:
+The command uses the MCP server above. `help`, `version` and `skill` work offline. The other commands each run
+one of the server's tools under the same rules.
 
 - It works only while **Let AI apps use Zigzag** is on. Off, it says so and does nothing.
 - It reaches the tabs **AI apps can use** allows: all your tabs, only tabs you give them, or their own window in the
@@ -513,14 +515,15 @@ system tells Zigzag which program is on the other end, and Zigzag checks that it
 the command. Any other program, even one running as you, is refused before anything it sends is read. A program
 that runs `zigzag` itself gets what the command gets, as it would from any command you install.
 
-Each command is one MCP call (protocol version 2026-07-28), sent to the same endpoint as an app's, past the same
+Each browser command is one MCP call (protocol version 2026-07-28), sent to the same endpoint as an app's, past the same
 checks, to the same tools. It has no session to keep, so refs from `zigzag snapshot` work in the next `zigzag click`
 as they do for an app.
 
 ### Commands
 
-`--tab ID` (or `-t ID`) acts on a tab by its id from `zigzag tabs`; without it, a command acts on the tab in front,
-as a tool given no id does. A target is a ref from `snapshot`, like `e12`, or else a CSS selector.
+`--tab ID` (or `-t ID`) selects a tab by its id from `zigzag tabs`. Commands that take an optional tab id
+use the front tab by default. With **Only Tabs You Give Them**, you can omit the id only when exactly one
+tab is available. A target is a ref from `snapshot`, like `e12`, or a CSS selector.
 
 | Command | Tool | What it takes |
 |---|---|---|

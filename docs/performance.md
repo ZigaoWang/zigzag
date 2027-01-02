@@ -37,8 +37,9 @@ isn't counted, so other test processes filling the Mac don't fail it.
 third. The first-frame rows are what you wait for before anything shows; the rows above them add what the page or
 Settings does in the moment after. Each budget is about twice the full suite's median, written beside it in the test,
 so a real regression fails and a busy Mac doesn't. Space swipes have their own budget in
-`SpaceSwipeShots.aSwipeKeepsUpWithTheFingers`: each move under 4 ms at the 95th percentile, and the landing moving
-within 8 ms of the fingers lifting.
+`SpaceSwipeShots.aSwipeKeepsUpWithTheFingers`. On the first swipe and each of two repeat swipes, the 95th
+percentile of move times must stay under 4 ms and the landing must start within 8 ms of the fingers lifting.
+Each step that draws ahead while the window is still must also take less than 8 ms.
 
 Memory is flat: once the first 100 tabs have filled what's kept on purpose, 50 more opened and closed leave the app
 where it was. The test reads the footprint only once every closed page is freed and the tab pictures being written
@@ -58,9 +59,9 @@ pictures.
 ## Animations
 
 `PerformanceBudgetTests.coreAnimationsNeverHoldTheMainThread` watches the main thread while the sidebar hides and
-shows, the downloads panel opens, a space switch lands and a closed tab's row goes. No single hold may pass 8 ms, half
-a 60 Hz frame, so none of them misses a frame for Zigzag's sake. In the full suite a space switch's landing holds it
-about 1 ms and a closed tab's row about 2.
+shows, the downloads panel opens, a space switch lands and a closed tab's row goes. For each animation the test
+records the longest main-thread hold in each of three runs. The median of those three holds must stay under
+8 ms, about half a frame at 60 Hz. The log also shows the worst hold so you can spot an isolated stall.
 
 The sidebar keeps these cheap by using its rows again, as NSTableView does its cells: a row that leaves the list is
 hidden and kept, and the next row of its kind takes it, so a scroll or a reload sets up rows that are already in the

@@ -24,7 +24,8 @@ link.addEventListener("click", (event) => {
 });
 ```
 
-Two seconds later Zigzag removes the mark, and the `href` too if it's still the one it put back.
+Two seconds after the last such press, Zigzag removes the mark. It removes `href` only if both `href` and
+`data-zigzag-href` still hold the address it restored.
 
 - Only a ⌘ press or the middle button. A plain click, and ⇧ or ⌥ clicks, stay yours.
 - Only http and https addresses, relative ones included. Anything else is left alone.

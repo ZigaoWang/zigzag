@@ -5,7 +5,7 @@ A checklist for trying sync by hand on two Macs signed in to the same iCloud acc
 
 ## Setup
 
-1. Update both Macs to the same Zigzag build.
+1. Use a test iCloud account and the same signed Zigzag build on both Macs. The ad hoc Debug configuration omits iCloud.
 2. On each Mac, Help › Report a Problem › Show Report once before you start, so you have a "before" copy.
 3. On Mac A, turn on Settings › General › Sync with iCloud, then Continue. Wait for Last synced.
 4. On Mac B, do the same. Its library is merged with A's.
@@ -36,7 +36,12 @@ For each, make the change, press Sync Now on both Macs, and compare.
 10. **Many at once.** Delete a space with its pins on A. It goes from B too. Then put an old Library.json back on B
     while Zigzag is quit (or restore an old backup) and open it: Zigzag holds the removals and asks, it doesn't
     remove them everywhere.
-11. **Remove from iCloud.** On A, Remove from iCloud… then Remove. Both Macs turn sync off and keep everything.
+11. **Open tabs.** Start with open tab sync off on both Macs. Open a test page in a shared space on A.
+    It stays on A. Enable Open tabs on both Macs with Spaces and pinned tabs on. Check that the tab appears
+    on B, then close it on B and verify it closes on A. A private tab must never appear on B.
+12. **Extensions.** Enable extension sync on both Macs. Add a store extension on A. B should offer to
+    install it and wait for your approval. An extension loaded from a local folder stays on A.
+13. **Remove from iCloud.** On A, Remove from iCloud… then Remove. Both Macs turn sync off and keep everything.
     Turn it on again on both: one library again, nothing twice.
 
 Optional: sign out of iCloud on B (sync says Not signed in, nothing changes), or sign in to another account (sync
