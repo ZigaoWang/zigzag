@@ -57,9 +57,10 @@ enum InstalledAppLinks {
                            available: (WebApp) -> Bool = { WebAppStore.shared.bundle(of: $0) != nil }) -> WebApp? {
         guard let target = Address(url) else { return nil }
         var best: Candidate?
-        for app in apps where app.profileID == profile && available(app) {
+        for app in apps where app.profileID == profile {
             guard let address = Address(app.url), address.scheme == target.scheme, address.host == target.host,
                   address.port == target.port, target.path.starts(with: address.path) else { continue }
+            guard available(app) else { continue }
             let candidate = Candidate(app: app, path: address.path)
             if best.map({ better(candidate, than: $0) }) ?? true { best = candidate }
         }
@@ -102,9 +103,6 @@ enum InstalledAppLinks {
             if let kept = SitePermissions.kept(SitePermissions.action(PermissionSubject.installedApp, origin: origin, profile: profile), for: tab) {
                 return (kept, true)
             }
-            if let page = tab?.permissionAnswers.action(key: origin, kind: PermissionSubject.installedApp) {
-                return (page, false)
-            }
             return nil
         }
         if let known = current() { return known.action == "allow" ? .open : .stay }
@@ -122,7 +120,10 @@ enum InstalledAppLinks {
                 return PermissionAnswer(action: known.action, remember: known.remembered, scope: known.remembered ? .site : .page)
             })
         guard let answer else { return .cancel }
-        SitePermissions.rememberAnswer(answer, subject: PermissionSubject.installedApp, origin: origin, tab: tab, isPrivate: false, profile: profile)
+        // "This time" opens the app for this click only. Opening it leaves the page where it is, so storing a page
+        // answer here would silently answer the next click too.
+        SitePermissions.rememberAnswer(answer, subject: PermissionSubject.installedApp, origin: origin, tab: tab, isPrivate: false,
+                                       profile: profile, keepsPageAnswer: false)
         return answer.action == "allow" ? .open : .stay
     }
 

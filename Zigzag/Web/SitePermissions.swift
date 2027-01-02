@@ -619,10 +619,10 @@ enum SitePermissions {
     }
 
     /// Records an answer: "Always" is kept for the site, anything else (and anything in a private window) for `tab`'s
-    /// page only. Returns whether `action` allows.
+    /// page only, unless `keepsPageAnswer` is false. Returns whether `action` allows.
     @discardableResult
     static func rememberAnswer(_ answer: PermissionAnswer, subject: String, origin: String, pageSubject: String? = nil,
-                               tab: Tab?, isPrivate: Bool, profile: UUID) -> Bool {
+                               tab: Tab?, isPrivate: Bool, profile: UUID, keepsPageAnswer: Bool = true) -> Bool {
         // Don't trust callers to pass privacy; check the tab too.
         let keepsNothing = isPrivate || (tab?.isPrivate ?? false)
         let scope = keepsNothing ? .page : (answer.scope ?? (answer.remember ? .site : .page))
@@ -646,7 +646,7 @@ enum SitePermissions {
                   !ignoresTemporary(profile),
                   rememberTemporary(answer.action, subject: subject, origin: origin, profile: profile) {
             // Kept as a temporary grant; the grant's expiry clears the page answers when it lapses.
-        } else if let tab {
+        } else if let tab, keepsPageAnswer {
             tab.permissionAnswers.note(answer.action, key: origin, kind: pageSubject ?? subject)
         }
         // Allowed: say where to take it back (#545). Blocking needs no note; the page simply doesn't get it.

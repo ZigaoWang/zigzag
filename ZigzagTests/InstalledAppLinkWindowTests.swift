@@ -322,7 +322,7 @@ struct InstalledAppLinkWindowTests {
             #expect(await until { tab.url?.path == "/app/opened" && tab.webView?.title == "/app/opened" })
             #expect(WebAppWindowController.controller(for: app.id) == nil)
             #expect(SitePermissions.action(PermissionSubject.installedApp, origin: origin, profile: app.profileID) == nil)
-            #expect(tab.permissionAnswers.action(key: origin, kind: PermissionSubject.installedApp) == "deny")
+            #expect(tab.permissionAnswers.action(key: origin, kind: PermissionSubject.installedApp) == nil)
 
             // A fresh page asks again; putting the question off cancels the click and leaves the page as it was.
             let second = controller.tabManager.newTab(url: site, select: true)

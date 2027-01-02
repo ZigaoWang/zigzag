@@ -76,6 +76,21 @@ struct InstalledAppLinkTests {
         #expect(match("https://example.com/page", apps: [odd]) == nil)
     }
 
+    @Test func matchingChecksTheUrlBeforeLookingUpWhetherAnAppIsInstalled() {
+        let example = app("aaaaaaaaaaaaaaaa", "Example", "https://example.com/")
+        let docs = app("bbbbbbbbbbbbbbbb", "Docs", "https://example.com/docs")
+        let other = app("cccccccccccccccc", "Other", "https://other.example/")
+        var lookedUp: [String] = []
+        let found = InstalledAppLinks.matchedApp(for: URL(string: "https://example.com/docs/page")!, profile: profile, apps: [other, docs, example],
+                                                 available: { lookedUp.append($0.name); return true })
+        #expect(found == docs)
+        #expect(lookedUp == ["Docs", "Example"])
+        lookedUp.removeAll()
+        #expect(InstalledAppLinks.matchedApp(for: URL(string: "https://unrelated.example/page")!, profile: profile, apps: [other, docs, example],
+                                             available: { lookedUp.append($0.name); return true }) == nil)
+        #expect(lookedUp.isEmpty)
+    }
+
     @Test func onlyAPlainLeftClickInABrowserTabToAnotherSiteIsEligible() {
         let available: (WebApp) -> Bool = { _ in true }
         let example = app("aaaaaaaaaaaaaaaa", "Example", "https://example.com/")
@@ -251,7 +266,7 @@ struct InstalledAppLinkTests {
             #expect(PermissionPrompt.debugPress("Don’t Allow", in: host)?.action == "deny")
             #expect(await denied.value == .stay)
             #expect(SitePermissions.action(PermissionSubject.installedApp, origin: origin, profile: profile) == nil)
-            #expect(tab.permissionAnswers.action(key: origin, kind: PermissionSubject.installedApp) == "deny")
+            #expect(tab.permissionAnswers.action(key: origin, kind: PermissionSubject.installedApp) == nil)
 
             let again = Tab(url: URL(string: origin), spaceID: UUID())
             let dismissHost = PromptTestHost(tab: again)
@@ -285,7 +300,8 @@ struct InstalledAppLinkTests {
             let example = app("aaaaaaaaaaaaaaaa", "Example", origin + "/")
             let otherProfile = UUID()
 
-            // This time opens the page in the app, keeps nothing for the site, and another page asks.
+            // This time opens the page in the app for one click, keeps nothing for the site or page, and the next click
+            // on the same unchanged page asks again.
             let first = Tab(url: URL(string: origin), spaceID: UUID())
             let firstHost = PromptTestHost(tab: first)
             defer { firstHost.close() }
@@ -296,12 +312,11 @@ struct InstalledAppLinkTests {
             #expect(PermissionPrompt.debugPress("Open in Example", in: firstHost)?.scope == .page)
             #expect(await one.value == .open)
             #expect(SitePermissions.action(PermissionSubject.installedApp, origin: origin, profile: profile) == nil)
-            #expect(first.permissionAnswers.action(key: origin, kind: PermissionSubject.installedApp) == "allow")
+            #expect(first.permissionAnswers.action(key: origin, kind: PermissionSubject.installedApp) == nil)
 
-            let second = Tab(url: URL(string: origin), spaceID: UUID())
-            let secondHost = PromptTestHost(tab: second)
+            let secondHost = PromptTestHost(tab: first)
             defer { secondHost.close() }
-            let two = Task { await askRoute(example, origin, tab: second, host: secondHost) }
+            let two = Task { await askRoute(example, origin, tab: first, host: secondHost) }
             #expect(await promptWaitForShowing(in: secondHost))
             #expect(PermissionPrompt.debugFinish(nil, in: secondHost) == nil)
             #expect(await two.value == .cancel)
