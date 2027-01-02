@@ -895,8 +895,7 @@ struct ProfileProxyTests {
         #expect(http.requests.contains { $0.contains("ext-pdf.zigzag-test.invalid") })
     }
 
-    /// A private window's page didn't go through it, so its PDF fetched again doesn't either.
-    @Test func anExtensionsProxyNeverCarriesAPrivatePDFRefetch() async throws {
+    @Test func privatePDFRefetchesFollowExtensionAccess() async throws {
         let http = try await LocalProxy()
         defer { http.stop() }
         let scratch = Scratch()
@@ -912,6 +911,16 @@ struct ProfileProxyTests {
         ProxySettings.set(manual(.socks5, port: 9), for: work.profile.id)
         refetch.followsProxies(of: store)
         #expect(refetch.proxyConfigurations.map(\.debugDescription) == store.proxyConfigurations.map(\.debugDescription) && !refetch.proxyConfigurations.isEmpty)
+        let own = refetch.proxyConfigurations.map(\.debugDescription)
+        work.profile.installs.setAllowsPrivate(work.id, true)
+        let allowed = URLSessionConfiguration.ephemeral
+        allowed.followsProxies(of: store)
+        #expect(allowed.proxyConfigurations.map(\.debugDescription) == work.profile.store.proxyConfigurations.map(\.debugDescription))
+        #expect(allowed.proxyConfigurations.map(\.debugDescription) != own)
+        work.profile.installs.setAllowsPrivate(work.id, false)
+        let revoked = URLSessionConfiguration.ephemeral
+        revoked.followsProxies(of: store)
+        #expect(revoked.proxyConfigurations.map(\.debugDescription) == own)
     }
 
     /// A live folder refreshes soon after launch, before anything in its profile has opened.
@@ -959,7 +968,7 @@ struct ProfileProxyTests {
         #expect(http.requests.contains { $0.contains("ext-learn.zigzag-test.invalid") })
     }
 
-    @Test func aPrivateWindowsSuggestionsNeverTakeAnExtensionsProxy() async throws {
+    @Test func privateSuggestionsFollowExtensionAccess() async throws {
         let http = try await LocalProxy()
         defer { http.stop() }
         let scratch = Scratch()
@@ -976,9 +985,13 @@ struct ProfileProxyTests {
         let own = try #require(SecureDNSRoutes.fetchRoute(for: work.profile.id, isPrivate: true)).proxies.map(\.debugDescription)
         #expect(fetcher.debugSessionProxies.map(\.debugDescription) == own)
         #expect(own != work.profile.store.proxyConfigurations.map(\.debugDescription))
+        work.profile.installs.setAllowsPrivate(work.id, true)
+        #expect(fetcher.debugSessionProxies.map(\.debugDescription) == work.profile.store.proxyConfigurations.map(\.debugDescription))
+        work.profile.installs.setAllowsPrivate(work.id, false)
+        #expect(fetcher.debugSessionProxies.map(\.debugDescription) == own)
     }
 
-    @Test func aPrivateWindowsSuggestionsTakeSecureDNSNeverAnExtensionsProxy() async throws {
+    @Test func privateSuggestionsUseSecureDNSWhenTheExtensionIsNotAllowed() async throws {
         let http = try await LocalProxy()
         defer { http.stop() }
         let resolver = try await LocalResolver()

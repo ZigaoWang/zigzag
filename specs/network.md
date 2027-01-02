@@ -49,7 +49,7 @@
 - A PDF Zigzag fetches again for a page → goes the way the page's store goes: an extension's proxy, Manual, or Direct and Secure DNS; with no proxy set it's unchanged.
   Test: ProfileProxyTests.aPDFRefetchGoesThroughTheProfilesProxy
   Test: ProfileProxyTests.anExtensionsProxyCarriesAPDFRefetch
-  Test: ProfileProxyTests.anExtensionsProxyNeverCarriesAPrivatePDFRefetch
+  Test: ProfileProxyTests.privatePDFRefetchesFollowExtensionAccess
 - Zigzag's own fetches that only know the profile (suggestions, live folders, notification pictures, site search descriptions, extension installs, icons with no page) → take the profile's Manual proxy as they take its Secure DNS.
   Test: ProfileProxyTests.aProfilesOwnFetchesTakeItsManualProxy
 - With Direct, those fetches and private search suggestions use the same direct tunnel as the profile’s pages, even with Secure DNS off. An extension’s proxy in control takes precedence instead (below), and for private suggestions only while the extension is allowed in private windows.
@@ -69,10 +69,10 @@
 - An older proxy file without a saved scope → only regular windows use it until the extension sets the proxy again.
   Test: ProxyRulesTests.onlyAnExplicitSavedRegularScopeCanReachPrivateWindows
 - A private window's search suggestions → follow its route: an allowed extension's proxy with `regular` scope, otherwise the profile's own setting.
-  Test: ProfileProxyTests.aPrivateWindowsSuggestionsNeverTakeAnExtensionsProxy
+  Test: ProfileProxyTests.privateSuggestionsFollowExtensionAccess
   Test: ProfileProxyTests.privateWindowsInheritAnExtensionsProxyWhileAllowed
 - A private window's search suggestions → take the profile's Secure DNS tunnel while it's in use, as its pages do, even while an extension's proxy is in control of the normal window and isn't allowed in private windows; Manual first, then Secure DNS.
-  Test: ProfileProxyTests.aPrivateWindowsSuggestionsTakeSecureDNSNeverAnExtensionsProxy
+  Test: ProfileProxyTests.privateSuggestionsUseSecureDNSWhenTheExtensionIsNotAllowed
 - The setting → kept on this Mac and in use from launch, before any page loads.
   Test: ProfileProxyTests.theSettingSurvivesARelaunch
 - A page that fails through the Manual proxy → its error page says the proxy set in Settings › Network and its address.
