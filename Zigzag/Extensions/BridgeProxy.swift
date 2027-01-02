@@ -64,7 +64,13 @@ final class BridgeProxy: BridgeNamespace {
         let details = args.object(0)
         switch fn {
         case "settings.get":
-            return describe(for: extensionID)
+            let incognito = details["incognito"] as? Bool == true
+            guard !incognito || installs.allowsPrivate(extensionID) else {
+                throw BridgeError("You do not have permission to access incognito preferences.")
+            }
+            var result = describe(for: extensionID, incognito: incognito)
+            if incognito { result["incognitoSpecific"] = false }
+            return result
         case "settings.set":
             // Read first: a setting WebKit can't follow changes nothing, as a failed set in Chrome. It's noted, so a
             // page that then fails can say which extension's proxy isn't in use.
@@ -127,7 +133,8 @@ final class BridgeProxy: BridgeNamespace {
     /// Only the regular windows' setting: private windows aren't the extension's to change. Scope `regular` is inherited
     /// by private windows when the extension is allowed there; `regular_only` is not.
     private static func checkScope(_ details: [String: Any]) throws -> String {
-        let scope = details.string("scope") ?? "regular"
+        guard let supplied = details["scope"] else { return "regular" }
+        guard let scope = supplied as? String else { throw BridgeError("Invalid scope") }
         guard scope == "regular" || scope == "regular_only" else {
             throw BridgeError(scope.hasPrefix("incognito") ? "You do not have permission to access incognito preferences." : "Invalid scope")
         }
@@ -145,9 +152,14 @@ final class BridgeProxy: BridgeNamespace {
         (try? installs.folder(for: id).resourceValues(forKeys: [.creationDateKey]).creationDate) ?? .distantPast
     }
 
+    private var inheritsPrivate: Bool {
+        guard let holder else { return false }
+        return scopes[holder] == "regular" && installs.allowsPrivate(holder)
+    }
+
     /// Chrome's answer to settings.get: what applies now, and whether it's this extension's to change.
-    private func describe(for extensionID: String) -> [String: Any] {
-        guard let holder, let value = settings[holder] else {
+    private func describe(for extensionID: String, incognito: Bool = false) -> [String: Any] {
+        guard !incognito || inheritsPrivate, let holder, let value = settings[holder] else {
             return ["value": ["mode": "system"], "levelOfControl": "controllable_by_this_extension"]
         }
         if holder == extensionID { return ["value": value, "levelOfControl": "controlled_by_this_extension"] }
@@ -199,6 +211,8 @@ final class BridgeProxy: BridgeNamespace {
     }
 
     private func apply() {
+        let holder = self.holder
+        let inheritsPrivate = self.inheritsPrivate
         var configurations: [ProxyConfiguration] = []
         // None in control hands back to the profile's own setting; one asking for "system" keeps the Mac's.
         var key = holder == nil ? "none" : "system"
@@ -223,8 +237,6 @@ final class BridgeProxy: BridgeNamespace {
             tunnel?.stop()
             tunnel = nil
         }
-        // Chrome inherits a `regular` scope into incognito only when the extension is allowed there.
-        let inheritsPrivate = holder.map { scopes[$0] == "regular" && installs.allowsPrivate($0) } ?? false
         // Changing WebKit's proxies can break loads under way: an extension setting the same again (FoxyProxy does
         // each time its background starts) changes nothing.
         let appliedKey = "\(key) private:\(inheritsPrivate)"
@@ -234,10 +246,8 @@ final class BridgeProxy: BridgeNamespace {
         // setting applies.
         ProfileProxy.extensionSet(holder == nil ? nil : configurations, key: key, by: holder.map { host?.displayName(for: $0) ?? $0 },
                                   in: store, profile: installs.profileID, inheritsPrivate: inheritsPrivate)
+        // Private stores can change profiles. ProxyCheck looks up their current profile's regular store.
         Self.byStore.setObject(self, forKey: store)
-        for privateStore in ProfileProxy.privateStores(for: installs.profileID) {
-            if inheritsPrivate { Self.byStore.setObject(self, forKey: privateStore) } else { Self.byStore.removeObject(forKey: privateStore) }
-        }
     }
 
     /// The person allowed or stopped letting the extension in control into private windows.
@@ -345,11 +355,8 @@ final class BridgeProxy: BridgeNamespace {
 
     private func file(for id: String) -> URL { installs.folder(for: id).appendingPathComponent("proxy.json") }
 
-    private static let scopeKey = "scope"
-
     private func save(_ value: [String: Any], scope: String, for id: String) {
-        var stored = value
-        stored[Self.scopeKey] = scope
+        let stored: [String: Any] = ["value": value, "scope": scope]
         guard let data = try? JSONSerialization.data(withJSONObject: stored) else { return }
         try? data.write(to: file(for: id), options: .atomic)
     }
@@ -359,10 +366,16 @@ final class BridgeProxy: BridgeNamespace {
         kept(from: data)?.value
     }
 
-    /// A kept setting and the scope it was given with; a file from before scopes were kept is `regular`.
+    /// Old files stored only the extension-supplied value, even for regular_only. Keep those out of private
+    /// windows until the extension sets the proxy again. Only trust a scope stored outside the value.
     static func kept(from data: Data) -> (value: [String: Any], scope: String)? {
-        guard var value = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
-        let scope = value.removeValue(forKey: scopeKey) as? String ?? "regular"
+        guard let stored = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
+        if stored["mode"] != nil {
+            guard (try? ProxyRules.parse(stored)) != nil else { return nil }
+            return (stored, "regular_only")
+        }
+        guard let value = stored["value"] as? [String: Any] else { return nil }
+        let scope = stored.string("scope") == "regular" ? "regular" : "regular_only"
         guard (try? ProxyRules.parse(value)) != nil else { return nil }
         return (value, scope)
     }

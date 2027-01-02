@@ -360,7 +360,11 @@
 - An extension's `proxy.settings.set` with a fixed server → its profile's pages go through that server, other profiles' don't; turned off → its proxy is gone at once and isn't put back at the next launch. In private windows it applies only while the extension is allowed there and the scope is `regular`; `regular_only` stays out.
   Test: ProfileProxyTests.anExtensionsProxyCarriesPagesUntilItsTurnedOff
   Test: ProfileProxyTests.privateWindowsInheritAnExtensionsProxyWhileAllowed
-  Test: ProfileProxyTests.aKeptRegularOnlyProxyStaysOutOfPrivateWindows
+  Test: ProfileProxyTests.restoredProxyRespectsItsSavedScope
+  Test: ProfileProxyTests.aPrivateStoreFollowsOnlyItsCurrentProfilesProxy
+  Test: ProfileProxyTests.privateProxyQueriesOnlyDescribeAnInheritedSetting
+- An older proxy file without a saved scope → only regular windows use it until the extension sets the proxy again.
+  Test: ProxyRulesTests.onlyAnExplicitSavedRegularScopeCanReachPrivateWindows
 - An extension whose kept proxy was put back at launch but which hasn't loaded, turned off or removed → its proxy is gone at once.
   Test: ProfileProxyTests.aKeptProxyGoesWhenItsExtensionIsTurnedOffBeforeLoading
   Test: ProfileProxyTests.aKeptProxyGoesWhenItsExtensionIsRemovedBeforeLoading

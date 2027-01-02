@@ -77,6 +77,20 @@ struct ProxyRulesTests {
         #expect(BridgeProxy.setting(from: Data(#"{"mode":"fixed_ser"#.utf8)) == nil)
     }
 
+    @Test func onlyAnExplicitSavedRegularScopeCanReachPrivateWindows() throws {
+        for raw in [
+            #"{"mode":"system"}"#,
+            #"{"mode":"system","scope":"regular"}"#,
+            #"{"value":{"mode":"system"}}"#,
+            #"{"value":{"mode":"system"},"scope":true}"#,
+            #"{"value":{"mode":"system"},"scope":"unknown"}"#
+        ] {
+            let saved = try #require(BridgeProxy.kept(from: Data(raw.utf8)))
+            #expect(saved.scope == "regular_only")
+        }
+        #expect(throws: BridgeError.self) { try BridgeProxy.setting(in: ["value": ["mode": "system"], "scope": false]) }
+    }
+
     @Test func whatABypassListCantSayIsNamed() {
         #expect(ProxyRules.unusable(["localhost", "<local>", "<-loopback>", "192.168.1.1", "10.0.0.1/32", "[::1]:80", "*.Example.com", "example.com:8080"]) == [])
         #expect(ProxyRules.unusable(["10.0.0.0/8", "example.com", "192.168.*", "Fe80::/10"]) == ["10.0.0.0/8", "192.168.*", "Fe80::/10"])
@@ -206,11 +220,16 @@ struct ProfileProxyTests {
 
         /// As at launch: its kept proxy applied before it has loaded.
         func restoredWithoutLoading(port: Int, scope: String? = nil) async throws {
-            try await set(port: port)
+            try await set(port: port, scope: scope ?? "regular")
+            let saved = try Data(contentsOf: proxyFile)
             profile.extensions.unload(id)
-            var stored: [String: Any] = ["mode": "fixed_servers", "rules": ["singleProxy": ["scheme": "http", "host": "127.0.0.1", "port": port]]]
-            if let scope { stored["scope"] = scope }
-            try JSONSerialization.data(withJSONObject: stored).write(to: proxyFile)
+            if scope == nil {
+                // Earlier versions wrote only the extension's proxy value.
+                let value = try #require(BridgeProxy.setting(from: saved))
+                try JSONSerialization.data(withJSONObject: value).write(to: proxyFile)
+            } else {
+                try saved.write(to: proxyFile)
+            }
             profile.extensions.bridge.proxy.restore()
         }
 
@@ -309,16 +328,59 @@ struct ProfileProxyTests {
         #expect(proxy.requests.contains { $0.contains("private-pac.zigzag-test.invalid") })
     }
 
-    /// A `regular_only` extension proxy kept for the next launch stays out of private windows after restoring.
-    @Test func aKeptRegularOnlyProxyStaysOutOfPrivateWindows() async throws {
+    @Test(arguments: ["regular_only", "legacy", "regular"])
+    func restoredProxyRespectsItsSavedScope(scope: String) async throws {
         let work = try await Workspace()
         defer { work.cleanUp() }
         work.profile.installs.setAllowsPrivate(work.id, true)
+        try await work.restoredWithoutLoading(port: 9, scope: scope == "legacy" ? nil : scope)
         let privateStore = WKWebsiteDataStore.nonPersistent()
         ProfileProxy.follow(privateStore, profile: work.profile.id, isPrivate: true)
-        try await work.restoredWithoutLoading(port: 9, scope: "regular_only")
         #expect(work.profile.store.proxyConfigurations.count == 1)
-        #expect(privateStore.proxyConfigurations.isEmpty)
+        #expect(privateStore.proxyConfigurations.count == (scope == "regular" ? 1 : 0))
+    }
+
+    @Test func aPrivateStoreFollowsOnlyItsCurrentProfilesProxy() async throws {
+        let work = try await Workspace()
+        defer { work.cleanUp() }
+        let store = WKWebsiteDataStore.nonPersistent()
+        let first = work.profile.id, other = UUID()
+        let url = URL(string: "https://private.zigzag-test.invalid/")!
+        ProfileProxy.follow(store, profile: first, isPrivate: true)
+        work.profile.installs.setAllowsPrivate(work.id, true)
+        try await work.set(port: 9)
+        #expect(store.proxyConfigurations.count == 1)
+
+        ProfileProxy.follow(store, profile: other, isPrivate: true)
+        #expect(store.proxyConfigurations.isEmpty)
+        #expect(SecureDNSRoutes.fetchRoute(for: other, isPrivate: true) == nil)
+        if case .fromExtension = ProxyCheck.route(for: url, in: store) { Issue.record("Still using the first profile's proxy") }
+
+        ProfileProxy.follow(store, profile: first, isPrivate: true)
+        #expect(store.proxyConfigurations.count == 1)
+        #expect(SecureDNSRoutes.fetchRoute(for: first, isPrivate: true)?.proxies.count == 1)
+        if case .fromExtension = ProxyCheck.route(for: url, in: store) {} else { Issue.record("Missing the first profile's proxy") }
+    }
+
+    @Test func privateProxyQueriesOnlyDescribeAnInheritedSetting() async throws {
+        let work = try await Workspace()
+        defer { work.cleanUp() }
+        let proxy = work.profile.extensions.bridge.proxy
+        func setting(incognito: Bool) async throws -> [String: Any] {
+            let result = try await proxy.call("settings.get", args: [["incognito": incognito]], extensionID: work.id)
+            return try #require(result as? [String: Any])
+        }
+        try await work.set(port: 9)
+        await #expect(throws: BridgeError.self) { _ = try await setting(incognito: true) }
+        work.profile.installs.setAllowsPrivate(work.id, true)
+        let inherited = try await setting(incognito: true)
+        #expect(inherited["levelOfControl"] as? String == "controlled_by_this_extension")
+        #expect(inherited["incognitoSpecific"] as? Bool == false)
+        try await work.set(port: 9, scope: "regular_only")
+        let regular = try await setting(incognito: false)
+        let excluded = try await setting(incognito: true)
+        #expect((regular["value"] as? [String: Any])?["mode"] as? String == "fixed_servers")
+        #expect((excluded["value"] as? [String: Any])?["mode"] as? String == "system")
     }
 
     @Test func anExtensionsProxyCarriesPagesUntilItsTurnedOff() async throws {

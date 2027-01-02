@@ -63,7 +63,11 @@
 - A private window → follows the extension's proxy while one is in control, its scope is `regular`, and the extension is allowed in private windows; otherwise it uses the profile's own setting. A `regular_only` setting never reaches it.
   Test: ProfileProxyTests.privateWindowsUseTheirProfilesSetting
   Test: ProfileProxyTests.privateWindowsInheritAnExtensionsProxyWhileAllowed
-  Test: ProfileProxyTests.aKeptRegularOnlyProxyStaysOutOfPrivateWindows
+  Test: ProfileProxyTests.restoredProxyRespectsItsSavedScope
+  Test: ProfileProxyTests.aPrivateStoreFollowsOnlyItsCurrentProfilesProxy
+  Test: ProfileProxyTests.privateProxyQueriesOnlyDescribeAnInheritedSetting
+- An older proxy file without a saved scope → only regular windows use it until the extension sets the proxy again.
+  Test: ProxyRulesTests.onlyAnExplicitSavedRegularScopeCanReachPrivateWindows
 - A private window's search suggestions → follow its route: an allowed extension's proxy with `regular` scope, otherwise the profile's own setting.
   Test: ProfileProxyTests.aPrivateWindowsSuggestionsNeverTakeAnExtensionsProxy
   Test: ProfileProxyTests.privateWindowsInheritAnExtensionsProxyWhileAllowed
