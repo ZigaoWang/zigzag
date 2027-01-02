@@ -87,6 +87,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Als de tabtitels zichtbaar zijn, behoudt de navigatiekolom de gekozen breedte als je de aanwijzer erover beweegt. Bij alleen symbolen wordt de kolom nog steeds breder.
 
 ### Opgelost
+- Privévensters gebruiken nu de proxy van een extensie als je die extensie daar toestaat. Een proxy die de extensie alleen voor gewone vensters instelt, geldt alleen voor die vensters. Met dank aan [Anas923](https://github.com/Anas923). ([#1132](https://github.com/ZigaoWang/zigzag/issues/1132))
 - Als WebKit een tabblad op de achtergrond stopt, kan Zigzag bij terugkeer je positie in de video herstellen. Dezelfde video moet de enige op de pagina zijn en klaarstaan zodra de pagina opnieuw is geladen. Zigzag start de video niet. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - Als de nieuwste clip in een feed geluid afspeelt, controleert Zigzag niet meer of eerdere clips ook geluid afspelen. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - Als je in een lege ruimte de aanwijzer boven de ingeklapte zijbalk houdt, buigt de scheidingslijn nu boven en onder mee met de ronde hoeken van een pagina. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))

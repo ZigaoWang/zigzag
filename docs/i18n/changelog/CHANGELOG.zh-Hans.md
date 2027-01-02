@@ -95,6 +95,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 侧栏还能看到标签页标题时，鼠标移上去会保持你设置的宽度。只有缩到只剩图标时才会自动展开。
 
 ### 修复
+- 允许扩展在无痕浏览窗口中使用后，该扩展的代理设置现在也会在这些窗口中生效。仅为普通窗口设置的代理仍只在普通窗口中生效。感谢 [Anas923](https://github.com/Anas923)。 ([#1132](https://github.com/ZigaoWang/zigzag/issues/1132))
 - 如果 WebKit 停止了后台标签页，回到该标签页时，Zigzag 可以恢复视频的播放进度。页面重新加载时，必须只有原来那一个视频，且视频已准备好播放。Zigzag 不会自动播放视频。 ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - 信息流中最新的视频正在出声时，Zigzag 会跳过对之前视频的声音检查。 ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - 在空白空间里，将指针移到折叠的侧边栏上，分隔线的上下两端现在会像网页的边角一样自然地弯曲。 ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))

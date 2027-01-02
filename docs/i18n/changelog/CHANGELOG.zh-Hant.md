@@ -92,6 +92,7 @@
 - 側邊欄還看得到分頁標題時，移入游標會保留你設定的寬度。只有縮到剩下圖示時才會自動展開。
 
 ### 修正
+- 允許延伸功能在私密瀏覽視窗中使用後，該延伸功能的代理伺服器設定現在也會套用到這些視窗。僅為一般視窗設定的代理伺服器仍只適用於一般視窗。感謝 [Anas923](https://github.com/Anas923)。 ([#1132](https://github.com/ZigaoWang/zigzag/issues/1132))
 - 如果 WebKit 停止了背景分頁，回到該分頁時，Zigzag 可以還原影片的播放進度。網頁重新載入時，必須只有原本那一部影片，且影片已準備好播放。Zigzag 不會自動播放影片。 ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - 動態中最新的影片正在播放聲音時，Zigzag 不再檢查之前的影片是否也在播放聲音。 ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - 在空白空間中，將指標移到摺疊的側邊欄上，分隔線的上下兩端現在會像網頁的邊角一樣自然地彎曲。 ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))

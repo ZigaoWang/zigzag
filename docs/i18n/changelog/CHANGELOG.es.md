@@ -87,6 +87,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Si se ven los títulos de las pestañas, la barra lateral conserva el ancho elegido al pasar el cursor. Si solo se ven los iconos, se sigue ampliando.
 
 ### Correcciones
+- Las ventanas privadas ahora usan el proxy de una extensión si permites que se ejecute en ellas. Si la extensión configura un proxy solo para las ventanas normales, se usa únicamente en esas ventanas. Gracias a [Anas923](https://github.com/Anas923). ([#1132](https://github.com/ZigaoWang/zigzag/issues/1132))
 - Si WebKit detiene una pestaña en segundo plano, Zigzag puede recuperar la posición del vídeo cuando vuelvas. Debe ser el mismo vídeo, el único de la página, y estar listo al recargarse la página. Zigzag no inicia la reproducción. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - Si el último vídeo del feed se reproduce con sonido, Zigzag ya no comprueba si también suenan los anteriores. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - Al pasar el puntero sobre la barra lateral plegada en un espacio vacío, la línea divisoria ahora se curva en ambos extremos igual que las esquinas de una página. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
