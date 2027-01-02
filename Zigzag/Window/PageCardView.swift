@@ -4,6 +4,13 @@ import WebKit
 /// The web page as a card: rounded, lifted by a hairline and a whisper of shadow, inset from the window or, borderless,
 /// meeting its edges.
 final class PageCardView: NSView {
+    // A departing pane can stay visible during the crossfade, but the next click
+    // belongs to the controls that have taken its place.
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        if (superview as? BrowserRootView)?.isLeaving(self) == true { return nil }
+        return super.hitTest(point)
+    }
+
     /// The card's face: its rounded shape, its edge and its ground, the page's own color (`ground`). It follows
     /// the card's frame, gliding with it when that's animated (the sidebar coming or going), while the page on it
     /// takes its new size at once, as a website should be laid out only once. So the card narrows and widens in one

@@ -1045,6 +1045,10 @@ final class SidebarListView: NSView {
     /// as it fades, in step with the rows below gliding up, so they never slide over it. With Reduce Motion it fades.
     private func collapse(_ view: NSView) {
         (view as? SidebarRowView)?.isLeaving = true
+        if let row = view as? TabRowView {
+            row.isHovered = false
+            row.closeButton.isHidden = true
+        }
         guard let layer = view.layer, !Tokens.Motion.reduceMotion else {
             Tokens.Motion.animate(Tokens.Motion.crossfading, evenFromKeyboard: true, { view.animator().alphaValue = 0 }, completion: { view.removeFromSuperview() })
             return
@@ -1582,6 +1586,12 @@ final class SidebarListView: NSView {
         guard visibleRect.contains(convert(point, from: nil)),
               let hit = hitTest(superview.convert(point, from: nil)),
               let row = (hit as? TabRowView) ?? (hit.superview as? TabRowView) else { return }
+        // The next left press can already be down while AppKit dispatches the preceding
+        // mouseUp. Only arm the replacement row, never other controls along a drag.
+        if InteractiveView.heldButtons() == 1, SidebarView.appIsActive(), InteractiveView.isPointerOn(window),
+           !TouchPress.isTouchScroll(at: ProcessInfo.processInfo.systemUptime) {
+            row.updateHover(at: point, afterClose: true)
+        }
         HoverHold.refresh(in: row)
         row.layoutSubtreeIfNeeded()
     }

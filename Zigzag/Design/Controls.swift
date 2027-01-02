@@ -424,6 +424,10 @@ class InteractiveView: NSView, NSViewToolTipOwner {
     /// Hover as the pointer stands now (`at`, window terms; the pointer itself when nil), not as the last tracking
     /// event left it: after a relayout, a slide or a panel (#1028).
     func refreshHover(at windowPoint: NSPoint? = nil) {
+        updateHover(at: windowPoint, afterClose: false)
+    }
+
+    func updateHover(at windowPoint: NSPoint?, afterClose: Bool) {
         guard let window, window.isVisible else { return }
         // A row that lost its hover mid-press would hide the × under the pointer, and the click with it (#1010).
         if holdsPress { return }
@@ -432,7 +436,7 @@ class InteractiveView: NSView, NSViewToolTipOwner {
         // With the button held, something may be dragged: rows sliding under it don't light up. One lit already stays,
         // as the button is down before its press gets here, and a × gone by then would miss it (#1010).
         // Scrolled out of sight, it isn't what's under the pointer.
-        let inside = bounds.contains(point) && visibleRect.contains(point) && !isHiddenOrHasHiddenAncestor && (isHovered || Self.heldButtons() == 0) && !isInert
+        let inside = bounds.contains(point) && visibleRect.contains(point) && !isHiddenOrHasHiddenAncestor && (isHovered || afterClose || Self.heldButtons() == 0) && !isInert
             && !HoverHold.holds(self) && !isCoveredByPanel(at: at)
         if inside != isHovered { isHovered = inside }
     }

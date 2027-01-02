@@ -2753,6 +2753,23 @@ struct TopBarTests {
         #expect(root.card.header.superview === root.topBar && sidebar.address.isHidden)
     }
 
+    @Test func fadingPanesAndStripsPassTheNextClickThrough() {
+        let (root, _) = splitRoot()
+        let host = NSWindow(contentRect: root.bounds, styleMask: [.borderless], backing: .buffered, defer: false)
+        host.contentView = root
+        defer { host.contentView = nil }
+        let card = root.secondCard
+        let strip = card.header
+        let stripPoint = NSPoint(x: strip.frame.midX, y: strip.frame.midY)
+        let cardPoint = NSPoint(x: card.frame.midX, y: card.frame.midY)
+        #expect(strip.hitTest(stripPoint) != nil)
+        #expect(card.hitTest(cardPoint) != nil)
+        root.setTiles(nil, animated: true)
+        root.layoutSubtreeIfNeeded()
+        #expect(card.hitTest(cardPoint) == nil)
+        #expect(strip.superview !== root.topBar || strip.hitTest(stripPoint) == nil)
+    }
+
     @Test func outOfSplitOrWithTheBarOffTheStripsGoBack() {
         var (root, sidebar) = splitRoot()
         root.splitRatio = nil

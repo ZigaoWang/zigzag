@@ -878,10 +878,16 @@ import WebKit
         try click(view, point: point, count: count, at: time)
     }
 
-    private func click(_ view: NSView, point: NSPoint, count: Int, at time: TimeInterval) throws {
+    private func click(_ view: NSView, point: NSPoint, count: Int, at time: TimeInterval, throughWindow: Bool = false) throws {
         func event(_ type: NSEvent.EventType) throws -> NSEvent {
             try #require(NSEvent.mouseEvent(with: type, location: point, modifierFlags: [], timestamp: time, windowNumber: view.window?.windowNumber ?? 0,
                                             context: nil, eventNumber: 0, clickCount: count, pressure: type == .leftMouseDown ? 1 : 0))
+        }
+        if throughWindow {
+            let window = try #require(view.window)
+            window.sendEvent(try event(.leftMouseDown))
+            window.sendEvent(try event(.leftMouseUp))
+            return
         }
         view.mouseDown(with: try event(.leftMouseDown))
         view.mouseUp(with: try event(.leftMouseUp))
@@ -980,7 +986,7 @@ import WebKit
             let pointer = InteractiveView.debugPointerInWindow, active = SidebarView.appIsActive
             let held = InteractiveView.heldButtons
             InteractiveView.debugPointerInWindow = { point }
-            InteractiveView.heldButtons = { 0 }
+            InteractiveView.heldButtons = { activePage ? 1 : 0 }
             SidebarView.appIsActive = { true }
             defer {
                 InteractiveView.debugPointerInWindow = pointer
@@ -994,7 +1000,7 @@ import WebKit
                 let next = try #require(list.row(for: tabs[i]) as? TabRowView)
                 let hit = try #require(list.hitTest(parent.convert(point, from: nil)) as? InteractiveView)
                 try #require(hit === next.closeButton)
-                try click(hit, point: point, count: i, at: start + Double(i) * 0.04)
+                try click(hit, point: point, count: i, at: start + Double(i) * 0.04, throughWindow: true)
                 #expect(tabs[i].isClosed)
                 #expect(manager.tabs(in: space).count == tabs.count - i)
             }

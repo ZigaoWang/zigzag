@@ -5755,6 +5755,7 @@ extension BrowserWindowController: SidebarDelegate {
     }
 
     private func closeApprovedPage(_ tab: Tab, copies approved: [Tab]) {
+        defer { refreshRowsAfterClose() }
         // Another window can open a new copy while the leave question is up.
         let copies = approved.isEmpty ? [] : keptCopies(of: tab).filter { copy in approved.contains { $0 === copy.tab } }
         let id = tab.id
@@ -5783,7 +5784,10 @@ extension BrowserWindowController: SidebarDelegate {
         tabManager.close(tab)
         closeCopies()
         registerReopenUndo(id, copies: closedCopies)
-        if tab.bookmarkID == nil { bothSidebars { $0.list.refreshAfterClose() } }
+    }
+
+    func refreshRowsAfterClose() {
+        bothSidebars { $0.list.refreshAfterClose() }
     }
 
     /// The same kept page's other live copies, in the other windows.

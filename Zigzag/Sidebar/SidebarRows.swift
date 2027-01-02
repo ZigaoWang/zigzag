@@ -971,11 +971,11 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
     }
 
     /// A split's row that slid under a pointer that kept still has its × on the page there, as one it moved onto.
-    override func refreshHover(at windowPoint: NSPoint? = nil) {
+    override func updateHover(at windowPoint: NSPoint?, afterClose: Bool) {
         let was = isHovered
-        super.refreshHover(at: windowPoint)
+        super.updateHover(at: windowPoint, afterClose: afterClose)
         guard isSplit, !touchRevealed, let window else { return }
-        if isHovered, Self.heldButtons() == 0 {
+        if isHovered, afterClose || Self.heldButtons() == 0 {
             pointedPart = half(at: convert(windowPoint ?? Self.pointer(in: window), from: nil))
         } else if was, !isHovered {
             pointedPart = nil
@@ -1514,7 +1514,7 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
         // In a split, each part's × is that page's own: none on a pinned part that isn't loaded.
         let unloaded = isSplit ? !partCloses(closingPage) : isBookmark && isUnloaded
         // Icons alone, no ×; stacked with titles (the column widened), each page's own on its line.
-        let showClose = (pointing || resting) && !isLifted && !unloaded && renameField == nil && number == nil && (!iconOnly || stacksTitles)
+        let showClose = !isLeaving && (pointing || resting) && !isLifted && !unloaded && renameField == nil && number == nil && (!iconOnly || stacksTitles)
         if isSplit || compactTitle, closeButton.isHidden == showClose { needsLayout = true }
         closeButton.isHidden = !showClose
         // A split's glyphs show as they're placed, in the parts with titles (`placePartGlyph`).

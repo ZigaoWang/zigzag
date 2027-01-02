@@ -660,6 +660,17 @@ final class BrowserWindow: NSWindow {
             // A new press: the last one's release never came if its target is still here (a menu's or a drag's loop
             // took it), and this one's isn't that target's (#1028).
             if event.type == .leftMouseDown { pressTarget = nil } else { rightPressTarget = nil }
+            // AppKit can send consecutive clicks to the first button during its
+            // fade. Route a repeated × press to the live button at this point,
+            // keeping its drag and release paired just like a title bar press.
+            if event.type == .leftMouseDown, event.clickCount > 1,
+               let frame = contentView?.superview,
+               let hit = frame.hitTest(frame.convert(event.locationInWindow, from: nil)),
+               let row = hit.superview as? TabRowView, hit === row.closeButton, !row.isLeaving {
+                pressTarget = hit
+                hit.mouseDown(with: event)
+                return true
+            }
             guard let target = control(at: event.locationInWindow) else { return false }
             // A double-click on the sidebar's edge under the title bar zooms the window, as the title bar does.
             if target is ResizeHandle, event.type == .leftMouseDown, event.clickCount >= 2 { return false }

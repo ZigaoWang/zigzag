@@ -7,6 +7,13 @@ import AppKit
 /// Everything in it belongs to its own pane's page (`show(_:)`), never the selected tab: its buttons act on that page,
 /// and its address and loading state are that page's.
 final class PaneHeaderView: NSView {
+    // A departing pane can stay visible during the crossfade, but the next click
+    // belongs to the controls that have taken its place.
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        if let bar = superview as? TopBarView, !bar.strips.contains(self) { return nil }
+        return super.hitTest(point)
+    }
+
     let back = PaneHeaderView.button("chevron.left", toolTip: String(localized: "Back", comment: "Tooltip of a button in the strip on top of each page of a split view: goes back."))
     let forward = PaneHeaderView.button("chevron.right", toolTip: String(localized: "Forward", comment: "Tooltip of a button in the strip on top of each page of a split view: goes forward."))
     let reload = PaneHeaderView.button("arrow.clockwise", toolTip: String(localized: "Reload", comment: "Tooltip of a button in the strip on top of each page of a split view: reloads the page."))

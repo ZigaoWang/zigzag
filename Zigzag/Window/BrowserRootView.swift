@@ -1521,6 +1521,7 @@ final class BrowserRootView: SpaceFrameView {
     }
     /// While closed panes fade, layout leaves them showing where they were.
     private var leavingCards: Set<ObjectIdentifier> = []
+    func isLeaving(_ card: PageCardView) -> Bool { leavingCards.contains(ObjectIdentifier(card)) }
 
     // MARK: Zoom (#160)
 

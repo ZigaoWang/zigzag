@@ -1040,6 +1040,7 @@ extension BrowserWindowController {
         let selectedID = tabManager.selectedTab?.id
         let ids = leavingSpaceEmpty ? tabManager.closeLeavingSpaceEmpty(closing) : tabManager.close(closing)
         guard !ids.isEmpty else { return }
+        refreshRowsAfterClose()
         let closedCopies = copies.map { KeptCopy(controller: $0.controller, id: $0.tab.id) }
         for (controller, copy) in copies where !copy.isClosed { controller.tabManager.close(copy) }
         sidebarUndo.registerUndo(withTarget: self) { controller in
