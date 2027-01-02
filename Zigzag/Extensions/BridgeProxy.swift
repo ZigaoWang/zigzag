@@ -56,6 +56,7 @@ final class BridgeProxy: BridgeNamespace {
     private(set) var debugReported: [ProxyFailure] = []
     /// Tests: the script tunnel running now.
     var debugTunnel: ProxyTunnel? { tunnel }
+    var debugFailTunnelStart = false
     #endif
     /// Each store's, once it has set or refused a proxy, for that store's error pages (`ProxyCheck.route`).
     static let byStore = NSMapTable<WKWebsiteDataStore, BridgeProxy>.weakToWeakObjects()
@@ -226,13 +227,11 @@ final class BridgeProxy: BridgeNamespace {
             configurations = [configuration]
             key = "\(server) \(excluded) \(signIn.map { "\($0.username) \($0.password)" } ?? "")"
         }
-        if let holder, let value = settings[holder], case .script(let source) = try? ProxyRules.parse(value), let tunnel = runner(for: source) {
-            var configuration = ProxyConfiguration(httpCONNECTProxy: .hostPort(host: "127.0.0.1", port: NWEndpoint.Port(rawValue: UInt16(tunnel.port)) ?? .any))
-            configuration.excludedDomains = ProxyRules.implicitlyExcluded
-            configuration.allowFailover = false
-            configuration.applyCredential(username: tunnel.username, password: tunnel.password)
-            configurations = [configuration]
-            key = "script \(tunnel.port)"
+        if let holder, let value = settings[holder], case .script(let source) = try? ProxyRules.parse(value) {
+            // A missing runner must block requests, just like a failed Direct or Secure DNS tunnel.
+            let runner = self.runner(for: source)
+            configurations = ProfileProxy.tunneled(runner, resolver: nil).configurations
+            key = runner.map { "script \($0.port)" } ?? "script unavailable"
         } else {
             tunnel?.stop()
             tunnel = nil
@@ -262,6 +261,9 @@ final class BridgeProxy: BridgeNamespace {
             return tunnel
         }
         do {
+            #if DEBUG
+            if debugFailTunnelStart { throw POSIXError(.EADDRINUSE) }
+            #endif
             let stopped = ProxyBox<ObjectIdentifier>()
             let made = try ProxyTunnel(source: source, onFailure: { [weak self] failure in
                 Task { @MainActor in self?.report(failure) }
