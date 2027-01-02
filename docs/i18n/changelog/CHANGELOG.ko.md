@@ -95,6 +95,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - 동영상을 재생하거나 일시 정지한 페이지에서 쓸어넘길 때 보여 줄 미리보기를 위해 페이지 전체를 캡처하면 클릭 반응이 몇 초씩 늦어질 수 있었습니다. 이제 Zigzag는 해당 페이지의 이전 캡처 이미지나 배경색을 사용합니다. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - 동영상 재생이 시작되는 즉시 스와이프 미리보기 캡처를 중단해 클릭하면 바로 일시 정지할 수 있습니다. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - 모든 탭 보기에서 사이드바의 탭이 배경에 비치지 않습니다.
+- UnDistracted 같은 확장 프로그램을 처음 클릭하면 팝업 모서리만 보일 때가 있었습니다. 이제 버튼과 메뉴의 배치가 끝난 뒤 팝업을 표시합니다.
 - 빈 공간에서 접힌 사이드바에 포인터를 올리면 구분선의 위아래가 페이지 모서리처럼 둥글게 표시됩니다. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
 - 화면 가장자리에서 꺼내는 사이드바에서 고정된 탭이나 즐겨찾기의 타일에 포인터를 올려 두면, 이제 탭 행처럼 그 페이지가 사이드바 옆에 나옵니다. Split View나 타일 그룹의 타일에서는 포인터 아래 부분의 페이지가 나옵니다. 제보해 주신 [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#982](https://github.com/ZigaoWang/zigzag/issues/982))
 - 라이브 폴더가 링크가 magnet: 링크뿐인 피드 항목도 이제 유지하며, 링크에 들어 있는 이름을 제목으로 씁니다. 항목을 열면 링크 규칙이나 magnet 링크를 여는 앱으로 넘어가고, 탭은 남지 않습니다. 제보해 주신 [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#976](https://github.com/ZigaoWang/zigzag/issues/976))
