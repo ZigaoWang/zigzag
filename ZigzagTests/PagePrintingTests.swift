@@ -54,6 +54,16 @@ import WebKit
         #expect(info.topMargin == 36 && info.leftMargin == 36)
     }
 
+    @Test func thePrintThreadDefersTheEmptyPageMarkToTheScreen() async {
+        let mark = EmptySpaceMark(frame: NSRect(origin: .zero, size: EmptySpaceMark.size))
+        mark.needsDisplay = false
+        await Task.detached { mark.draw(.zero) }.value
+        await withCheckedContinuation { done in
+            DispatchQueue.main.async { done.resume() }
+        }
+        #expect(mark.needsDisplay)
+    }
+
     /// WebKit can draw the window frame from its print thread. Even a didSet on contentView
     /// gives Swift a main-actor getter that traps when AppKit reads it there.
     @Test func thePrintThreadReadsAppKitsContentViewGetter() throws {
