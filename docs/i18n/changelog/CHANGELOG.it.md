@@ -5,6 +5,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 ## [Unreleased]
 
 ### Novità
+- Quando scegli “Non fissare pannello”, il pannello mantiene il suo nome anche dopo il caricamento della pagina. Per ripristinare il titolo della pagina, fai clic con il tasto destro sul pannello e scegli “Usa il titolo della pagina” oppure cancella il nome del pannello. Grazie a [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 - ⌘⌫ elimina gli elementi selezionati nella barra laterale. ⌘Z li ripristina tutti insieme. I tasti ⌫ e ⌦ da soli non li eliminano più. Grazie a [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 - In Impostazioni › Aspetto, attiva “Barra degli indirizzi sopra la pagina”. Con “Nascondi automaticamente”, la barra scompare quando scorri verso il basso. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#1099](https://github.com/ZigaoWang/zigzag/issues/1099))
 - La barra dei segnalibri occupa meno spazio sotto la barra superiore e ne lascia di più alla pagina. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#1091](https://github.com/ZigaoWang/zigzag/issues/1091))
@@ -95,6 +96,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Quando i titoli dei pannelli sono visibili, la barra laterale mantiene la larghezza scelta al passaggio del puntatore. Si allarga ancora se mostra solo le icone.
 
 ### Correzioni
+- Le finestre private ora usano il proxy di un’estensione se ne autorizzi l’uso in queste finestre. Se l’estensione imposta un proxy solo per le finestre normali, il proxy si applica solo a quelle. Grazie a [Anas923](https://github.com/Anas923). ([#1132](https://github.com/ZigaoWang/zigzag/issues/1132))
 - Se WebKit interrompe una scheda in secondo piano, al tuo ritorno Zigzag può riportare il video al punto in cui eri. Deve essere lo stesso video, l’unico sulla pagina, e deve essere pronto quando la pagina si ricarica. Zigzag non avvia la riproduzione. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - Se l’ultimo video del feed è in riproduzione con l’audio, Zigzag non controlla più se anche i precedenti emettono suoni. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - Quando passi il puntatore sulla barra laterale ripiegata in uno spazio vuoto, la linea di separazione ora si incurva alle due estremità come gli angoli di una pagina. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))

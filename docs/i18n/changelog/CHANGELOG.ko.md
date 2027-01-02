@@ -5,6 +5,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 ## [Unreleased]
 
 ### 새로운 기능
+- 탭 고정을 해제한 뒤 페이지가 로드되어도 탭 이름이 그대로 유지됩니다. 페이지 제목으로 되돌리려면 탭을 오른쪽 클릭하고 ‘페이지 제목 사용’을 선택하거나 탭 이름을 지우세요. [datarip](https://github.com/datarip) 님께 감사드립니다. ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 - 사이드바에서 선택한 항목을 ⌘⌫로 삭제하고 ⌘Z로 한 번에 복원할 수 있습니다. ⌫ 또는 ⌦만 누르면 삭제되지 않습니다. [datarip](https://github.com/datarip) 님께 감사드립니다. ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 - 설정 › 모양에서 ‘페이지 위에 주소 막대 표시’를 켜세요. ‘자동으로 가리기’도 켜면 아래로 스크롤할 때 주소 막대가 가려집니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#1099](https://github.com/ZigaoWang/zigzag/issues/1099))
 - 상단 막대 아래에 있는 책갈피 막대의 높이가 줄어 페이지가 더 넓게 보입니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#1091](https://github.com/ZigaoWang/zigzag/issues/1091))
@@ -95,6 +96,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - 탭 제목이 보이면 포인터를 올려도 사이드바 너비가 유지됩니다. 아이콘만 보일 때는 이전처럼 넓어집니다.
 
 ### 수정 사항
+- 이제 개인 정보 보호 윈도우에서 확장 프로그램을 허용하면 해당 확장 프로그램의 프록시가 개인 정보 보호 윈도우에도 적용됩니다. 확장 프로그램이 일반 윈도우 전용으로 설정한 프록시는 일반 윈도우에만 적용됩니다. [Anas923](https://github.com/Anas923) 님께 감사드립니다. ([#1132](https://github.com/ZigaoWang/zigzag/issues/1132))
 - WebKit이 백그라운드 탭을 중지한 경우, 탭으로 돌아오면 Zigzag가 동영상의 재생 위치를 복원할 수 있습니다. 페이지를 다시 불러올 때 같은 동영상 하나만 있고 재생할 준비가 되어 있어야 합니다. Zigzag가 재생을 시작하지는 않습니다. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - 피드에서 가장 최근 동영상의 소리가 나면 Zigzag는 이전 동영상에서도 소리가 나는지 확인하지 않습니다. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - 빈 공간에서 접힌 사이드바에 포인터를 올리면 구분선의 위아래가 페이지 모서리처럼 둥글게 표시됩니다. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))

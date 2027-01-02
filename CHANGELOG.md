@@ -6,16 +6,13 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 ## [Unreleased]
 
 ### New
-- A pinned page, pinned folder or pinned split moved to Tabs keeps its pin's name after the page loads. Right-click a tab and choose Use Page Title to show the page's own title instead; renaming the tab to nothing does the same. Thanks to [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
+- Tabs now keep their names when you unpin them, even after the page loads. To restore the page’s title, right-click the tab and choose Use Page Title or clear the tab’s name. Thanks to [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 - ⌘⌫ deletes any pick in the sidebar, from favorites and pinned pages and folders to tabs and groups, in one undo. Plain ⌫ and ⌦ do nothing to a pick. Thanks to [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 - In Settings › Appearance, turn on Address bar above the page. Use Hide automatically to hide it as you scroll down. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#1099](https://github.com/ZigaoWang/zigzag/issues/1099))
 - The Bookmarks Bar takes up less space below the top bar, leaving more room for the page. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#1091](https://github.com/ZigaoWang/zigzag/issues/1091))
 - Drag the grip at the bottom of the top bar to switch between Compact and Full. Double-click it to return to Full. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#1092](https://github.com/ZigaoWang/zigzag/issues/1092))
 - Drag the grip down past Full and release to show the Bookmarks Bar in every window. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#1093](https://github.com/ZigaoWang/zigzag/issues/1093))
 - Drag the top bar’s grip up past Compact to hide it. Choose Undo, drag down from the top edge, or choose View › Show Top Bar to bring it back. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#1096](https://github.com/ZigaoWang/zigzag/issues/1096))
-
-### Fixed
-- A proxy-setting extension that is allowed in private windows and uses the `regular` scope now applies its fixed proxy or PAC script there too; a `regular_only` setting stays out of private windows. ([#1132](https://github.com/ZigaoWang/zigzag/issues/1132))
 
 ## [1.1.0] - 2026-12-18
 
@@ -100,6 +97,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - When tab titles are visible, moving the pointer over the sidebar keeps the width you chose. An icon-only sidebar still expands.
 
 ### Fixed
+- Private windows now use an extension’s proxy when you allow the extension there. This excludes proxies the extension sets for regular windows only. Thanks to [Anas923](https://github.com/Anas923). ([#1132](https://github.com/ZigaoWang/zigzag/issues/1132))
 - If WebKit stops a background tab, Zigzag can now restore your place in a video when you return. The same video must be the only one on the page and ready when it reloads. Zigzag doesn’t start playback. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - When the latest clip in a feed is playing sound, Zigzag skips checking earlier clips for sound. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - When you hover over the folded sidebar in an empty space, the divider now curves at both ends to match the corners of a page. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))

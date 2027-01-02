@@ -5,6 +5,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 ## [Unreleased]
 
 ### Nieuw
+- Als je een tabblad losmaakt, behoudt het zijn naam, ook nadat de pagina is geladen. Klik met de rechtermuisknop op het tabblad en kies ‘Paginatitel gebruiken’ of wis de naam van het tabblad om de paginatitel terug te zetten. Met dank aan [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 - Met ⌘⌫ verwijder je de selectie in de zijbalk. Met ⌘Z zet je alles in één keer terug. Met alleen ⌫ of ⌦ verwijder je niets meer. Met dank aan [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 - Schakel in Instellingen › Uiterlijk ‘Adresbalk boven de pagina’ in. Met ‘Automatisch verbergen’ verdwijnt de balk als je omlaag scrolt. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#1099](https://github.com/ZigaoWang/zigzag/issues/1099))
 - De bladwijzerbalk onder de bovenbalk neemt minder ruimte in. Zo blijft er meer ruimte over voor de pagina. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#1091](https://github.com/ZigaoWang/zigzag/issues/1091))
@@ -95,6 +96,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Als de tabtitels zichtbaar zijn, behoudt de navigatiekolom de gekozen breedte als je de aanwijzer erover beweegt. Bij alleen symbolen wordt de kolom nog steeds breder.
 
 ### Opgelost
+- Privévensters gebruiken nu de proxy van een extensie als je die extensie daar toestaat. Een proxy die de extensie alleen voor gewone vensters instelt, geldt alleen voor die vensters. Met dank aan [Anas923](https://github.com/Anas923). ([#1132](https://github.com/ZigaoWang/zigzag/issues/1132))
 - Als WebKit een tabblad op de achtergrond stopt, kan Zigzag bij terugkeer je positie in de video herstellen. Dezelfde video moet de enige op de pagina zijn en klaarstaan zodra de pagina opnieuw is geladen. Zigzag start de video niet. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - Als de nieuwste clip in een feed geluid afspeelt, controleert Zigzag niet meer of eerdere clips ook geluid afspelen. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - Als je in een lege ruimte de aanwijzer boven de ingeklapte zijbalk houdt, buigt de scheidingslijn nu boven en onder mee met de ronde hoeken van een pagina. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))

@@ -5,6 +5,7 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 ## [Unreleased]
 
 ### 新機能
+- タブの固定を解除しても、ページの読み込み後にタブの名前が変わらなくなりました。元のタイトルに戻すには、タブを右クリックして「ページのタイトルを使用」を選ぶか、タブの名前を空欄にします。[datarip](https://github.com/datarip) さんに感謝します。 ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 - サイドバーで選択した項目を ⌘⌫ で削除し、⌘Z でまとめて元に戻せます。⌫ や ⌦ だけでは削除されません。[datarip](https://github.com/datarip) さんに感謝します。 ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 - 「設定」›「外観」で「アドレスバーをページの上に表示」をオンにします。「自動的に隠す」もオンにすると、下にスクロールしたときにバーが隠れます。[Lakeland97](https://github.com/Lakeland97) さんに感謝します。([#1099](https://github.com/ZigaoWang/zigzag/issues/1099))
 - 上部バーのすぐ下にあるブックマークバーの高さを抑え、ページをより広く表示できるようにしました。[Lakeland97](https://github.com/Lakeland97) さんに感謝します。([#1091](https://github.com/ZigaoWang/zigzag/issues/1091))
@@ -95,6 +96,7 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 - タブのタイトルが見えているときは、ポインタを重ねてもサイドバーの幅が変わりません。アイコンのみの場合はこれまでどおり広がります。
 
 ### 修正
+- プライベートウインドウで機能拡張の使用を許可すると、その機能拡張のプロキシ設定がプライベートウインドウにも適用されます。通常のウインドウ専用の設定は引き続き通常のウインドウだけに適用されます。[Anas923](https://github.com/Anas923) さんに感謝します。 ([#1132](https://github.com/ZigaoWang/zigzag/issues/1132))
 - WebKit がバックグラウンドのタブを停止した場合、タブに戻ったときに Zigzag が動画の再生位置を復元できるようになりました。ページの再読み込み時に同じ動画が 1 本だけあり、再生の準備ができている場合に限ります。Zigzag が再生を開始することはありません。 ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - フィードで最新の動画から音が出ているときは、それ以前の動画からも音が出ているかどうかを確認しなくなりました。 ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - 空のスペースで折りたたんだサイドバーにポインタを合わせると、区切り線の上下がページの角と同じように丸くなります。 ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))

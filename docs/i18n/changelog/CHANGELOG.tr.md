@@ -5,6 +5,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 ## [Unreleased]
 
 ### Yeni Özellikler
+- Bir sekmenin sabitlemesini kaldırdığınızda sayfa yüklendikten sonra da sekmenin adı korunur. Sayfanın başlığına dönmek için sekmeye sağ tıklayıp “Sayfa Başlığını Kullan” seçeneğini seçin veya sekmenin adını silin. Katkısı için [datarip](https://github.com/datarip)’e teşekkürler. ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 - ⌘⌫ ile kenar çubuğunda seçtiğiniz öğeleri silebilir, ⌘Z ile hepsini tek seferde geri getirebilirsiniz. ⌫ ve ⌦ tek başına seçimi silmez. Katkısı için [datarip](https://github.com/datarip)’e teşekkürler. ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 - Ayarlar › Görünüm’de “Sayfanın üstünde adres çubuğu” seçeneğini açın. “Otomatik Gizle” seçeneğini de açarsanız aşağı kaydırdığınızda çubuk gizlenir. [Lakeland97](https://github.com/Lakeland97)’e teşekkürler. ([#1099](https://github.com/ZigaoWang/zigzag/issues/1099))
 - Üst çubuğun altındaki yer işaretleri çubuğu artık daha az yer kaplıyor. Böylece sayfanın daha büyük bir bölümünü görebilirsiniz. [Lakeland97](https://github.com/Lakeland97)’e teşekkürler. ([#1091](https://github.com/ZigaoWang/zigzag/issues/1091))
@@ -95,6 +96,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Sekme başlıkları görünüyorsa imleci üzerine getirdiğinizde kenar çubuğu seçtiğiniz genişlikte kalır. Yalnızca simgeler görünüyorsa genişlemeye devam eder.
 
 ### Düzeltmeler
+- Özel pencerelerde çalışmasına izin verdiğiniz uzantıların vekil sunucu ayarları artık bu pencerelerde de geçerli. Uzantının yalnızca normal pencereler için ayarladığı vekil sunucu sadece o pencerelerde kullanılır. Katkıda bulunan [Anas923](https://github.com/Anas923) kullanıcısına teşekkürler. ([#1132](https://github.com/ZigaoWang/zigzag/issues/1132))
 - WebKit arka plandaki bir sekmeyi durdurursa Zigzag, sekmeye döndüğünüzde videoyu kaldığınız yere getirebilir. Sayfa yeniden yüklendiğinde aynı video sayfadaki tek video olmalı ve oynatılmaya hazır olmalıdır. Zigzag oynatmayı başlatmaz. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - Akıştaki en son video sesli oynatılıyorsa Zigzag önceki videolardan da ses gelip gelmediğini artık kontrol etmez. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - Boş bir alanda imleci katlanmış kenar çubuğunun üzerine getirdiğinizde ayırıcı çizginin iki ucu da artık sayfa köşeleri gibi yuvarlanıyor. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))

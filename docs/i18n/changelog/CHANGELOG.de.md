@@ -5,6 +5,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 ## [Unreleased]
 
 ### Neu
+- Wenn du einen Tab löst, behält er seinen Namen auch nach dem Laden der Seite. Um wieder den Seitentitel anzuzeigen, klicke mit der rechten Maustaste auf den Tab und wähle „Seitentitel verwenden“ oder lösche den Tabnamen. Danke an [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 - Mit ⌘⌫ löschst du die Auswahl in der Seitenleiste. ⌘Z stellt alles auf einmal wieder her. ⌫ und ⌦ allein löschen nichts. Danke an [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 - Aktiviere unter „Einstellungen“ › „Erscheinungsbild“ die Option „Adressleiste über der Seite“. Mit „Automatisch ausblenden“ verschwindet sie beim Scrollen nach unten. Danke an [Lakeland97](https://github.com/Lakeland97). ([#1099](https://github.com/ZigaoWang/zigzag/issues/1099))
 - Die Lesezeichenleiste unter der oberen Leiste ist jetzt flacher. So bleibt mehr Platz für die Seite. Danke an [Lakeland97](https://github.com/Lakeland97). ([#1091](https://github.com/ZigaoWang/zigzag/issues/1091))
@@ -95,6 +96,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Wenn Tabtitel sichtbar sind, behält die Seitenleiste beim Darüberfahren ihre Breite. Sind nur Symbole sichtbar, wird sie weiterhin breiter.
 
 ### Behoben
+- Private Fenster verwenden jetzt den Proxy einer Erweiterung, wenn du sie dort zulässt. Legt die Erweiterung den Proxy nur für normale Fenster fest, gilt er nur dort. Danke an [Anas923](https://github.com/Anas923). ([#1132](https://github.com/ZigaoWang/zigzag/issues/1132))
 - Wenn WebKit einen Tab im Hintergrund stoppt, kann Zigzag bei deiner Rückkehr wieder zur letzten Stelle im Video springen. Dafür muss dasselbe Video das einzige auf der Seite und beim Neuladen bereit sein. Zigzag startet die Wiedergabe nicht. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - Wenn der neueste Clip im Feed mit Ton läuft, prüft Zigzag die vorherigen Clips nicht mehr auf Ton. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - Wenn du in einem leeren Bereich den Zeiger über die eingeklappte Seitenleiste bewegst, folgt die Trennlinie oben und unten der Rundung der Seitenecken. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))

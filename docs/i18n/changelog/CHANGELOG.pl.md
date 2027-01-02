@@ -5,6 +5,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 ## [Unreleased]
 
 ### Nowe
+- Po odpięciu karty jej nazwa pozostaje bez zmian nawet po wczytaniu strony. Aby przywrócić tytuł strony, kliknij kartę prawym przyciskiem myszy i wybierz „Użyj tytułu strony” lub wyczyść nazwę karty. Dziękujemy [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 - ⌘⌫ usuwa zaznaczone elementy z paska bocznego. ⌘Z przywraca je wszystkie naraz. Same klawisze ⌫ i ⌦ już ich nie usuwają. Dziękujemy [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 - W sekcji Ustawienia › Wygląd włącz „Pasek adresu nad stroną”. Jeśli włączysz też „Ukrywaj automatycznie”, pasek zniknie przy przewijaniu w dół. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#1099](https://github.com/ZigaoWang/zigzag/issues/1099))
 - Pasek zakładek pod górnym paskiem zajmuje mniej miejsca, więc widać więcej strony. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#1091](https://github.com/ZigaoWang/zigzag/issues/1091))
@@ -95,6 +96,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Gdy widać tytuły kart, pasek boczny zachowuje wybraną szerokość po najechaniu wskaźnikiem. Nadal się rozszerza, gdy widać tylko ikony.
 
 ### Naprawiono
+- Okna prywatne korzystają teraz z serwera proxy rozszerzenia, jeśli zezwolisz na jego działanie w tych oknach. Serwer proxy ustawiony przez rozszerzenie tylko dla zwykłych okien działa wyłącznie w nich. Dziękujemy [Anas923](https://github.com/Anas923). ([#1132](https://github.com/ZigaoWang/zigzag/issues/1132))
 - Jeśli WebKit zatrzyma kartę w tle, po powrocie do niej Zigzag może przywrócić pozycję odtwarzania filmu. Musi to być ten sam film, jedyny na stronie i gotowy do odtworzenia po jej ponownym wczytaniu. Zigzag nie uruchamia odtwarzania. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - Gdy najnowszy film w kanale jest odtwarzany z dźwiękiem, Zigzag nie sprawdza już, czy słychać też wcześniejsze filmy. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - Po najechaniu na zwinięty pasek boczny w pustej przestrzeni linia podziału zaokrągla się teraz na obu końcach tak jak rogi strony. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))

@@ -5,6 +5,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 ## [Unreleased]
 
 ### Nouveautés
+- Quand vous désépinglez un onglet, il garde son nom même après le chargement de la page. Pour rétablir le titre de la page, faites un clic droit sur l’onglet et choisissez « Utiliser le titre de la page » ou effacez le nom de l’onglet. Merci à [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 - ⌘⌫ supprime les éléments sélectionnés dans la barre latérale. ⌘Z les rétablit tous en une fois. Les touches ⌫ et ⌦ seules ne les suppriment plus. Merci à [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 - Dans Réglages › Apparence, activez « Barre d’adresse au-dessus de la page ». Avec « Masquer automatiquement », la barre disparaît quand vous faites défiler la page vers le bas. Merci à [Lakeland97](https://github.com/Lakeland97). ([#1099](https://github.com/ZigaoWang/zigzag/issues/1099))
 - Sous la barre supérieure, la barre de signets prend moins de place et laisse plus de hauteur à la page. Merci à [Lakeland97](https://github.com/Lakeland97). ([#1091](https://github.com/ZigaoWang/zigzag/issues/1091))
@@ -95,6 +96,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Si les titres des onglets sont visibles, la barre latérale garde la largeur choisie au survol. Elle s’élargit toujours si seules les icônes sont visibles.
 
 ### Corrections
+- Les fenêtres privées utilisent désormais le proxy d’une extension si vous l’y autorisez. Si l’extension réserve un proxy aux fenêtres normales, il ne s’applique qu’à celles-ci. Merci à [Anas923](https://github.com/Anas923). ([#1132](https://github.com/ZigaoWang/zigzag/issues/1132))
 - Si WebKit arrête un onglet en arrière-plan, Zigzag peut retrouver votre position dans la vidéo à votre retour. Il faut que la même vidéo soit la seule de la page et qu’elle soit prête au rechargement. Zigzag ne lance pas la lecture. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - Si le dernier clip du fil est lu avec le son, Zigzag ne vérifie plus si les clips précédents émettent aussi du son. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - Au survol de la barre latérale repliée dans un espace vide, le séparateur s’arrondit désormais en haut et en bas, comme les coins d’une page. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))

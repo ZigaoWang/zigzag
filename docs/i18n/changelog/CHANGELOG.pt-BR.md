@@ -5,6 +5,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 ## [Unreleased]
 
 ### Novo
+- Ao desafixar uma aba, ela mantém o nome mesmo depois que a página é carregada. Para voltar ao título da página, clique com o botão direito na aba e escolha “Usar título da página” ou apague o nome da aba. Agradecimentos a [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 - ⌘⌫ apaga os itens selecionados na barra lateral. ⌘Z restaura todos de uma vez. As teclas ⌫ e ⌦ sozinhas não apagam mais esses itens. Agradecimentos a [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 - Em Ajustes › Aparência, ative “Barra de endereço acima da página”. Se também ativar “Ocultar automaticamente”, a barra desaparecerá ao rolar para baixo. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#1099](https://github.com/ZigaoWang/zigzag/issues/1099))
 - A barra de marcadores ocupa menos espaço abaixo da barra superior e deixa mais espaço para a página. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#1091](https://github.com/ZigaoWang/zigzag/issues/1091))
@@ -95,6 +96,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Quando os títulos das abas estão visíveis, a barra lateral mantém a largura escolhida ao passar o cursor. Ela ainda se expande quando só os ícones aparecem.
 
 ### Corrigido
+- As janelas privadas agora usam o proxy de uma extensão quando você permite que ela funcione nessas janelas. Se a extensão configurar um proxy apenas para as janelas normais, ele só será usado nelas. Agradecimentos a [Anas923](https://github.com/Anas923). ([#1132](https://github.com/ZigaoWang/zigzag/issues/1132))
 - Se o WebKit interromper uma aba em segundo plano, o Zigzag pode recuperar o ponto do vídeo em que você parou ao voltar à aba. O mesmo vídeo precisa ser o único da página e estar pronto quando ela recarregar. O Zigzag não inicia a reprodução. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - Quando o vídeo mais recente do feed está tocando com som, o Zigzag deixa de verificar se os anteriores também estão emitindo som. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - Ao passar o cursor sobre a barra lateral recolhida em um espaço vazio, a linha divisória agora se curva nas duas pontas, como os cantos de uma página. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
