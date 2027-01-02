@@ -831,11 +831,11 @@ final class CaptureSound: NSObject, WKScriptMessageHandler {
         return other ? 'other' : capture ? 'capture' : '';
       };
       // What plays live, a stream or Web Audio, as the tab is paused from its Now Playing card.
-      const play = HTMLMediaElement.prototype.play, resume = AudioContext.prototype.resume;
-      let live = [], quiet = [], refused = null;
+      const play = HTMLMediaElement.prototype.play, pause = HTMLMediaElement.prototype.pause, resume = AudioContext.prototype.resume;
+      let live = [], quiet = [], files = [], refused = null;
       const start = (how, what) => { try { call(then, call(how, what), null, () => {}); } catch (e) {} };
       const hold = () => {
-        let file = false;
+        files = [];
         live = [];
         quiet = [];
         refused = null;
@@ -853,12 +853,16 @@ final class CaptureSound: NSObject, WKScriptMessageHandler {
             if (!m.paused) call(push, live, () => start(play, m));
           } else if (!m.muted && m.volume > 0) {
             // WebKit may already have suspended the song. An idle player that never played doesn't count.
-            if (!m.paused || call(has, seen, m) || m.played.length) file = true;
+            if (!m.paused || call(has, seen, m) || m.played.length) keep(files, m);
           }
         });
-        return file;
+        return files.length > 0;
       };
       const goOn = (withRefused) => {
+        // Lifting WebKit's suspension can restart a file despite pauseAllMediaPlayback.
+        // Stop only those files, before the page receives the press that might be its own Play.
+        each(files, m => { if (!m.paused && !m.ended && !m.srcObject) call(pause, m); });
+        files = [];
         for (let i = 0; i < live.length; i++) live[i]();
         if (withRefused && refused) { start(play, refused); playing(); }
         live = [];

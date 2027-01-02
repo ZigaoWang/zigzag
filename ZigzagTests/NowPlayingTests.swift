@@ -352,6 +352,20 @@ struct NowPlayingTests {
         }
     }
 
+    @Test func handingControlBackStopsAFileWebKitResumed() async throws {
+        try await pausedFromItsCard { controller, tab, _, webView in
+            controller.tabManager.select(tab)
+            try await wait("its page has its size") { try await hasSize(webView) }
+            // Exercise the case where lifting WebKit's suspension restarts the song before the click.
+            tab.setPlaybackPaused(false)
+            try await wait("WebKit resumed the song") { try await !isPaused(webView) }
+            CaptureSound.shared.goOn(in: webView, withRefused: false)
+            #expect(try await isPaused(webView))
+            try click(webView, y: 50)
+            try await wait("the page's Play still works") { try await !isPaused(webView) }
+        }
+    }
+
     @Test func aPressBeforeTheFramesAnswerKeepsTheSongPaused() async throws {
         try await pausedFromItsCard { controller, tab, _, webView in
             controller.tabManager.select(tab)
