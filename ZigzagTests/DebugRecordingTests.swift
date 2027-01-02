@@ -854,6 +854,35 @@ struct DebugRecordingHUDTests {
         #expect(view.privacyLabel.frame.maxX <= view.bounds.width - DebugRecordingHUDView.horizontalPadding + Label.inset + 0.5)
     }
 
+    @Test func clockAndRecordingDotStayAlignedWithoutMovingStop() throws {
+        for dark in [false, true] {
+            let view = DebugRecordingHUDView()
+            let size = view.fittingSize(maxWidth: 1024)
+            let (window, host) = PanelPolishShots.host(size, dark: dark)
+            defer { window.close() }
+            view.frame = NSRect(x: 24, y: 24, width: size.width, height: size.height)
+            host.addSubview(view)
+            host.layoutSubtreeIfNeeded()
+            let button = view.stopButton.frame
+            #expect(abs(button.midY - view.bounds.midY) <= 0.5)
+            #expect(view.privacyLabel.frame.maxX < button.minX)
+            for label in [view.titleLabel, view.countdownLabel] {
+                let caps = label.capsSpan
+                let center = label.frame.minY + (caps.top + caps.bottom) / 2
+                #expect(abs(center - view.iconView.frame.midY) <= 1)
+                #expect(label.frame.maxY < view.privacyLabel.frame.minY)
+            }
+            let clock = view.countdownLabel.frame
+            view.updateCountdown(remaining: 8)
+            view.layoutSubtreeIfNeeded()
+            #expect(view.countdownLabel.frame == clock)
+            #expect(view.stopButton.frame == button)
+            if LanguageShots.root != nil {
+                try PanelPolishShots.save(host, "recording", dark: dark)
+            }
+        }
+    }
+
     @Test func narrowFittingSizeTruncatesInsteadOfOverlapping() {
         let view = DebugRecordingHUDView()
         view.titleLabel.stringValue = String(repeating: "a very long recording title ", count: 5)
