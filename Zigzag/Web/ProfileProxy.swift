@@ -229,21 +229,14 @@ enum ProfileProxy {
     /// A profile's store, as it's made, or a private window's, for the profile of the space it shows. A private
     /// window gets the profile's extension proxy while the extension is allowed there and its scope is `regular`.
     static func follow(_ store: WKWebsiteDataStore, profile: UUID, isPrivate: Bool = false) {
-        if let known = followed.object(forKey: store), known.profile == profile { return }
+        if let known = followed.object(forKey: store), known.profile == profile, known.isPrivate == isPrivate { return }
         let entry = Followed(profile: profile, isPrivate: isPrivate)
-        if let old = followed.object(forKey: store) {
-            entry.copyExtension(from: old)
-            entry.applied = old.applied
-        } else if isPrivate, let source = followedStores.first(where: { $0.entry.profile == profile && !$0.entry.isPrivate && $0.entry.fromExtension != nil })?.entry {
+        // A private window keeps its store when switching spaces. Only the destination profile can supply its proxy.
+        if isPrivate, let normal = normalStore(for: profile), let source = followed.object(forKey: normal) {
             entry.copyExtension(from: source)
         }
         followed.setObject(entry, forKey: store)
         apply(store, entry)
-    }
-
-    /// The private window stores following `profile`.
-    static func privateStores(for profile: UUID) -> [WKWebsiteDataStore] {
-        followedStores.filter { $0.entry.isPrivate && $0.entry.profile == profile }.map(\.store)
     }
 
     /// Whether an extension's proxy applies to `store`.
@@ -318,7 +311,7 @@ enum ProfileProxy {
         }
         SecureDNSRoutes.set(for: entry.profile, isPrivate: entry.isPrivate, privateRoute: privateRoute, normal: route)
         // Changing WebKit's proxies can break loads under way: the same again changes nothing.
-        let key = "\(route?.key ?? made.key) private:\(entry.inheritsPrivate)"
+        let key = route?.key ?? made.key
         guard key != entry.applied else { return }
         entry.applied = key
         store.proxyConfigurations = route?.proxies ?? []
