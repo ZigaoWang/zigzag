@@ -344,6 +344,14 @@ struct NowPlayingTests {
         }
     }
 
+    @Test func aSongAlreadySuspendedByWebKitStillCountsAsAFile() async throws {
+        try await pausedFromItsCard { _, _, _, webView in
+            // WebKit can suspend playback before the frame runs the card's script.
+            let file = try await webView.runOwnScript("(\(PageCalls.find("captureSound"))).hold()", world: .page)
+            #expect(file as? Bool == true)
+        }
+    }
+
     @Test func aPressBeforeTheFramesAnswerKeepsTheSongPaused() async throws {
         try await pausedFromItsCard { controller, tab, _, webView in
             controller.tabManager.select(tab)
@@ -644,6 +652,7 @@ struct NowPlayingCaptureTests {
             window.a = new Audio(); a.srcObject = d.stream; await a.play();
             """, "!a.paused && c.state === 'running'"),
         "a game": (game, "c.state === 'running'"),
+        "a game beside an unused player": (game + "document.body.append(new Audio(wav(0.5)));", "c.state === 'running'"),
         "a game beside a song": (game + "window.a = new Audio(wav(0.5)); a.loop = true; window.song = a; await a.play();", "c.state === 'running'"),
     ]
     nonisolated private static let game = """
