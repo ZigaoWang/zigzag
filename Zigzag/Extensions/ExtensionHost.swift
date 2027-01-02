@@ -458,6 +458,10 @@ final class ExtensionHost: NSObject {
         }
     }
 
+    func isPopupShown(in window: NSWindow?) -> Bool {
+        openPopups.values.contains { $0.window === window && $0.popover.isShown }
+    }
+
     /// A popup you can see keeps the slid-out sidebar it opened from out until it closes.
     func holdsSidebar(in window: NSWindow?) -> Bool {
         openPopups.values.contains { $0.window === window && $0.isOnScreen }

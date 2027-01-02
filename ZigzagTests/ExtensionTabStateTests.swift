@@ -516,6 +516,38 @@ struct ExtensionTabStateTests {
         }
     }
 
+    @Test func anExtensionPopupKeepsCoveredTabsFromPreviewing() async throws {
+        guard #available(macOS 15.4, *) else { return }
+        try await world(.chromium, popup: "page.html") { _, manager, tabs, context, profile in
+            let controller = try #require(manager.host as? BrowserWindowController)
+            let window = try #require(controller.window)
+            let host = profile.extensions
+            manager.select(tabs[0])
+            controller.root.layoutSubtreeIfNeeded()
+            controller.sidebar.layoutSubtreeIfNeeded()
+            let row = try #require(controller.sidebar.list.row(for: tabs[1]))
+            let previews = controller.previews
+            previews.debugRow = row
+            defer { previews.hide(); previews.debugRow = nil }
+            previews.hover(tabs[1], row: row, bookmark: nil)
+            try #require(await until { previews.isShowing })
+
+            let button = try #require(host.actions(for: tabs[0]).first { $0.id == context.uniqueIdentifier })
+            host.performAction(button, tab: tabs[0], in: controller)
+            try #require(await until { host.isPopupShown(for: button.id) })
+            #expect(!previews.isShowing)
+            previews.hover(tabs[1], row: row, bookmark: nil)
+            try await Task.sleep(for: .seconds(Tokens.Motion.previewDelay * 1.5))
+            #expect(!previews.isShowing)
+            #expect(!previews.isTicking)
+
+            host.closePopups(in: window)
+            try #require(await until { !host.isPopupShown(for: button.id) })
+            previews.hover(tabs[1], row: row, bookmark: nil)
+            #expect(await until { previews.isShowing })
+        }
+    }
+
     /// A popup is about the tab it was opened on: another tab coming forward, by a key as by a click, closes it.
     @Test func anExtensionsPopupClosesAsAnotherTabComesForward() async throws {
         guard #available(macOS 15.4, *) else { return }

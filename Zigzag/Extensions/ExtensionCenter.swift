@@ -131,6 +131,7 @@ enum ExtensionCenter {
     }
 
     static func closePopups(in window: NSWindow?) { hosts.forEach { $0.closePopups(in: window) } }
+    static func isPopupShown(in window: NSWindow?) -> Bool { hosts.contains { $0.isPopupShown(in: window) } }
     static func holdsSidebar(in window: NSWindow?) -> Bool { hosts.contains { $0.holdsSidebar(in: window) } }
     static func repositionPinPopups(of controller: BrowserWindowController) { hosts.forEach { $0.repositionPinPopups(of: controller) } }
 }

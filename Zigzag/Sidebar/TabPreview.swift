@@ -225,7 +225,7 @@ final class TabPreviewController {
 
     func hover(_ tab: Tab?, row: NSView?, bookmark: Bookmark?) {
         // No preview over an open panel or menu, or for a tab under the mini player while hovering or dragging it.
-        guard !menuOpen, MenuPanel.current == nil, controller?.hasFloatingPanel != true, controller?.miniPlayer.isUnderPointer != true, let row, tab != nil || bookmark != nil else {
+        guard !menuOpen, MenuPanel.current == nil, controller?.blocksSidebarHover != true, controller?.miniPlayer.isUnderPointer != true, let row, tab != nil || bookmark != nil else {
             // One about to appear doesn't: leaving the row, or starting to drag it, means you've moved on.
             showWork?.cancel()
             showWork = nil
@@ -247,7 +247,8 @@ final class TabPreviewController {
             let work = DispatchWorkItem { [weak self, weak row] in
                 MainActor.assumeIsolated {
                     // Pressed meanwhile (a click or the start of a drag): no preview.
-                    guard let self, let row, !self.menuOpen, self.isPointer(over: row), SidebarView.pressedButtons() == 0,
+                    guard let self, let row, !self.menuOpen, self.controller?.blocksSidebarHover != true,
+                          self.isPointer(over: row), SidebarView.pressedButtons() == 0,
                           self.controller?.miniPlayer.isUnderPointer != true else { return }
                     self.present(tab, bookmark: bookmark, row: row)
                 }
@@ -288,7 +289,7 @@ final class TabPreviewController {
         memoryTask = Task { [weak self, weak row, processes] in
             let memory = await PreviewProcess.estimates(for: targets, among: processes)
             guard !Task.isCancelled, let self, let row, let owner = self.controller,
-                  isPointer(over: row), !menuOpen, MenuPanel.current == nil, !owner.hasFloatingPanel,
+                  isPointer(over: row), !menuOpen, MenuPanel.current == nil, !owner.blocksSidebarHover,
                   !owner.miniPlayer.isUnderPointer, SidebarView.pressedButtons() == 0,
                   !pages.contains(where: { $0.isClosed || $0 === owner.tabManager.selectedTab }) else { return }
             display(tab, bookmark: bookmark, row: row, pages: pages, shape: pair?.shape, memory: memory)
@@ -396,7 +397,7 @@ final class TabPreviewController {
     }
 
     private func checkStillHovering() {
-        guard let row, tab?.isClosed != true, controller?.hasFloatingPanel != true else { hide(); return }
+        guard let row, tab?.isClosed != true, controller?.blocksSidebarHover != true else { hide(); return }
         // Onto the mini player over the row: the preview goes at once, so it never covers the card you're on.
         if controller?.miniPlayer.isUnderPointer == true { hide(); return }
         // Moving on to the next row cancels this, so only really leaving ends the preview.

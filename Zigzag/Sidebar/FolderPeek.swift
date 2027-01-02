@@ -665,7 +665,7 @@ final class FolderPeekController {
     /// The pointer has stayed on the row for the delay: the panel opens if nothing stands in its way.
     func rested(on folder: UUID, row: NSView) {
         showWork = nil
-        guard let controller, folder != justClicked, !menuOpen, MenuPanel.current == nil, !controller.hasFloatingPanel,
+        guard let controller, folder != justClicked, !menuOpen, MenuPanel.current == nil, !controller.blocksSidebarHover,
               row.window === controller.window, let folderRow = row as? FolderRowView, !folderRow.isOpen, !folderRow.isRenaming,
               list(of: row)?.isDragging != true, !isButtonDown, !HoverHold.holds(row), !controller.miniPlayer.isUnderPointer,
               place(row: row, panel: nil) == .row else { return }
@@ -747,7 +747,7 @@ final class FolderPeekController {
     /// One look at the pointer while the panel is open; `now` for tests.
     func followPointer(at now: TimeInterval = ProcessInfo.processInfo.systemUptime) {
         guard let panel, let row, let controller, row.window != nil, let folderRow = row as? FolderRowView, !folderRow.isOpen,
-              !menuOpen, MenuPanel.current == nil, !controller.hasFloatingPanel, list(of: row)?.isDragging != true,
+              !menuOpen, MenuPanel.current == nil, !controller.blocksSidebarHover, list(of: row)?.isDragging != true,
               !HoverHold.holds(row), !controller.miniPlayer.isUnderPointer, isStill(row) else { hide(); return }
         switch place(row: row, panel: panel) {
         case .panel:
