@@ -503,6 +503,9 @@ final class DeskController {
         meter.mark("laid out")
         #endif
 
+        // The overview's glass can pick up the rows underneath. Fade the sidebar itself, leaving
+        // its container's reveal animation and the page frame used by the zoom alone.
+        fade(controller.sidebar, to: 0, duration: Tokens.Motion.reduceMotion ? Tokens.Motion.crossfade : Tokens.Motion.standard)
         guard !Tokens.Motion.reduceMotion else {
             Tokens.Motion.animate(Tokens.Motion.crossfading, evenFromKeyboard: true, { self.backdrop.animator().alphaValue = 1 }) {
                 if self.isVisible { controller.root.glassCovered = true }
@@ -801,6 +804,7 @@ final class DeskController {
         let id = transition
         // The window wakes under the desk before it goes, so the page is live where it lands.
         controller.root.glassCovered = false
+        fade(controller.sidebar, to: 1, duration: Tokens.Motion.reduceMotion ? Tokens.Motion.crossfade : Tokens.Motion.standard)
         actionBar.removeFromSuperview()
         let root = controller.root
         let target = tab ?? controller.tabManager.selectedTab
