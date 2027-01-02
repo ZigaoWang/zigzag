@@ -25,9 +25,7 @@ final class DebugRecordingHUDPanel: NSPanel {
     }
 }
 
-/// The contents of one display's HUD panel. Two lines: what's recording and how long is left with Stop, then the
-/// privacy reminder. Its width follows the localized strings, and any line that runs out of room truncates rather
-/// than overlapping a neighbor (or the Stop button), so long translations and the pseudo-locale stay readable.
+/// The recording and its privacy reminder share a column. Stop stays beside both lines.
 @MainActor
 final class DebugRecordingHUDView: FloatingPanelView {
     let iconView = NSImageView()
@@ -39,17 +37,18 @@ final class DebugRecordingHUDView: FloatingPanelView {
 
     static let horizontalPadding = Tokens.Space.x4
     static let verticalPadding = Tokens.Space.x3
-    static let iconSide: CGFloat = 16
+    static let iconSide = Tokens.Space.x3
     static let itemGap = Tokens.Space.x2
-    static let rowGap = Tokens.Space.x2
+    static let rowGap = Tokens.Space.x1
+    private static let buttonGap = Tokens.Space.x4
     static let minimumWidth: CGFloat = 280
 
     override init(frame: NSRect) {
         titleLabel = Label(String(localized: "Recording Zigzag diagnostics",
                                   comment: "HUD title while a 10-second debug recording runs."),
-                           font: Tokens.Font.body(.medium), color: Tokens.Color.textPrimary)
+                           font: Tokens.Font.body(.semibold), color: Tokens.Color.textPrimary)
         countdownLabel = Label(Self.countdownText(for: DebugRecording.defaultDuration),
-                               font: Tokens.Font.code(14, weight: .semibold), color: Tokens.Color.textPrimary)
+                               font: Tokens.Font.code(Tokens.TypeSize.label, weight: .medium), color: Tokens.Color.textSecondary)
         privacyLabel = Label(String(localized: "Don't enter passwords or sensitive data.",
                                     comment: "HUD privacy warning while a debug recording runs."),
                              font: Tokens.Font.detail(), color: Tokens.Color.textSecondary)
@@ -57,13 +56,12 @@ final class DebugRecordingHUDView: FloatingPanelView {
                                 style: .plain)
         super.init(frame: frame)
         showsDesktop = true
-        iconView.image = Tokens.Symbol.image("record.circle.fill", size: Self.iconSide)
-        iconView.imageScaling = .scaleNone
+        iconView.image = Tokens.Symbol.image("circle.fill", size: Tokens.TypeSize.small)
+        iconView.imageScaling = .scaleProportionallyDown
+        iconView.setAccessibilityElement(false)
         iconView.contentTintColor = Tokens.Color.destructive
         countdownLabel.alignment = .right
         countdownLabel.setAccessibilityLabel(String(localized: "Time remaining", comment: "VoiceOver label of the debug recording countdown."))
-        privacyLabel.lineBreakMode = .byTruncatingTail
-        stopButton.isDestructive = true
         stopButton.onClick = { [weak self] _ in self?.onStop?() }
         [iconView, titleLabel, countdownLabel, privacyLabel, stopButton].forEach(addSubview)
         setAccessibilityRole(.group)
@@ -91,21 +89,12 @@ final class DebugRecordingHUDView: FloatingPanelView {
         }
     }
 
-    var rowHeight: CGFloat { max(Tokens.Page.controlHeight, titleLabel.lineHeight, countdownLabel.lineHeight) }
+    var rowHeight: CGFloat { max(Self.iconSide, titleLabel.lineHeight, countdownLabel.lineHeight) }
 
-    /// Natural width with every string intact: enough for both rows, top and bottom, plus both horizontal paddings.
     var naturalWidth: CGFloat {
-        let top = Self.horizontalPadding
-            + Self.iconSide + Self.itemGap
-            + titleLabel.inkWidth + Self.itemGap
-            + countdownLabel.inkWidth + Self.itemGap
-            + stopButton.fittingWidth
-            + Self.horizontalPadding
-            // The layout places labels with a built-in inset on each side and keeps a gap to its neighbors; these
-            // three insets are the extra room the top row needs beyond the ink widths to show every title intact.
-            + Label.inset * 3
-        let bottom = Self.horizontalPadding + privacyLabel.inkWidth + Self.horizontalPadding
-        return ceil(max(top, bottom))
+        let heading = Self.iconSide + Self.itemGap + titleLabel.inkWidth + Self.itemGap + countdownLabel.inkWidth
+        let text = max(heading, privacyLabel.inkWidth)
+        return ceil(Self.horizontalPadding * 2 + text + Self.buttonGap + stopButton.fittingWidth)
     }
 
     /// Fits inside `maxWidth`. The top row never loses Stop or the countdown; the title and privacy line truncate when
@@ -117,27 +106,25 @@ final class DebugRecordingHUDView: FloatingPanelView {
     }
 
     private func layoutContent() {
-        let width = bounds.width
+        let inset = Self.horizontalPadding
         let top = Self.verticalPadding
         let row = rowHeight
-        iconView.frame = NSRect(x: Self.horizontalPadding, y: round(top + (row - Self.iconSide) / 2),
-                                width: Self.iconSide, height: Self.iconSide)
-        let stopWidth = min(stopButton.fittingWidth, max(0, width - Self.horizontalPadding * 2))
-        stopButton.frame = NSRect(x: max(Self.horizontalPadding, width - Self.horizontalPadding - stopWidth),
-                                  y: round(top + (row - Tokens.Page.controlHeight) / 2),
+        let stopWidth = min(stopButton.fittingWidth, max(0, bounds.width - inset * 2))
+        let stopX = max(inset, bounds.width - inset - stopWidth)
+        stopButton.frame = NSRect(x: stopX, y: round(bounds.midY - Tokens.Page.controlHeight / 2),
                                   width: stopWidth, height: Tokens.Page.controlHeight)
-        let countdownWidth = countdownLabel.inkWidth + Label.inset * 2
-        let countdownX = max(Self.horizontalPadding, stopButton.frame.minX - Self.itemGap - countdownWidth)
-        countdownLabel.frame = NSRect(x: countdownX - Label.inset, y: countdownLabel.centeredY(in: top + row),
-                                      width: countdownWidth, height: countdownLabel.lineHeight)
-        let titleX = Self.horizontalPadding + Self.iconSide + Self.itemGap
-        let titleEnd = max(titleX, countdownLabel.frame.minX - Self.itemGap)
-        titleLabel.frame = NSRect(x: titleX - Label.inset, y: titleLabel.centeredY(in: top + row),
-                                  width: max(0, titleEnd - titleX + Label.inset * 2), height: titleLabel.lineHeight)
-        privacyLabel.frame = NSRect(x: Self.horizontalPadding - Label.inset,
-                                    y: top + row + Self.rowGap,
-                                    width: max(0, width - Self.horizontalPadding * 2 + Label.inset * 2),
-                                    height: privacyLabel.lineHeight)
+
+        let textEnd = stopX - Self.buttonGap
+        let countdownX = textEnd - countdownLabel.inkWidth
+        let titleX = inset + Self.iconSide + Self.itemGap
+        iconView.frame = NSRect(x: inset, y: round(top + (row - Self.iconSide) / 2),
+                                width: Self.iconSide, height: Self.iconSide)
+        titleLabel.frame = NSRect(x: titleX - Label.inset, y: top + titleLabel.centeredY(in: row),
+                                  width: max(0, countdownX - Self.itemGap - titleX + Label.inset * 2), height: titleLabel.lineHeight)
+        countdownLabel.frame = NSRect(x: countdownX - Label.inset, y: top + countdownLabel.centeredY(in: row),
+                                      width: countdownLabel.inkWidth + Label.inset * 2, height: countdownLabel.lineHeight)
+        privacyLabel.frame = NSRect(x: inset - Label.inset, y: top + row + Self.rowGap,
+                                    width: max(0, textEnd - inset + Label.inset * 2), height: privacyLabel.lineHeight)
     }
 }
 
