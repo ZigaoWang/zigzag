@@ -41,17 +41,18 @@ Commit the resulting changes to `Zigzag.xcodeproj` with your work.
 TEST_RUNNER_ZIGZAG_TEST_VAULT=memory xcodebuild test -project Zigzag.xcodeproj -scheme Zigzag
 ```
 
-`scripts/test.sh` runs the same tests split across six test processes, in about a minute; `--only Suite` runs one suite.
+`scripts/test.sh` splits the full suite across eight workers by default and runs the pseudo-localized layout tests
+in a separate process. Use `-j 2` to limit the regular workers to two or `--only Suite` to run one suite.
 
-GitHub Actions runs the tests on every pull request and every push to `main` and the release branches
-(`.github/workflows/test.yml`): it builds Zigzag with Xcode 27 on GitHub's macOS runner, signed ad hoc, and runs
-the quick suites in `scripts/ci-suites.txt`. The full suite runs on the maintainers' Macs before every landing. If it fails,
-the run's test logs are attached to it. A second job runs `scripts/check-strings.py` and
-`scripts/check-strings.py --notes Unreleased`; on a pull request it only warns, since the maintainers fill in
-translations. To check the same on your Mac:
+On every pull request and push to `main` or a release branch, [GitHub Actions](.github/workflows/test.yml)
+builds Zigzag with Xcode 27.2, signs it ad hoc and runs the suites in `scripts/ci-suites.txt`. A failed test run
+includes its logs. The translation checks below only warn on pull requests, since the maintainers fill in translations.
+The [nightly workflow](.github/workflows/nightly.yml) splits the full suite across four runners. Maintainers also
+run the full suite locally before landing changes.
 
 ```sh
 scripts/test.sh
+python3 scripts/check-strings.py
 python3 scripts/check-strings.py --notes Unreleased
 ```
 
@@ -59,8 +60,9 @@ The tests run inside a Debug build of Zigzag. `ZIGZAG_TEST_VAULT=memory`, which 
 `TEST_RUNNER_` prefix, gives that build a password vault held in memory for the run, so it never reads, writes or
 asks for passwords in your keychain. It works the same when you launch a Debug build by hand.
 
-Tests run in the background, so you can keep working while they do: the test host never becomes the app in front,
-never takes the keyboard, and its windows are see-through. A Debug build launched with `ZIGZAG_STAY_BEHIND=1`
+By default, the test host stays in the background with transparent windows. Media tests can still play sound.
+Use a separate Mac or a VM with audio forwarding off to keep them out of your audio session.
+A Debug build launched with `ZIGZAG_STAY_BEHIND=1`
 stays behind the same way (its windows still show, under the app you're in) until you click it.
 
 Logic you add or change needs tests in `ZigzagTests`, especially importing, passwords, extensions and anything
