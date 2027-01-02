@@ -105,6 +105,7 @@
 - 允許延伸功能在私密瀏覽視窗中使用後，該延伸功能的代理伺服器設定現在也會套用到這些視窗。僅為一般視窗設定的代理伺服器仍只適用於一般視窗。感謝 [Anas923](https://github.com/Anas923)。 ([#1132](https://github.com/ZigaoWang/zigzag/issues/1132))
 - 如果 WebKit 停止了背景分頁，回到該分頁時，Zigzag 可以還原影片的播放進度。網頁重新載入時，必須只有原本那一部影片，且影片已準備好播放。Zigzag 不會自動播放影片。 ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - 動態中最新的影片正在播放聲音時，Zigzag 不再檢查之前的影片是否也在播放聲音。 ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- 網頁上的影片正在播放或已暫停時，為滑動預覽擷取整個頁面可能導致點按幾秒後才有反應。現在 Zigzag 會用該頁面先前的截圖或背景顏色作為預覽。 ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - 在空白空間中，將指標移到摺疊的側邊欄上，分隔線的上下兩端現在會像網頁的邊角一樣自然地彎曲。 ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
 - 在從螢幕邊緣拉出的側邊欄裡，指標停在已固定分頁或收藏的方塊上，現在會像停在分頁的列上一樣，把它的頁面拉到側邊欄旁邊。分割顯示或方塊群組的方塊上，出來的是指標下那一部分的頁面。 感謝 [Lakeland97](https://github.com/Lakeland97) 的回報。 ([#982](https://github.com/ZigaoWang/zigzag/issues/982))
 - 即時資料夾現在會保留只有 magnet: 連結的訂閱項目，並用連結裡的名稱當標題。開啟一個會交給你的連結規則或開啟 magnet 連結的 App，不會留下分頁。 感謝 [Lakeland97](https://github.com/Lakeland97) 的回報。 ([#976](https://github.com/ZigaoWang/zigzag/issues/976))
