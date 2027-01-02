@@ -172,11 +172,16 @@ def write(version, planned, out, root=ROOT):
         return "\n\n".join(f"{mark} {t}\n" + "\n".join(f"- {i}" for i in items) for t, items in groups)
     md = "".join(f"{s}\n\n" for s in summary) + points(sections, "##")
     link = f"Every version's notes: {SITE}/release-notes\n"
+    if beta is not None:
+        install = (f"Download `Zigzag-{version}.zip` from Assets, unzip it, and drag Zigzag to Applications. "
+                   "Requires macOS 15.4 or later.")
+        md = install + "\n\n" + md
+    else:
+        md += "\n\nDownload the DMG, open it, and drag Zigzag to Applications. Requires macOS 15.4 or later. Updates install automatically."
     if since:
         md = (f"## {WORDS['en'][0].format(n=beta)}\n\n" + points(since, "###") + f"\n\n## {planned}\n\n" + md)
         link = f"{WORDS['en'][1]}: {SITE}/release-notes\n"
-    md += ("\n\nDownload the DMG, open it, and drag Zigzag to Applications. Requires macOS 15.4 or later. Updates install automatically."
-           "\n\n" + link)
+    md += "\n\n" + link
     (out / "notes.md").write_text(md, encoding="utf-8")
     return [language for _, language in translated]
 

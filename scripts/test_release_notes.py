@@ -85,6 +85,12 @@ class ReleaseNotes(unittest.TestCase):
         self.assertEqual(de.count("<li>"), 3)
         self.assertIn("<li>Gamma.</li>", de.split("2.0.0</h2>")[0])
 
+    def test_beta_download_matches_the_asset_before_github_truncation(self):
+        for version in ("2.0.0-beta.1", "2.0.0-beta.2"):
+            md = (self.run_notes(version) / "notes.md").read_text(encoding="utf-8")
+            self.assertNotIn("DMG", md)
+            self.assertIn(f"Zigzag-{version}.zip", md.split("Alpha feature", 1)[0])
+
     def test_first_beta_has_none(self):
         out = self.run_notes("2.0.0-beta.1")
         self.assertNotIn("New in beta", (out / "notes.md").read_text(encoding="utf-8"))
