@@ -2782,17 +2782,42 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         pointerMoved(to: root.convert(event.locationInWindow, from: nil))
     }
 
-    /// The pointer at the window's top, in the root's coordinates, brings an Autohide bar back.
+    private var fullScreenBarDwell: Task<Void, Never>?
+
+    /// Let the pointer cross the band on its way to the menu without opening a second bar.
     func pointerMoved(to point: NSPoint) {
         if BrowserRootView.topBarCollapsed, window?.isKeyWindow == true { root.updateTopBarPeek(at: point) }
-        guard root.autohidesBar, root.barHoldsAddress, root.showsTopBar, point.y <= Tokens.Space.x2,
-              Self.topPointerRevealsBar(fullScreen: window?.styleMask.contains(.fullScreen) == true),
-              (0..<root.autohidePaneCount).contains(where: { root.autohideOffset(at: $0) > 0 }) else { return }
-        revealAutohide()
+        guard canRevealBar(at: point) else {
+            fullScreenBarDwell?.cancel()
+            fullScreenBarDwell = nil
+            return
+        }
+        guard root.isInFullScreen else { revealAutohide(); return }
+        guard fullScreenBarDwell == nil else { return }
+        fullScreenBarDwell = Task { @MainActor [weak self] in
+            do { try await Task.sleep(for: .milliseconds(160)) } catch { return }
+            guard let self else { return }
+            fullScreenBarDwell = nil
+            guard let window, window.isKeyWindow, root.isInFullScreen, !autohideHeld,
+                  NSEvent.pressedMouseButtons == 0,
+                  canRevealBar(at: root.convert(window.mouseLocationOutsideOfEventStream, from: nil)) else { return }
+            revealAutohide()
+        }
     }
 
-    /// In full screen the screen's top belongs to the menu bar, not the address bar.
-    nonisolated static func topPointerRevealsBar(fullScreen: Bool) -> Bool { !fullScreen }
+    private func canRevealBar(at point: NSPoint) -> Bool {
+        guard root.autohidesBar, root.barHoldsAddress, root.showsTopBar else { return false }
+        if root.isInFullScreen {
+            guard !fullScreenTitlebarWasShown, !desk.isVisible, !root.isImmersive,
+                  Self.inFullScreenRevealBand(point, bar: root.topBarFrame) else { return false }
+        } else if point.y > Tokens.Space.x2 { return false }
+        return (0..<root.autohidePaneCount).contains { root.autohideOffset(at: $0) > 0 }
+    }
+
+    static func inFullScreenRevealBand(_ point: NSPoint, bar: NSRect) -> Bool {
+        let edge = max(Tokens.Space.x8, bar.maxY)
+        return point.x >= bar.minX && point.x < bar.maxX && point.y >= edge && point.y < edge + Tokens.Space.x2
+    }
 
     /// A finger where the bar went brings it back, with no pointer on a touch display to reach the top.
     private func fingerLanded(where point: NSPoint) -> Bool {

@@ -4599,8 +4599,17 @@ struct TopBarTests {
 
     /// In full screen the pointer at the screen's top brings down the menu bar only; the address bar does not follow.
     @Test func fullScreenGivesTheScreenTopToTheMenuBar() {
-        #expect(!BrowserWindowController.topPointerRevealsBar(fullScreen: true))
-        #expect(BrowserWindowController.topPointerRevealsBar(fullScreen: false))
+        for height: CGFloat in [32, 52] {
+            let bar = NSRect(x: 220, y: 0, width: 800, height: height)
+            func reveals(_ x: CGFloat, _ y: CGFloat) -> Bool {
+                BrowserWindowController.inFullScreenRevealBand(NSPoint(x: x, y: y), bar: bar)
+            }
+            #expect(!reveals(400, 0))
+            #expect(!reveals(400, height - 1))
+            #expect(!reveals(100, height + 2))
+            #expect(reveals(400, height + 2))
+            #expect(!reveals(400, height + 12))
+        }
     }
 
     /// Full screen: an Autohide bar that was away returns with AppKit's title bar and traffic lights, and goes away
