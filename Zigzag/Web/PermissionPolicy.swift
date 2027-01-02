@@ -79,6 +79,8 @@ nonisolated enum PermissionSubject {
     static let screen = "screen"
     /// Whether a site may download at all. Where files go is decided per type by download rules.
     static let downloads = "downloads"
+    /// Whether clicked links to a site open in its installed app (#1116).
+    static let installedApp = "installedApp"
     /// Whether a site's own scripts may reach a program listening on this Mac (`LocalReceivers`). A switch in Site
     /// Controls, never a question: a page cannot ask for it.
     static let localReceivers = "localReceivers"

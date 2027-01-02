@@ -6,6 +6,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ### Nouveautés
 - Quand vous désépinglez un onglet, il garde son nom même après le chargement de la page. Pour rétablir le titre de la page, faites un clic droit sur l’onglet et choisissez « Utiliser le titre de la page » ou effacez le nom de l’onglet. Merci à [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
+- Si vous avez installé un site comme app, vous pouvez autoriser l’ouverture des liens vers ce site dans l’app lorsque vous cliquez dessus. Activez l’option dans Réglages › Général › Apps installées. Merci à [Lakeland97](https://github.com/Lakeland97). ([#1116](https://github.com/ZigaoWang/zigzag/issues/1116))
 - ⌘⌫ supprime les éléments sélectionnés dans la barre latérale. ⌘Z les rétablit tous en une fois. Les touches ⌫ et ⌦ seules ne les suppriment plus. Merci à [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 - Dans Réglages › Apparence, activez « Barre d’adresse au-dessus de la page ». Avec « Masquer automatiquement », la barre disparaît quand vous faites défiler la page vers le bas. Merci à [Lakeland97](https://github.com/Lakeland97). ([#1099](https://github.com/ZigaoWang/zigzag/issues/1099))
 - Sous la barre supérieure, la barre de signets prend moins de place et laisse plus de hauteur à la page. Merci à [Lakeland97](https://github.com/Lakeland97). ([#1091](https://github.com/ZigaoWang/zigzag/issues/1091))

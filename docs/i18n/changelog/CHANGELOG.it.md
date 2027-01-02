@@ -6,6 +6,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ### Novità
 - Quando scegli “Non fissare pannello”, il pannello mantiene il suo nome anche dopo il caricamento della pagina. Per ripristinare il titolo della pagina, fai clic con il tasto destro sul pannello e scegli “Usa il titolo della pagina” oppure cancella il nome del pannello. Grazie a [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
+- Se hai installato un sito come app, puoi consentire che i link a quel sito si aprano nell’app quando fai clic. Attiva l’opzione in Impostazioni › Generali › App installate. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#1116](https://github.com/ZigaoWang/zigzag/issues/1116))
 - ⌘⌫ elimina gli elementi selezionati nella barra laterale. ⌘Z li ripristina tutti insieme. I tasti ⌫ e ⌦ da soli non li eliminano più. Grazie a [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 - In Impostazioni › Aspetto, attiva “Barra degli indirizzi sopra la pagina”. Con “Nascondi automaticamente”, la barra scompare quando scorri verso il basso. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#1099](https://github.com/ZigaoWang/zigzag/issues/1099))
 - La barra dei segnalibri occupa meno spazio sotto la barra superiore e ne lascia di più alla pagina. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#1091](https://github.com/ZigaoWang/zigzag/issues/1091))

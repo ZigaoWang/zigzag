@@ -590,6 +590,7 @@ struct ZigzagBackup {
     static let settingKeys: Set<String> = [
         // General
         "AskBeforeQuitting", "LaunchChoice", "DownloadsAskWhere", "BetaUpdates", "SUAutomaticallyUpdate", "FormsAutofill",
+        InstalledAppLinks.defaultsKey,
         "NewSpacesGetOwnProfile", "OpensExternalLinksInMini", "CaptureMode", "CardFinish",
         // Look
         "borderlessPage", "addressBarPlace", "addressAbovePage", "sidebarOnRight", "sidebarDoubleClickNewTab", "SidebarSize", "SidebarSizePercent",

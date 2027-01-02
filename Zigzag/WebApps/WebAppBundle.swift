@@ -184,21 +184,34 @@ enum WebAppInstaller {
     /// replaced may still be on its way out; it waits for that first (briefly), so the new one isn't taken for it. An
     /// open window's small app stays, so there's nothing to wait for then.
     /// When its app is gone or won't start, a sheet says so with Reinstall and Show in Finder (#875).
-    static func launch(_ app: WebApp, attempt: Int = 0) {
+    /// `opening`: a clicked link the window should start at instead of the app's own address.
+    static func launch(_ app: WebApp, attempt: Int = 0, opening url: URL? = nil) {
         guard let bundle = WebAppStore.shared.bundle(of: app) else {
+            WebAppWindowController.discardPendingOpen(url, for: app.id)
             Diagnostics.note("Opening an installed app failed", site: app.url.host(), "The app is missing from \(app.bundlePath)")
             present(.bundleGone, for: app)
             return
         }
         if WebAppWindowController.controller(for: app.id) == nil, isLauncherRunning(app.id), attempt < 20 {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { launch(app, attempt: attempt + 1) }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { launch(app, attempt: attempt + 1, opening: url) }
             return
+        }
+        // A window that appeared while the old small app was going still gets the clicked link, without starting again.
+        if let url, WebAppWindowController.controller(for: app.id) != nil {
+            WebAppWindowController.show(app, opening: url)
+            return
+        }
+        if let url, WebAppWindowController.controller(for: app.id) == nil {
+            WebAppWindowController.expectOpen(url, for: app.id)
         }
         #if DEBUG
         // A test copy kept behind opens the window itself: the small app would come to the front.
         if ZigzagApplication.staysBehind { WebAppWindowController.show(app); return }
         #endif
-        start(bundle, of: app) { present(.launchFailed, for: app) }
+        start(bundle, of: app) {
+            WebAppWindowController.discardPendingOpen(url, for: app.id)
+            present(.launchFailed, for: app)
+        }
     }
 
     /// Starts the small app again for `window`, which is open: after it was quit, or after Zigzag's own restart. It waits for

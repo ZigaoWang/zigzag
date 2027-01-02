@@ -130907,6 +130907,89 @@
         }
       }
     },
+    "Links you click open in the site’s installed app after you allow it. Private windows and new tabs stay in Zigzag." : {
+      "comment" : "Explanation under “Open clicked links in installed apps” in Settings › General.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit deiner Erlaubnis öffnen sich angeklickte Links in der App der Website. In privaten Fenstern und neuen Tabs bleiben sie in Zigzag."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si lo permites, los enlaces en los que hagas clic se abrirán en la app del sitio. En ventanas privadas y pestañas nuevas seguirán abriéndose en Zigzag."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avec votre accord, les liens sur lesquels vous cliquez s’ouvrent dans l’app du site. Dans les fenêtres privées et les nouveaux onglets, ils s’ouvrent dans Zigzag."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se lo consenti, i link su cui fai clic si aprono nell’app del sito. Nelle finestre private e nei nuovi pannelli si aprono in Zigzag."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "許可したサイトへのリンクをクリックすると、そのサイトのAppで開きます。プライベートウインドウや新規タブでは引き続きZigzagで開きます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "허용한 사이트의 링크를 클릭하면 해당 사이트의 앱에서 열립니다. 개인 정보 보호 윈도우와 새로운 탭에서는 계속 Zigzag에서 열립니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Als je toestemming geeft, openen links waarop je klikt in de app van de website. In privévensters en nieuwe tabbladen openen ze in Zigzag."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeśli na to zezwolisz, kliknięte łącza otworzą się w aplikacji witryny. W oknach prywatnych i nowych kartach nadal otworzą się w Zigzag."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Com sua permissão, os links em que você clicar abrirão no app do site. Em janelas privadas e novas abas, eles continuarão abrindo no Zigzag."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "С вашего разрешения ссылки при нажатии открываются в приложении сайта. В частных окнах и новых вкладках они по-прежнему открываются в Zigzag."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İzin verdiğiniz sitelerin bağlantılarına tıkladığınızda bağlantılar sitenin uygulamasında açılır. Özel pencerelerde ve yeni sekmelerde Zigzag’da açılmaya devam eder."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许后，点击指向该网站的链接时会在对应的 App 中打开。在无痕浏览窗口或新标签页中打开的链接仍会留在 Zigzag。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允許後，點按該網站的連結時會在對應的 App 中開啟。在私密瀏覽視窗或新分頁中開啟的連結仍會留在 Zigzag。"
+          }
+        }
+      }
+    },
     "Loading the site’s icon…" : {
       "comment" : "Tooltip of the Install button in the Install as App sheet while it waits a moment for the site's own icon.",
       "localizations" : {
@@ -149788,8 +149871,91 @@
         }
       }
     },
+    "Open clicked links in installed apps" : {
+      "comment" : "A setting in Settings › General, under Installed Apps: whether links you click open in the site’s installed app.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Angeklickte Links in installierten Apps öffnen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir enlaces en apps instaladas al hacer clic"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir les liens cliqués dans les apps installées"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri i link su cui fai clic nelle app installate"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "クリックしたリンクをインストール済みのAppで開く"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "클릭한 링크를 설치된 앱에서 열기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aangeklikte links in geïnstalleerde apps openen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otwieraj kliknięte łącza w zainstalowanych aplikacjach"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir links clicados nos apps instalados"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открывать ссылки в установленных приложениях"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tıklanan bağlantıları yüklü uygulamalarda aç"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点击链接时用已安装的 App 打开"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點按連結時以已安裝的 App 開啟"
+          }
+        }
+      }
+    },
     "Open in %@" : {
-      "comment" : "Button at the top of an Office or Apple document shown in a tab. The placeholder is the app that opens it, like “Pages” or “Microsoft Word”.\nThe button in Zigzag Mini's top strip, and the File menu item in place of Open File… while it's in front: moves its page into a browser window as a tab, in this space. The placeholder is the space's name.\nTooltip of a row on the Archive page: the tab opens again in the space it came from. The placeholder is the space's name.",
+      "comment" : "A question before a clicked link opens in the site’s installed app, and its Open button: the app’s name, without the question mark.\nButton at the top of an Office or Apple document shown in a tab. The placeholder is the app that opens it, like “Pages” or “Microsoft Word”.\nThe button in Zigzag Mini's top strip, and the File menu item in place of Open File… while it's in front: moves its page into a browser window as a tab, in this space. The placeholder is the space's name.\nTooltip of a row on the Archive page: the tab opens again in the space it came from. The placeholder is the space's name.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -149950,6 +150116,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在瀏覽器中開啟"
+          }
+        }
+      }
+    },
+    "Open in installed app" : {
+      "comment" : "Row in the site panel's This Site group and Settings › Privacy: whether links to the site open in its installed app.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In installierter App öffnen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir en la app instalada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir dans l’app installée"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri nell’app installata"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "インストール済みのAppで開く"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "설치된 앱에서 열기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open in geïnstalleerde app"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otwórz w zainstalowanej aplikacji"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir no app instalado"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открыть в установленном приложении"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yüklü uygulamada aç"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在已安装的 App 中打开"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在已安裝的 App 中開啟"
           }
         }
       }
@@ -234120,6 +234369,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "web app dock install application 網頁 App Dock 安裝 應用"
+          }
+        }
+      }
+    },
+    "web app dock install application links clicked open" : {
+      "comment" : "Words that find the installed app link option in Settings. Not shown.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "web app web-app dock install installieren application programm link links anklicken öffnen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "app web dock instalar aplicación enlace enlaces clic abrir"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "app web dock installer application lien liens clic ouvrir"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "app web dock installa applicazione link collegamenti clic apri"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "web app dock install application Webアプリ App インストール アプリケーション リンク クリック 開く"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "web app dock install application 웹 앱 설치 응용 프로그램 링크 클릭 열기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "webapp dock installeren applicatie link links klikken openen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "aplikacja internetowa dock instaluj łącze łącza link linki kliknięcie otwórz"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "web app dock instalar aplicativo link links clique abrir"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "веб-приложение dock установить приложение ссылка ссылки нажатие открыть"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "web uygulaması dock yükle uygulama bağlantı bağlantılar tıkla aç"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "web app dock install application 网页应用 程序坞 安装 应用 链接 点击 打开"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "web app dock install application 網頁 App Dock 安裝 應用 連結 點按 開啟"
           }
         }
       }

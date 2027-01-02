@@ -16,7 +16,7 @@ enum LivePermissions {
     static func cutsLive(_ permission: SitePermission) -> Bool {
         switch permission {
         case .camera, .microphone, .location, .webRTC, .notifications: true
-        case .popups, .downloads, .apps, .screen: false
+        case .popups, .downloads, .apps, .installedApp, .screen: false
         }
     }
 
@@ -90,7 +90,7 @@ enum LivePermissions {
         case .notifications:
             if allowed == false { WebNotifications.shared.removeAll(origin: origin, profile: page.profileID) }
             WebNotifications.shared.answerChanged(in: webView, origin: origin, profile: page.profileID)
-        case .popups, .downloads, .apps, .screen: break
+        case .popups, .downloads, .apps, .installedApp, .screen: break
         }
         guard let allowed else { return }
         Diagnostics.note(permission.rawValue, site: SiteOrigin.label(origin), allowed ? "allowed on the open page" : "blocked on the open page",

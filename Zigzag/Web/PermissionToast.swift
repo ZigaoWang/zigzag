@@ -13,6 +13,7 @@ enum PermissionToast {
         case "microphone": "mic"
         case PermissionSubject.screen: "rectangle.on.rectangle"
         case PermissionSubject.downloads: "arrow.down.circle"
+        case PermissionSubject.installedApp: "arrow.up.forward.app"
         default: nil
         }
     }
@@ -32,6 +33,8 @@ enum PermissionToast {
 
     /// Shows it, if the grant has a window to show it over. Private windows say nothing, since they keep nothing.
     static func show(_ subject: String, remembered: Bool, temporary: Bool = false, origin: String, tab: Tab?) {
+        // App links grant access to the destination. The source tab’s Site Controls can’t revoke that grant.
+        guard subject != PermissionSubject.installedApp else { return }
         guard let symbol = symbol(subject), !(tab?.isPrivate ?? false) else { return }
         guard let controller = tab.flatMap(WindowManager.shared.window(of:))
             ?? WindowManager.shared.keyController ?? WindowManager.shared.controllers.first else { return }

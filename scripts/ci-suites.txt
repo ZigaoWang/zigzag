@@ -26,6 +26,7 @@ HistoryMenuTests
 HistoryQueueTests
 HistoryStoreTests
 ImportAgainTests
+InstalledAppLinkTests
 LocalizationTests
 OrionImportTests
 PasswordGeneratorTests

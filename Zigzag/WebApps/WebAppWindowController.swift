@@ -20,6 +20,40 @@ final class WebAppWindowController: NSWindowController, NSWindowDelegate {
     /// right after, is.
     private static var closedAt: [String: Date] = [:]
     private static var closedLaunchers: [String: Set<pid_t>] = [:]
+    /// A clicked link waiting for the small app's open message to start its window at the link.
+    private static var pendingOpen: [String: (url: URL, at: Date)] = [:]
+    private static let pendingOpenLifetime: TimeInterval = 15
+
+    /// Records a clicked link for the app's window, consumed by the open message that starts it.
+    static func expectOpen(_ url: URL, for id: String) {
+        pendingOpen[id] = (url, Date())
+    }
+
+    /// Consumes the pending link for `id` when it is fresh enough to be this launch's.
+    static func takePendingOpen(for id: String, now: Date = Date()) -> URL? {
+        guard let pending = pendingOpen.removeValue(forKey: id) else { return nil }
+        return now.timeIntervalSince(pending.at) <= pendingOpenLifetime ? pending.url : nil
+    }
+
+    /// Clears the pending link when it is the one that failed to open.
+    static func discardPendingOpen(_ url: URL?, for id: String) {
+        guard let url, let pending = pendingOpen[id], pending.url == url else { return }
+        pendingOpen[id] = nil
+    }
+
+    #if DEBUG
+    static func forgetPendingOpenForTesting() {
+        pendingOpen.removeAll()
+    }
+
+    static func debugSetClosedLaunchers(_ launchers: Set<pid_t>?, for id: String) {
+        closedLaunchers[id] = launchers
+    }
+
+    static func debugPendingOpenURL(for id: String) -> URL? {
+        pendingOpen[id]?.url
+    }
+    #endif
 
     /// Whether an ask to show an app's window is the leftover one from the small app that went as its window closed:
     /// by which process asked when that's known, else by asking within a moment of the close.
@@ -65,14 +99,29 @@ final class WebAppWindowController: NSWindowController, NSWindowDelegate {
     }
 
     /// Shows the app's window, opening it if it isn't, and brings it forward on its own.
-    /// `sender`: the process that asked, if known.
-    static func show(_ app: WebApp, from sender: pid_t? = nil) {
+    /// `sender`: the process that asked, if known. `url`: a clicked link to load in the window, starting a new one
+    /// there when it isn't open; a link-open isn't suppressed as a leftover from a closing window.
+    static func show(_ app: WebApp, from sender: pid_t? = nil, opening url: URL? = nil) {
+        let senderIsLeftover = sender.map { closedLaunchers[app.id]?.contains($0) == true } ?? false
         if let open = controller(for: app.id) {
-            if open.launcherAsksAsItStarts { open.launcherAsksAsItStarts = false } else { open.bringForward() }
+            let link = url ?? (senderIsLeftover ? nil : takePendingOpen(for: app.id))
+            if let link {
+                open.launcherAsksAsItStarts = false
+                open.bringForward()
+                open.tab.load(link, by: .zigzag)
+                if let webView = open.tab.webView { open.window?.makeFirstResponder(webView) }
+            } else if open.launcherAsksAsItStarts {
+                open.launcherAsksAsItStarts = false
+            } else {
+                open.bringForward()
+            }
             return
         }
-        if isLeftover(sender: sender, closing: closedLaunchers[app.id] ?? [], closedAt: closedAt[app.id]) { return }
-        let controller = WebAppWindowController(app: app)
+        // The small app that just went doesn't use up a link waiting for the one just starting.
+        if senderIsLeftover, url == nil { return }
+        let link = url ?? takePendingOpen(for: app.id)
+        if link == nil, isLeftover(sender: sender, closing: closedLaunchers[app.id] ?? [], closedAt: closedAt[app.id]) { return }
+        let controller = WebAppWindowController(app: app, opening: link)
         all.append(controller)
         ExtensionCenter.pageWindowOpened(controller, inFront: false)
         Diagnostics.note("Web app opened", site: app.url.host())
@@ -90,10 +139,11 @@ final class WebAppWindowController: NSWindowController, NSWindowDelegate {
 
     static func frameName(_ id: String) -> String { "WebApp \(id)" }
 
-    /// `saved`: the page it had before a restart, instead of the app's own address.
-    private init(app: WebApp, saved: UpdateRelaunch.WebAppWindow? = nil) {
+    /// `saved`: the page it had before a restart, instead of the app's own address. `opening`: a clicked link to start
+    /// the window at.
+    private init(app: WebApp, saved: UpdateRelaunch.WebAppWindow? = nil, opening: URL? = nil) {
         self.app = app
-        tab = Tab(url: saved?.url ?? app.url, spaceID: Self.space(for: app), interactionState: saved?.interactionState)
+        tab = Tab(url: saved?.url ?? opening ?? app.url, spaceID: Self.space(for: app), interactionState: saved?.interactionState)
         // Back after a restart, its page starts no sound until you use it.
         tab.isRestored = saved != nil
         // As in Zigzag Mini: no mini player of a browser window's tabs.

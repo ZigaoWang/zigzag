@@ -11,6 +11,7 @@
 
 ### 新功能
 - 取消固定分頁後，即使網頁載入完畢，分頁也會保留原來的名稱。若要恢復網頁標題，請在分頁上按右鍵並選擇「使用頁面標題」，或清空分頁名稱。感謝 [datarip](https://github.com/datarip)。 ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
+- 點按已安裝為 App 的網站連結時，可以直接以對應的 App 開啟。每個網站都需要你先允許。在「設定」›「一般」›「已安裝的 App」中開啟。感謝 [Lakeland97](https://github.com/Lakeland97)。([#1116](https://github.com/ZigaoWang/zigzag/issues/1116))
 - 在側邊欄選取喜好項目、釘選的網頁、檔案夾、分頁或分頁群組後，按 ⌘⌫ 刪除，按一次 ⌘Z 就能全部復原。單按 ⌫ 或 ⌦ 不再刪除選取的項目。感謝 [datarip](https://github.com/datarip)。 ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 - 在「設定」›「外觀」中開啟「在網頁上方顯示網址列」。如果也開啟「自動隱藏」，向下捲動時就會隱藏網址列。感謝 [Lakeland97](https://github.com/Lakeland97)。([#1099](https://github.com/ZigaoWang/zigzag/issues/1099))
 - 頂端工具列下方的書籤列占用的空間更少，網頁能顯示更多內容。感謝 [Lakeland97](https://github.com/Lakeland97)。([#1091](https://github.com/ZigaoWang/zigzag/issues/1091))

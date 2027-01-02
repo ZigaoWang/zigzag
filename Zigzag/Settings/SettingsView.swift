@@ -1774,9 +1774,12 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private var downloadRuleTestRow: FormRow?
     private lazy var addDownloadRuleButton = PillButton(title: String(localized: "Add Rule…", comment: "Button beside the download rules in Settings › Downloads: opens the menu of actions and presets a new rule can start from."))
     private var downloadRulesToken: SignalToken?
-    /// Sites installed as apps, each with Remove. Only there when there's one.
+    /// Sites installed as apps, each with Remove, and the switch for clicked links to open in them.
     private let webAppsGroup = FormGroup()
     private var webAppsToken: SignalToken?
+    /// The global switch for clicked links that open in a site's installed app.
+    private let installedAppLinksToggle = Toggle()
+    private var installedAppLinksRow: FormRow?
     /// Settings › Automation: AI apps, connecting one, and scripts.
     private lazy var aiGroup = FormGroup()
     private lazy var connectGroup = FormGroup()
@@ -2091,6 +2094,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     var debugAddressHideRow: FormRow? { addressHideRow }
     var debugAddressWidthRow: FormRow? { addressWidthRow }
     var debugTopBarSizeRow: FormRow? { topBarSizeRow }
+    var debugInstalledAppLinksToggle: Toggle { installedAppLinksToggle }
+    var debugInstalledAppLinksRow: FormRow? { installedAppLinksRow }
     #endif
     private lazy var pinnedTilesToggle = Toggle()
     private var sideToken: NSObjectProtocol?
@@ -5321,7 +5326,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     /// Each section's groups and their headings, as a search goes through them.
     private func groups(of pane: SettingsPane) -> [(title: String?, group: FormGroup)] {
         switch pane {
-        case .general: [(nil, generalGroup), (Self.yourDataHeading, yourDataGroup)] + (webAppsGroup.rows.isEmpty ? [] : [(Self.webAppsHeading, webAppsGroup)]) + [(Self.updatesHeading, versionGroup)]
+        case .general: [(nil, generalGroup), (Self.yourDataHeading, yourDataGroup), (Self.webAppsHeading, webAppsGroup), (Self.updatesHeading, versionGroup)]
         case .downloads: [(nil, downloadPlaceGroup), (Self.downloadTypesHeading, downloadTypesGroup), (Self.downloadRulesHeading, downloadRulesGroup)] + (DownloadRulesStore.shared.rules.isEmpty ? [] : [(nil, downloadTestGroup)])
         case .appearance: [(Self.windowLookHeading, windowLookGroup), (Self.addressLookHeading, addressLookGroup), (Self.websitesHeading, websitesLookGroup)]
         case .sidebar: [(Self.sidebarLayoutHeading, sidebarLookGroup), (Self.sidebarListHeading, sidebarListGroup), (Self.sidebarEdgeHeading, sidebarEdgeGroup)]
@@ -6251,6 +6256,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             launchChoice.selectedIndex = Self.launchChoiceIndex
             automaticUpdatesToggle.isOn = Updater.installsAutomatically
             betaUpdatesToggle.isOn = Updater.getsBetas
+            installedAppLinksToggle.isOn = InstalledAppLinks.isEnabled
         }
         if isBuilt(.downloads) { refreshDownloadPlaceRules() }
         if isBuilt(.privacy) {
@@ -7489,6 +7495,15 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         let timing = SettingsTiming.begin("reloadWebApps"); defer { timing.end() }
         counted("webApps")
         webAppsGroup.removeAllRows()
+        installedAppLinksToggle.isOn = InstalledAppLinks.isEnabled
+        installedAppLinksToggle.onChange = { on in InstalledAppLinks.isEnabled = on }
+        let linksRow = FormRow(
+            title: String(localized: "Open clicked links in installed apps", comment: "A setting in Settings › General, under Installed Apps: whether links you click open in the site’s installed app."),
+            detail: String(localized: "Links you click open in the site’s installed app after you allow it. Private windows and new tabs stay in Zigzag.", comment: "Explanation under “Open clicked links in installed apps” in Settings › General."),
+            control: installedAppLinksToggle)
+        linksRow.keywords = String(localized: "web app dock install application links clicked open", comment: "Words that find the installed app link option in Settings. Not shown.")
+        installedAppLinksRow = linksRow
+        webAppsGroup.add(linksRow)
         let store = WebAppStore.shared
         store.pruneMissing()
         for app in store.apps.sorted(by: { $0.name.localizedStandardCompare($1.name) == .orderedAscending }) {

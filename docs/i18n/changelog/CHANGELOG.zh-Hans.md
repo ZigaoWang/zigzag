@@ -14,6 +14,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 
 ### 新功能
 - 取消固定标签页后，即使页面加载完成，标签页也会保留原来的名称。要恢复网页标题，右键点按标签页并选择“使用页面标题”，或清空标签页名称。感谢 [datarip](https://github.com/datarip)。 ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
+- 点击指向已安装网站的链接时，可以直接用对应的 App 打开。每个网站都需要你先允许。在“设置”›“通用”›“已安装的 App”中开启。感谢 [Lakeland97](https://github.com/Lakeland97)。([#1116](https://github.com/ZigaoWang/zigzag/issues/1116))
 - 在侧边栏选中收藏、固定页面、文件夹、标签页或标签组后，按 ⌘⌫ 删除，按一次 ⌘Z 就能全部恢复。单按 ⌫ 或 ⌦ 不再删除选中项。感谢 [datarip](https://github.com/datarip)。 ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 - 在“设置”›“外观”中打开“地址栏放在页面上方”。如果同时打开“自动隐藏”，向下滚动时地址栏就会隐藏。感谢 [Lakeland97](https://github.com/Lakeland97)。([#1099](https://github.com/ZigaoWang/zigzag/issues/1099))
 - 顶部栏下方的书签栏占用的空间更少，网页能显示更多内容。感谢 [Lakeland97](https://github.com/Lakeland97)。([#1091](https://github.com/ZigaoWang/zigzag/issues/1091))

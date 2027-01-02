@@ -6,6 +6,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ### Nieuw
 - Als je een tabblad losmaakt, behoudt het zijn naam, ook nadat de pagina is geladen. Klik met de rechtermuisknop op het tabblad en kies ‘Paginatitel gebruiken’ of wis de naam van het tabblad om de paginatitel terug te zetten. Met dank aan [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
+- Heb je een website als app geïnstalleerd? Dan kun je per site toestaan dat links waarop je klikt in die app openen. Schakel dit in via Instellingen › Algemeen › Geïnstalleerde apps. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#1116](https://github.com/ZigaoWang/zigzag/issues/1116))
 - Met ⌘⌫ verwijder je de selectie in de zijbalk. Met ⌘Z zet je alles in één keer terug. Met alleen ⌫ of ⌦ verwijder je niets meer. Met dank aan [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 - Schakel in Instellingen › Uiterlijk ‘Adresbalk boven de pagina’ in. Met ‘Automatisch verbergen’ verdwijnt de balk als je omlaag scrolt. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#1099](https://github.com/ZigaoWang/zigzag/issues/1099))
 - De bladwijzerbalk onder de bovenbalk neemt minder ruimte in. Zo blijft er meer ruimte over voor de pagina. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#1091](https://github.com/ZigaoWang/zigzag/issues/1091))

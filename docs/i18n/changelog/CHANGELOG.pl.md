@@ -6,6 +6,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ### Nowe
 - Po odpięciu karty jej nazwa pozostaje bez zmian nawet po wczytaniu strony. Aby przywrócić tytuł strony, kliknij kartę prawym przyciskiem myszy i wybierz „Użyj tytułu strony” lub wyczyść nazwę karty. Dziękujemy [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
+- Jeśli witryna jest zainstalowana jako aplikacja, możesz zezwolić na otwieranie w niej klikniętych łączy do tej witryny. Włącz tę opcję w sekcji Ustawienia › Ogólne › Zainstalowane aplikacje. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#1116](https://github.com/ZigaoWang/zigzag/issues/1116))
 - ⌘⌫ usuwa zaznaczone elementy z paska bocznego. ⌘Z przywraca je wszystkie naraz. Same klawisze ⌫ i ⌦ już ich nie usuwają. Dziękujemy [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 - W sekcji Ustawienia › Wygląd włącz „Pasek adresu nad stroną”. Jeśli włączysz też „Ukrywaj automatycznie”, pasek zniknie przy przewijaniu w dół. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#1099](https://github.com/ZigaoWang/zigzag/issues/1099))
 - Pasek zakładek pod górnym paskiem zajmuje mniej miejsca, więc widać więcej strony. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#1091](https://github.com/ZigaoWang/zigzag/issues/1091))

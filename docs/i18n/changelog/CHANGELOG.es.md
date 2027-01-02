@@ -6,6 +6,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ### Nuevo
 - Al desfijar una pestaña, conserva su nombre incluso después de que se cargue la página. Para recuperar el título de la página, haz clic con el botón derecho en la pestaña y elige «Usar título de la página» o borra el nombre de la pestaña. Gracias a [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
+- Si has instalado un sitio como app, puedes permitir que los enlaces a ese sitio se abran en la app al hacer clic. Activa la opción en Ajustes › General › Apps instaladas. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#1116](https://github.com/ZigaoWang/zigzag/issues/1116))
 - ⌘⌫ elimina los elementos seleccionados en la barra lateral. ⌘Z los recupera todos a la vez. ⌫ y ⌦ por sí solas ya no los eliminan. Gracias a [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 - En Ajustes › Apariencia, activa «Barra de direcciones sobre la página». Con «Ocultar automáticamente», la barra se oculta al desplazarte hacia abajo. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#1099](https://github.com/ZigaoWang/zigzag/issues/1099))
 - La barra de marcadores ocupa menos espacio bajo la barra superior y deja más sitio para la página. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#1091](https://github.com/ZigaoWang/zigzag/issues/1091))

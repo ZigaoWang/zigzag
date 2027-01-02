@@ -6,6 +6,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ### Neu
 - Wenn du einen Tab löst, behält er seinen Namen auch nach dem Laden der Seite. Um wieder den Seitentitel anzuzeigen, klicke mit der rechten Maustaste auf den Tab und wähle „Seitentitel verwenden“ oder lösche den Tabnamen. Danke an [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
+- Hast du eine Website als App installiert, kannst du für diese Website erlauben, dass angeklickte Links direkt in der App geöffnet werden. Aktiviere die Option unter „Einstellungen“ › „Allgemein“ › „Installierte Apps“. Danke an [Lakeland97](https://github.com/Lakeland97). ([#1116](https://github.com/ZigaoWang/zigzag/issues/1116))
 - Mit ⌘⌫ löschst du die Auswahl in der Seitenleiste. ⌘Z stellt alles auf einmal wieder her. ⌫ und ⌦ allein löschen nichts. Danke an [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 - Aktiviere unter „Einstellungen“ › „Erscheinungsbild“ die Option „Adressleiste über der Seite“. Mit „Automatisch ausblenden“ verschwindet sie beim Scrollen nach unten. Danke an [Lakeland97](https://github.com/Lakeland97). ([#1099](https://github.com/ZigaoWang/zigzag/issues/1099))
 - Die Lesezeichenleiste unter der oberen Leiste ist jetzt flacher. So bleibt mehr Platz für die Seite. Danke an [Lakeland97](https://github.com/Lakeland97). ([#1091](https://github.com/ZigaoWang/zigzag/issues/1091))

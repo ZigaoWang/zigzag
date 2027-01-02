@@ -6,6 +6,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 
 ### 새로운 기능
 - 탭 고정을 해제한 뒤 페이지가 로드되어도 탭 이름이 그대로 유지됩니다. 페이지 제목으로 되돌리려면 탭을 오른쪽 클릭하고 ‘페이지 제목 사용’을 선택하거나 탭 이름을 지우세요. [datarip](https://github.com/datarip) 님께 감사드립니다. ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
+- 앱으로 설치한 사이트의 링크를 클릭하면 해당 앱에서 열도록 사이트별로 허용할 수 있습니다. 설정 › 일반 › 설치된 앱에서 이 옵션을 켜세요. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#1116](https://github.com/ZigaoWang/zigzag/issues/1116))
 - 사이드바에서 선택한 항목을 ⌘⌫로 삭제하고 ⌘Z로 한 번에 복원할 수 있습니다. ⌫ 또는 ⌦만 누르면 삭제되지 않습니다. [datarip](https://github.com/datarip) 님께 감사드립니다. ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 - 설정 › 모양에서 ‘페이지 위에 주소 막대 표시’를 켜세요. ‘자동으로 가리기’도 켜면 아래로 스크롤할 때 주소 막대가 가려집니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#1099](https://github.com/ZigaoWang/zigzag/issues/1099))
 - 상단 막대 아래에 있는 책갈피 막대의 높이가 줄어 페이지가 더 넓게 보입니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#1091](https://github.com/ZigaoWang/zigzag/issues/1091))

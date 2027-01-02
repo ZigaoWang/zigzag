@@ -6,6 +6,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ### Novo
 - Ao desafixar uma aba, ela mantém o nome mesmo depois que a página é carregada. Para voltar ao título da página, clique com o botão direito na aba e escolha “Usar título da página” ou apague o nome da aba. Agradecimentos a [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
+- Se você instalou um site como app, pode permitir que os links para esse site sejam abertos no app ao clicar neles. Ative a opção em Ajustes › Geral › Apps instalados. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#1116](https://github.com/ZigaoWang/zigzag/issues/1116))
 - ⌘⌫ apaga os itens selecionados na barra lateral. ⌘Z restaura todos de uma vez. As teclas ⌫ e ⌦ sozinhas não apagam mais esses itens. Agradecimentos a [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 - Em Ajustes › Aparência, ative “Barra de endereço acima da página”. Se também ativar “Ocultar automaticamente”, a barra desaparecerá ao rolar para baixo. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#1099](https://github.com/ZigaoWang/zigzag/issues/1099))
 - A barra de marcadores ocupa menos espaço abaixo da barra superior e deixa mais espaço para a página. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#1091](https://github.com/ZigaoWang/zigzag/issues/1091))

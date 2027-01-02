@@ -6,6 +6,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ### Yeni Özellikler
 - Bir sekmenin sabitlemesini kaldırdığınızda sayfa yüklendikten sonra da sekmenin adı korunur. Sayfanın başlığına dönmek için sekmeye sağ tıklayıp “Sayfa Başlığını Kullan” seçeneğini seçin veya sekmenin adını silin. Katkısı için [datarip](https://github.com/datarip)’e teşekkürler. ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
+- Uygulama olarak yüklediğiniz bir sitenin bağlantılarına tıkladığınızda bunların sitenin uygulamasında açılmasına izin verebilirsiniz. Bu seçeneği Ayarlar › Genel › Yüklü Uygulamalar bölümünden açın. [Lakeland97](https://github.com/Lakeland97)’e teşekkürler. ([#1116](https://github.com/ZigaoWang/zigzag/issues/1116))
 - ⌘⌫ ile kenar çubuğunda seçtiğiniz öğeleri silebilir, ⌘Z ile hepsini tek seferde geri getirebilirsiniz. ⌫ ve ⌦ tek başına seçimi silmez. Katkısı için [datarip](https://github.com/datarip)’e teşekkürler. ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 - Ayarlar › Görünüm’de “Sayfanın üstünde adres çubuğu” seçeneğini açın. “Otomatik Gizle” seçeneğini de açarsanız aşağı kaydırdığınızda çubuk gizlenir. [Lakeland97](https://github.com/Lakeland97)’e teşekkürler. ([#1099](https://github.com/ZigaoWang/zigzag/issues/1099))
 - Üst çubuğun altındaki yer işaretleri çubuğu artık daha az yer kaplıyor. Böylece sayfanın daha büyük bir bölümünü görebilirsiniz. [Lakeland97](https://github.com/Lakeland97)’e teşekkürler. ([#1091](https://github.com/ZigaoWang/zigzag/issues/1091))

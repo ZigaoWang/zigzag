@@ -6,6 +6,7 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 
 ### 新機能
 - タブの固定を解除しても、ページの読み込み後にタブの名前が変わらなくなりました。元のタイトルに戻すには、タブを右クリックして「ページのタイトルを使用」を選ぶか、タブの名前を空欄にします。[datarip](https://github.com/datarip) さんに感謝します。 ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
+- Appとしてインストールしたサイトへのリンクをクリックしたときに、サイトごとに許可してそのAppで開けるようになりました。「設定」›「一般」›「インストール済みのApp」でオンにできます。[Lakeland97](https://github.com/Lakeland97) さんに感謝します。([#1116](https://github.com/ZigaoWang/zigzag/issues/1116))
 - サイドバーで選択した項目を ⌘⌫ で削除し、⌘Z でまとめて元に戻せます。⌫ や ⌦ だけでは削除されません。[datarip](https://github.com/datarip) さんに感謝します。 ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 - 「設定」›「外観」で「アドレスバーをページの上に表示」をオンにします。「自動的に隠す」もオンにすると、下にスクロールしたときにバーが隠れます。[Lakeland97](https://github.com/Lakeland97) さんに感謝します。([#1099](https://github.com/ZigaoWang/zigzag/issues/1099))
 - 上部バーのすぐ下にあるブックマークバーの高さを抑え、ページをより広く表示できるようにしました。[Lakeland97](https://github.com/Lakeland97) さんに感謝します。([#1091](https://github.com/ZigaoWang/zigzag/issues/1091))
