@@ -129,7 +129,15 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
         post({ id, main, vw: innerWidth, vh: innerHeight, videos, pip, fs, sound });
       };
       // While the mini player watches, every change reaches it: its card shows the time, which the page's key leaves out.
-      const soon = () => { if (!away && !timer) timer = setTimeout(() => { timer = 0; report(watching); }, 150); };
+      const soon = (event) => {
+        if (away) return;
+        // Protect clicks before the first report without scanning the feed on play.
+        if (event?.type === 'play' && event.isTrusted && event.target.localName === 'video' && !list.length && last !== null) {
+          last = null; // Report even an empty list if the player disappears before the timer fires.
+          post({ id, startingVideo: true });
+        }
+        if (!timer) timer = setTimeout(() => { timer = 0; report(watching); }, 150);
+      };
       const sought = () => { if (watching) soon(); };
       const listen = (root) => {
         root.addEventListener('play', engage, true);
@@ -426,6 +434,7 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
         var place: PlaybackPlace?
         var mainID: String?
         var frames: [String: Frame] = [:]
+        var startingVideoFrames: Set<String> = []
         /// When it last said anything.
         var reportedAt: Date?
         /// Whether a video here was last said to be in Picture in Picture, for enter/exit transitions.
@@ -445,6 +454,7 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
     /// Use the frames we already know about without asking the page during a click.
     func avoidsSnapshot(in webView: WKWebView) -> Bool {
         guard let entry = entries.object(forKey: webView) else { return false }
+        if !entry.startingVideoFrames.isEmpty { return true }
         let played = FramePacing.played(webView)
         return entry.frames.values.contains { frame in
             played ? !frame.videos.isEmpty : frame.videos.contains { $0.isPlaying }
@@ -534,13 +544,21 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
             entry = Entry()
             entries.setObject(entry, forKey: webView)
         }
+        if body["startingVideo"] as? Bool == true {
+            entry.startingVideoFrames.insert(id)
+            return
+        }
+        entry.startingVideoFrames.remove(id)
         if isMain {
             if entry.mainID != id || body["gone"] as? Bool == true { entry.place = nil }
             entry.mainID = body["gone"] as? Bool == true ? nil : id
         }
         if body["gone"] as? Bool == true {
             // A page going away takes its frames with it.
-            if isMain { entry.frames = [:] } else { entry.frames[id] = nil }
+            if isMain {
+                entry.frames.removeAll()
+                entry.startingVideoFrames.removeAll()
+            } else { entry.frames[id] = nil }
         } else {
             let videos = (body["videos"] as? [Any] ?? []).compactMap(PageVideo.init)
             func number(_ key: String) -> CGFloat { CGFloat((body[key] as? NSNumber)?.doubleValue ?? 0) }

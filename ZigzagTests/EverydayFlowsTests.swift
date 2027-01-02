@@ -2949,6 +2949,33 @@ import WebKit
         }
     }
 
+    @Test func swipePicturesStopAsSoonAsTheFirstVideoStarts() async throws {
+        let server = try LocalPageServer { _, _ in .html("<body>Feed</body>") }
+        let base = try await server.start()
+        defer { server.stop() }
+        let feed = base.appendingPathComponent("feed")
+        try await pageWindow(feed) { _, tab in
+            try #require(await settled(tab, at: feed))
+            let page = try #require(tab.webView as? BrowserWebView)
+            #expect(!PageVideos.shared.avoidsSnapshot(in: page))
+            _ = try await page.callAsyncJavaScript("""
+                const v = document.createElement('video');
+                v.muted = true;
+                v.playsInline = true;
+                document.body.append(v);
+                \(TestMovie.source)
+                changeVideo();
+                await new Promise((resolve, reject) => {
+                  v.addEventListener('play', () => resolve(), { once: true });
+                  v.play().catch(reject);
+                });
+                """, arguments: [:], in: nil, contentWorld: .page)
+            #expect(PageVideos.shared.avoidsSnapshot(in: page))
+            _ = try await page.evaluateJavaScript("document.querySelector('video').remove(); dispatchEvent(new Event('resize'))")
+            #expect(await until { !PageVideos.shared.avoidsSnapshot(in: page) })
+        }
+    }
+
     @Test func aVideoFeedDoesNotQueueSwipePicturesAheadOfClicks() async throws {
         try #require(SwipeNavigator.anyOn)
         let app = """
