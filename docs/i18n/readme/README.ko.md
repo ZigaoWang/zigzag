@@ -49,7 +49,7 @@
     <td width="50%"><img src="../../../docs/all-tabs.jpg" alt="스페이스 세 개의 모든 탭이 카드로 표시되어 있습니다"><br><b>모든 탭을 한눈에.</b> ⇧⌘\ 로 모든 스페이스를 봅니다. 입력하면 걸러 줍니다.</td>
   </tr>
   <tr>
-    <td width="50%"><img src="../../../site/assets/win-peek.webp" alt="열어 둔 페이지 위에 겹쳐 표시된 타이포그래피 관련 Wikipedia 문서"><br><b>Zigzag Mini.</b> 링크를 Shift 키를 누른 채 클릭하면 보고 있던 자리를 잃지 않고 훑어볼 수 있습니다.</td>
+    <td width="50%"><img src="../../../site/assets/win-mini.webp" alt="글자 모양 목록 위에 Zigzag Mini로 연 서체 견본 페이지 ‘Typography’"><br><b>Zigzag Mini.</b> 링크를 Shift 키를 누른 채 클릭하면 보고 있던 자리를 잃지 않고 훑어볼 수 있습니다.</td>
     <td width="50%"><img src="../../../site/assets/clips/reader.jpg" alt="읽기 도우미로 표시한 The Public Domain Review의 에세이"><br><b>읽기 도우미.</b> 긴 글을 군더더기 없이 읽습니다.</td>
   </tr>
 </table>

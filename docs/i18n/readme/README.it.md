@@ -62,7 +62,7 @@ ospito sono il feed degli aggiornamenti e una breve lista di correzioni per il b
     <td width="50%"><img src="../../../docs/all-tabs.jpg" alt="Tutti i pannelli di tre spazi mostrati come schede"><br><b>Tutti i pannelli insieme.</b> ⇧⌘\ mostra tutti gli spazi. Scrivi per filtrare.</td>
   </tr>
   <tr>
-    <td width="50%"><img src="../../../site/assets/win-peek.webp" alt="Un articolo di Wikipedia sulla tipografia sopra la pagina da cui è stato aperto"><br><b>Zigzag Mini.</b> Fai clic su un link tenendo premuto Maiuscole per dargli un’occhiata senza perdere il punto in cui sei.</td>
+    <td width="50%"><img src="../../../site/assets/win-mini.webp" alt="Il campione di caratteri «Typography» aperto in Zigzag Mini sopra un indice di lettere"><br><b>Zigzag Mini.</b> Fai clic su un link tenendo premuto Maiuscole per dargli un’occhiata senza perdere il punto in cui sei.</td>
     <td width="50%"><img src="../../../site/assets/clips/reader.jpg" alt="Un saggio di The Public Domain Review nel Lettore"><br><b>Lettore.</b> Letture lunghe, senza distrazioni.</td>
   </tr>
 </table>

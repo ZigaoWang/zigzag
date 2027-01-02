@@ -49,7 +49,7 @@ Merhaba, ben Zigao, Şanghay’da lise öğrencisiyim. Her gün Arc kullanıyord
     <td width="50%"><img src="../../../docs/all-tabs.jpg" alt="Üç Space’teki tüm sekmeler kart olarak gösteriliyor"><br><b>Tüm sekmeler bir arada.</b> ⇧⌘\ her Space’i gösterir. Süzmek için yazın.</td>
   </tr>
   <tr>
-    <td width="50%"><img src="../../../site/assets/win-peek.webp" alt="Tipografi üzerine bir Wikipedia maddesi, açıldığı sayfanın üzerinde"><br><b>Zigzag Mini.</b> Yerinizi kaybetmeden bir bağlantıya göz atmak için tıklarken Shift’e basın.</td>
+    <td width="50%"><img src="../../../site/assets/win-mini.webp" alt="Harf dizininin üzerinde Zigzag Mini’de açılan “Typography” yazı tipi örneği"><br><b>Zigzag Mini.</b> Yerinizi kaybetmeden bir bağlantıya göz atmak için tıklarken Shift’e basın.</td>
     <td width="50%"><img src="../../../site/assets/clips/reader.jpg" alt="The Public Domain Review’dan bir deneme yazısı Okuyucu’da"><br><b>Okuyucu.</b> Uzun okumalar, kalabalık olmadan.</td>
   </tr>
 </table>

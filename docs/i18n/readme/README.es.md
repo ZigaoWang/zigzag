@@ -49,7 +49,7 @@ Hola, soy Zigao, estudiante de bachillerato en Shanghái. Usaba Arc todos los d�
     <td width="50%"><img src="../../../docs/all-tabs.jpg" alt="Todas las pestañas de tres espacios mostradas como tarjetas"><br><b>Todas las pestañas a la vez.</b> ⇧⌘\ muestra todos los espacios. Escribe para filtrar.</td>
   </tr>
   <tr>
-    <td width="50%"><img src="../../../site/assets/win-peek.webp" alt="Un artículo de Wikipedia sobre tipografía sobre la página desde la que se abrió"><br><b>Zigzag Mini.</b> Haz ⇧-clic en un enlace para echarle un vistazo sin perder tu sitio.</td>
+    <td width="50%"><img src="../../../site/assets/win-mini.webp" alt="Zigzag Mini muestra la página de muestras tipográficas «Typography» sobre un índice de letras"><br><b>Zigzag Mini.</b> Haz ⇧-clic en un enlace para echarle un vistazo sin perder tu sitio.</td>
     <td width="50%"><img src="../../../site/assets/clips/reader.jpg" alt="Un ensayo de The Public Domain Review en el Lector"><br><b>Lector.</b> Lecturas largas, sin distracciones.</td>
   </tr>
 </table>

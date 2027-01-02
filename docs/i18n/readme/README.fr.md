@@ -49,7 +49,7 @@ Salut, je m’appelle Zigao, je suis lycéen à Shanghai. J’utilisais Arc tous
     <td width="50%"><img src="../../../docs/all-tabs.jpg" alt="Tous les onglets de trois espaces affichés sous forme de cartes"><br><b>Tous les onglets d’un coup.</b> ⇧⌘\ affiche tous les espaces. Tapez pour filtrer.</td>
   </tr>
   <tr>
-    <td width="50%"><img src="../../../site/assets/win-peek.webp" alt="Un article de Wikipédia sur la typographie au-dessus de la page depuis laquelle il a été ouvert"><br><b>Zigzag Mini.</b> Cliquez sur un lien en maintenant Maj pour y jeter un œil sans perdre votre place.</td>
+    <td width="50%"><img src="../../../site/assets/win-mini.webp" alt="Le spécimen de caractères « Typography » ouvert dans Zigzag Mini au-dessus d’un répertoire de lettres"><br><b>Zigzag Mini.</b> Cliquez sur un lien en maintenant Maj pour y jeter un œil sans perdre votre place.</td>
     <td width="50%"><img src="../../../site/assets/clips/reader.jpg" alt="Un essai de The Public Domain Review dans Lecteur"><br><b>Lecteur.</b> Les longues lectures, sans le fouillis.</td>
   </tr>
 </table>

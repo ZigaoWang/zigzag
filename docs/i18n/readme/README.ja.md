@@ -49,7 +49,7 @@
     <td width="50%"><img src="../../../docs/all-tabs.jpg" alt="3つのスペースのすべてのタブがカードで表示されています"><br><b>すべてのタブを一度に。</b>⇧⌘\ ですべてのスペースを表示します。入力して絞り込めます。</td>
   </tr>
   <tr>
-    <td width="50%"><img src="../../../site/assets/win-peek.webp" alt="開いたページの上に重なった、タイポグラフィについてのWikipediaの記事"><br><b>Zigzag Mini。</b>リンクをShiftキーを押しながらクリックすると、今のページを離れずにちらっと見られます。</td>
+    <td width="50%"><img src="../../../site/assets/win-mini.webp" alt="文字の一覧に重ねてZigzag Miniで開いた書体見本「Typography」"><br><b>Zigzag Mini。</b>リンクをShiftキーを押しながらクリックすると、今のページを離れずにちらっと見られます。</td>
     <td width="50%"><img src="../../../site/assets/clips/reader.jpg" alt="リーダーで表示したThe Public Domain Reviewのエッセイ"><br><b>リーダー。</b>長い文章を、余計なものなしで読めます。</td>
   </tr>
 </table>

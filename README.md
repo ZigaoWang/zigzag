@@ -56,7 +56,7 @@ host are the update feed and a short list of ad blocking fixes, and if they went
     <td width="50%"><img src="docs/all-tabs.jpg" alt="Every tab across three spaces shown as cards"><br><b>Every tab at once.</b> ⇧⌘\ shows every space. Type to filter.</td>
   </tr>
   <tr>
-    <td width="50%"><img src="site/assets/win-peek.webp" alt="A Wikipedia article on typography over the page it was opened from"><br><b>Zigzag Mini.</b> Shift-click a link to glance at it without losing your place.</td>
+    <td width="50%"><img src="site/assets/win-mini.webp" alt="Zigzag Mini showing a type specimen titled “Typography” over a letterform index"><br><b>Zigzag Mini.</b> Shift-click a link to glance at it without losing your place.</td>
     <td width="50%"><img src="site/assets/clips/reader.jpg" alt="An essay from The Public Domain Review in Reader"><br><b>Reader.</b> Long reads, without the clutter.</td>
   </tr>
 </table>
