@@ -171,11 +171,12 @@ struct AdFiltersTests {
 
     @Test func theListsAreDownloadedBuiltAndMatchedBySite() async throws {
         Self.serveEverything()
+        // The lists can be ready while the scriptlets are still downloading.
+        Server.answers[AdFilterSources.scriptlets(revision: Self.pinned[0]).absoluteString]?.delay = 0.3
         let (engine, directory) = makeEngine()
         defer { try? FileManager.default.removeItem(at: directory) }
         engine.start()
-        try await waitUntilReady(engine)
-        #expect(engine.status.scriptlets == 54)
+        try await waitUntilScriptletsAreReady(engine, count: 54)
 
         let youTube = await engine.injection(for: URL(string: "https://www.youtube.com/watch?v=x")!)
         #expect(youTube.page.count == 1)
