@@ -44,7 +44,7 @@
   "<b>Import</b> From Arc and 16 others": "<b>読み込み</b> Arcなど16種類のブラウザから",
   "The lightweight browser.": "軽量なブラウザ。",
   "It uses the WebKit already in macOS, so there’s no engine to ship.": "macOSに入っているWebKitを使うので、エンジンを同梱する必要がありません。",
-  "Installed app sizes. Zigzag 1.1.0 beta 19 and Chrome 159 were measured in January 2027 and the other four in November 2026.": "インストール後のアプリのサイズ。Zigzag 1.1.0 ベータ 19 と Chrome 159 は2027年1月に、ほかの4つは2026年11月に測定しました。",
+  "Installed app sizes. Zigzag 1.1.0 and Chrome 159 were measured in January 2027 and the other four in November 2026.": "インストール後のアプリのサイズ。Zigzag 1.1.0 と Chrome 159 は2027年1月に、ほかの4つは2026年11月に測定しました。",
   "84 MB": "84 MB",
   "554 MB": "554 MB",
   "590 MB": "590 MB",
