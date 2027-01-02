@@ -913,15 +913,19 @@ struct DownloadRuleTests {
             try? FileManager.default.removeItem(at: root)
         }
         let webView = WKWebView(frame: .zero)
+        defer { webView.stopLoading() }
         item = await withCheckedContinuation { done in
             webView.startDownload(using: URLRequest(url: site.appendingPathComponent("climb"))) { download in
                 done.resume(returning: DownloadManager.shared.track(download, window: nil))
             }
         }
         for _ in 0..<200 where item?.state != .finished { try await Task.sleep(for: .milliseconds(50)) }
-        #expect(item?.state == .finished)
-        #expect(((try? FileManager.default.contentsOfDirectory(atPath: escape.path)) ?? []).isEmpty)
-        #expect(item?.destination?.deletingLastPathComponent().standardizedFileURL.path == downloads.standardizedFileURL.path)
+        let saved = try #require(item)
+        #expect(saved.state == .finished, "Received \(saved.completedBytes)/\(saved.totalBytes) bytes. \(saved.failure ?? "No error reported.")")
+        #expect(try FileManager.default.contentsOfDirectory(atPath: escape.path).isEmpty)
+        let destination = try #require(saved.destination)
+        #expect(destination.deletingLastPathComponent().standardizedFileURL.path == downloads.standardizedFileURL.path)
+        #expect(try Data(contentsOf: destination) == Data("climb".utf8))
 
         let values = HandoffValues(link: URL(string: "https://example.com/a/b")!, filename: "../../x", mime: "x/../../escape", space: "a/b")
         let folder = DownloadTokens.expand("/base/{filename}/{mime}/{space}/{path}", with: values, asFolderNames: true)
