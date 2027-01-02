@@ -1059,6 +1059,7 @@
 - A press before the frames have reported what was playing → the file stays paused until Play, just as after they answer.
   Test: NowPlayingTests.aPressBeforeTheFramesAnswerKeepsTheSongPaused
   Test: NowPlayingTests.aSongAlreadySuspendedByWebKitStillCountsAsAFile
+  Test: NowPlayingTests.handingControlBackStopsAFileWebKitResumed
 - The same in a page whose sound has no Play of its own (a call, one you only listen to too, or a game's Web Audio) → it goes on with that click or key; a song or video beside it stays paused.
   Test: NowPlayingCaptureTests.whatHasNoPlayOnItsPageGoesOnOnceYouPressInIt
 - VoiceOver presses the page's own Play in a page paused from its card → it plays too.
