@@ -12,4 +12,4 @@ Pages for checking saving and autofill by hand. Serve them on two origins:
 - `hidden.html`: hidden trap fields. Autofill fills only the visible ones.
 - Open the same pages at `http://localhost:8765/`: a different origin, so nothing saved for `127.0.0.1:8765` is offered.
 
-Use made-up passwords only.
+Use made-up passwords only. Keep the inputs unnamed so submitting a form leaves the credentials out of browser history and server logs.
