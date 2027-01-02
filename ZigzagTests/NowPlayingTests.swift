@@ -344,12 +344,30 @@ struct NowPlayingTests {
         }
     }
 
+    @Test func aPressBeforeTheFramesAnswerKeepsTheSongPaused() async throws {
+        try await pausedFromItsCard { controller, tab, _, webView in
+            controller.tabManager.select(tab)
+            try await wait("its page has its size") { try await hasSize(webView) }
+            tab.setPlaybackPaused(false)
+            try await wait("the song plays again") { try await !isPaused(webView) }
+            try await wait("the frame reported the song") {
+                CaptureSound.shared.heard(in: webView).contains { $0.heard == .other }
+            }
+            // Give control back in the same turn, before any frame can answer hold().
+            tab.setPlaybackPaused(true)
+            tab.givePlaybackBack()
+            #expect(!tab.isPlaybackPaused)
+            try await Task.sleep(for: .milliseconds(500))
+            #expect(try await isPaused(webView))
+            try click(webView, y: 50)
+            try await wait("the page's Play plays it") { try await !isPaused(webView) }
+        }
+    }
+
     /// Paused before the page said what it plays: it counts as a file, so a press in the page doesn't start it again.
     @Test func aPageThatHasntSaidWhatItPlaysCountsAsAFile() {
         let webView = WKWebView()
-        var file = false
-        CaptureSound.shared.hold(in: webView) { file = true }
-        #expect(file)
+        #expect(CaptureSound.shared.hold(in: webView).mayPlayFile)
     }
 
     /// A file the page plays through Web Audio: a press beside its Play starts nothing, not even its audio context, and
@@ -652,6 +670,13 @@ struct NowPlayingCaptureTests {
             #expect(try await waitUntil(heard: false))
             tab.givePlaybackBack()
             #expect(!tab.isPlaybackPaused)
+            #expect(try await waitUntil(heard: true))
+            #expect(try await webView.evaluateJavaScript("!window.song || song.paused") as? Bool == true)
+
+            // The main frame can still be waiting to send its first report when both presses arrive.
+            CaptureSound.shared.forget(webView)
+            tab.setPlaybackPaused(true)
+            tab.givePlaybackBack()
             #expect(try await waitUntil(heard: true))
             #expect(try await webView.evaluateJavaScript("!window.song || song.paused") as? Bool == true)
         }
