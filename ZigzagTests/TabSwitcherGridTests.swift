@@ -198,7 +198,7 @@ struct TabSwitcherGridTests {
     }
 
     /// The overview open and at rest over three tabs in a space of their own, its window acting as the key one.
-    private func inOverview(reader: Bool = false, _ body: (BrowserWindowController, BrowserWindow, [Tab]) async throws -> Void) async throws {
+    private func inOverview(reader: Bool = false, form: BrowserRootView.SidebarForm? = nil, _ body: (BrowserWindowController, BrowserWindow, [Tab]) async throws -> Void) async throws {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("overview-\(UUID().uuidString).html")
         try "<title>Page</title><p>page".write(to: file, atomically: true, encoding: .utf8)
         defer { try? FileManager.default.removeItem(at: file) }
@@ -217,6 +217,10 @@ struct TabSwitcherGridTests {
         if reader {
             let article = Reader.Article(title: "T", byline: "", site: "S", content: "<p>x</p>", length: 1, lang: "en")
             controller.showReader(article, in: tabs[0], from: try #require(tabs[0].url), store: .nonPersistent())
+        }
+        if let form {
+            controller.root.setSidebarForm(form, animated: false)
+            controller.root.layoutSubtreeIfNeeded()
         }
         controller.desk.show()
         try await Task.sleep(for: .milliseconds(700))
@@ -242,10 +246,22 @@ struct TabSwitcherGridTests {
         }
     }
 
-    @Test func theSidebarStaysOutOfTheOverviewGlassUntilDismissed() async throws {
-        try await inOverview { controller, _, _ in
+    private func views<T: NSView>(_ type: T.Type, in view: NSView) -> [T] { ((view as? T).map { [$0] } ?? []) + view.subviews.flatMap { views(type, in: $0) } }
+
+    @Test(arguments: [BrowserRootView.SidebarForm.folded, .full])
+    func theSidebarStaysOutOfTheOverviewGlassUntilDismissed(form: BrowserRootView.SidebarForm) async throws {
+        let kept = BrowserRootView.defaults
+        let name = "overview-\(UUID().uuidString)"
+        BrowserRootView.defaults = try #require(UserDefaults(suiteName: name))
+        defer {
+            BrowserRootView.defaults.removePersistentDomain(forName: name)
+            BrowserRootView.defaults = kept
+        }
+        try await inOverview(form: form) { controller, _, _ in
             let frame = controller.root.cardFrame
-            let form = controller.root.sidebarForm
+            #expect(controller.root.sidebarForm == form)
+            let surface = try #require(views(DeskFrameView.self, in: controller.root).first)
+            #expect(surface.convert(surface.bounds, to: controller.root) == controller.root.bounds)
             #expect(controller.sidebar.alphaValue == 0)
             // Reverse the close while the page is still coming forward.
             controller.desk.hide(openingTab: nil)
@@ -359,7 +375,6 @@ extension TabSwitcherGridTests {
 
     /// Close Duplicates says how many it closed, with Undo, as closing picked cards does; a single one goes quietly.
     @Test func closingDuplicatesSaysHowManyWithUndo() async throws {
-        @MainActor func views<T: NSView>(_ type: T.Type, in view: NSView) -> [T] { ((view as? T).map { [$0] } ?? []) + view.subviews.flatMap { views(type, in: $0) } }
         for copies in [1, 2] {
             try await inOverview(["page", "other"] + Array(repeating: "page", count: copies)) { controller, tabs in
                 let overlay = controller.root.overlay
