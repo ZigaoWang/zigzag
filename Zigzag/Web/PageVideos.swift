@@ -971,27 +971,40 @@ final class CaptureSound: NSObject, WKScriptMessageHandler {
         return entry.frames.values.filter { !$0.main && $0.heard == .other }.map { $0.info }
     }
 
-    /// The tab is being paused from its Now Playing card: each frame keeps what it plays live, for `goOn`. `playsFile`
-    /// is called if one plays a file too, which the page has a Play for, or if the page hasn't said yet what it plays.
-    func hold(in webView: WKWebView, playsFile: @escaping () -> Void) {
-        guard entries[ObjectIdentifier(webView)]?.webView === webView else {
-            playsFile()
-            // Its own frame may be playing all the same, and is to go on from here too.
-            webView.runOwnScript("(\(PageCalls.find("captureSound")))?.hold()", world: .page)
-            return
-        }
-        run("hold()", in: webView) { if $0 as? Bool == true { playsFile() } }
+    /// Replies belong to one pause. A late reply can't change the next one.
+    final class Hold {
+        fileprivate(set) var mayPlayFile = true
     }
 
-    /// What played live when the tab was paused from its card plays again, `withRefused` also what the page was refused.
-    func goOn(in webView: WKWebView, withRefused: Bool) { run("goOn(\(withRefused))", in: webView) }
-
-    /// In each frame that has said what it plays.
-    private func run(_ command: String, in webView: WKWebView, answered: @escaping (Any?) -> Void = { _ in }) {
-        guard let entry = entries[ObjectIdentifier(webView)], entry.webView === webView else { return }
-        for frame in entry.frames.values {
-            webView.runOwnScript("(\(PageCalls.find("captureSound")))?.\(command)", in: frame.info, world: .page) { answered(try? $0.get()) }
+    /// Until every frame rules out a file, resuming WebKit alone could restart a song on an unrelated click.
+    func hold(in webView: WKWebView) -> Hold {
+        let hold = Hold()
+        let frames = playbackFrames(in: webView)
+        var remaining = frames.count
+        for frame in frames {
+            webView.runOwnScript("(\(PageCalls.find("captureSound")))?.hold()", in: frame, world: .page) { result in
+                guard (try? result.get()) as? Bool == false else { return }
+                remaining -= 1
+                if remaining == 0 { hold.mayPlayFile = false }
+            }
         }
+        return hold
+    }
+
+    /// What played live when the tab was paused from its card plays again, including a refused Play if requested.
+    func goOn(in webView: WKWebView, withRefused: Bool) {
+        for frame in playbackFrames(in: webView) {
+            webView.runOwnScript("(\(PageCalls.find("captureSound")))?.goOn(\(withRefused))", in: frame, world: .page)
+        }
+    }
+
+    /// Always include the main frame (nil). Its first report can arrive after a child frame's, or after the press.
+    private func playbackFrames(in webView: WKWebView) -> [WKFrameInfo?] {
+        var frames: [WKFrameInfo?] = [nil]
+        if let entry = entries[ObjectIdentifier(webView)], entry.webView === webView {
+            for frame in entry.frames.values where !frame.main { frames.append(frame.info) }
+        }
+        return frames
     }
 
     /// A new page in the web view: its frames haven't said anything yet.

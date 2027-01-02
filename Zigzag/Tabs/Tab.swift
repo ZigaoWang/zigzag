@@ -2114,16 +2114,12 @@ final class Tab: NSObject {
 
     /// Pauses (or resumes) everything the page is playing, through WebKit's own media control.
     private(set) var isPlaybackPaused = false
-    /// A video or audio file played when it was paused.
-    private var pausedFile = false
+    private var playbackHold: CaptureSound.Hold?
 
     func setPlaybackPaused(_ paused: Bool) {
         guard let webView else { return }
         isPlaybackPaused = paused
-        if paused {
-            pausedFile = false
-            CaptureSound.shared.hold(in: webView) { [weak self] in self?.pausedFile = true }
-        }
+        playbackHold = paused ? CaptureSound.shared.hold(in: webView) : nil
         webView.setAllMediaPlaybackSuspended(paused) { }
         changed.send(.audio)
     }
@@ -2132,6 +2128,7 @@ final class Tab: NSObject {
     private func forgetPause() {
         guard isPlaybackPaused else { return }
         isPlaybackPaused = false
+        playbackHold = nil
         changed.send(.audio)
     }
 
@@ -2141,6 +2138,7 @@ final class Tab: NSObject {
     func givePlaybackBack(refused: Bool = false) {
         guard isPlaybackPaused, let webView else { return }
         // Paused first, or WebKit plays the file again on resuming. That stops what's live too, so it's started after.
+        let pausedFile = playbackHold?.mayPlayFile ?? true
         if pausedFile { webView.pauseAllMediaPlayback(completionHandler: nil) }
         setPlaybackPaused(false)
         if pausedFile || refused { CaptureSound.shared.goOn(in: webView, withRefused: refused) }

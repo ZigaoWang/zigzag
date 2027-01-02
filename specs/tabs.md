@@ -1056,6 +1056,8 @@
 - Click or press a key in a page paused from its card, in its tab, a split or Zigzag Mini → what was playing stays paused and the page's own Play plays it, with that same click too; from then on the card comes back only once the page plays again.
   Test: NowPlayingTests.aTabPausedFromItsCardPlaysAgainFromItsPage
   Test: NowPlayingTests.aTabPausedFromItsCardPlaysInZigzagMini
+- A press before the frames have reported what was playing → the file stays paused until Play, just as after they answer.
+  Test: NowPlayingTests.aPressBeforeTheFramesAnswerKeepsTheSongPaused
 - The same in a page whose sound has no Play of its own (a call, one you only listen to too, or a game's Web Audio) → it goes on with that click or key; a song or video beside it stays paused.
   Test: NowPlayingCaptureTests.whatHasNoPlayOnItsPageGoesOnOnceYouPressInIt
 - VoiceOver presses the page's own Play in a page paused from its card → it plays too.
