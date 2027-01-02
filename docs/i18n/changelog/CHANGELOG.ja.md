@@ -90,6 +90,7 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 - プライベートウインドウで機能拡張の使用を許可すると、その機能拡張のプロキシ設定がプライベートウインドウにも適用されます。通常のウインドウ専用の設定は引き続き通常のウインドウだけに適用されます。[Anas923](https://github.com/Anas923) さんに感謝します。 ([#1132](https://github.com/ZigaoWang/zigzag/issues/1132))
 - WebKit がバックグラウンドのタブを停止した場合、タブに戻ったときに Zigzag が動画の再生位置を復元できるようになりました。ページの再読み込み時に同じ動画が 1 本だけあり、再生の準備ができている場合に限ります。Zigzag が再生を開始することはありません。 ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - フィードで最新の動画から音が出ているときは、それ以前の動画からも音が出ているかどうかを確認しなくなりました。 ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- 動画を再生中または一時停止中のページでは、スワイプ時のプレビュー用にページ全体を撮影すると、クリックへの反応が数秒遅れることがありました。Zigzagはそのページの以前の画像か背景色を使うようになりました。 ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - 空のスペースで折りたたんだサイドバーにポインタを合わせると、区切り線の上下がページの角と同じように丸くなります。 ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
 - 画面の端から出すサイドバーで、固定タブやお気に入りのタイルにポインタを置くと、タブの行と同じように、そのページがサイドバーの横に出るようになりました。Split Viewやタイルグループのタイルでは、ポインタの下の部分のページが出ます。 報告してくれた[Lakeland97](https://github.com/Lakeland97)さん、ありがとうございます。 ([#982](https://github.com/ZigaoWang/zigzag/issues/982))
 - ライブフォルダは、リンクがmagnet:リンクだけのフィードの項目も残すようになり、リンク内の名前をタイトルにします。開くとリンクのルールか、magnetリンクを開くAppに渡され、タブは残りません。 報告してくれた[Lakeland97](https://github.com/Lakeland97)さん、ありがとうございます。 ([#976](https://github.com/ZigaoWang/zigzag/issues/976))
