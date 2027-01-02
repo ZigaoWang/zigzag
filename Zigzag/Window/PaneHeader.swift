@@ -324,6 +324,7 @@ final class PaneHeaderView: NSView {
         let loading = tab?.isLoading ?? false
         reload.symbol = loading ? "xmark" : "arrow.clockwise"
         reload.toolTip = loading ? String(localized: "Stop", comment: "Tooltip of a button in the strip on top of each page of a split view: stops the page loading.") : String(localized: "Reload", comment: "Tooltip of a button in the strip on top of each page of a split view: reloads the page.")
+        address.drop.pageURL = tab?.url
         address.full = AddressOptions.fullAddress(of: tab?.url)
         address.text = address.full?.whole ?? tab?.url.map(Self.addressText) ?? ""
         address.notSecure = tab?.isNotSecure ?? false
@@ -695,6 +696,7 @@ final class PaneAddressView: InteractiveView {
         siteControls.pressOutset = NSEdgeInsets(top: Self.buttonInset, left: 1, bottom: Self.buttonInset, right: Self.buttonInset)
         addSubview(siteControls)
         _ = drop
+        onDragStart = { [weak self] event in self?.drop.startDrag(event) ?? false }
         setAccessibilityRole(.button)
         setAccessibilityHelp(String(localized: "Edit this page’s address", comment: "VoiceOver hint of the address in a split view page's strip."))
     }

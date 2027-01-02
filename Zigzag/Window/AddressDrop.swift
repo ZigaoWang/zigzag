@@ -5,7 +5,40 @@ import AppKit
 /// with the default search engine, as typed into the command bar would be. While something that can drop is over the
 /// field, an accent ring around it says it'll land there, the same ring the sidebar and the page show for a drop.
 @MainActor
-final class AddressDrop {
+final class AddressDrop: NSObject, NSDraggingSource {
+    var pageURL: URL?
+
+    var link: NSPasteboardItem? {
+        guard (view as? AddressView)?.buttonsOnly != true, let url = pageURL,
+              let scheme = url.scheme?.lowercased(), ["http", "https"].contains(scheme),
+              let host = url.host, !host.isEmpty, url.user == nil, url.password == nil else { return nil }
+        let item = NSPasteboardItem()
+        item.setString(url.absoluteString, forType: .URL)
+        item.setString(url.absoluteString, forType: .string)
+        item.setString(host, forType: NSPasteboard.PasteboardType("public.url-name"))
+        return item
+    }
+
+    func startDrag(_ event: NSEvent) -> Bool {
+        guard let view, let link, let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return false }
+        view.cacheDisplay(in: view.bounds, to: bitmap)
+        let image = NSImage(size: view.bounds.size)
+        image.addRepresentation(bitmap)
+        let item = NSDraggingItem(pasteboardWriter: link)
+        item.setDraggingFrame(view.bounds, contents: image)
+        view.beginDraggingSession(with: [item], event: event, source: self)
+        return true
+    }
+
+    func draggingSession(_ session: NSDraggingSession, sourceOperationMaskFor context: NSDraggingContext) -> NSDragOperation {
+        .copy
+    }
+
+    private func accepts(_ info: NSDraggingInfo) -> Bool {
+        guard let source = info.draggingSource as? AddressDrop else { return true }
+        return source !== self && source.pageURL != pageURL
+    }
+
     /// A drop's destination: the first URL (web or file), else the text as an address, else a search. Nil for nothing
     /// usable (empty, `javascript:`). Scheme-less addresses get the http fallback, as when typed.
     static func destination(urls: [URL], text: String?, engine: SearchEngine) -> CommandRanker.Destination? {
@@ -36,6 +69,7 @@ final class AddressDrop {
 
     init(_ view: NSView) {
         self.view = view
+        super.init()
         view.registerForDraggedTypes(Self.types)
         ring.borderWidth = 2
         ring.cornerCurve = .continuous
@@ -44,7 +78,7 @@ final class AddressDrop {
     }
 
     func entered(_ info: NSDraggingInfo) -> NSDragOperation {
-        guard onDrop != nil, Self.destination(of: info) != nil else { show(false); return [] }
+        guard accepts(info), onDrop != nil, Self.destination(of: info) != nil else { show(false); return [] }
         show(true)
         return .copy
     }
@@ -53,7 +87,7 @@ final class AddressDrop {
 
     func perform(_ info: NSDraggingInfo) -> Bool {
         show(false)
-        guard let destination = Self.destination(of: info) else { return false }
+        guard accepts(info), let destination = Self.destination(of: info) else { return false }
         return onDrop?(destination) ?? false
     }
 

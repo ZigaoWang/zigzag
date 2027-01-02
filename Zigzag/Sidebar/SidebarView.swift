@@ -568,6 +568,7 @@ final class AddressView: InteractiveView {
         addSubview(overflowButton)
         addSubview(siteControlsButton)
         _ = drop
+        onDragStart = { [weak self] event in self?.drop.startDrag(event) ?? false }
         setAccessibilityRole(.button)
         setAccessibilityHelp(String(localized: "Opens the command bar", comment: "Accessibility help of the address in the sidebar."))
         // Named before its first page loads: the new tab title.
@@ -699,6 +700,7 @@ final class AddressView: InteractiveView {
     func show(url: URL?, notSecure: Bool) {
         // The same site as it was: a page moving its address as you scroll it (a forum's post number) redraws nothing.
         page = (url, notSecure)
+        drop.pageURL = url
         let now = (name: Self.name(of: url), insecure: notSecure && url != nil, full: AddressOptions.fullAddress(of: url))
         let same = shown.map { $0 == now } ?? false
         // The host crisp, in the text's own color; the prompt quiet, in the space's quiet ink. A full address has both.

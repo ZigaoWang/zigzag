@@ -262,6 +262,7 @@ final class TopBarView: NSView {
     func showPage(url: URL?, notSecure: Bool) {
         page = (url, notSecure)
         let name = AddressView.name(of: url)
+        pill.drop.pageURL = url
         pill.full = AddressOptions.fullAddress(of: url)
         pill.text = pill.full?.whole
             ?? (name.isEmpty ? String(localized: "Search or enter address", comment: "Placeholder of the address in the sidebar, on a new tab.") : name)

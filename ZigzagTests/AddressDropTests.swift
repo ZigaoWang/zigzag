@@ -6,6 +6,26 @@ import WebKit
 /// A link, an address or words dropped on an address field (#182): what the page goes to.
 @MainActor
 struct AddressDropTests {
+    @Test func addressDragKeepsTheWholeLinkWhileTheLabelStaysTheSame() throws {
+        let field = AddressView(frame: .zero)
+        #expect(field.drop.link == nil)
+        for path in ["one", "two?q=3#here"] {
+            let url = try #require(URL(string: "https://example.org/" + path))
+            field.show(url: url, notSecure: false)
+            let item = try #require(field.drop.link)
+            #expect(item.string(forType: .URL) == url.absoluteString)
+            #expect(item.string(forType: .string) == url.absoluteString)
+            #expect(item.string(forType: NSPasteboard.PasteboardType("public.url-name")) == "example.org")
+        }
+        field.buttonsOnly = true
+        #expect(field.drop.link == nil)
+        field.buttonsOnly = false
+        for value in ["about:blank", "https://user:secret@example.org/", "file:///tmp/test"] {
+            field.show(url: URL(string: value), notSecure: false)
+            #expect(field.drop.link == nil)
+        }
+    }
+
     private func go(_ text: String?, urls: [URL] = []) -> String? {
         AddressDrop.destination(urls: urls, text: text, engine: .duckDuckGo)?.url.absoluteString
     }
@@ -63,6 +83,24 @@ struct DroppedLinksTests {
         if !urls.isEmpty { drag.draggingPasteboard.writeObjects(urls.map { $0 as NSURL }) }
         if let text { drag.draggingPasteboard.setString(text, forType: .string) }
         return drag
+    }
+
+    @Test func anAddressDragCanGoToAnotherPaneButNotBackToItsSource() throws {
+        let field = AddressView(frame: NSRect(x: 0, y: 0, width: 220, height: 30))
+        let other = PaneAddressView(frame: field.frame)
+        let url = try #require(URL(string: "https://example.org/one"))
+        field.show(url: url, notSecure: false)
+        other.drop.pageURL = URL(string: "https://example.org/two")
+        let info = Drag(source: field.drop)
+        let item = try #require(field.drop.link)
+        try #require(info.draggingPasteboard.writeObjects([item]))
+        field.drop.onDrop = { _ in Issue.record("Reloaded the source"); return false }
+        other.drop.onDrop = { $0.url == url }
+        #expect(SidebarContainer.droppedURLs(info) == [url])
+        #expect(!field.drop.perform(info))
+        #expect(other.drop.perform(info))
+        other.drop.pageURL = url
+        #expect(!other.drop.perform(info))
     }
 
     @Test func textGivesTheLinksInIt() {

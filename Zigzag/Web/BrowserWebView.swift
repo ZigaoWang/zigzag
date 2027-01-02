@@ -5,6 +5,24 @@ import WebKit
 final class BrowserWebView: WKWebView, PageUndo {
     weak var owner: Tab?
 
+    // Dropping the address back onto its page must not reload it and discard a draft.
+    private func isOwnAddress(_ sender: NSDraggingInfo) -> Bool {
+        guard sender.draggingSource is AddressDrop, let current = owner?.url ?? url else { return false }
+        return sender.draggingPasteboard.string(forType: .URL) == current.absoluteString
+    }
+
+    override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
+        isOwnAddress(sender) ? [] : super.draggingEntered(sender)
+    }
+
+    override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
+        isOwnAddress(sender) ? [] : super.draggingUpdated(sender)
+    }
+
+    override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        !isOwnAddress(sender) && super.performDragOperation(sender)
+    }
+
     let typingUndo = WindowUndoManager()
     override var undoManager: UndoManager? { typingUndo }
     override func viewWillMove(toWindow newWindow: NSWindow?) {
