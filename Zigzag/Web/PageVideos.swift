@@ -838,9 +838,13 @@ final class CaptureSound: NSObject, WKScriptMessageHandler {
           call(push, own ? live : quiet, () => start(resume, c));
         });
         media((m) => {
-          if (m.paused || m.ended) return;
-          if (typeof MediaStream !== 'undefined' && m.srcObject instanceof MediaStream) call(push, live, () => start(play, m));
-          else if (!m.muted && m.volume > 0) file = true;
+          if (m.ended) return;
+          if (typeof MediaStream !== 'undefined' && m.srcObject instanceof MediaStream) {
+            if (!m.paused) call(push, live, () => start(play, m));
+          } else if (!m.muted && m.volume > 0) {
+            // WebKit may already have suspended the song. An idle player that never played doesn't count.
+            if (!m.paused || call(has, seen, m) || m.played.length) file = true;
+          }
         });
         return file;
       };
