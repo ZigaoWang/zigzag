@@ -45,12 +45,12 @@ Merhaba, ben Zigao, Şanghay’da lise öğrencisiyim. Her gün Arc kullanıyord
 
 <table>
   <tr>
-    <td width="50%"><img src="../../../site/assets/clips/split.jpg" alt="Bölünmüş Görünüm: Fonts In Use, Grilli Type’ın yanında"><br><b>Bölünmüş Görünüm.</b> Bir sekmeyi sayfanın üzerine sürükleyin, yanında açılsın; aynı anda dörde kadar.</td>
-    <td width="50%"><img src="../../../docs/all-tabs.jpg" alt="Üç Space’teki tüm sekmeler kart olarak gösteriliyor"><br><b>Tüm sekmeler bir arada.</b> ⇧⌘\ her Space’i gösterir. Süzmek için yazın.</td>
+    <td width="50%"><img src="../../../site/assets/clips/split.jpg" alt="Yan yana Georgia ve Helvetica Neue yazı tipi örnekleri"><br><b>Bölünmüş Görünüm.</b> Bir sekmeyi sayfanın üzerine sürükleyin, yanında açılsın; aynı anda dörde kadar.</td>
+    <td width="50%"><img src="../../../site/assets/clips/desk.jpg" alt="Space’e göre gruplandırılmış sekme önizlemeleri"><br><b>Tüm sekmeler bir arada.</b> ⇧⌘\ her Space’i gösterir. Süzmek için yazın.</td>
   </tr>
   <tr>
     <td width="50%"><img src="../../../site/assets/win-mini.webp" alt="Harf dizininin üzerinde Zigzag Mini’de açılan “Typography” yazı tipi örneği"><br><b>Zigzag Mini.</b> Yerinizi kaybetmeden bir bağlantıya göz atmak için tıklarken Shift’e basın.</td>
-    <td width="50%"><img src="../../../site/assets/clips/reader.jpg" alt="The Public Domain Review’dan bir deneme yazısı Okuyucu’da"><br><b>Okuyucu.</b> Uzun okumalar, kalabalık olmadan.</td>
+    <td width="50%"><img src="../../../site/assets/clips/reader.jpg" alt="Okuyucu’da harf aralıkları üzerine bir yazı"><br><b>Okuyucu.</b> Uzun okumalar, kalabalık olmadan.</td>
   </tr>
 </table>
 

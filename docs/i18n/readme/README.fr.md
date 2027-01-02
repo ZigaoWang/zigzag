@@ -45,12 +45,12 @@ Salut, je m’appelle Zigao, je suis lycéen à Shanghai. J’utilisais Arc tous
 
 <table>
   <tr>
-    <td width="50%"><img src="../../../site/assets/clips/split.jpg" alt="Split View : Fonts In Use à côté de Grilli Type"><br><b>Split View.</b> Faites glisser un onglet sur la page pour l’ouvrir à côté, jusqu’à quatre à la fois.</td>
-    <td width="50%"><img src="../../../docs/all-tabs.jpg" alt="Tous les onglets de trois espaces affichés sous forme de cartes"><br><b>Tous les onglets d’un coup.</b> ⇧⌘\ affiche tous les espaces. Tapez pour filtrer.</td>
+    <td width="50%"><img src="../../../site/assets/clips/split.jpg" alt="Spécimens de Georgia et Helvetica Neue côte à côte"><br><b>Split View.</b> Faites glisser un onglet sur la page pour l’ouvrir à côté, jusqu’à quatre à la fois.</td>
+    <td width="50%"><img src="../../../site/assets/clips/desk.jpg" alt="Aperçus des onglets regroupés par espace"><br><b>Tous les onglets d’un coup.</b> ⇧⌘\ affiche tous les espaces. Tapez pour filtrer.</td>
   </tr>
   <tr>
     <td width="50%"><img src="../../../site/assets/win-mini.webp" alt="Le spécimen de caractères « Typography » ouvert dans Zigzag Mini au-dessus d’un répertoire de lettres"><br><b>Zigzag Mini.</b> Cliquez sur un lien en maintenant Maj pour y jeter un œil sans perdre votre place.</td>
-    <td width="50%"><img src="../../../site/assets/clips/reader.jpg" alt="Un essai de The Public Domain Review dans Lecteur"><br><b>Lecteur.</b> Les longues lectures, sans le fouillis.</td>
+    <td width="50%"><img src="../../../site/assets/clips/reader.jpg" alt="Un article sur l’espacement des lettres dans le Lecteur"><br><b>Lecteur.</b> Les longues lectures, sans le fouillis.</td>
   </tr>
 </table>
 

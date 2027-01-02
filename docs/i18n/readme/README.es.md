@@ -45,12 +45,12 @@ Hola, soy Zigao, estudiante de bachillerato en Shanghái. Usaba Arc todos los d�
 
 <table>
   <tr>
-    <td width="50%"><img src="../../../site/assets/clips/split.jpg" alt="Split View: Fonts In Use junto a Grilli Type"><br><b>Split View.</b> Arrastra una pestaña a la página para abrirla al lado, hasta cuatro a la vez.</td>
-    <td width="50%"><img src="../../../docs/all-tabs.jpg" alt="Todas las pestañas de tres espacios mostradas como tarjetas"><br><b>Todas las pestañas a la vez.</b> ⇧⌘\ muestra todos los espacios. Escribe para filtrar.</td>
+    <td width="50%"><img src="../../../site/assets/clips/split.jpg" alt="Muestras de Georgia y Helvetica Neue una junto a otra"><br><b>Split View.</b> Arrastra una pestaña a la página para abrirla al lado, hasta cuatro a la vez.</td>
+    <td width="50%"><img src="../../../site/assets/clips/desk.jpg" alt="Vistas previas de pestañas agrupadas por espacio"><br><b>Todas las pestañas a la vez.</b> ⇧⌘\ muestra todos los espacios. Escribe para filtrar.</td>
   </tr>
   <tr>
     <td width="50%"><img src="../../../site/assets/win-mini.webp" alt="Zigzag Mini muestra la página de muestras tipográficas «Typography» sobre un índice de letras"><br><b>Zigzag Mini.</b> Haz ⇧-clic en un enlace para echarle un vistazo sin perder tu sitio.</td>
-    <td width="50%"><img src="../../../site/assets/clips/reader.jpg" alt="Un ensayo de The Public Domain Review en el Lector"><br><b>Lector.</b> Lecturas largas, sin distracciones.</td>
+    <td width="50%"><img src="../../../site/assets/clips/reader.jpg" alt="Un artículo sobre el espaciado entre letras en el Lector"><br><b>Lector.</b> Lecturas largas, sin distracciones.</td>
   </tr>
 </table>
 

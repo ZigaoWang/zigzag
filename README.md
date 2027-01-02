@@ -52,12 +52,12 @@ host are the update feed and a short list of ad blocking fixes, and if they went
 
 <table>
   <tr>
-    <td width="50%"><img src="site/assets/clips/split.jpg" alt="Split view: Fonts In Use beside Grilli Type"><br><b>Split View.</b> Drag a tab onto the page to open it beside, up to four at once.</td>
-    <td width="50%"><img src="docs/all-tabs.jpg" alt="Every tab across three spaces shown as cards"><br><b>Every tab at once.</b> ⇧⌘\ shows every space. Type to filter.</td>
+    <td width="50%"><img src="site/assets/clips/split.jpg" alt="Georgia and Helvetica Neue type specimens side by side"><br><b>Split View.</b> Drag a tab onto the page to open it beside, up to four at once.</td>
+    <td width="50%"><img src="site/assets/clips/desk.jpg" alt="Tab previews grouped by space"><br><b>Every tab at once.</b> ⇧⌘\ shows every space. Type to filter.</td>
   </tr>
   <tr>
     <td width="50%"><img src="site/assets/win-mini.webp" alt="Zigzag Mini showing a type specimen titled “Typography” over a letterform index"><br><b>Zigzag Mini.</b> Shift-click a link to glance at it without losing your place.</td>
-    <td width="50%"><img src="site/assets/clips/reader.jpg" alt="An essay from The Public Domain Review in Reader"><br><b>Reader.</b> Long reads, without the clutter.</td>
+    <td width="50%"><img src="site/assets/clips/reader.jpg" alt="An article about letter spacing in Reader"><br><b>Reader.</b> Long reads, without the clutter.</td>
   </tr>
 </table>
 
