@@ -1697,7 +1697,7 @@
   Test: SwipeGestureTests.aOneColorIconTakesTheInkOfWhatItsOn
 - A page that moves to its own routes (pushState, as GitHub does) → each route is pictured as it's left by a click, and once it has drawn, so a swipe back to it shows its picture on every frame.
   Test: EverydayFlowsTests.swipingBackToAPushStateRouteShowsItsPictureEveryFrame
-- On a video feed, even with the player paused, clicks, route changes and scrolling never queue a full-page swipe picture ahead of input. Swiping uses an existing picture of that route or the page color. An ordinary page loaded afterwards gets its own picture.
+- On a video feed, clicks, route changes and scrolling never queue a full-page swipe picture ahead of input. This includes a newly inserted video that starts before the first player report and a player paused after playback. Swiping uses an existing picture of that route or the page color. An ordinary page loaded afterwards gets its own picture.
   Test: EverydayFlowsTests.aVideoFeedDoesNotQueueSwipePicturesAheadOfClicks
 - Going back to a page a form led to, which asks before it sends the form again → the page still showing isn't pictured in its place: a swipe back to it later shows its own picture.
   Test: LeavePageTests.askingOnTheWayBackLeavesTheSwipesPicture
