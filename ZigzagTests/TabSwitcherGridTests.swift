@@ -224,6 +224,24 @@ struct TabSwitcherGridTests {
         try await body(controller, window, tabs)
     }
 
+    @Test func theSidebarStaysOutOfTheOverviewGlassUntilDismissed() async throws {
+        try await inOverview { controller, _, _ in
+            let frame = controller.root.cardFrame
+            let form = controller.root.sidebarForm
+            #expect(controller.sidebar.alphaValue == 0)
+            // Reverse the close while the page is still coming forward.
+            controller.desk.hide(openingTab: nil)
+            controller.desk.show()
+            #expect(await until { controller.root.glassCovered })
+            #expect(controller.sidebar.alphaValue == 0)
+            controller.desk.hide(openingTab: nil)
+            #expect(await until { controller.desk.debugIsPutAway })
+            #expect(controller.sidebar.alphaValue == 1)
+            #expect(controller.root.sidebarForm == form)
+            #expect(controller.root.cardFrame == frame)
+        }
+    }
+
     /// Closing the card of the tab you're on, in Reader or not, brings another tab forward under the overview: the next
     /// key still goes to the overview.
     @Test(arguments: [false, true]) func theOverviewKeepsTheKeyboardAsCardsClose(reader: Bool) async throws {
