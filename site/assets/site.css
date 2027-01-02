@@ -54,8 +54,6 @@ main { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
 .hero .actions { margin-top: 28px; }
 /* The window on its own, for phones only (below). */
 .hero-window { display: none; }
-/* Product Hunt's own badge, under the closing Download. */
-.ph-badge { display: inline-block; margin-top: 20px; line-height: 0; }
 .hero .button { background: var(--navy); color: #fff; }
 .hero .gh.big { color: var(--navy); border-color: rgba(31, 45, 64, .25); }
 .hero .gh.big:hover { background: rgba(255, 255, 255, .35); }
@@ -260,7 +258,12 @@ main { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
 .letter p { margin: 14px 0 0; font-size: 16px; line-height: 1.65; color: var(--soft); }
 .letter p:first-of-type { color: var(--ink); }
 .story h2 .wm { height: .74em; }
-.letter .sign { color: var(--ink); font-weight: 600; }
+.letter .sign { color: var(--ink); font-weight: 600; margin-top: 20px; }
+.sign a, .foot-brand a[rel="author"] { color: var(--ink); white-space: nowrap; text-decoration: underline;
+  text-underline-offset: 4px; text-decoration-color: var(--line); }
+.sign a::after { content: " ↗" / ""; font-size: .9em; }
+.sign a:hover, .end a[rel="author"]:hover { text-decoration-color: currentColor; }
+a:focus-visible, summary:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; border-radius: 3px; }
 .beta-box { margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 15px; line-height: 1.6; color: var(--soft); }
 .beta-box b { color: var(--ink); } .beta-box a { color: var(--ink); }
 .story .faq { max-width: none; margin: 0; }
@@ -323,15 +326,19 @@ main { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
 .end > div:not(.foot-brand) a { display: block; margin: 0 0 8px; font-size: 14px; color: var(--soft); text-decoration: none; } .end > div a:hover { color: var(--ink); }
 .foot-h { margin: 0 0 12px; font-size: 13px; font-weight: 600; color: var(--ink); }
 .foot-brand p { margin: 10px 0 0; font-size: 14px; color: var(--soft); }
-.foot-brand .nav-home { margin: 0; }
-.end .fine { grid-column: 1 / -1; margin: 16px 0 0; }
+.foot-brand a[rel="author"] { font-weight: 500; }
+.end .fine { grid-column: 1 / -1; margin: 0; }
 /* The other pages' footer: one centered row of links and the copyright under the full-width line, not the home page's columns. */
 .end.end-simple { display: block; padding: 28px 24px 64px; text-align: center; }
 .end.end-simple .fine { margin: 14px 0 0; }
 .end.end-simple .langs { justify-content: center; margin: 14px 0 0; }
 @media (max-width: 760px) {
   .nav-links, .nav-gh { display: none; } .hero-text { padding-top: 88px; }
-  .intro { grid-template-columns: 1fr; gap: 8px; } .end { grid-template-columns: 1fr 1fr; } .foot-brand { grid-column: 1 / -1; }
+  .intro { grid-template-columns: 1fr; gap: 8px; } .end { grid-template-columns: 1fr 1fr; gap: 24px 16px; padding: 32px 0; }
+  .foot-brand, .end > div:last-of-type { grid-column: 1 / -1; }
+  .end > div:last-of-type { display: flex; flex-wrap: wrap; column-gap: 18px; }
+  .end > div:last-of-type .foot-h { flex-basis: 100%; }
+  .end > div a { overflow-wrap: anywhere; }
 }
 
 /* Size: a plain chart on the page, like a benchmark, Zigzag's bar the one in color. */
@@ -353,8 +360,8 @@ main { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
 
 /* The hero, pared back: a headline, one line, one button, and a quiet link. */
 .hero-text { padding-top: 120px; }
-.hero .tag, .hero h1.tag { margin: 0; font-size: clamp(40px, 5.4vw, 68px); letter-spacing: -0.025em; line-height: 1.02; }
-.hero .sub { margin-top: 18px; font-size: clamp(17px, 1.5vw, 19px); color: rgba(31, 45, 64, .7); }
+.hero .tag, .hero h1.tag { text-wrap: balance; margin: 0; font-size: clamp(40px, 5.4vw, 68px); letter-spacing: -0.025em; line-height: 1.02; }
+.hero .sub { margin-top: 18px; font-size: clamp(17px, 1.5vw, 19px); color: rgba(31, 45, 64, .88); text-wrap: balance; }
 .hero .actions { gap: 24px; margin-top: 32px; }
 .text-link { font-size: 15px; font-weight: 500; color: #1F2D40; text-decoration: none; }
 .text-link::after { content: " →"; } .text-link:hover { text-decoration: underline; text-underline-offset: 4px; }
@@ -547,3 +554,4 @@ main, .nav { max-width: 1240px; }
 /* The home page in each of the app's languages, as a line of their own names in the footer. */
 .end .langs { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 8px 0 0; font-size: 13px; }
 .end .langs a { color: var(--soft); } .end .langs a:hover, .end .langs a[aria-current] { color: var(--ink); }
+.end .langs a[aria-current] { font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
