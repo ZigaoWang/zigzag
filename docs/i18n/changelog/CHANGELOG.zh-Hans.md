@@ -71,6 +71,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 在“设置 › 外观 › 顶部栏高度”中选择“紧凑”，就能降低顶部栏的高度。默认仍为“标准”。感谢 [Lakeland97](https://github.com/Lakeland97)。([#1090](https://github.com/ZigaoWang/zigzag/pull/1090))
 
 ### 更改
+- 记录诊断数据时，倒计时和“停止”按钮始终对齐。
 - 在侧边栏拖动固定页面和文件夹时，会正好落在线条指示的位置。在打开的文件夹名称正下方松开，会放进它的最上面；在它最后一行下方，往右移一格就留在文件夹里。拖着停在关着的文件夹上它会打开，靠近列表上下边缘时列表会滚动，空文件夹保持原位，一次 ⌘Z 就能撤销移动。感谢 [datarip](https://github.com/datarip)。([#729](https://github.com/ZigaoWang/zigzag/pull/729))
 - 把标签页或固定行拖到另一个窗口的侧边栏，会落在那个窗口线条指示的位置，选中的标签页也会一起过去。在那个窗口的固定行之间松开的标签页会固定在那里，松在它的收藏上的会变成收藏。感谢 [datarip](https://github.com/datarip)。 ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 - 在侧边栏拖动一行时，半透明的副本现在挂在指针的右下方，指示落点和缩进的线条不再被副本挡住。感谢 [datarip](https://github.com/datarip)。 ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
@@ -95,6 +96,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 侧栏还能看到标签页标题时，鼠标移上去会保持你设置的宽度。只有缩到只剩图标时才会自动展开。
 
 ### 修复
+- 打开扩展弹窗时，标签页和文件夹的预览不再出现在弹窗后面。
 - 允许扩展在无痕浏览窗口中使用后，该扩展的代理设置现在也会在这些窗口中生效。仅为普通窗口设置的代理仍只在普通窗口中生效。感谢 [Anas923](https://github.com/Anas923)。 ([#1132](https://github.com/ZigaoWang/zigzag/issues/1132))
 - 如果 WebKit 停止了后台标签页，回到该标签页时，Zigzag 可以恢复视频的播放进度。页面重新加载时，必须只有原来那一个视频，且视频已准备好播放。Zigzag 不会自动播放视频。 ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - 信息流中最新的视频正在出声时，Zigzag 会跳过对之前视频的声音检查。 ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))

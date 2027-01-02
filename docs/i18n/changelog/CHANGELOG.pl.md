@@ -63,6 +63,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Aby obniżyć górny pasek, wybierz opcję Kompaktowa w Ustawienia › Wygląd › Wysokość górnego paska. Domyślną opcją pozostaje Standardowa. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#1090](https://github.com/ZigaoWang/zigzag/pull/1090))
 
 ### Zmieniono
+- Podczas rejestrowania danych diagnostycznych licznik czasu i przycisk „Zatrzymaj” pozostają w jednej linii.
 - Przypięte strony i foldery przeciągane na pasku bocznym trafiają dokładnie tam, gdzie pokazuje linia. Upuszczony tuż pod nazwą otwartego folderu wiersz trafia na jego początek; pod ostatnim wierszem krok w prawo zostawia go w środku. Zamknięty folder otwiera się, gdy przytrzymasz nad nim przeciąganie, lista przewija się przy górnej lub dolnej krawędzi, pusty folder zachowuje swoje miejsce, a jedno ⌘Z cofa przeniesienie. Podziękowania dla [datarip](https://github.com/datarip). ([#729](https://github.com/ZigaoWang/zigzag/pull/729))
 - Karta lub przypięty wiersz przeciągnięte na pasek boczny innego okna trafiają tam, gdzie pokazuje jego linia, a wybrane karty idą razem. Karta upuszczona między przypiętymi wierszami tego okna zostaje tam przypięta, a upuszczona na ulubionych staje się ulubioną. Dzięki [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 - Podczas przeciągania wiersza na pasku bocznym przezroczysta kopia wisi teraz tuż pod wskaźnikiem i na prawo od niego, więc linia pokazująca, gdzie trafi i jak głęboko jest wcięta, pozostaje widoczna zamiast chować się pod kopią. Dzięki [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
@@ -87,6 +88,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Gdy widać tytuły kart, pasek boczny zachowuje wybraną szerokość po najechaniu wskaźnikiem. Nadal się rozszerza, gdy widać tylko ikony.
 
 ### Naprawiono
+- Podglądy kart i folderów nie pojawiają się już za otwartym okienkiem rozszerzenia.
 - Okna prywatne korzystają teraz z serwera proxy rozszerzenia, jeśli zezwolisz na jego działanie w tych oknach. Serwer proxy ustawiony przez rozszerzenie tylko dla zwykłych okien działa wyłącznie w nich. Dziękujemy [Anas923](https://github.com/Anas923). ([#1132](https://github.com/ZigaoWang/zigzag/issues/1132))
 - Jeśli WebKit zatrzyma kartę w tle, po powrocie do niej Zigzag może przywrócić pozycję odtwarzania filmu. Musi to być ten sam film, jedyny na stronie i gotowy do odtworzenia po jej ponownym wczytaniu. Zigzag nie uruchamia odtwarzania. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - Gdy najnowszy film w kanale jest odtwarzany z dźwiękiem, Zigzag nie sprawdza już, czy słychać też wcześniejsze filmy. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))

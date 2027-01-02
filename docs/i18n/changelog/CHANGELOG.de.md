@@ -63,6 +63,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Für eine schmalere Leiste wähle unter „Einstellungen“ › „Erscheinungsbild“ › „Höhe der oberen Leiste“ die Option „Kompakt“. „Standard“ bleibt voreingestellt. Danke an [Lakeland97](https://github.com/Lakeland97). ([#1090](https://github.com/ZigaoWang/zigzag/pull/1090))
 
 ### Geändert
+- Beim Aufzeichnen von Diagnosedaten bleiben der Countdown und die Taste „Stoppen“ auf einer Höhe.
 - Angeheftete Seiten und Ordner landen beim Ziehen in der Seitenleiste genau dort, wo die Linie es zeigt. Direkt unter dem Namen eines offenen Ordners losgelassen, kommt die Zeile ganz oben hinein; unter seiner letzten Zeile bleibt sie mit einem Schritt nach rechts darin. Ein geschlossener Ordner öffnet sich, wenn du eine Zeile darauf hältst, die Liste scrollt nahe ihrem oberen oder unteren Rand, ein leerer Ordner behält seinen Platz, und ein ⌘Z macht eine Verschiebung rückgängig. Danke an [datarip](https://github.com/datarip). ([#729](https://github.com/ZigaoWang/zigzag/pull/729))
 - Ein Tab oder eine angeheftete Zeile, in die Seitenleiste eines anderen Fensters gezogen, landet dort, wo dessen Linie es zeigt, und ausgewählte Tabs kommen gemeinsam mit. Ein Tab, der zwischen den angehefteten Zeilen dieses Fensters losgelassen wird, wird dort angeheftet, und einer auf seinen Favoriten wird ein Favorit. Danke an [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 - Beim Ziehen einer Zeile in der Seitenleiste hängt die durchscheinende Kopie jetzt knapp unter und rechts neben dem Zeiger, sodass die Linie, die zeigt, wo sie landet und wie weit sie eingerückt ist, sichtbar bleibt statt unter der Kopie. Danke an [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
@@ -87,6 +88,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Wenn Tabtitel sichtbar sind, behält die Seitenleiste beim Darüberfahren ihre Breite. Sind nur Symbole sichtbar, wird sie weiterhin breiter.
 
 ### Behoben
+- Hinter einem geöffneten Erweiterungsfenster erscheinen keine Vorschauen von Tabs oder Ordnern mehr.
 - Private Fenster verwenden jetzt den Proxy einer Erweiterung, wenn du sie dort zulässt. Legt die Erweiterung den Proxy nur für normale Fenster fest, gilt er nur dort. Danke an [Anas923](https://github.com/Anas923). ([#1132](https://github.com/ZigaoWang/zigzag/issues/1132))
 - Wenn WebKit einen Tab im Hintergrund stoppt, kann Zigzag bei deiner Rückkehr wieder zur letzten Stelle im Video springen. Dafür muss dasselbe Video das einzige auf der Seite und beim Neuladen bereit sein. Zigzag startet die Wiedergabe nicht. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - Wenn der neueste Clip im Feed mit Ton läuft, prüft Zigzag die vorherigen Clips nicht mehr auf Ton. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))

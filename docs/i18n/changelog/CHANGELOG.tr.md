@@ -63,6 +63,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Üst çubuğu inceltmek için Ayarlar › Görünüm › Üst çubuğun yüksekliği bölümünde Kompakt’ı seçin. Varsayılan seçenek yine Standart. [Lakeland97](https://github.com/Lakeland97)’e teşekkürler. ([#1090](https://github.com/ZigaoWang/zigzag/pull/1090))
 
 ### Değişiklikler
+- Tanılama verileri kaydedilirken geri sayım ve Durdur düğmesi aynı hizada kalır.
 - Kenar çubuğunda sürüklenen sabitlenmiş sayfalar ve klasörler tam çizginin gösterdiği yere bırakılır. Açık bir klasörün adının hemen altına bırakılan satır en üstüne girer; son satırının altında bir adım sağa gitmek onu içeride tutar. Kapalı bir klasör, üzerinde sürüklemeyi beklettiğinizde açılır, liste üst ya da alt kenarına yaklaşınca kayar, boş bir klasör yerini korur ve tek bir ⌘Z taşımayı geri alır. Teşekkürler: [datarip](https://github.com/datarip). ([#729](https://github.com/ZigaoWang/zigzag/pull/729))
 - Başka bir pencerenin kenar çubuğuna sürüklenen bir sekme ya da sabitlenmiş satır, o pencerenin çizgisinin gösterdiği yere iner ve seçilen sekmeler birlikte gider. O pencerenin sabitlenmiş satırları arasına bırakılan sekme orada sabitlenir, favorilerinin üzerine bırakılan ise favori olur. [datarip](https://github.com/datarip)’ye teşekkürler. ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 - Kenar çubuğunda bir satırı sürüklerken yarı saydam kopya artık işaretçinin hemen altında ve sağında durur; böylece nereye ineceğini ve ne kadar içeride olacağını gösteren çizgi kopyanın altında kalmaz, görünür kalır. [datarip](https://github.com/datarip)’ye teşekkürler. ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
@@ -87,6 +88,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Sekme başlıkları görünüyorsa imleci üzerine getirdiğinizde kenar çubuğu seçtiğiniz genişlikte kalır. Yalnızca simgeler görünüyorsa genişlemeye devam eder.
 
 ### Düzeltmeler
+- Sekme ve klasör önizlemeleri artık genişletmenin açılır penceresinin arkasında görünmüyor.
 - Özel pencerelerde çalışmasına izin verdiğiniz uzantıların vekil sunucu ayarları artık bu pencerelerde de geçerli. Uzantının yalnızca normal pencereler için ayarladığı vekil sunucu sadece o pencerelerde kullanılır. Katkıda bulunan [Anas923](https://github.com/Anas923) kullanıcısına teşekkürler. ([#1132](https://github.com/ZigaoWang/zigzag/issues/1132))
 - WebKit arka plandaki bir sekmeyi durdurursa Zigzag, sekmeye döndüğünüzde videoyu kaldığınız yere getirebilir. Sayfa yeniden yüklendiğinde aynı video sayfadaki tek video olmalı ve oynatılmaya hazır olmalıdır. Zigzag oynatmayı başlatmaz. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - Akıştaki en son video sesli oynatılıyorsa Zigzag önceki videolardan da ses gelip gelmediğini artık kontrol etmez. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))

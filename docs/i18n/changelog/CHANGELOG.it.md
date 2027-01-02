@@ -63,6 +63,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Per ridurre l’altezza della barra superiore, scegli Compatta in Impostazioni › Aspetto › Altezza della barra superiore. Normale resta l’opzione predefinita. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#1090](https://github.com/ZigaoWang/zigzag/pull/1090))
 
 ### Modifiche
+- Durante la registrazione dei dati diagnostici, il conto alla rovescia e il pulsante Ferma restano allineati.
 - Le pagine fissate e le cartelle trascinate nella barra laterale finiscono esattamente dove mostra la linea. Rilasciata appena sotto il nome di una cartella aperta, la riga entra in cima; sotto la sua ultima riga, un passo a destra la tiene dentro. Una cartella chiusa si apre se ci tieni sopra il trascinamento, l'elenco scorre vicino al bordo superiore o inferiore, una cartella vuota mantiene il suo posto e un solo ⌘Z annulla lo spostamento. Grazie a [datarip](https://github.com/datarip). ([#729](https://github.com/ZigaoWang/zigzag/pull/729))
 - Una scheda o una riga fissata trascinata nella barra laterale di un’altra finestra arriva dove mostra la sua linea, e le schede scelte vanno insieme. Una scheda rilasciata tra le righe fissate di quella finestra viene fissata lì, e una rilasciata sui suoi preferiti diventa un preferito. Grazie a [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 - Mentre trascini una riga nella barra laterale, la copia trasparente ora sta appena sotto e a destra del puntatore, così la linea che mostra dove arriverà, e quanto è rientrata, resta visibile invece di finire sotto la copia. Grazie a [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
@@ -87,6 +88,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Quando i titoli dei pannelli sono visibili, la barra laterale mantiene la larghezza scelta al passaggio del puntatore. Si allarga ancora se mostra solo le icone.
 
 ### Correzioni
+- Le anteprime di pannelli e cartelle non compaiono più dietro la finestra a comparsa di un’estensione.
 - Le finestre private ora usano il proxy di un’estensione se ne autorizzi l’uso in queste finestre. Se l’estensione imposta un proxy solo per le finestre normali, il proxy si applica solo a quelle. Grazie a [Anas923](https://github.com/Anas923). ([#1132](https://github.com/ZigaoWang/zigzag/issues/1132))
 - Se WebKit interrompe una scheda in secondo piano, al tuo ritorno Zigzag può riportare il video al punto in cui eri. Deve essere lo stesso video, l’unico sulla pagina, e deve essere pronto quando la pagina si ricarica. Zigzag non avvia la riproduzione. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - Se l’ultimo video del feed è in riproduzione con l’audio, Zigzag non controlla più se anche i precedenti emettono suoni. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))

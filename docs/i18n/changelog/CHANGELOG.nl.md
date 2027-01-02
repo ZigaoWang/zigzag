@@ -63,6 +63,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Kies Compact in Instellingen › Uiterlijk › Hoogte van de bovenbalk voor een lagere balk. Normaal blijft de standaardinstelling. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#1090](https://github.com/ZigaoWang/zigzag/pull/1090))
 
 ### Gewijzigd
+- Tijdens het vastleggen van diagnostische gegevens blijven de afteltimer en de stopknop op één lijn.
 - Vastgezette pagina's en mappen die je in de zijbalk sleept, landen precies waar de lijn het aangeeft. Laat je los net onder de naam van een open map, dan komt de rij er bovenaan in; onder de laatste rij blijft hij er met een stap naar rechts in. Een gesloten map gaat open als je de sleep erop houdt, de lijst scrolt vlak bij de boven- of onderrand, een lege map houdt zijn plek, en één ⌘Z maakt een verplaatsing ongedaan. Met dank aan [datarip](https://github.com/datarip). ([#729](https://github.com/ZigaoWang/zigzag/pull/729))
 - Een tab of vastgezette rij die je naar de zijbalk van een ander venster sleept, komt waar de lijn daar het aangeeft, en gekozen tabs gaan mee. Een tab die je tussen de vastgezette rijen van dat venster loslaat, wordt daar vastgezet, en een tab op de favorieten wordt een favoriet. Met dank aan [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 - Terwijl je een rij in de zijbalk sleept, hangt de doorzichtige kopie nu net onder en rechts van de aanwijzer, zodat de lijn die laat zien waar hij komt, en hoe ver hij inspringt, zichtbaar blijft in plaats van onder de kopie. Met dank aan [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
@@ -87,6 +88,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Als de tabtitels zichtbaar zijn, behoudt de navigatiekolom de gekozen breedte als je de aanwijzer erover beweegt. Bij alleen symbolen wordt de kolom nog steeds breder.
 
 ### Opgelost
+- Voorvertoningen van tabbladen en mappen verschijnen niet meer achter een geopende pop-up van een extensie.
 - Privévensters gebruiken nu de proxy van een extensie als je die extensie daar toestaat. Een proxy die de extensie alleen voor gewone vensters instelt, geldt alleen voor die vensters. Met dank aan [Anas923](https://github.com/Anas923). ([#1132](https://github.com/ZigaoWang/zigzag/issues/1132))
 - Als WebKit een tabblad op de achtergrond stopt, kan Zigzag bij terugkeer je positie in de video herstellen. Dezelfde video moet de enige op de pagina zijn en klaarstaan zodra de pagina opnieuw is geladen. Zigzag start de video niet. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - Als de nieuwste clip in een feed geluid afspeelt, controleert Zigzag niet meer of eerdere clips ook geluid afspelen. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
