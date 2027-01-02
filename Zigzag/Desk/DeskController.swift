@@ -72,23 +72,11 @@ final class DeskHeaderView: InteractiveView {
     override func stateDidChange(animated: Bool) { label.alphaValue = isHovered ? 1 : 0.92 }
 }
 
-/// The desk stands on the window's own frame, painted as the window paints it: the frosted desktop for a see-through
-/// space with the space's color washed over it, or the color solid, with its gradient and grain. So the desk reads as
-/// the sidebar opened up to fill the window, not a different surface laid over it.
+/// A single opaque space gradient keeps the page and sidebar out of the overview, even
+/// while the window switches off its own glass at the end of the opening animation.
 final class DeskFrameView: NSView {
-    private let glass: NSVisualEffectView = {
-        let glass = NSVisualEffectView()
-        glass.blendingMode = .behindWindow
-        glass.material = .sidebar
-        glass.state = .followsWindowActiveState
-        return glass
-    }()
     private let wash = CAGradientLayer()
     private let grain = CALayer()
-    /// Holds the wash and grain in a view of its own, so AppKit keeps them above the glass.
-    private let paint = NSView()
-    /// Liquid Glass for a clear space, once one asks for it.
-    private var clearGlass: NSView?
     /// Last paint, repainted on appearance change.
     private var painted: (space: SpaceInfo, isPrivate: Bool)?
     /// Called after an appearance change repaint.
@@ -97,25 +85,18 @@ final class DeskFrameView: NSView {
     override init(frame: NSRect) {
         super.init(frame: frame)
         wantsLayer = true
-        glass.autoresizingMask = [.width, .height]
-        addSubview(glass)
-        paint.wantsLayer = true
-        paint.autoresizingMask = [.width, .height]
-        addSubview(paint)
         // Sized by hand in `layout` and `paint` only: resizing with the layer too would add each change twice, and the
         // wash would grow past the window, showing only part of the fade.
-        paint.layer?.addSublayer(wash)
+        layer?.addSublayer(wash)
         // The window's own grain, so the overview's color and texture are the frame's exactly.
         grain.backgroundColor = MaterialImages.grain.cgColor
-        paint.layer?.addSublayer(grain)
+        layer?.addSublayer(grain)
     }
 
     required init?(coder: NSCoder) { fatalError() }
 
     override func layout() {
         super.layout()
-        glass.frame = bounds
-        paint.frame = bounds
         Tokens.Motion.withoutAnimation { wash.frame = bounds; grain.frame = bounds }
     }
 
@@ -126,40 +107,10 @@ final class DeskFrameView: NSView {
         appearanceChanged?()
     }
 
-    /// The same choices `BrowserWindowController.render` makes for the frame.
     func paint(_ space: SpaceInfo, isPrivate: Bool) {
         painted = (space, isPrivate)
-        let (color, end, clear) = SpaceFrameView.frameColors(of: space, isPrivate: isPrivate)
-        glass.isHidden = !clear
-        glass.frame = bounds
-        // Clear glass, as the window has it: Liquid Glass tinted with the space's color, the grain inside it.
-        let liquid = clear && space.usesClearGlass
-        if #available(macOS 26.0, *), liquid {
-            glass.isHidden = true
-            let view = clearGlass as? NSGlassEffectView ?? {
-                let made = NSGlassEffectView()
-                made.style = .regular
-                made.cornerRadius = 0
-                made.autoresizingMask = [.width, .height]
-                let content = NSView()
-                content.wantsLayer = true
-                made.contentView = content
-                addSubview(made, positioned: .above, relativeTo: glass)
-                clearGlass = made
-                return made
-            }()
-            view.isHidden = false
-            view.frame = bounds
-            view.tintColor = color
-            if grain.superlayer !== view.contentView?.layer { view.contentView?.layer?.addSublayer(grain) }
-            // The color is in the glass; no wash on top of it.
-            Tokens.Motion.withoutAnimation { wash.opacity = 0 }
-        } else {
-            clearGlass?.isHidden = true
-            Tokens.Motion.withoutAnimation { wash.opacity = 1 }
-            if grain.superlayer !== paint.layer { paint.layer?.addSublayer(grain) }
-        }
-        paint.frame = bounds
+        let color = isPrivate ? SpaceColor.graphite.background : space.frameBackground
+        let end = isPrivate ? nil : space.frameBackground2
         Tokens.Motion.withoutAnimation { wash.frame = bounds; grain.frame = bounds }
         let r = space.gradientAngle * .pi / 180
         // The window's frame is flipped and this view isn't: y runs the other way here, so the fade goes the same way.
@@ -503,7 +454,7 @@ final class DeskController {
         meter.mark("laid out")
         #endif
 
-        // The overview's glass can pick up the rows underneath. Fade the sidebar itself, leaving
+        // Fade the rows as the overview comes in, leaving
         // its container's reveal animation and the page frame used by the zoom alone.
         fade(controller.sidebar, to: 0, duration: Tokens.Motion.reduceMotion ? Tokens.Motion.crossfade : Tokens.Motion.standard)
         guard !Tokens.Motion.reduceMotion else {

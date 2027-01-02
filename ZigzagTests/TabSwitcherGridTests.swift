@@ -224,6 +224,24 @@ struct TabSwitcherGridTests {
         try await body(controller, window, tabs)
     }
 
+    @Test func overviewCoversTheWholeWindowEvenInClearSpaces() throws {
+        let view = DeskFrameView(frame: NSRect(x: 0, y: 0, width: 640, height: 360))
+        var space = SpaceInfo(name: "Overview", color: .navy)
+        for transparency in [0.0, 0.5, 1.0] {
+            space.translucency = transparency
+            view.paint(space, isPrivate: false)
+            for width in [640, 960] {
+                view.setFrameSize(NSSize(width: width, height: 360))
+                view.layoutSubtreeIfNeeded()
+                let gradient = try #require(view.layer?.sublayers?.compactMap { $0 as? CAGradientLayer }.first)
+                #expect(gradient.frame == view.bounds)
+                let colors = try #require(gradient.colors as? [CGColor])
+                #expect(colors.count == 2)
+                #expect(colors.allSatisfy { $0.alpha == 1 })
+            }
+        }
+    }
+
     @Test func theSidebarStaysOutOfTheOverviewGlassUntilDismissed() async throws {
         try await inOverview { controller, _, _ in
             let frame = controller.root.cardFrame
