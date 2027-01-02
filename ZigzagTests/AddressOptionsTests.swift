@@ -149,20 +149,8 @@ struct AddressOptionsTests {
         manager.select(tab)
         let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1200, height: 600))
         defer { controller.commandBar.dismiss(restoringFocus: false); controller.window?.close() }
-        let board = NSPasteboard.general
-        let saved = board.pasteboardItems?.map { item in
-            Dictionary(uniqueKeysWithValues: item.types.compactMap { type in item.data(forType: type).map { (type, $0) } })
-        } ?? []
-        defer {
-            board.clearContents()
-            if !saved.isEmpty {
-                board.writeObjects(saved.map { parts -> NSPasteboardWriting in
-                    let item = NSPasteboardItem()
-                    for (type, data) in parts { item.setData(data, forType: type) }
-                    return item
-                })
-            }
-        }
+        let board = NSPasteboard.withUniqueName()
+        defer { board.releaseGlobally() }
         func check(_ values: [String: Any], _ note: String) throws {
             try Self.with(values) {
                 let site = values[AddressOptions.fullKey] == nil
@@ -176,7 +164,8 @@ struct AddressOptionsTests {
                 #expect(controller.commandBar.isVisible && controller.commandBar.mode == .editCurrent, "\(note)")
                 #expect(controller.commandBar.debugState["field"] as? String == url.absoluteString, "\(note)")
                 controller.commandBar.dismiss(restoringFocus: false)
-                controller.copyPageURL(nil)
+                board.clearContents()
+                controller.copyPageURL(to: board)
                 #expect(board.string(forType: .string) == url.absoluteString, "\(note)")
             }
         }

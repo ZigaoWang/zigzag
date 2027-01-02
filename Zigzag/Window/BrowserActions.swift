@@ -77,8 +77,8 @@ extension BrowserWindowController: NSMenuItemValidation {
     }
 
     /// Copies a link without tracking parameters, with its title as rich text, and shows a toast.
-    func copyLink(_ url: URL, title: String?) {
-        CleanLink.write(FilePages.source(of: url) ?? url, title: title)
+    func copyLink(_ url: URL, title: String?, to board: NSPasteboard = .general) {
+        CleanLink.write(FilePages.source(of: url) ?? url, title: title, to: board)
         Toast.show(String(localized: "Link copied", comment: "Toast after the page's address is copied."), symbol: "link", in: self)
     }
 
@@ -245,9 +245,11 @@ extension BrowserWindowController: NSMenuItemValidation {
 
     // MARK: Edit
 
-    @objc func copyPageURL(_ sender: Any?) {
+    @objc func copyPageURL(_ sender: Any?) { copyPageURL(to: .general) }
+
+    func copyPageURL(to board: NSPasteboard) {
         guard let tab = selectedTab, let url = tab.url else { return }
-        copyLink(url, title: tab.displayTitle)
+        copyLink(url, title: tab.displayTitle, to: board)
     }
 
     @objc func copyPageURLAsMarkdown(_ sender: Any?) {
