@@ -5350,7 +5350,17 @@ final class EmptySpaceMark: NSView {
     override func viewDidChangeEffectiveAppearance() { super.viewDidChangeEffectiveAppearance(); needsDisplay = true }
     override func layout() { super.layout(); needsDisplay = true }
 
-    override func draw(_ dirtyRect: NSRect) {
+    nonisolated override func draw(_ dirtyRect: NSRect) {
+        // WebKit can ask the window behind a document to redraw on its print thread.
+        // The mark belongs to the screen, so defer that redraw to the window's next display pass.
+        guard Thread.isMainThread else {
+            DispatchQueue.main.async { [weak self] in self?.needsDisplay = true }
+            return
+        }
+        MainActor.assumeIsolated { drawMark() }
+    }
+
+    private func drawMark() {
         guard let context = NSGraphicsContext.current?.cgContext else { return }
         // A dark space has little to shade, so light carries the cut; a light one has little to light, so shade does.
         let dark = effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
