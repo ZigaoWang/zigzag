@@ -2918,6 +2918,7 @@ final class BrowserRootView: SpaceFrameView {
             include(strip.convert(strip.bounds, to: self))
         }
         if !sidebarContainer.isHiddenOrHasHiddenAncestor, sidebarContainer.frame.intersects(bounds) {
+            let sidebar = sidebarContainer.sidebar
             for view in [sidebar.sidebarButton, sidebar.backButton, sidebar.forwardButton, sidebar.reloadButton, sidebar.address]
                 where view.isDescendant(of: sidebar) {
                 includeView(view)

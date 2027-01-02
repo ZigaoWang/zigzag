@@ -25,6 +25,9 @@ final class TitlebarBandRouter {
 
     weak var window: BrowserWindow?
     private var pressTargets: [Int: NSView] = [:]
+    /// Whether the last pointer move was in the titlebar/toolbar band, so leaving it clears hover without refreshing
+    /// hover for every move across the page.
+    private var pointerInBand = false
     /// When a press last went directly to a top-bar control, so a finger's tap there isn't clicked twice.
     private(set) var lastTitlebarPress: TimeInterval = 0
 
@@ -76,8 +79,10 @@ final class TitlebarBandRouter {
         guard let window else { return false }
         switch event.type {
         case .mouseMoved:
-            refreshHover(at: event.locationInWindow)
-            if isPointInBand(event.locationInWindow), let content = window.contentView {
+            let inBand = isPointInBand(event.locationInWindow)
+            if inBand || pointerInBand { refreshHover(at: event.locationInWindow) }
+            pointerInBand = inBand
+            if inBand, let content = window.contentView {
                 let frame = content.superview
                 let frameHit = frame?.hitTest(frame?.convert(event.locationInWindow, from: nil) ?? .zero)
                 if frameHit?.isDescendant(of: content) != true {
