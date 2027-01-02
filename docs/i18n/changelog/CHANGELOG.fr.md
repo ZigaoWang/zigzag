@@ -14,7 +14,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Faites glisser la poignée vers le bas au-delà de la taille Normale, puis relâchez-la pour afficher la barre de signets dans toutes les fenêtres. Merci à [Lakeland97](https://github.com/Lakeland97). ([#1093](https://github.com/ZigaoWang/zigzag/issues/1093))
 - Pour masquer la barre supérieure, faites glisser sa poignée vers le haut au-delà de la taille Compacte. Pour la réafficher, cliquez sur Annuler, faites glisser la poignée vers le bas depuis le bord supérieur ou choisissez Présentation › Afficher la barre supérieure. Merci à [Lakeland97](https://github.com/Lakeland97). ([#1096](https://github.com/ZigaoWang/zigzag/issues/1096))
 
-## [1.1.0] - 2026-12-18
+## [1.1.0] - 2027-01-02
 
 ### Nouveautés
 - « Ouvrir la section dans Zigzag Mini » dans le menu contextuel d’une page garde une partie de la page à l’écran, comme les ingrédients d’une recette : cliquez sur la partie et elle s’ouvre dans un Mini avec « Toujours au premier plan », à la taille de la fenêtre. « Afficher la page entière » dans la barre du Mini ramène le reste. Merci à [Lakeland97](https://github.com/Lakeland97). ([#784](https://github.com/ZigaoWang/zigzag/issues/784))
@@ -103,6 +103,8 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Si WebKit arrête un onglet en arrière-plan, Zigzag peut retrouver votre position dans la vidéo à votre retour. Il faut que la même vidéo soit la seule de la page et qu’elle soit prête au rechargement. Zigzag ne lance pas la lecture. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - Si le dernier clip du fil est lu avec le son, Zigzag ne vérifie plus si les clips précédents émettent aussi du son. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - Sur les pages où une vidéo est en cours de lecture ou en pause, la capture de la page entière pour l’aperçu lors du balayage pouvait retarder les clics de plusieurs secondes. Zigzag utilise désormais une capture précédente de cette page ou sa couleur de fond. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- Dès le début de la lecture d’une vidéo, Zigzag cesse de prendre des captures pour l’aperçu du balayage. Un clic suffit alors à mettre la vidéo en pause sans délai. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- Les onglets de la barre latérale ne sont plus visibles en arrière-plan dans la vue d’ensemble des onglets.
 - Au survol de la barre latérale repliée dans un espace vide, le séparateur s’arrondit désormais en haut et en bas, comme les coins d’une page. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
 - Dans la barre latérale depuis le bord de l’écran, laisser le pointeur sur la vignette d’un onglet épinglé ou d’un favori fait maintenant sortir sa page à côté de la barre latérale, comme sur la ligne d’un onglet. Sur la vignette d’un Split View ou d’un groupe de vignettes, c’est la page de la partie sous le pointeur qui sort. Merci à [Lakeland97](https://github.com/Lakeland97) de l’avoir signalé. ([#982](https://github.com/ZigaoWang/zigzag/issues/982))
 - Un dossier live conserve désormais les entrées du flux dont le seul lien est un lien magnet:, avec le nom du lien comme titre. En ouvrir une la confie à votre règle de lien ou à l’app qui ouvre les liens magnet, sans laisser d’onglet. Merci à [Lakeland97](https://github.com/Lakeland97) de l’avoir signalé. ([#976](https://github.com/ZigaoWang/zigzag/issues/976))

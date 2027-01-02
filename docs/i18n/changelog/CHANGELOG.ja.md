@@ -14,7 +14,7 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 - つまみを「標準」の位置より下にドラッグして放すと、すべてのウインドウにブックマークバーが表示されます。[Lakeland97](https://github.com/Lakeland97) さんに感謝します。([#1093](https://github.com/ZigaoWang/zigzag/issues/1093))
 - 上部バーのつまみを「コンパクト」の位置より上にドラッグすると、バーが隠れます。「取り消す」をクリックするか、ウインドウの上端から下にドラッグするか、「表示」›「上部バーを表示」を選ぶと元に戻ります。[Lakeland97](https://github.com/Lakeland97) さんに感謝します。([#1096](https://github.com/ZigaoWang/zigzag/issues/1096))
 
-## [1.1.0] - 2026-12-18
+## [1.1.0] - 2027-01-02
 
 ### 新機能
 - ページの右クリックメニューの「セクションをZigzag Miniで開く」で、レシピの材料などページの一部だけを表示したままにできます。その部分をクリックすると、「常に手前に表示」のMiniでウインドウに合わせて拡大して開きます。Miniのバーの「ページ全体を表示」で残りが戻ります。[Lakeland97](https://github.com/Lakeland97) に感謝します。([#784](https://github.com/ZigaoWang/zigzag/issues/784))
@@ -103,6 +103,8 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 - WebKit がバックグラウンドのタブを停止した場合、タブに戻ったときに Zigzag が動画の再生位置を復元できるようになりました。ページの再読み込み時に同じ動画が 1 本だけあり、再生の準備ができている場合に限ります。Zigzag が再生を開始することはありません。 ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - フィードで最新の動画から音が出ているときは、それ以前の動画からも音が出ているかどうかを確認しなくなりました。 ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - 動画を再生中または一時停止中のページでは、スワイプ時のプレビュー用にページ全体を撮影すると、クリックへの反応が数秒遅れることがありました。Zigzagはそのページの以前の画像か背景色を使うようになりました。 ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- 動画の再生が始まるとすぐにスワイプ用のプレビュー撮影を止めるため、クリックですぐに一時停止できます。 ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- すべてのタブを表示したときに、背景にサイドバーのタブが透けて見える問題を修正しました。
 - 空のスペースで折りたたんだサイドバーにポインタを合わせると、区切り線の上下がページの角と同じように丸くなります。 ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
 - 画面の端から出すサイドバーで、固定タブやお気に入りのタイルにポインタを置くと、タブの行と同じように、そのページがサイドバーの横に出るようになりました。Split Viewやタイルグループのタイルでは、ポインタの下の部分のページが出ます。 報告してくれた[Lakeland97](https://github.com/Lakeland97)さん、ありがとうございます。 ([#982](https://github.com/ZigaoWang/zigzag/issues/982))
 - ライブフォルダは、リンクがmagnet:リンクだけのフィードの項目も残すようになり、リンク内の名前をタイトルにします。開くとリンクのルールか、magnetリンクを開くAppに渡され、タブは残りません。 報告してくれた[Lakeland97](https://github.com/Lakeland97)さん、ありがとうございます。 ([#976](https://github.com/ZigaoWang/zigzag/issues/976))

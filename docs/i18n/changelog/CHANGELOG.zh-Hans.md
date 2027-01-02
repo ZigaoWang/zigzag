@@ -22,7 +22,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 将把手向下拖过“标准”位置后松开，即可在所有窗口中显示书签栏。感谢 [Lakeland97](https://github.com/Lakeland97)。([#1093](https://github.com/ZigaoWang/zigzag/issues/1093))
 - 将顶部栏的把手向上拖过“紧凑”位置即可隐藏顶部栏。点按“撤销”、从窗口顶部向下拖动，或选择“显示”›“显示顶部栏”即可恢复。感谢 [Lakeland97](https://github.com/Lakeland97)。([#1096](https://github.com/ZigaoWang/zigzag/issues/1096))
 
-## [1.1.0] - 2026-12-18
+## [1.1.0] - 2027-01-02
 
 ### 新功能
 - 在页面的右键菜单中选择“在 Zigzag Mini 中打开区块”，可以只让页面的一部分保持可见，比如菜谱的配料：点一下那部分，它就会在开启“保持置顶”的 Mini 中打开，并缩放到窗口大小。Mini 工具栏上的“显示整个页面”会带回其余部分。感谢 [Lakeland97](https://github.com/Lakeland97)。([#784](https://github.com/ZigaoWang/zigzag/issues/784))
@@ -111,6 +111,8 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 如果 WebKit 停止了后台标签页，回到该标签页时，Zigzag 可以恢复视频的播放进度。页面重新加载时，必须只有原来那一个视频，且视频已准备好播放。Zigzag 不会自动播放视频。 ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - 信息流中最新的视频正在出声时，Zigzag 会跳过对之前视频的声音检查。 ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - 网页上的视频正在播放或已暂停时，为滑动预览截取整个页面可能导致点击几秒后才有反应。现在 Zigzag 会用该页面之前的截图或背景色作为预览。 ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- 视频一开始播放，Zigzag 就会停止为滑动预览截图，避免刚点暂停时要等一会儿才有反应。 ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- 打开「显示所有标签页」时，背景里不会再透出侧边栏的标签页。
 - 在空白空间里，将指针移到折叠的侧边栏上，分隔线的上下两端现在会像网页的边角一样自然地弯曲。 ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
 - 在从屏幕边缘拉出的侧边栏里，指针停在已固定标签页或收藏的方块上，现在会像停在标签页的行上一样，把它的页面拉到侧边栏旁边。分屏或方块组的方块上，出来的是指针下那一部分的页面。 感谢 [Lakeland97](https://github.com/Lakeland97) 的反馈。 ([#982](https://github.com/ZigaoWang/zigzag/issues/982))
 - 实时文件夹现在会保留只有 magnet: 链接的订阅条目，并用链接里的名称作标题。打开一条会交给你的链接规则或打开 magnet 链接的应用，不会留下标签页。 感谢 [Lakeland97](https://github.com/Lakeland97) 的反馈。 ([#976](https://github.com/ZigaoWang/zigzag/issues/976))

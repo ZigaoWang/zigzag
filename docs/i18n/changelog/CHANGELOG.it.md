@@ -14,7 +14,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Trascina la maniglia verso il basso oltre la dimensione Normale e rilasciala per mostrare la barra dei segnalibri in tutte le finestre. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#1093](https://github.com/ZigaoWang/zigzag/issues/1093))
 - Trascina la maniglia della barra superiore verso l’alto oltre la dimensione Compatta per nasconderla. Per ripristinarla, fai clic su Annulla, trascina verso il basso dal bordo superiore o scegli Vista › Mostra barra superiore. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#1096](https://github.com/ZigaoWang/zigzag/issues/1096))
 
-## [1.1.0] - 2026-12-18
+## [1.1.0] - 2027-01-02
 
 ### Novità
 - «Apri sezione in Zigzag Mini» nel menu contestuale di una pagina tiene in vista una parte della pagina, come gli ingredienti di una ricetta: fai clic sulla parte e si apre in un Mini con «Tieni in primo piano», adattata alla finestra. «Mostra l’intera pagina» nella barra del Mini riporta il resto. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#784](https://github.com/ZigaoWang/zigzag/issues/784))
@@ -103,6 +103,8 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Se WebKit interrompe una scheda in secondo piano, al tuo ritorno Zigzag può riportare il video al punto in cui eri. Deve essere lo stesso video, l’unico sulla pagina, e deve essere pronto quando la pagina si ricarica. Zigzag non avvia la riproduzione. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - Se l’ultimo video del feed è in riproduzione con l’audio, Zigzag non controlla più se anche i precedenti emettono suoni. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - Nelle pagine con un video in riproduzione o in pausa, acquisire l’intera pagina per l’anteprima durante lo scorrimento laterale poteva ritardare i clic di alcuni secondi. Ora Zigzag usa un’immagine precedente della pagina o il suo colore di sfondo. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- Appena parte un video, Zigzag smette di acquisire immagini per le anteprime di scorrimento. Così puoi metterlo subito in pausa con un clic. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- Le schede della barra laterale non si intravedono più sullo sfondo della panoramica delle schede.
 - Quando passi il puntatore sulla barra laterale ripiegata in uno spazio vuoto, la linea di separazione ora si incurva alle due estremità come gli angoli di una pagina. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
 - Nella barra laterale dal bordo dello schermo, lasciare il puntatore sul riquadro di un pannello fissato o di un preferito ora fa uscire la sua pagina accanto alla barra, come sulla riga di un pannello. Sul riquadro di una vista divisa o di un gruppo di riquadri esce la pagina della parte sotto il puntatore. Grazie a [Lakeland97](https://github.com/Lakeland97) per la segnalazione. ([#982](https://github.com/ZigaoWang/zigzag/issues/982))
 - Una cartella live ora mantiene le voci del feed il cui unico link è un link magnet:, con il nome nel link come titolo. Aprirne una la passa alla tua regola per i link o all’app che apre i link magnet, senza lasciare nessuna scheda. Grazie a [Lakeland97](https://github.com/Lakeland97) per la segnalazione. ([#976](https://github.com/ZigaoWang/zigzag/issues/976))

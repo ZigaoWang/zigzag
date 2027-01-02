@@ -14,7 +14,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Ziehe den Griff über „Standard“ hinaus nach unten und lass ihn los, um die Lesezeichenleiste in allen Fenstern einzublenden. Danke an [Lakeland97](https://github.com/Lakeland97). ([#1093](https://github.com/ZigaoWang/zigzag/issues/1093))
 - Ziehe den Griff der oberen Leiste über „Kompakt“ hinaus nach oben, um sie auszublenden. Mit „Widerrufen“, einem Zug vom oberen Rand nach unten oder „Darstellung“ › „Obere Leiste einblenden“ holst du sie zurück. Danke an [Lakeland97](https://github.com/Lakeland97). ([#1096](https://github.com/ZigaoWang/zigzag/issues/1096))
 
-## [1.1.0] - 2026-12-18
+## [1.1.0] - 2027-01-02
 
 ### Neu
 - „Abschnitt in Zigzag Mini öffnen“ im Kontextmenü einer Seite behält einen Teil der Seite im Blick, etwa die Zutaten eines Rezepts: Klicke auf den Teil, und er öffnet sich in einem Mini mit „Immer im Vordergrund“, auf das Fenster skaliert. „Ganze Seite anzeigen“ in der Leiste des Mini bringt den Rest zurück. Danke an [Lakeland97](https://github.com/Lakeland97). ([#784](https://github.com/ZigaoWang/zigzag/issues/784))
@@ -103,6 +103,8 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Wenn WebKit einen Tab im Hintergrund stoppt, kann Zigzag bei deiner Rückkehr wieder zur letzten Stelle im Video springen. Dafür muss dasselbe Video das einzige auf der Seite und beim Neuladen bereit sein. Zigzag startet die Wiedergabe nicht. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - Wenn der neueste Clip im Feed mit Ton läuft, prüft Zigzag die vorherigen Clips nicht mehr auf Ton. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - Auf Seiten mit laufendem oder pausiertem Video konnte die Aufnahme der ganzen Seite für die Vorschau beim Wischen Klicks um mehrere Sekunden verzögern. Zigzag verwendet jetzt eine frühere Aufnahme der Seite oder ihre Hintergrundfarbe. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- Sobald ein Video startet, erstellt Zigzag keine Aufnahmen für die Wischvorschau mehr. So reagiert das Video sofort auf einen Klick zum Pausieren. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- In der Tabübersicht scheinen die Tabs der Seitenleiste nicht mehr durch den Hintergrund.
 - Wenn du in einem leeren Bereich den Zeiger über die eingeklappte Seitenleiste bewegst, folgt die Trennlinie oben und unten der Rundung der Seitenecken. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
 - In der Seitenleiste vom Bildschirmrand bringt der Zeiger auf der Kachel eines fixierten Tabs oder eines Favoriten jetzt ihre Seite neben die Seitenleiste, wie auf einer Tab-Zeile. Bei der Kachel eines Split View oder Kachelgruppe kommt die Seite des Teils unter dem Zeiger. Danke an [Lakeland97](https://github.com/Lakeland97) für die Meldung. ([#982](https://github.com/ZigaoWang/zigzag/issues/982))
 - Ein Live-Ordner behält jetzt Feed-Einträge, deren einziger Link ein magnet:-Link ist, mit dem Namen aus dem Link als Titel. Öffnest du einen, geht er an deine Link-Regel oder an die App, die Magnet-Links öffnet, und es bleibt kein Tab zurück. Danke an [Lakeland97](https://github.com/Lakeland97) für die Meldung. ([#976](https://github.com/ZigaoWang/zigzag/issues/976))

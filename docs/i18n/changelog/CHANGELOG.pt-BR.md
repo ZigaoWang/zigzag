@@ -14,7 +14,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Arraste a alça para baixo além da posição Normal e solte para exibir a barra de marcadores em todas as janelas. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#1093](https://github.com/ZigaoWang/zigzag/issues/1093))
 - Arraste a alça da barra superior para cima além da posição Compacta para ocultá-la. Para exibi-la novamente, clique em Desfazer, arraste para baixo a partir da borda superior ou escolha Visualizar › Mostrar barra superior. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#1096](https://github.com/ZigaoWang/zigzag/issues/1096))
 
-## [1.1.0] - 2026-12-18
+## [1.1.0] - 2027-01-02
 
 ### Novo
 - “Abrir seção no Zigzag Mini” no menu de contexto de uma página mantém uma parte da página à vista, como os ingredientes de uma receita: clique na parte e ela abre em um Mini com “Manter no topo”, ajustada à janela. “Mostrar a página inteira” na barra do Mini traz o resto de volta. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#784](https://github.com/ZigaoWang/zigzag/issues/784))
@@ -103,6 +103,8 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Se o WebKit interromper uma aba em segundo plano, o Zigzag pode recuperar o ponto do vídeo em que você parou ao voltar à aba. O mesmo vídeo precisa ser o único da página e estar pronto quando ela recarregar. O Zigzag não inicia a reprodução. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - Quando o vídeo mais recente do feed está tocando com som, o Zigzag deixa de verificar se os anteriores também estão emitindo som. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - Em páginas com vídeo em reprodução ou em pausa, capturar a página inteira para a prévia ao deslizar podia atrasar os cliques em vários segundos. Agora o Zigzag usa uma captura anterior da página ou a cor de fundo dela. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- Assim que um vídeo começa, o Zigzag para de fazer capturas de tela para a prévia do gesto de deslizar. Assim, você pode pausar o vídeo imediatamente com um clique. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- As abas da barra lateral não aparecem mais ao fundo na visão geral das abas.
 - Ao passar o cursor sobre a barra lateral recolhida em um espaço vazio, a linha divisória agora se curva nas duas pontas, como os cantos de uma página. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
 - Na barra lateral pela borda da tela, deixar o ponteiro sobre o bloco de uma aba fixada ou de um favorito agora traz a página para o lado da barra lateral, como na linha de uma aba. No bloco de um Split View ou de um grupo de blocos, vem a página da parte sob o ponteiro. Agradecimentos a [Lakeland97](https://github.com/Lakeland97) por relatar. ([#982](https://github.com/ZigaoWang/zigzag/issues/982))
 - Uma pasta ao vivo agora mantém as entradas do feed cujo único link é um link magnet:, com o nome do link como título. Abrir uma envia para a sua regra de links ou para o app que abre links magnet, sem deixar aba para trás. Agradecimentos a [Lakeland97](https://github.com/Lakeland97) por relatar. ([#976](https://github.com/ZigaoWang/zigzag/issues/976))

@@ -19,7 +19,7 @@
 - 將控點向下拖過「標準」位置後放開，即可在所有視窗中顯示書籤列。感謝 [Lakeland97](https://github.com/Lakeland97)。([#1093](https://github.com/ZigaoWang/zigzag/issues/1093))
 - 將頂端工具列的控點向上拖過「緊湊」位置即可隱藏工具列。按一下「復原」、從視窗頂端向下拖曳，或選擇「顯示」›「顯示頂端工具列」即可恢復。感謝 [Lakeland97](https://github.com/Lakeland97)。([#1096](https://github.com/ZigaoWang/zigzag/issues/1096))
 
-## [1.1.0] - 2026-12-18
+## [1.1.0] - 2027-01-02
 
 ### 新功能
 - 在頁面的右鍵選單中選擇「在 Zigzag Mini 中開啟區塊」，可以只讓頁面的一部分保持可見，例如食譜的材料：點一下那部分，它就會在開啟「保持置頂」的 Mini 中開啟，並縮放至視窗大小。Mini 工具列上的「顯示整頁」會帶回其餘部分。感謝 [Lakeland97](https://github.com/Lakeland97)。([#784](https://github.com/ZigaoWang/zigzag/issues/784))
@@ -108,6 +108,8 @@
 - 如果 WebKit 停止了背景分頁，回到該分頁時，Zigzag 可以還原影片的播放進度。網頁重新載入時，必須只有原本那一部影片，且影片已準備好播放。Zigzag 不會自動播放影片。 ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - 動態中最新的影片正在播放聲音時，Zigzag 不再檢查之前的影片是否也在播放聲音。 ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - 網頁上的影片正在播放或已暫停時，為滑動預覽擷取整個頁面可能導致點按幾秒後才有反應。現在 Zigzag 會用該頁面先前的截圖或背景顏色作為預覽。 ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- 影片一開始播放，Zigzag 就會停止為滑動預覽擷取畫面，避免點按暫停後要等一下才有反應。 ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- 打開「顯示所有分頁」時，背景不會再透出側邊欄的分頁。
 - 在空白空間中，將指標移到摺疊的側邊欄上，分隔線的上下兩端現在會像網頁的邊角一樣自然地彎曲。 ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
 - 在從螢幕邊緣拉出的側邊欄裡，指標停在已固定分頁或收藏的方塊上，現在會像停在分頁的列上一樣，把它的頁面拉到側邊欄旁邊。分割顯示或方塊群組的方塊上，出來的是指標下那一部分的頁面。 感謝 [Lakeland97](https://github.com/Lakeland97) 的回報。 ([#982](https://github.com/ZigaoWang/zigzag/issues/982))
 - 即時資料夾現在會保留只有 magnet: 連結的訂閱項目，並用連結裡的名稱當標題。開啟一個會交給你的連結規則或開啟 magnet 連結的 App，不會留下分頁。 感謝 [Lakeland97](https://github.com/Lakeland97) 的回報。 ([#976](https://github.com/ZigaoWang/zigzag/issues/976))

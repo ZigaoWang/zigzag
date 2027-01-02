@@ -14,7 +14,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Przeciągnij uchwyt w dół poza pozycję „Standardowa” i puść, aby wyświetlić pasek zakładek we wszystkich oknach. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#1093](https://github.com/ZigaoWang/zigzag/issues/1093))
 - Przeciągnij uchwyt górnego paska w górę poza pozycję „Kompaktowa”, aby ukryć pasek. Aby go przywrócić, kliknij „Cofnij”, przeciągnij w dół od górnej krawędzi lub wybierz Widok › Pokaż górny pasek. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#1096](https://github.com/ZigaoWang/zigzag/issues/1096))
 
-## [1.1.0] - 2026-12-18
+## [1.1.0] - 2027-01-02
 
 ### Nowe
 - „Otwórz sekcję w Zigzag Mini” w menu kontekstowym strony trzyma w widoku jedną część strony, na przykład składniki przepisu: kliknij tę część, a otworzy się w Mini z włączonym „Zawsze na wierzchu”, dopasowana do okna. „Pokaż całą stronę” na pasku Mini przywraca resztę. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#784](https://github.com/ZigaoWang/zigzag/issues/784))
@@ -103,6 +103,8 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Jeśli WebKit zatrzyma kartę w tle, po powrocie do niej Zigzag może przywrócić pozycję odtwarzania filmu. Musi to być ten sam film, jedyny na stronie i gotowy do odtworzenia po jej ponownym wczytaniu. Zigzag nie uruchamia odtwarzania. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - Gdy najnowszy film w kanale jest odtwarzany z dźwiękiem, Zigzag nie sprawdza już, czy słychać też wcześniejsze filmy. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - Na stronach z odtwarzanym lub wstrzymanym filmem robienie zrzutu całej strony do podglądu przy przesuwaniu palcami mogło opóźnić reakcję na kliknięcia o kilka sekund. Zigzag używa teraz wcześniejszego zrzutu tej strony lub koloru jej tła. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- Gdy rozpoczyna się odtwarzanie filmu, Zigzag przestaje robić zrzuty ekranu do podglądu podczas przesuwania. Dzięki temu można od razu wstrzymać film kliknięciem. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- Karty z paska bocznego nie prześwitują już przez tło widoku wszystkich kart.
 - Po najechaniu na zwinięty pasek boczny w pustej przestrzeni linia podziału zaokrągla się teraz na obu końcach tak jak rogi strony. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
 - Na pasku bocznym z krawędzi ekranu wskaźnik zatrzymany na kafelku przypiętej karty lub ulubionej strony wysuwa teraz jej stronę obok paska, tak jak na wierszu karty. Na kafelku Split View lub grupy kafelków wysuwa się strona części pod wskaźnikiem. Podziękowania dla [Lakeland97](https://github.com/Lakeland97) za zgłoszenie. ([#982](https://github.com/ZigaoWang/zigzag/issues/982))
 - Folder na żywo zachowuje teraz wpisy kanału, których jedynym linkiem jest link magnet:, z nazwą z linku jako tytułem. Otwarcie takiego wpisu przekazuje go do Twojej reguły linków albo aplikacji otwierającej linki magnet i nie zostawia karty. Podziękowania dla [Lakeland97](https://github.com/Lakeland97) za zgłoszenie. ([#976](https://github.com/ZigaoWang/zigzag/issues/976))

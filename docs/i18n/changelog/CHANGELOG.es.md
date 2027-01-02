@@ -14,7 +14,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Arrastra el tirador hacia abajo más allá de Normal y suéltalo para mostrar la barra de marcadores en todas las ventanas. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#1093](https://github.com/ZigaoWang/zigzag/issues/1093))
 - Arrastra el tirador de la barra superior hacia arriba más allá de Compacta para ocultarla. Para recuperarla, pulsa Deshacer, arrastra hacia abajo desde el borde superior o elige Visualización › Mostrar barra superior. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#1096](https://github.com/ZigaoWang/zigzag/issues/1096))
 
-## [1.1.0] - 2026-12-18
+## [1.1.0] - 2027-01-02
 
 ### Nuevo
 - «Abrir sección en Zigzag Mini» en el menú contextual de una página mantiene a la vista una parte de la página, como los ingredientes de una receta: haz clic en la parte y se abre en un Mini con «Mantener encima», ajustada a la ventana. «Mostrar toda la página» en la barra del Mini devuelve el resto. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#784](https://github.com/ZigaoWang/zigzag/issues/784))
@@ -103,6 +103,8 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Si WebKit detiene una pestaña en segundo plano, Zigzag puede recuperar la posición del vídeo cuando vuelvas. Debe ser el mismo vídeo, el único de la página, y estar listo al recargarse la página. Zigzag no inicia la reproducción. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - Si el último vídeo del feed se reproduce con sonido, Zigzag ya no comprueba si también suenan los anteriores. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - En páginas con un vídeo en reproducción o en pausa, capturar la página entera para la vista previa al deslizar podía retrasar los clics varios segundos. Ahora Zigzag usa una captura anterior de la página o su color de fondo. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- En cuanto empieza un vídeo, Zigzag deja de hacer capturas para la vista previa al deslizar. Así puedes pausarlo de inmediato con un clic. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- Las pestañas de la barra lateral ya no se transparentan en la vista de todas las pestañas.
 - Al pasar el puntero sobre la barra lateral plegada en un espacio vacío, la línea divisoria ahora se curva en ambos extremos igual que las esquinas de una página. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
 - En la barra lateral desde el borde de la pantalla, dejar el puntero sobre el mosaico de una pestaña fijada o de un favorito ahora saca su página junto a la barra lateral, como al dejarlo sobre la fila de una pestaña. En el mosaico de un Split View o de un grupo de mosaicos sale la página de la parte bajo el puntero. Gracias a [Lakeland97](https://github.com/Lakeland97) por avisarnos. ([#982](https://github.com/ZigaoWang/zigzag/issues/982))
 - Una carpeta en vivo ahora conserva las entradas del feed cuyo único enlace es un enlace magnet:, con el nombre del enlace como título. Al abrir una, pasa a tu regla de enlaces o a la app que abre enlaces magnet, y no queda ninguna pestaña. Gracias a [Lakeland97](https://github.com/Lakeland97) por avisarnos. ([#976](https://github.com/ZigaoWang/zigzag/issues/976))

@@ -14,7 +14,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Sleep de greep omlaag tot voorbij ‘Normaal’ en laat los om de bladwijzerbalk in alle vensters te tonen. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#1093](https://github.com/ZigaoWang/zigzag/issues/1093))
 - Sleep de greep van de bovenbalk omhoog tot voorbij ‘Compact’ om de balk te verbergen. Klik op ‘Maak ongedaan’, sleep vanaf de bovenrand omlaag of kies Weergave › Toon bovenbalk om de balk terug te halen. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#1096](https://github.com/ZigaoWang/zigzag/issues/1096))
 
-## [1.1.0] - 2026-12-18
+## [1.1.0] - 2027-01-02
 
 ### Nieuw
 - ‘Open sectie in Zigzag Mini’ in het contextmenu van een pagina houdt één deel van een pagina in beeld, zoals de ingrediënten van een recept: klik op het deel en het opent in een Mini met ‘Houd op voorgrond’, geschaald naar het venster. ‘Hele pagina tonen’ in de balk van de Mini brengt de rest terug. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#784](https://github.com/ZigaoWang/zigzag/issues/784))
@@ -103,6 +103,8 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Als WebKit een tabblad op de achtergrond stopt, kan Zigzag bij terugkeer je positie in de video herstellen. Dezelfde video moet de enige op de pagina zijn en klaarstaan zodra de pagina opnieuw is geladen. Zigzag start de video niet. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - Als de nieuwste clip in een feed geluid afspeelt, controleert Zigzag niet meer of eerdere clips ook geluid afspelen. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - Op pagina’s met een video die afspeelt of gepauzeerd is, kon het vastleggen van de hele pagina voor de voorvertoning bij het vegen klikken enkele seconden vertragen. Zigzag gebruikt nu een eerdere afbeelding van die pagina of de achtergrondkleur ervan. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- Zodra een video begint, stopt Zigzag met het maken van schermafbeeldingen voor de veegvoorvertoning. Zo kun je de video meteen met een klik pauzeren. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- De tabbladen in de navigatiekolom schijnen niet meer door de achtergrond van het tabbladoverzicht heen.
 - Als je in een lege ruimte de aanwijzer boven de ingeklapte zijbalk houdt, buigt de scheidingslijn nu boven en onder mee met de ronde hoeken van een pagina. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
 - In de zijbalk vanaf de schermrand brengt de aanwijzer op de tegel van een vastgezet tabblad of een favoriet nu de pagina naast de zijbalk, zoals op de rij van een tabblad. Op de tegel van een Split View of tegelgroep komt de pagina van het deel onder de aanwijzer. Met dank aan [Lakeland97](https://github.com/Lakeland97) voor de melding. ([#982](https://github.com/ZigaoWang/zigzag/issues/982))
 - Een live map bewaart nu feeditems waarvan de enige link een magnet:-link is, met de naam uit de link als titel. Open je er een, dan gaat die naar je linkregel of naar de app die magnet-links opent, en blijft er geen tabblad achter. Met dank aan [Lakeland97](https://github.com/Lakeland97) voor de melding. ([#976](https://github.com/ZigaoWang/zigzag/issues/976))
