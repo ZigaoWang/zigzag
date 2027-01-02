@@ -112,6 +112,38 @@ import Testing
         }
     }
 
+    @Test func plainVimKeysRequireTheVisibleModeAndExpireOnEscape() throws {
+        try inWindow(["A", "B", "C"]) { controller, tabs, _ in
+            let window = try #require(controller.window)
+            controller.sidebar.list.reload(animated: false)
+            #expect(!(window.firstResponder is VimNavigationView))
+            controller.toggleVimNavigation(nil)
+            let mode = try #require(window.firstResponder as? VimNavigationView)
+            func key(_ text: String, _ time: TimeInterval, shift: Bool = false) throws {
+                let press = try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: shift ? .shift : [],
+                    timestamp: time, windowNumber: window.windowNumber, context: nil, characters: text,
+                    charactersIgnoringModifiers: text, isARepeat: false, keyCode: text == "esc" ? 53 : 0))
+                mode.keyDown(with: press)
+            }
+            try key("j", 1)
+            #expect(controller.selectedTab === tabs[1])
+            try key("g", 2)
+            try key("t", 4)
+            #expect(controller.selectedTab === tabs[1])
+            try key("g", 5)
+            try key("t", 5.2)
+            #expect(controller.selectedTab === tabs[2])
+            try key("g", 6)
+            try key("T", 6.2, shift: true)
+            #expect(controller.selectedTab === tabs[1])
+            try key("esc", 7)
+            #expect(mode.superview == nil)
+            #expect(window.firstResponder !== mode)
+            try key("j", 8)
+            #expect(controller.selectedTab === tabs[1])
+        }
+    }
+
     /// Settings › Tabs › Vim keys: ⌃J and ⌃K go down and up the sidebar, ⌃H and ⌃L through the spaces; off, the keys
     /// are nobody's. With the command bar open, ⌃J and ⌃K are its list's and the tab stays.
     @Test func vimKeysGoThroughTabsAndSpacesWhenOn() throws {

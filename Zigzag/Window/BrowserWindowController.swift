@@ -5161,6 +5161,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         root.needsLayout = true
     }
     func windowDidResignKey(_ notification: Notification) {
+        (window?.firstResponder as? VimNavigationView)?.dismiss()
         root.hideTopBarPeek()
         updateHandoff()
         switcher.windowResignedKey()

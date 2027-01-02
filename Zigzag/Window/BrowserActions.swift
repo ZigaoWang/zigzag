@@ -534,6 +534,18 @@ extension BrowserWindowController: NSMenuItemValidation {
         if tab.webView == nil { tab.ensureWebView() } else { tab.reload() }
     }
 
+    /// The menu command has no assigned shortcut until the user chooses one.
+    @objc func toggleVimNavigation(_ sender: Any?) {
+        guard let window else { return }
+        if let mode = window.firstResponder as? VimNavigationView {
+            mode.dismiss()
+            return
+        }
+        guard !desk.isVisible, !commandBar.isVisible, window.attachedSheet == nil else { return }
+        let mode = VimNavigationView(frame: .zero)
+        mode.present(in: root.overlay, window: window)
+    }
+
     @objc func toggleDeskView(_ sender: Any?) { desk.toggle() }
 
     @objc func toggleSplitOrientation(_ sender: Any?) {
@@ -1366,5 +1378,79 @@ extension NSObject {
         guard responds(to: selector) else { return false }
         typealias Getter = @convention(c) (AnyObject, Selector) -> Bool
         return unsafeBitCast(method(for: selector), to: Getter.self)(self, selector)
+    }
+}
+
+/// Plain navigation keys belong to this visible first responder alone. A click
+/// into a page or field gives it the keyboard back, including during a sequence.
+final class VimNavigationView: FloatingPanelView {
+    private let hint = Label("", font: Tokens.Font.body(.medium), color: Tokens.Color.textPrimary)
+    private var prefix: TimeInterval?
+    private var moving = false
+
+    override var acceptsFirstResponder: Bool { true }
+
+    func present(in overlay: NSView, window: NSWindow) {
+        addSubview(hint)
+        hint.alignment = .center
+        hint.stringValue = "\(VimKeys.title)    h ←    j ↓    k ↑    l →    gt ↓    gT ↑    Esc"
+        let size = hint.intrinsicContentSize
+        let width = min(overlay.bounds.width, ceil(size.width) + Tokens.Space.x8)
+        let height = ceil(size.height) + Tokens.Space.x4
+        frame = NSRect(x: round((overlay.bounds.width - width) / 2),
+                       y: overlay.isFlipped ? Tokens.Space.x6 : overlay.bounds.height - height - Tokens.Space.x6,
+                       width: width, height: height)
+        autoresizingMask = [.minXMargin, .maxXMargin, overlay.isFlipped ? .maxYMargin : .minYMargin]
+        hint.frame = bounds.insetBy(dx: Tokens.Space.x4, dy: Tokens.Space.x2)
+        overlay.addSubview(self)
+        if !window.makeFirstResponder(self) { removeFromSuperview() }
+    }
+
+    override func resignFirstResponder() -> Bool {
+        guard super.resignFirstResponder() else { return false }
+        if !moving {
+            // Let AppKit finish transferring first responder before detaching it.
+            isHidden = true
+            DispatchQueue.main.async { [weak self] in self?.removeFromSuperview() }
+        }
+        return true
+    }
+
+    func dismiss() {
+        let controller = window?.windowController as? BrowserWindowController
+        if window?.firstResponder === self { window?.makeFirstResponder(controller?.selectedWebView) }
+        removeFromSuperview()
+    }
+
+    override func mouseDown(with event: NSEvent) { dismiss() }
+
+    override func keyDown(with event: NSEvent) {
+        guard let window, window.firstResponder === self,
+              let controller = window.windowController as? BrowserWindowController else { return }
+        if event.keyCode == 53 { dismiss(); return }
+        guard event.modifierFlags.intersection([.command, .control, .option]).isEmpty else {
+            super.keyDown(with: event)
+            return
+        }
+        let key = event.charactersIgnoringModifiers?.lowercased()
+        let shifted = event.modifierFlags.contains(.shift)
+        let followsG = prefix.map { (0...1).contains(event.timestamp - $0) } ?? false
+        prefix = nil
+        let move: VimKeys.Move
+        switch key {
+        case "g" where !shifted: prefix = event.timestamp; return
+        case "t" where followsG: move = shifted ? .previousTab : .nextTab
+        case "j" where !shifted: move = .nextTab
+        case "k" where !shifted: move = .previousTab
+        case "h" where !shifted: move = .previousSpace
+        case "l" where !shifted: move = .nextSpace
+        default: return
+        }
+        moving = true
+        _ = controller.handleVimKey(move)
+        moving = false
+        if window.attachedSheet != nil || window.firstResponder is NSText || !window.makeFirstResponder(self) {
+            dismiss()
+        }
     }
 }
