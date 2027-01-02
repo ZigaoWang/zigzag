@@ -441,6 +441,16 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
         entries.object(forKey: webView)?.reportedAt
     }
 
+    /// WebKit can block input for seconds reading a video surface, even on a paused player (#1019).
+    /// Use the frames we already know about without asking the page during a click.
+    func avoidsSnapshot(in webView: WKWebView) -> Bool {
+        guard let entry = entries.object(forKey: webView) else { return false }
+        let played = FramePacing.played(webView)
+        return entry.frames.values.contains { frame in
+            played ? !frame.videos.isEmpty : frame.videos.contains { $0.isPlaying }
+        }
+    }
+
     func frames(in webView: WKWebView) -> [Frame] {
         guard let entry = entries.object(forKey: webView) else { return [] }
         return Array(entry.frames.values)

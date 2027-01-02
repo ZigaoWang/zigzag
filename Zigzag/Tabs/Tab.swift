@@ -4403,7 +4403,7 @@ extension Tab: WKNavigationDelegate {
         // A tab without a picture yet gets one once its page has drawn.
         if snapshot == nil {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
-                guard let self, self.webView === webView, self.snapshot == nil else { return }
+                guard let self, self.webView === webView, self.snapshot == nil, !PageVideos.shared.avoidsSnapshot(in: webView) else { return }
                 self.captureSnapshot()
             }
         }

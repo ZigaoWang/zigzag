@@ -1692,6 +1692,14 @@ final class SwipeSnapshots {
                  isHere: (() -> Bool)? = nil) {
         let key = ObjectIdentifier(item)
         let kept = entries[key].flatMap { $0.item === item ? $0 : nil }
+        // Keep the last picture of this route. A different route gets its own color, never the old picture.
+        if cover == nil, let web = shown as? WKWebView, PageVideos.shared.avoidsSnapshot(in: web) {
+            if kept == nil || kept?.route != route {
+                entries[key] = Entry(item: item, color: color, taken: now, used: now, route: route, ticket: (kept?.ticket ?? 0) + 1)
+                trim()
+            }
+            return
+        }
         if let kept, now - kept.taken < 0.25 { return }
         if let kept, let unlessWithin, kept.route == route, now - kept.taken < unlessWithin { return }
         let ticket = (kept?.ticket ?? 0) + 1

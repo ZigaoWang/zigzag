@@ -2949,6 +2949,54 @@ import WebKit
         }
     }
 
+    @Test func aVideoFeedDoesNotQueueSwipePicturesAheadOfClicks() async throws {
+        try #require(SwipeNavigator.anyOn)
+        let app = """
+        <body style="margin:0;height:300vh"><video muted playsinline loop></video>
+        <script>
+        const v = document.querySelector('video');
+        \(TestMovie.source)
+        changeVideo();
+        v.play();
+        let presses = 0;
+        document.onclick = () => { presses++; if (v.paused) v.play(); else v.pause(); };
+        </script>
+        """
+        let server = try LocalPageServer { _, path in .html(path == "/plain" ? "<title>Plain</title>" : app) }
+        let base = try await server.start()
+        defer { server.stop() }
+        let feed = base.appendingPathComponent("feed")
+        try await pageWindow(feed) { _, tab in
+            try #require(await settled(tab, at: feed))
+            let page = try #require(tab.webView as? BrowserWebView)
+            let window = try #require(page.window)
+            try #require(await until { PageVideos.shared.playing(in: page, any: true) != nil })
+            let before = page.snapshots.debugTaken
+            _ = try await page.evaluateJavaScript("history.pushState({}, '', '/reel/2'); 1")
+            try #require(await until { tab.movesItself && page.backForwardList.currentItem?.url.path == "/reel/2" })
+            let spot = page.convert(NSPoint(x: 60, y: 60), to: nil)
+            for count in 1...2 {
+                for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+                    let click = try #require(NSEvent.mouseEvent(with: type, location: spot, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                                windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+                    if type == .leftMouseDown { page.mouseDown(with: click) } else { page.mouseUp(with: click) }
+                }
+                try #require(await untilAsync {
+                    (try? await page.evaluateJavaScript("presses === \(count) && v.paused === \(count == 1)") as? Bool) == true
+                })
+                try await Task.sleep(for: .milliseconds(1400))
+                #expect(page.snapshots.debugTaken == before)
+            }
+            tab.refreshPictureAfterScroll()
+            try await Task.sleep(for: .seconds(SwipeSnapshots.retake + 0.8))
+            #expect(page.snapshots.debugTaken == before)
+            let plain = base.appendingPathComponent("plain")
+            tab.load(plain)
+            try #require(await settled(tab, at: plain))
+            try #require(await until { page.snapshots.debugTaken > before })
+        }
+    }
+
     /// With swiping between pages off, loads, scrolls and leaving a page take no picture of it: no swipe could show
     /// it. Turned back on, the page is pictured again.
     @Test func aPageIsNotPicturedForSwipesWhileSwipingIsOff() async throws {
