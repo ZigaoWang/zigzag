@@ -5894,13 +5894,22 @@ extension BrowserWindowController: SidebarDelegate {
     /// A tab and the tabs under it, pinned as separate pages at the line's place: the tab itself, then the ones nested
     /// under it, in order. A folder the line showed takes them all. One change.
     func listPinTabs(_ pages: [Tab], at drop: SidebarDrop, in spaceID: UUID) {
-        guard let first = pages.first else { return }
+        guard !tabManager.isPrivate, let first = pages.first else { return }
+        // Hovering over a space dot can change the destination while the tabs still belong to their old profile.
+        confirmProfileCrossing(pages, to: spaceID, restoreSpace: first.spaceID) { [weak self] in
+            self?.pinTabsNow(pages, at: drop, in: spaceID)
+        }
+    }
+
+    private func pinTabsNow(_ pages: [Tab], at drop: SidebarDrop, in spaceID: UUID) {
+        // A tab may have closed or moved to another window while the question was up.
+        guard let first = pages.first, tabManager.tab(with: first.id) === first else { return }
+        let pages = pages.filter { tabManager.tab(with: $0.id) === $0 && $0.bookmarkID == nil }
         pageChange(SavePath.saveName) { [tabManager] in
             guard first.bookmarkID == nil else { return }
             tabManager.bookmarkTab(first, at: nil, in: spaceID, keepingGroup: false)
             guard let firstMark = first.bookmarkID else { return }
-            let rest = pages.dropFirst().filter { $0.bookmarkID == nil }
-            tabManager.bookmarkPages(Array(rest), at: nil, in: spaceID)
+            for page in pages.dropFirst() { tabManager.bookmarkNestedPage(page, in: spaceID) }
             let marks = pages.compactMap(\.bookmarkID)
             _ = Library.shared.movePicked(marks.map { .bookmark($0) }, around: .bookmark(firstMark), to: drop, in: spaceID)
         }
@@ -7354,7 +7363,7 @@ extension BrowserWindowController: SidebarDelegate {
             guard let self else { return }
             // Another window's own list: the tabs come here first, then pin. Shared windows already have them.
             if self.tabManager.tab(with: tab.id) !== tab { source?.move(tabs, to: self, at: 0) }
-            self.listPinTabs(tabs, at: drop, in: space)
+            self.pinTabsNow(tabs, at: drop, in: space)
         }
         guard let bookmarkID = tab.bookmarkID else { return nil }
         return sidebar.list.row(forBookmark: bookmarkID)

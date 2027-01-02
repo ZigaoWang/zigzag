@@ -1705,22 +1705,9 @@ final class TabManager {
         Library.shared.addBookmark(url: url, title: Self.bookmarkTitle(tab.displayTitle, url: url), icon: tab.customIcon, to: space, at: index, id: bookmarkID)
     }
 
-    /// Pins each of `pages` as its own pinned page, in order, at `index`. The caller has dealt with the group and split
-    /// rules for the first page. A page already pinned, or one with no page, is left alone.
-    func bookmarkPages(_ pages: [Tab], at index: Int?, in spaceID: UUID) {
-        var at = index
-        for page in pages {
-            guard page.bookmarkID == nil, let url = page.url else { continue }
-            removeFromList(page)
-            let bookmarkID = UUID()
-            page.bookmarkID = bookmarkID
-            page.settleLandingIfLoading()
-            page.setSpace(spaceID)
-            bookmarkTabs[bookmarkID] = page
-            Library.shared.addBookmark(url: url, title: Self.bookmarkTitle(page.displayTitle, url: url),
-                                       icon: page.customIcon, to: spaceID, at: at, id: bookmarkID)
-            at = at.map { $0 + 1 }
-        }
+    func bookmarkNestedPage(_ page: Tab, in space: UUID) {
+        guard page.bookmarkID == nil, let mark = keepInPlace(page, in: space) else { return }
+        Library.shared.addBookmark(url: mark.url, title: mark.title, icon: mark.icon, to: space, id: mark.id)
     }
 
     /// A tab out of the list as the live page of a new kept page, which the caller puts in the library: a pinned page

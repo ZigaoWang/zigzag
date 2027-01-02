@@ -16,12 +16,12 @@ struct NestedPinTests {
     }
 
     /// A window on a, x, y (under x), b: x is the tab with a nested tab under it.
-    private func withNestedWindow(_ body: (BrowserWindowController, TabManager, [Tab]) throws -> Void) rethrows {
+    private func withNestedWindow(blankChild: Bool = false, _ body: (BrowserWindowController, TabManager, [Tab]) throws -> Void) rethrows {
         let saved = Library.shared.snapshot
         let space = Library.shared.spaces[0].id
         let manager = TabManager(spaceID: space)
         let tabs = ["a", "x", "y", "b"].map { title in
-            Tab(url: URL(string: "https://example.com/nested-pin/" + title)!, title: title, spaceID: space)
+            Tab(url: blankChild && title == "y" ? nil : URL(string: "https://example.com/nested-pin/" + title), title: title, spaceID: space)
         }
         manager.adopt(tabs, in: space)
         _ = manager.nest(tabs[2], deeper: true)
@@ -71,6 +71,17 @@ struct NestedPinTests {
         }
     }
 
+    @Test func aBlankNestedPageStaysWithItsParentWhenPinned() throws {
+        try withNestedWindow(blankChild: true) { controller, manager, tabs in
+            let space = manager.currentSpaceID
+            let drop = SidebarDrop(section: .bookmarks, index: 0, folder: nil, place: .gap(above: nil, below: nil, depth: 0))
+            controller.listPinTabs([tabs[1], tabs[2]], at: drop, in: space)
+            let child = try #require(tabs[2].bookmarkID)
+            #expect(manager.bookmarkTab(for: child) === tabs[2])
+            #expect(Library.shared.bookmarks(in: space).map(\.url) == [tabs[1].keptURL, Bookmark.emptyTab])
+        }
+    }
+
     /// Dropped into a pinned folder, both pages land in it, the tab above the one under it.
     @Test func aNestedTabDraggedIntoAPinnedFolderTakesItsChildren() throws {
         try withNestedWindow { controller, manager, tabs in
@@ -88,6 +99,47 @@ struct NestedPinTests {
             let yMark = try #require(y.bookmarkID, "the tab under x comes with it")
             #expect(Library.shared.allBookmarkIDs(inFolder: folder.id) == [page.id, xMark, yMark])
             #expect(manager.tabs(in: space).map(\.id) == [tabs[0].id, tabs[3].id])
+        }
+    }
+
+    /// Hovering over another profile's space before dropping into Pinned must ask even if only the child is loaded.
+    @Test func pinningAcrossProfilesAsksOnceForTheLoadedChild() throws {
+        let library = Library.shared
+        let profile = library.addProfile(name: "Nested pins")
+        defer { library.removeProfile(profile.id); library.finishedRemovingProfile(profile.id) }
+        try withNestedWindow { controller, manager, tabs in
+            let origin = manager.currentSpaceID
+            let target = library.addSpace(name: "Other profile", profile: profile.id).id
+            let parent = tabs[1], child = tabs[2]
+            let page = child.ensureWebView()
+            try #require(parent.webView == nil)
+            let drop = SidebarDrop(section: .bookmarks, index: 0, folder: nil, place: .gap(above: nil, below: nil, depth: 0))
+            for confirm in [false, true] {
+                controller.listSwitchSpaceDuringDrag(target)
+                try #require(manager.currentSpaceID == target)
+                let overlay = controller.root.overlay
+                let before = overlay.subviews.compactMap { $0 as? ConfirmSheet }.count
+                controller.listPinTabs([parent, child], at: drop, in: target)
+                let sheets = overlay.subviews.compactMap { $0 as? ConfirmSheet }
+                try #require(sheets.count == before + 1)
+                #expect(library.bookmarks(in: target).isEmpty)
+                #expect(child.webView === page)
+                let question = try #require(sheets.last)
+                if confirm {
+                    question.debugConfirm()
+                    let first = try #require(parent.bookmarkID)
+                    let second = try #require(child.bookmarkID)
+                    #expect(library.bookmarks(in: target).map(\.id) == [first, second])
+                    #expect(parent.profile.id == profile.id && child.profile.id == profile.id)
+                    #expect(child.webView != nil && child.webView !== page)
+                } else {
+                    question.debugCancel()
+                    #expect(manager.currentSpaceID == origin)
+                    #expect(manager.tabs(in: origin).map(\.id) == tabs.map(\.id))
+                    #expect(child.parentID == parent.id && child.webView === page)
+                    #expect(library.bookmarks(in: target).isEmpty)
+                }
+            }
         }
     }
 
