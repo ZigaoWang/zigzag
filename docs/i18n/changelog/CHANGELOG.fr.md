@@ -4,7 +4,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ## [Unreleased]
 
-## [1.1.0] - 2026-12-18
+## [1.1.0] - 2027-01-02
 
 ### Nouveautés
 - « Ouvrir la section dans Zigzag Mini » dans le menu contextuel d’une page garde une partie de la page à l’écran, comme les ingrédients d’une recette : cliquez sur la partie et elle s’ouvre dans un Mini avec « Toujours au premier plan », à la taille de la fenêtre. « Afficher la page entière » dans la barre du Mini ramène le reste. Merci à [Lakeland97](https://github.com/Lakeland97). ([#784](https://github.com/ZigaoWang/zigzag/issues/784))

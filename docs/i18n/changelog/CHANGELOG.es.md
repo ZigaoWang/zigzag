@@ -4,7 +4,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ## [Unreleased]
 
-## [1.1.0] - 2026-12-18
+## [1.1.0] - 2027-01-02
 
 ### Nuevo
 - «Abrir sección en Zigzag Mini» en el menú contextual de una página mantiene a la vista una parte de la página, como los ingredientes de una receta: haz clic en la parte y se abre en un Mini con «Mantener encima», ajustada a la ventana. «Mostrar toda la página» en la barra del Mini devuelve el resto. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#784](https://github.com/ZigaoWang/zigzag/issues/784))

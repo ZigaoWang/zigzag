@@ -4,7 +4,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ## [Unreleased]
 
-## [1.1.0] - 2026-12-18
+## [1.1.0] - 2027-01-02
 
 ### Nowe
 - „Otwórz sekcję w Zigzag Mini” w menu kontekstowym strony trzyma w widoku jedną część strony, na przykład składniki przepisu: kliknij tę część, a otworzy się w Mini z włączonym „Zawsze na wierzchu”, dopasowana do okna. „Pokaż całą stronę” na pasku Mini przywraca resztę. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#784](https://github.com/ZigaoWang/zigzag/issues/784))

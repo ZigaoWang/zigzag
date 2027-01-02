@@ -4,7 +4,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 
 ## [Unreleased]
 
-## [1.1.0] - 2026-12-18
+## [1.1.0] - 2027-01-02
 
 ### 새로운 기능
 - 페이지의 우클릭 메뉴에서 ‘Zigzag Mini에서 섹션 열기’를 선택하면 레시피의 재료처럼 페이지의 일부만 계속 볼 수 있습니다. 그 부분을 클릭하면 ‘항상 위에 유지’가 켜진 Mini에서 윈도우에 맞게 확대되어 열립니다. Mini 막대의 ‘전체 페이지 보기’로 나머지가 돌아옵니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#784](https://github.com/ZigaoWang/zigzag/issues/784))

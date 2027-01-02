@@ -4,7 +4,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ## [Unreleased]
 
-## [1.1.0] - 2026-12-18
+## [1.1.0] - 2027-01-02
 
 ### Yeni Özellikler
 - Bir sayfanın sağ tık menüsündeki «Bölümü Zigzag Mini’de Aç», bir tarifin malzemeleri gibi sayfanın bir bölümünü görünür tutar: bölüme tıklayın, pencereye ölçeklenmiş olarak «Üstte Tut» açık bir Mini'de açılır. Mini'nin çubuğundaki «Tüm sayfayı göster» geri kalanını getirir. [Lakeland97](https://github.com/Lakeland97)’e teşekkürler. ([#784](https://github.com/ZigaoWang/zigzag/issues/784))

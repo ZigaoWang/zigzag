@@ -4,7 +4,7 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 
 ## [Unreleased]
 
-## [1.1.0] - 2026-12-18
+## [1.1.0] - 2027-01-02
 
 ### 新機能
 - ページの右クリックメニューの「セクションをZigzag Miniで開く」で、レシピの材料などページの一部だけを表示したままにできます。その部分をクリックすると、「常に手前に表示」のMiniでウインドウに合わせて拡大して開きます。Miniのバーの「ページ全体を表示」で残りが戻ります。[Lakeland97](https://github.com/Lakeland97) に感謝します。([#784](https://github.com/ZigaoWang/zigzag/issues/784))

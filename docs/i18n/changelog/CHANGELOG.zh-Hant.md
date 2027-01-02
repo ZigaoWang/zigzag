@@ -9,7 +9,7 @@
 
 ## [Unreleased]
 
-## [1.1.0] - 2026-12-18
+## [1.1.0] - 2027-01-02
 
 ### 新功能
 - 在頁面的右鍵選單中選擇「在 Zigzag Mini 中開啟區塊」，可以只讓頁面的一部分保持可見，例如食譜的材料：點一下那部分，它就會在開啟「保持置頂」的 Mini 中開啟，並縮放至視窗大小。Mini 工具列上的「顯示整頁」會帶回其餘部分。感謝 [Lakeland97](https://github.com/Lakeland97)。([#784](https://github.com/ZigaoWang/zigzag/issues/784))

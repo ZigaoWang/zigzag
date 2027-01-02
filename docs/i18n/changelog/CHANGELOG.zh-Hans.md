@@ -12,7 +12,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 
 ## [Unreleased]
 
-## [1.1.0] - 2026-12-18
+## [1.1.0] - 2027-01-02
 
 ### 新功能
 - 在页面的右键菜单中选择“在 Zigzag Mini 中打开区块”，可以只让页面的一部分保持可见，比如菜谱的配料：点一下那部分，它就会在开启“保持置顶”的 Mini 中打开，并缩放到窗口大小。Mini 工具栏上的“显示整个页面”会带回其余部分。感谢 [Lakeland97](https://github.com/Lakeland97)。([#784](https://github.com/ZigaoWang/zigzag/issues/784))

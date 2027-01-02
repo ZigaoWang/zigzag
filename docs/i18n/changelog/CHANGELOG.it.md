@@ -4,7 +4,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ## [Unreleased]
 
-## [1.1.0] - 2026-12-18
+## [1.1.0] - 2027-01-02
 
 ### Novità
 - «Apri sezione in Zigzag Mini» nel menu contestuale di una pagina tiene in vista una parte della pagina, come gli ingredienti di una ricetta: fai clic sulla parte e si apre in un Mini con «Tieni in primo piano», adattata alla finestra. «Mostra l’intera pagina» nella barra del Mini riporta il resto. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#784](https://github.com/ZigaoWang/zigzag/issues/784))

@@ -5,7 +5,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ## [Unreleased]
 
-## [1.1.0] - 2026-12-18
+## [1.1.0] - 2027-01-02
 
 ### New
 - Open Section in Zigzag Mini in a page's right-click menu keeps one part of a page in view, like a recipe's ingredients: click the part and it opens in a Mini kept on top, scaled to fill the window. Show the Whole Page on the Mini's strip brings back the rest. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#784](https://github.com/ZigaoWang/zigzag/issues/784))

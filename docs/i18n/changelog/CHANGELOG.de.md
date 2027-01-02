@@ -4,7 +4,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ## [Unreleased]
 
-## [1.1.0] - 2026-12-18
+## [1.1.0] - 2027-01-02
 
 ### Neu
 - „Abschnitt in Zigzag Mini öffnen“ im Kontextmenü einer Seite behält einen Teil der Seite im Blick, etwa die Zutaten eines Rezepts: Klicke auf den Teil, und er öffnet sich in einem Mini mit „Immer im Vordergrund“, auf das Fenster skaliert. „Ganze Seite anzeigen“ in der Leiste des Mini bringt den Rest zurück. Danke an [Lakeland97](https://github.com/Lakeland97). ([#784](https://github.com/ZigaoWang/zigzag/issues/784))

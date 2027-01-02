@@ -4,7 +4,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ## [Unreleased]
 
-## [1.1.0] - 2026-12-18
+## [1.1.0] - 2027-01-02
 
 ### Nieuw
 - ‘Open sectie in Zigzag Mini’ in het contextmenu van een pagina houdt één deel van een pagina in beeld, zoals de ingrediënten van een recept: klik op het deel en het opent in een Mini met ‘Houd op voorgrond’, geschaald naar het venster. ‘Hele pagina tonen’ in de balk van de Mini brengt de rest terug. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#784](https://github.com/ZigaoWang/zigzag/issues/784))

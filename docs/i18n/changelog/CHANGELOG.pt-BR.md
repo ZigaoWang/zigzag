@@ -4,7 +4,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ## [Unreleased]
 
-## [1.1.0] - 2026-12-18
+## [1.1.0] - 2027-01-02
 
 ### Novo
 - “Abrir seção no Zigzag Mini” no menu de contexto de uma página mantém uma parte da página à vista, como os ingredientes de uma receita: clique na parte e ela abre em um Mini com “Manter no topo”, ajustada à janela. “Mostrar a página inteira” na barra do Mini traz o resto de volta. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#784](https://github.com/ZigaoWang/zigzag/issues/784))
