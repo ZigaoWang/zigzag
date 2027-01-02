@@ -78,6 +78,7 @@
 - 在「設定 › 外觀 › 頂端工具列高度」中選擇「緊湊」，即可降低工具列的高度。預設仍為「標準」。感謝 [Lakeland97](https://github.com/Lakeland97)。([#1090](https://github.com/ZigaoWang/zigzag/pull/1090))
 
 ### 變更
+- 記錄診斷資料時，倒數計時和「停止」按鈕會保持對齊。
 - 在側邊欄拖動固定頁面和檔案夾時，會正好落在線條指示的位置。在開啟的檔案夾名稱正下方放開，會放進它的最上面；在它最後一行下方，往右移一格就留在檔案夾裡。拖著停在關著的檔案夾上它會打開，靠近列表上下邊緣時列表會捲動，空檔案夾保持原位，一次 ⌘Z 就能復原移動。感謝 [datarip](https://github.com/datarip)。([#729](https://github.com/ZigaoWang/zigzag/pull/729))
 - 把分頁或固定列拖到另一個視窗的側邊欄，會落在那個視窗線條指示的位置，選取的分頁也會一起過去。在那個視窗的固定列之間放開的分頁會固定在那裡，放在它的收藏上的會變成收藏。感謝 [datarip](https://github.com/datarip)。 ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 - 在側邊欄拖動一列時，半透明的副本現在掛在指標的右下方，指示落點和縮排的線條不再被副本擋住。感謝 [datarip](https://github.com/datarip)。 ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
@@ -102,6 +103,7 @@
 - 側邊欄還看得到分頁標題時，移入游標會保留你設定的寬度。只有縮到剩下圖示時才會自動展開。
 
 ### 修正
+- 開啟延伸功能的彈出式視窗時，分頁和檔案夾的預覽不再出現在視窗後方。
 - 允許延伸功能在私密瀏覽視窗中使用後，該延伸功能的代理伺服器設定現在也會套用到這些視窗。僅為一般視窗設定的代理伺服器仍只適用於一般視窗。感謝 [Anas923](https://github.com/Anas923)。 ([#1132](https://github.com/ZigaoWang/zigzag/issues/1132))
 - 如果 WebKit 停止了背景分頁，回到該分頁時，Zigzag 可以還原影片的播放進度。網頁重新載入時，必須只有原本那一部影片，且影片已準備好播放。Zigzag 不會自動播放影片。 ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - 動態中最新的影片正在播放聲音時，Zigzag 不再檢查之前的影片是否也在播放聲音。 ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))

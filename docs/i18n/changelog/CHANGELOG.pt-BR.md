@@ -73,6 +73,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Para diminuir a altura da barra superior, escolha Compacta em Ajustes › Aparência › Altura da barra superior. Normal continua sendo a opção padrão. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#1090](https://github.com/ZigaoWang/zigzag/pull/1090))
 
 ### Alterado
+- Durante o registro de dados de diagnóstico, a contagem regressiva e o botão Parar permanecem alinhados.
 - Páginas fixadas e pastas arrastadas na barra lateral caem exatamente onde a linha mostra. Solte logo abaixo do nome de uma pasta aberta e a linha entra no topo dela; abaixo da última linha, um passo para a direita a mantém dentro. Uma pasta fechada abre quando você segura o arraste sobre ela, a lista rola perto da borda de cima ou de baixo, uma pasta vazia mantém seu lugar e um ⌘Z desfaz a mudança. Agradecimentos a [datarip](https://github.com/datarip). ([#729](https://github.com/ZigaoWang/zigzag/pull/729))
 - Uma aba ou linha fixada arrastada para a barra lateral de outra janela fica onde a linha dela mostra, e as abas escolhidas vão juntas. Uma aba solta entre as linhas fixadas dessa janela é fixada ali, e uma solta nos favoritos vira um favorito. Obrigado a [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 - Ao arrastar uma linha na barra lateral, a cópia translúcida agora fica logo abaixo e à direita do ponteiro, então a linha que mostra onde ela vai ficar, e o recuo, continua à vista em vez de ficar sob a cópia. Obrigado a [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
@@ -97,6 +98,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Quando os títulos das abas estão visíveis, a barra lateral mantém a largura escolhida ao passar o cursor. Ela ainda se expande quando só os ícones aparecem.
 
 ### Corrigido
+- As prévias de abas e pastas não aparecem mais atrás do pop-up de uma extensão.
 - As janelas privadas agora usam o proxy de uma extensão quando você permite que ela funcione nessas janelas. Se a extensão configurar um proxy apenas para as janelas normais, ele só será usado nelas. Agradecimentos a [Anas923](https://github.com/Anas923). ([#1132](https://github.com/ZigaoWang/zigzag/issues/1132))
 - Se o WebKit interromper uma aba em segundo plano, o Zigzag pode recuperar o ponto do vídeo em que você parou ao voltar à aba. O mesmo vídeo precisa ser o único da página e estar pronto quando ela recarregar. O Zigzag não inicia a reprodução. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - Quando o vídeo mais recente do feed está tocando com som, o Zigzag deixa de verificar se os anteriores também estão emitindo som. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))

@@ -73,6 +73,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Pour réduire la hauteur de la barre supérieure, choisissez Compacte dans Réglages › Apparence › Hauteur de la barre supérieure. Normale reste l’option par défaut. Merci à [Lakeland97](https://github.com/Lakeland97). ([#1090](https://github.com/ZigaoWang/zigzag/pull/1090))
 
 ### Modifications
+- Pendant l’enregistrement des données de diagnostic, le compte à rebours et le bouton Arrêter restent alignés.
 - Les pages épinglées et les dossiers glissés dans la barre latérale arrivent exactement où la ligne l’indique. Lâchée juste sous le nom d’un dossier ouvert, la ligne y entre tout en haut ; sous sa dernière ligne, un pas vers la droite la garde dedans. Un dossier fermé s’ouvre si vous maintenez le glisser dessus, la liste défile près de son bord haut ou bas, un dossier vide garde sa place, et un seul ⌘Z annule le déplacement. Merci à [datarip](https://github.com/datarip). ([#729](https://github.com/ZigaoWang/zigzag/pull/729))
 - Un onglet ou une ligne épinglée glissés dans la barre latérale d’une autre fenêtre arrivent là où sa ligne l’indique, et les onglets choisis suivent ensemble. Un onglet lâché parmi les lignes épinglées de cette fenêtre y est épinglé, et un onglet lâché sur ses favoris devient un favori. Merci à [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 - Quand vous faites glisser une ligne dans la barre latérale, sa copie translucide se tient maintenant juste sous le pointeur et à sa droite : la ligne qui montre où elle arrivera, et son retrait, reste visible au lieu d’être cachée sous la copie. Merci à [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
@@ -97,6 +98,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Si les titres des onglets sont visibles, la barre latérale garde la largeur choisie au survol. Elle s’élargit toujours si seules les icônes sont visibles.
 
 ### Corrections
+- Les aperçus des onglets et des dossiers n’apparaissent plus derrière la fenêtre contextuelle d’une extension.
 - Les fenêtres privées utilisent désormais le proxy d’une extension si vous l’y autorisez. Si l’extension réserve un proxy aux fenêtres normales, il ne s’applique qu’à celles-ci. Merci à [Anas923](https://github.com/Anas923). ([#1132](https://github.com/ZigaoWang/zigzag/issues/1132))
 - Si WebKit arrête un onglet en arrière-plan, Zigzag peut retrouver votre position dans la vidéo à votre retour. Il faut que la même vidéo soit la seule de la page et qu’elle soit prête au rechargement. Zigzag ne lance pas la lecture. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - Si le dernier clip du fil est lu avec le son, Zigzag ne vérifie plus si les clips précédents émettent aussi du son. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))

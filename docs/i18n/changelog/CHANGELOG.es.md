@@ -73,6 +73,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Para reducir la altura de la barra superior, elige Compacta en Ajustes › Apariencia › Altura de la barra superior. La opción predeterminada sigue siendo Normal. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#1090](https://github.com/ZigaoWang/zigzag/pull/1090))
 
 ### Cambios
+- Mientras Zigzag registra datos de diagnóstico, la cuenta atrás y el botón Detener se mantienen alineados.
 - Al arrastrar páginas fijadas y carpetas en la barra lateral, caen justo donde muestra la línea. Suelta justo bajo el nombre de una carpeta abierta y la fila entra arriba del todo; bajo su última fila, mueve un paso a la derecha para quedarte dentro. Una carpeta cerrada se abre si mantienes el arrastre sobre ella, la lista se desplaza al acercarte a su borde superior o inferior, una carpeta vacía conserva su sitio y un ⌘Z deshace el movimiento. Gracias a [datarip](https://github.com/datarip). ([#729](https://github.com/ZigaoWang/zigzag/pull/729))
 - Un tab o una fila fijada arrastrados a la barra lateral de otra ventana caen donde muestra su línea, y las pestañas elegidas van juntas. Una pestaña soltada entre las filas fijadas de esa ventana queda fijada ahí, y una soltada en sus favoritos se vuelve favorito. Gracias a [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 - Al arrastrar una fila en la barra lateral, la copia translúcida ahora cuelga justo debajo y a la derecha del puntero, así la línea que muestra dónde caerá, y cuánto se sangra, queda a la vista en vez de debajo de la copia. Gracias a [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
@@ -97,6 +98,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Si se ven los títulos de las pestañas, la barra lateral conserva el ancho elegido al pasar el cursor. Si solo se ven los iconos, se sigue ampliando.
 
 ### Correcciones
+- Las vistas previas de pestañas y carpetas ya no aparecen detrás de la ventana emergente de una extensión.
 - Las ventanas privadas ahora usan el proxy de una extensión si permites que se ejecute en ellas. Si la extensión configura un proxy solo para las ventanas normales, se usa únicamente en esas ventanas. Gracias a [Anas923](https://github.com/Anas923). ([#1132](https://github.com/ZigaoWang/zigzag/issues/1132))
 - Si WebKit detiene una pestaña en segundo plano, Zigzag puede recuperar la posición del vídeo cuando vuelvas. Debe ser el mismo vídeo, el único de la página, y estar listo al recargarse la página. Zigzag no inicia la reproducción. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - Si el último vídeo del feed se reproduce con sonido, Zigzag ya no comprueba si también suenan los anteriores. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))

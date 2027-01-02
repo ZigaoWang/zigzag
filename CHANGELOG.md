@@ -74,6 +74,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - For a shorter top bar, choose Compact in Settings › Appearance › Top bar size. Full remains the default. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#1090](https://github.com/ZigaoWang/zigzag/pull/1090))
 
 ### Changed
+- While Zigzag records diagnostics, the countdown and Stop button stay aligned.
 - Dragging pinned pages and folders in the sidebar lands exactly where the line shows. Let go just under an open folder's name and the row goes in at its top; below its last row, move a step right to stay inside. A shut folder opens when you hold a drag on it, the list scrolls as you near its top or bottom, an empty folder keeps its place, and one ⌘Z undoes a move. Thanks to [datarip](https://github.com/datarip). ([#729](https://github.com/ZigaoWang/zigzag/pull/729))
 - Dragging a tab or pinned row into another window's sidebar lands it where that window's line shows, and picked tabs go together. A tab let go among that window's pinned rows is pinned there, and one let go on its favorites becomes a favorite. Thanks to [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 - While you drag a row in the sidebar, the see-through copy now hangs just below and to the right of the pointer, so the line showing where it will land, and how far it's set in, stays in view instead of under the copy. Thanks to [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
@@ -98,6 +99,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - When tab titles are visible, moving the pointer over the sidebar keeps the width you chose. An icon-only sidebar still expands.
 
 ### Fixed
+- Tab and folder previews no longer appear behind an open extension popup.
 - Private windows now use an extension’s proxy when you allow the extension there. This excludes proxies the extension sets for regular windows only. Thanks to [Anas923](https://github.com/Anas923). ([#1132](https://github.com/ZigaoWang/zigzag/issues/1132))
 - If WebKit stops a background tab, Zigzag can now restore your place in a video when you return. The same video must be the only one on the page and ready when it reloads. Zigzag doesn’t start playback. ([#1021](https://github.com/ZigaoWang/zigzag/issues/1021))
 - When the latest clip in a feed is playing sound, Zigzag skips checking earlier clips for sound. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
