@@ -333,7 +333,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         // Not over Downloads, Site Controls, a folder's panel or another panel out over the page.
         sidebar.foldedRestBlocked = { [weak self] in
             guard let self else { return true }
-            return self.hasFloatingPanel || self.folderPeek.isOpen
+            return self.blocksSidebarHover || self.folderPeek.isOpen
         }
         // Folding, unfolding or hiding: nothing is named from the column on the way (#737).
         root.onFormChange = { [weak self] _ in
@@ -346,7 +346,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         }
         sidebar.foldedLabelBlocked = { [weak self] in
             guard let self else { return true }
-            return self.previews.isShowing || self.folderPeek.isOpen || MenuPanel.current != nil || self.hasFloatingPanel
+            return self.previews.isShowing || self.folderPeek.isOpen || MenuPanel.current != nil || self.blocksSidebarHover
         }
         sidebar.foldedSpaceMenu = { [weak self] in self?.foldedSpaceMenu() ?? [] }
         // Updates show in every window, private too: they're app-wide, and restarting closes private windows like
@@ -3238,6 +3238,14 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         if address.visiblePinIDs.contains(id), let button = address.pinButton(for: id) { return (address, button.frame) }
         if address.hiddenPinIDs.contains(id), !address.overflowButton.isHidden { return (address, address.overflowButton.frame) }
         return addressAnchor
+    }
+
+    // AppKit still sends tracking events to rows behind an extension popover.
+    // Suppress previews from the start of presentation, before occlusion state catches up.
+    var blocksSidebarHover: Bool {
+        if hasFloatingPanel { return true }
+        guard #available(macOS 15.4, *) else { return false }
+        return ExtensionCenter.isPopupShown(in: window)
     }
 
     private var popupHoldsSidebar: Bool {
