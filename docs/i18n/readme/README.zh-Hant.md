@@ -45,12 +45,12 @@
 
 <table>
   <tr>
-    <td width="50%"><img src="../../../site/assets/clips/split.jpg" alt="並排顯示的 Georgia 和 Helvetica Neue 字體樣張"><br><b>分割顯示。</b>把分頁拖到網頁上，就能在旁邊開啟，最多同時四個。</td>
-    <td width="50%"><img src="../../../site/assets/clips/desk.jpg" alt="依空間分組的分頁預覽"><br><b>所有分頁一覽。</b>⇧⌘\ 顯示所有空間。打字就能篩選。</td>
+    <td width="50%"><img src="../../../site/assets/clips/split.jpg" alt="分割顯示：Fonts In Use 和 Grilli Type 並排"><br><b>分割顯示。</b>把分頁拖到網頁上，就能在旁邊開啟，最多同時四個。</td>
+    <td width="50%"><img src="../../../docs/all-tabs.jpg" alt="三個空間裡的所有分頁以卡片顯示"><br><b>所有分頁一覽。</b>⇧⌘\ 顯示所有空間。打字就能篩選。</td>
   </tr>
   <tr>
-    <td width="50%"><img src="../../../site/assets/win-mini.webp" alt="Zigzag Mini 在字形索引上方開啟了字體樣張頁「Typography」"><br><b>Zigzag Mini。</b>按住 Shift 點一下連結，先看一眼，不會失去目前的位置。</td>
-    <td width="50%"><img src="../../../site/assets/clips/reader.jpg" alt="閱讀器中一篇介紹字距的文章"><br><b>閱讀器。</b>長篇文章，沒有雜亂的東西。</td>
+    <td width="50%"><img src="../../../site/assets/win-peek.webp" alt="一篇關於字體排印的維基百科文章，浮在開啟它的網頁上"><br><b>Zigzag Mini。</b>按住 Shift 點一下連結，先看一眼，不會失去目前的位置。</td>
+    <td width="50%"><img src="../../../site/assets/clips/reader.jpg" alt="閱讀器裡的一篇 The Public Domain Review 文章"><br><b>閱讀器。</b>長篇文章，沒有雜亂的東西。</td>
   </tr>
 </table>
 
