@@ -291,8 +291,8 @@ a:focus-visible, summary:focus-visible { outline: 2px solid currentColor; outlin
 .feat .stage.comp { height: 300px; padding: 32px 24px 0; border-radius: 22px; align-items: flex-start; }
 .feat .stage.comp img { width: 100%; max-width: none; }
 .feat .stage.comp.dusk img { width: 62%; }
-.feat .stage.peek { padding: 28px 0 0 28px; justify-content: flex-start; }
-.feat .stage.peek img { width: 150%; }
+.feat .stage.comp.mini { padding: 24px; align-items: center; }
+.feat .stage.mini img { border-radius: 2% / 3%; max-height: 100%; width: auto; max-width: 100%; }
 .feat figcaption { margin: 16px 4px 0; font-size: 15px; line-height: 1.55; color: var(--soft); }
 .feat figcaption b { display: block; margin-bottom: 2px; font-size: 17px; font-weight: 600; color: var(--ink); }
 .duo, .story { padding-top: 40px; gap: 56px; }
