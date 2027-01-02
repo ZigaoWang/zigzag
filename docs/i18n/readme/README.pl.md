@@ -46,10 +46,10 @@ Cześć, jestem Zigao, uczeń liceum z Szanghaju. Codziennie korzystałem z Arc.
 <table>
   <tr>
     <td width="50%"><img src="../../../site/assets/clips/split.jpg" alt="Split View: Fonts In Use obok Grilli Type"><br><b>Split View.</b> Przeciągnij kartę na stronę, aby otworzyć ją obok, do czterech naraz.</td>
-    <td width="50%"><img src="../../../docs/all-tabs.jpg" alt="Wszystkie karty z trzech przestrzeni pokazane jako karty-kafelki"><br><b>Wszystkie karty naraz.</b> ⇧⌘\ pokazuje każdą przestrzeń. Wpisz tekst, aby filtrować.</td>
+    <td width="50%"><img src="../../../site/assets/clips/desk.jpg" alt="Podglądy kart pogrupowane według przestrzeni"><br><b>Wszystkie karty naraz.</b> ⇧⌘\ pokazuje każdą przestrzeń. Wpisz tekst, aby filtrować.</td>
   </tr>
   <tr>
-    <td width="50%"><img src="../../../site/assets/win-peek.webp" alt="Artykuł z Wikipedii o typografii nad stroną, z której został otwarty"><br><b>Zigzag Mini.</b> Kliknij link z przytrzymanym Shift, aby go obejrzeć, nie tracąc miejsca, w którym jesteś.</td>
+    <td width="50%"><img src="../../../site/assets/clips/mini.jpg" alt="Artykuł z Wikipedii o typografii nad stroną, z której został otwarty"><br><b>Zigzag Mini.</b> Kliknij link z przytrzymanym Shift, aby go obejrzeć, nie tracąc miejsca, w którym jesteś.</td>
     <td width="50%"><img src="../../../site/assets/clips/reader.jpg" alt="Esej z The Public Domain Review w Czytniku"><br><b>Czytnik.</b> Długie teksty bez zbędnych elementów.</td>
   </tr>
 </table>

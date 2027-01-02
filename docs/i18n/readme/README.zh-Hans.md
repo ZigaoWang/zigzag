@@ -46,10 +46,10 @@
 <table>
   <tr>
     <td width="50%"><img src="../../../site/assets/clips/split.jpg" alt="分屏浏览：Fonts In Use 和 Grilli Type 并排"><br><b>分屏浏览。</b>把标签页拖到网页上，就能在旁边打开，最多同时四个。</td>
-    <td width="50%"><img src="../../../docs/all-tabs.jpg" alt="三个空间里的所有标签页以卡片显示"><br><b>所有标签页一览。</b>⇧⌘\ 显示所有空间。打字就能筛选。</td>
+    <td width="50%"><img src="../../../site/assets/clips/desk.jpg" alt="按空间分组的标签页预览"><br><b>所有标签页一览。</b>⇧⌘\ 显示所有空间。打字就能筛选。</td>
   </tr>
   <tr>
-    <td width="50%"><img src="../../../site/assets/win-peek.webp" alt="一篇关于字体排印的维基百科文章，浮在打开它的网页上"><br><b>Zigzag Mini。</b>按住 Shift 点按链接，看一眼，不会丢掉当前的位置。</td>
+    <td width="50%"><img src="../../../site/assets/clips/mini.jpg" alt="一篇关于字体排印的维基百科文章，浮在打开它的网页上"><br><b>Zigzag Mini。</b>按住 Shift 点按链接，看一眼，不会丢掉当前的位置。</td>
     <td width="50%"><img src="../../../site/assets/clips/reader.jpg" alt="阅读器里的一篇 The Public Domain Review 文章"><br><b>阅读器。</b>长文章，没有杂乱的东西。</td>
   </tr>
 </table>

@@ -61,10 +61,10 @@ Unter [Datenschutz](#datenschutz) steht alles, womit Zigzag sich von selbst verb
 <table>
   <tr>
     <td width="50%"><img src="../../../site/assets/clips/split.jpg" alt="Split View: Fonts In Use neben Grilli Type"><br><b>Split View.</b> Zieh einen Tab auf die Seite, um ihn daneben zu öffnen, bis zu vier gleichzeitig.</td>
-    <td width="50%"><img src="../../../docs/all-tabs.jpg" alt="Alle Tabs aus drei Spaces als Karten dargestellt"><br><b>Alle Tabs auf einmal.</b> ⇧⌘\ zeigt jeden Space. Tippe, um zu filtern.</td>
+    <td width="50%"><img src="../../../site/assets/clips/desk.jpg" alt="Tab-Vorschauen nach Space gruppiert"><br><b>Alle Tabs auf einmal.</b> ⇧⌘\ zeigt jeden Space. Tippe, um zu filtern.</td>
   </tr>
   <tr>
-    <td width="50%"><img src="../../../site/assets/win-peek.webp" alt="Ein Wikipedia-Artikel über Typografie über der Seite, von der aus er geöffnet wurde"><br><b>Zigzag Mini.</b> Klicke bei gedrückter Umschalttaste auf einen Link, um einen Blick darauf zu werfen, ohne den Faden zu verlieren.</td>
+    <td width="50%"><img src="../../../site/assets/clips/mini.jpg" alt="Ein Wikipedia-Artikel über Typografie über der Seite, von der aus er geöffnet wurde"><br><b>Zigzag Mini.</b> Klicke bei gedrückter Umschalttaste auf einen Link, um einen Blick darauf zu werfen, ohne den Faden zu verlieren.</td>
     <td width="50%"><img src="../../../site/assets/clips/reader.jpg" alt="Ein Essay der Public Domain Review im Reader"><br><b>Reader.</b> Lange Texte, ohne Ablenkung.</td>
   </tr>
 </table>

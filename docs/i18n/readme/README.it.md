@@ -59,10 +59,10 @@ ospito sono il feed degli aggiornamenti e una breve lista di correzioni per il b
 <table>
   <tr>
     <td width="50%"><img src="../../../site/assets/clips/split.jpg" alt="Vista divisa: Fonts In Use accanto a Grilli Type"><br><b>Vista divisa.</b> Trascina un pannello sulla pagina per aprirlo di fianco, fino a quattro alla volta.</td>
-    <td width="50%"><img src="../../../docs/all-tabs.jpg" alt="Tutti i pannelli di tre spazi mostrati come schede"><br><b>Tutti i pannelli insieme.</b> ⇧⌘\ mostra tutti gli spazi. Scrivi per filtrare.</td>
+    <td width="50%"><img src="../../../site/assets/clips/desk.jpg" alt="Anteprime dei pannelli raggruppate per spazio"><br><b>Tutti i pannelli insieme.</b> ⇧⌘\ mostra tutti gli spazi. Scrivi per filtrare.</td>
   </tr>
   <tr>
-    <td width="50%"><img src="../../../site/assets/win-peek.webp" alt="Un articolo di Wikipedia sulla tipografia sopra la pagina da cui è stato aperto"><br><b>Zigzag Mini.</b> Fai clic su un link tenendo premuto Maiuscole per dargli un’occhiata senza perdere il punto in cui sei.</td>
+    <td width="50%"><img src="../../../site/assets/clips/mini.jpg" alt="Un articolo di Wikipedia sulla tipografia sopra la pagina da cui è stato aperto"><br><b>Zigzag Mini.</b> Fai clic su un link tenendo premuto Maiuscole per dargli un’occhiata senza perdere il punto in cui sei.</td>
     <td width="50%"><img src="../../../site/assets/clips/reader.jpg" alt="Un saggio di The Public Domain Review nel Lettore"><br><b>Lettore.</b> Letture lunghe, senza distrazioni.</td>
   </tr>
 </table>

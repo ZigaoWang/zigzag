@@ -46,10 +46,10 @@ Hoi, ik ben Zigao, een middelbare scholier in Shanghai. Ik gebruikte Arc elke da
 <table>
   <tr>
     <td width="50%"><img src="../../../site/assets/clips/split.jpg" alt="Split View: Fonts In Use naast Grilli Type"><br><b>Split View.</b> Sleep een tabblad naar de pagina om het ernaast te openen, tot vier tegelijk.</td>
-    <td width="50%"><img src="../../../docs/all-tabs.jpg" alt="Alle tabbladen van drie spaces als kaarten"><br><b>Alle tabbladen tegelijk.</b> ⇧⌘\ toont elke space. Typ om te filteren.</td>
+    <td width="50%"><img src="../../../site/assets/clips/desk.jpg" alt="Tabbladvoorbeelden gegroepeerd per space"><br><b>Alle tabbladen tegelijk.</b> ⇧⌘\ toont elke space. Typ om te filteren.</td>
   </tr>
   <tr>
-    <td width="50%"><img src="../../../site/assets/win-peek.webp" alt="Een Wikipedia-artikel over typografie boven de pagina waarvanuit het is geopend"><br><b>Zigzag Mini.</b> Klik met ⇧ op een link om er een blik op te werpen zonder je plek kwijt te raken.</td>
+    <td width="50%"><img src="../../../site/assets/clips/mini.jpg" alt="Een Wikipedia-artikel over typografie boven de pagina waarvanuit het is geopend"><br><b>Zigzag Mini.</b> Klik met ⇧ op een link om er een blik op te werpen zonder je plek kwijt te raken.</td>
     <td width="50%"><img src="../../../site/assets/clips/reader.jpg" alt="Een essay van The Public Domain Review in Reader"><br><b>Reader.</b> Lange teksten, zonder de rommel eromheen.</td>
   </tr>
 </table>
